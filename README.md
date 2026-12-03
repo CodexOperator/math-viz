@@ -6,8 +6,11 @@ Live site: https://complexanalysis.pages.dev/
 
 ## How it deploys
 
-Push to `main`. The workflow in `.github/workflows/deploy.yml` copies the site onto the
-`gh-pages` branch, and the hosts build from there (Cloudflare and GitHub Pages).
+Push to `main`. The workflow in `.github/workflows/deploy.yml` then:
+
+1. copies the site onto the `gh-pages` branch (GitHub Pages serves it), and
+2. uploads it to Cloudflare Pages (complexanalysis.pages.dev) with wrangler, once the
+   repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set.
 
 ## Run it locally
 

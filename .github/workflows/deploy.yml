@@ -1,11 +1,17 @@
 # Deploys the site on every push to main.
 #
-# The live site (complexanalysis.pages.dev on Cloudflare, and GitHub Pages) is built from the
-# gh-pages branch. This job copies the site files from main onto gh-pages as one new commit,
-# so pushing to main is all it takes. gh-pages keeps its history, so any earlier version can
-# be restored from there.
+# 1. GitHub Pages: the site files from main are copied onto the gh-pages branch as one new
+#    commit. gh-pages keeps its history, so any earlier version can be restored from there.
+# 2. Cloudflare Pages (https://complexanalysis.pages.dev/): the same files are uploaded with
+#    wrangler. This step runs once two repository secrets exist (Settings > Secrets and
+#    variables > Actions):
+#      CLOUDFLARE_API_TOKEN   an API token with the "Cloudflare Pages: Edit" permission
+#      CLOUDFLARE_ACCOUNT_ID  the account ID shown on the Cloudflare dashboard
+#    Optional repository variables: CLOUDFLARE_PROJECT_NAME (default complexanalysis) and
+#    CLOUDFLARE_PRODUCTION_BRANCH (default main; set it to the project's production branch).
+#    Without the secrets the step is skipped and the run still passes.
 #
-# Not copied: .github/, tools/ (build and check scripts) and README.md.
+# Not deployed: .github/, tools/ (build and check scripts) and README.md.
 name: Deploy site
 
 on:
@@ -23,6 +29,10 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      CF_PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'complexanalysis' }}
+      CF_BRANCH: ${{ vars.CLOUDFLARE_PRODUCTION_BRANCH || 'main' }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -35,16 +45,18 @@ jobs:
           ref: gh-pages
           path: out
 
-      - name: Replace the gh-pages files with the site from main
+      - name: Build the site folder
         run: |
-          git -C out rm -rq --ignore-unmatch .
-          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'README.md' src/ out/
-          touch out/.nojekyll
-          printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > out/version.json
+          mkdir -p site
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'README.md' src/ site/
+          touch site/.nojekyll
+          printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/version.json
 
       - name: Commit and push to gh-pages
-        working-directory: out
         run: |
+          git -C out rm -rq --ignore-unmatch .
+          rsync -a site/ out/
+          cd out
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -54,4 +66,20 @@ jobs:
           fi
           git commit -q -m "Deploy ${GITHUB_SHA::7} from main"
           git push origin gh-pages
-          echo "Deployed ${GITHUB_SHA::7}: https://complexanalysis.pages.dev/"
+
+      - name: Deploy to Cloudflare Pages
+        if: env.HAS_CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy site \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="Deploy ${GITHUB_SHA::7} from main" \
+            --commit-dirty=true
+
+      - name: Cloudflare not configured
+        if: env.HAS_CLOUDFLARE != 'true'
+        run: echo "::notice::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set, so complexanalysis.pages.dev was not updated. See the comment at the top of .github/workflows/deploy.yml."
