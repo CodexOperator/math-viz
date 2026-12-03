@@ -10,6 +10,7 @@ import { PROBLEMS_T2 } from './t2/problems.js';
 import { GUIDE, GUIDE_META } from './guide.js';
 import { PROBLEMS as PROBLEMS_T1, routeFor as t1RouteFor } from './problems.js';
 import { T1_SOLUTIONS, PROOF_TYPES_T1 } from './t1/solutions.js';
+import { T1_HW_CH2 } from './t1/problems-hw-ch2.js';
 import { TOPICS } from './topics.js';
 import { RH_TABLES, RH_LEVELS, RH_CONCEPTS, RH_STORY, RH_PARTS, RH_SPINE, RH_PLACES, RH_TRICKS, RH_PROBLEMS, RH_PROOF,
   RH_PROOF_TYPES, RH_STATUS, RH_SOURCES, RH_GUIDE, RH_GUIDE_META } from './rh/index.js';
@@ -56,7 +57,7 @@ export const PROBLEMS_T1_VIEW = PROBLEMS_T1.map(adaptT1);
 
 const TABLES = {
   concept: CONCEPTS, trick: TRICKS, proc: PROCEDURES, proof: [...PROOF_TYPES, ...PROOF_TYPES_T1], place: PLACES, guide: GUIDE,
-  problem: [...PROBLEMS_T2, ...PROBLEMS_T1_VIEW],
+  problem: [...PROBLEMS_T2, ...PROBLEMS_T1_VIEW, ...T1_HW_CH2],
 };
 const BY_ID = Object.fromEntries(Object.entries(TABLES).map(([k, list]) => [k, new Map(list.map((x) => [x.id, x]))]));
 const RH_BY_ID = Object.fromEntries(Object.entries(RH_TABLES).map(([k, list]) => [k, new Map(list.map((x) => [x.id, x]))]));
