@@ -126,6 +126,11 @@ export function watchWideMath(root) {
   root.addEventListener('scroll', onScroll, true);
   root.addEventListener('toggle', onToggle, true);
   window.addEventListener('resize', onResize);
+  // The KaTeX fonts are separate files that arrive after the first measure: a formula measured in a fallback font
+  // has the wrong width, so measure everything again each time a font lands.
+  let fonts = null;
+  try { fonts = document.fonts && document.fonts.addEventListener ? document.fonts : null; } catch { /* no font API */ }
+  if (fonts) fonts.addEventListener('loadingdone', onResize);
   kick(true);
-  return () => { mo.disconnect(); root.removeEventListener('toggle', onToggle, true); root.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', onResize); if (raf) cancelAnimationFrame(raf); };
+  return () => { if (fonts) fonts.removeEventListener('loadingdone', onResize); mo.disconnect(); root.removeEventListener('toggle', onToggle, true); root.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', onResize); if (raf) cancelAnimationFrame(raf); };
 }
