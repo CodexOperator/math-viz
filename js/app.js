@@ -518,6 +518,9 @@ export function start() {
         return;
       }
       state.current = { id: st.id, unmount: typeof unmount === 'function' ? unmount : null };
+      // The Watch panels (a video or a short film, on the places that have one). Loaded after the station is up;
+      // the panel removes itself when this section leaves the page (js/core/media.js).
+      import('./core/media.js').then((m) => m.mountMedia(section, st.id)).catch((err) => console.warn('[mv] media panel skipped', err));
       view.dataset.state = 'ready';
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {
