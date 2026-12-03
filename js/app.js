@@ -299,6 +299,28 @@ export function start() {
     if (focusSwitch) focusSwitch.sync(focus.id);
   }
 
+  // The places before and after this one in the current focus, in menu order.
+  function neighbours(focus, id) {
+    const ids = focusStations(focus.id);
+    const i = ids.indexOf(id);
+    return i < 0 ? { prev: null, next: null } : { prev: stationById(ids[i - 1]) || null, next: stationById(ids[i + 1]) || null };
+  }
+  function pagerLink(focus, st, dir, cls, id) {
+    return el('a', { class: cls, id, href: joinHash(focus.id, st.id), 'data-dir': dir }, el('span', {}, titleNodes(st.title)));
+  }
+  // A station that ends without its own "where next" links (the toolkit pages) gets the previous and the next place.
+  function addPager(section, st, focus) {
+    if (st.id === 'home') return;
+    const { prev, next } = neighbours(focus, st.id);
+    if (!prev && !next) return;
+    if (!section.querySelector('.station-links')) {
+      const end = el('nav', { class: 'station-links', id: 'pager-end', 'aria-label': 'Neighbouring places' });
+      if (prev) end.append(pagerLink(focus, prev, 'prev', 'station-link', 'pager-end-prev'));
+      if (next) end.append(pagerLink(focus, next, 'next', 'station-link', 'pager-end-next'));
+      section.append(end);
+    }
+  }
+
   function revealActive() {
     const a = nav.querySelector('a[aria-current="page"]');
     if (!a || nav.scrollHeight <= nav.clientHeight) return;
@@ -545,6 +567,7 @@ export function start() {
       }
       state.current = { id: st.id, unmount: typeof unmount === 'function' ? unmount : null };
       view.dataset.state = 'ready';
+      addPager(section, st, focus);
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {
         const hook = state.anchorHook;
