@@ -111,6 +111,21 @@ function record(id, type, ok, got, expect, note = '') {
     if (o && typeof o === 'object') for (const k of Object.keys(o)) if (!['tex', 'formula', 'check', 'viz'].includes(k)) walk(o[k], `${path}.${k}`);
   };
   for (const kind of ['CONCEPTS', 'PLACES', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id}`));
+  // Test 1 homework and practice (T1_EXTRA below): the same rules as a Test 2 problem; the place is a Test 1 station.
+  for (const p of T1_EXTRA()) {
+    for (const f of ['statement', 'idea']) if (!p[f]) problems.push(`problem ${p.id}: empty ${f}`);
+    if (!p.steps || !p.steps.length) problems.push(`problem ${p.id}: no steps`);
+    for (const s of p.steps || []) if (!s.title || !s.text) problems.push(`problem ${p.id}: a step lacks title/text`);
+    if (!p.answer || !p.answer.tex || !p.answer.text) problems.push(`problem ${p.id}: no answer`);
+    else if (/[^\x20-\x7e]/.test(p.answer.text)) problems.push(`problem ${p.id}: answer.text is not printable ASCII`);
+    if (!p.source || !p.source.label || !['hw', 'practice'].includes(p.source.kind)) problems.push(`problem ${p.id}: source must be hw or practice, with a label`);
+    if (!T1_STATIONS().has(p.place) && !data.get('place', p.place)) problems.push(`problem ${p.id}: unknown place ${p.place}`);
+    for (const id of p.concepts || []) if (!data.get('concept', id)) problems.push(`problem ${p.id}: unknown concept ${id}`);
+    for (const id of p.tricks || []) if (!data.get('trick', id)) problems.push(`problem ${p.id}: unknown trick ${id}`);
+    if (p.proofType && !data.get('proof', p.proofType)) problems.push(`problem ${p.id}: unknown proof type ${p.proofType}`);
+    for (const s of p.steps || []) for (const r of s.refs || []) if (!data.resolveRef(r).item) problems.push(`problem ${p.id}: dangling ref ${r}`);
+    walk(p, `T1_EXTRA:${p.id}`);
+  }
   record('structure', 'lint', problems.length === 0, `${problems.length} problems`, '0 problems');
   for (const p of problems) console.log('   ', p);
 }
@@ -134,11 +149,18 @@ function record(id, type, ok, got, expect, note = '') {
       if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k !== 'check') walk(o[k], `${path}.${k}`, k);
     };
     for (const kind of ['CONCEPTS', 'PLACES', 'SPINE', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id || x.n}`));
+    T1_EXTRA().forEach((x) => walk(x, `T1_EXTRA:${x.id}`));
     record('TeX (KaTeX)', 'lint', bad.length === 0, `${n} fragments, ${bad.length} rejected`, '0 rejected');
     for (const b of bad) console.log('   ', b);
   } catch (e) {
     record('TeX (KaTeX)', 'lint', true, 'skipped (vendor/katex not loadable)', '0 rejected', e.message.slice(0, 60));
   }
+}
+// Test 1 homework and practice from the book (js/data/t1/problems-hw-*.js): the problems of the course table that are
+// neither Test 2 problems nor one of the 29 Test 1 review problems (those carry `t1`).
+function T1_EXTRA() {
+  const t2 = new Set(data.PROBLEMS_T2.map((p) => p.id));
+  return data.problems({}).filter((p) => !p.t1 && !t2.has(p.id));
 }
 function T1_STATIONS() {
   return new Set(['addresses', 'arithmetic', 'distance', 'staircase', 'powers', 'roots', 'curves', 'sets', 'mappings', 'linear', 'powermap', 'principal-root', 'branches', 'reciprocal', 'limits', 'derivative', 'cauchy-riemann']);
@@ -623,6 +645,14 @@ for (const x of data.T1_SOLUTIONS) {
   if (!x.check) continue;
   for (const s of Array.isArray(x.check) ? x.check : [x.check]) {
     try { runSpec(x.id, s); } catch (err) { record(x.id, s.type, false, `threw: ${err.message}`, ''); }
+  }
+}
+// Test 1 homework and practice: the same specs, reported under the problem id. Like the solutions above, they are not
+// part of the "n of N problems" count, which is about Test 2.
+for (const p of T1_EXTRA()) {
+  if (!p.check) continue;
+  for (const s of Array.isArray(p.check) ? p.check : [p.check]) {
+    try { runSpec(p.id, s); } catch (err) { record(p.id, s.type, false, `threw: ${err.message}`, ''); }
   }
 }
 for (const p of data.PROBLEMS_T2) {
