@@ -3,23 +3,17 @@
 // No top-level DOM access: parseRoute, groupStations and documentTitle are pure and are
 // imported by the unit tests in Node.
 //
-// Imports are the registry, the three shell helpers (theme, store, ids), two pure data
-// files (films, book), and the route-to-map rule in ./core/map-route.js. The film panel
-// itself (js/core/film.js) is imported only when a station carries a film.
-// This file does not keep a second copy of that rule. The kit template keeps the same
-// helper for sites it scaffolds. This router does not import it from kit/: Cloudflare
-// Pages strips that folder, and a missing module stops the page before start().
+// Imports are limited to the registry and the three shell helpers (theme, store, ids) on purpose.
 
-import { STATIONS, stationById, stationForProblem, stationForTopic, MAP_STORAGE_KEY, stationsForMap, threadsForMap, stationPart, normalizeMapId, mapOf, threadByToken } from './registry.js';
-import { mapForcedByRoute as mapForcedByRouteBody } from './core/map-route.js';
-import { filmsFor } from './data/films.js';
-import { BOOK } from './data/book.js';
-import { parseBookRoute } from './book/route.js';
-import { CHAPTER_MODULES } from './book/registry.js';
-import { shellChapters, bookChapter } from './data/book-path.js';
+import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForProblem, stationForTopic } from './registry.js';
+import { focusById, enabledFoci, focusStations } from './data/focus.js';
+import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
 import { createStore } from './core/store.js';
 import { watchIds } from './core/ids.js';
+import { watchWideMath } from './core/fitmath.js';
+import { watchRangeFill } from './core/rangefill.js';
+import { captureAnchor, restoreAnchor, watchCompactHeader } from './core/anchor.js';
 
 export const SITE_TITLE = 'One Point, Two Addresses';
 
@@ -30,16 +24,6 @@ export const PART_TITLES = {
   III: { title: 'Motions', note: 'Chapter 2' },
   IV: { title: 'Zoom', note: 'Chapter 3' },
   V: { title: 'The diary and the index', note: 'Lab, 4D, problems' },
-  VI: { title: 'Circuit and phase', note: 'Section 5.4, and a Chapter 1 tease' },
-  A: { title: 'Sequences', note: 'Section 4.1' },
-  B: { title: 'One step', note: 'Section 4.2' },
-  C: { title: 'Julia', note: 'Section 4.2' },
-  D: { title: 'Newton', note: 'Section 4.2' },
-  E: { title: 'Which c', note: 'Section 4.2' },
-  F: { title: 'Likely: series', note: 'Sections 4.3 to 4.4' },
-  G: { title: 'Possible: harmonic', note: 'Section 3.3' },
-  H: { title: 'The index', note: 'Exercises, then the paper' },
-  J: { title: 'After the paper', note: 'Unnumbered rooms. Not the exam clock.' },
 };
 
 const TOKEN_RE = /^[A-Za-z0-9._~-]+$/;
@@ -48,20 +32,19 @@ const LOADING_DELAY_MS = 150;
 
 // ---------------------------------------------------------------- pure helpers
 
-export function documentTitle(label) {
-  return label ? `${label} · ${SITE_TITLE}` : SITE_TITLE;
+export function documentTitle(label, siteTitle = SITE_TITLE) {
+  return label ? `${label} · ${siteTitle}` : siteTitle;
 }
 
 // Stations grouped by registry part, in Story Map order.
-export function groupStations(stations = STATIONS, mapId = 'test1') {
+export function groupStations(stations = STATIONS) {
   const sorted = [...stations].sort((a, b) => a.order - b.order);
   const groups = [];
   for (const st of sorted) {
-    const part = stationPart(st, mapId);
-    let g = groups.find((x) => x.part === part);
+    let g = groups.find((x) => x.part === st.part);
     if (!g) {
-      const meta = PART_TITLES[part] || { title: `Part ${part}`, note: '' };
-      g = { part, title: meta.title, note: meta.note, stations: [] };
+      const meta = PART_TITLES[st.part] || { title: `Part ${st.part}`, note: '' };
+      g = { part: st.part, title: meta.title, note: meta.note, stations: [] };
       groups.push(g);
     }
     g.stations.push(st);
@@ -99,43 +82,17 @@ export function parseRoute(hash) {
     return miss;
   }
 
-  // #book and #chapter-N are a third route family. They are not stations, so they
-  // do not switch the remembered test and they do not appear on either map.
-  const book = parseBookRoute(raw);
-  if (book) return { station: null, preset: null, raw, book };
-
   const exact = stationById(lower);
   if (exact) return { station: exact.id, preset: null, raw };
 
   // <station-id>-<rest>: the longest station id that is a prefix followed by '-'
   let best = null;
-  for (const st of STATIONS) {
+  for (const st of ALL_STATIONS) {
     if (lower.length > st.id.length + 1 && lower.startsWith(st.id + '-') && (!best || st.id.length > best.id.length)) best = st;
   }
   if (best) return { station: best.id, preset: { kind: 'token', token: raw.slice(best.id.length + 1) }, raw };
 
   return miss;
-}
-
-// The page for a book route. A chapter listed in js/book/registry.js loads that
-// module. The path is relative to this file, the same way a station module is.
-// The roadmap and Test prep stay on the book page.
-export function bookModuleFor(spec) {
-  if (spec && spec.kind === 'chapter') {
-    const path = CHAPTER_MODULES[spec.chapter];
-    if (typeof path === 'string' && path) return path;
-  }
-  return './stations/book.js';
-}
-
-// Which map this route forces, or null to keep the map already remembered.
-// A place owned by one test forces that test (#julia, #topic-J1, #addresses).
-// Home is shared, except a thread token. #home-t2 is Test 1. #home-f2 is Test 2.
-// An unknown hash forces nothing, so a typo does not wipe the remembered map.
-// The rule lives in js/core/map-route.js. The threads here list their maps, so this
-// course does not keep a second copy of the token test. The wrapper only passes the registry.
-export function mapForcedByRoute(station, route) {
-  return mapForcedByRouteBody(station, route, { mapOf, threadByToken, normalizeMapId });
 }
 
 // ---------------------------------------------------------------- DOM helpers (browser only)
@@ -171,13 +128,54 @@ function titleNodes(title) {
   return out;
 }
 
+// ---------------------------------------------------------------- the colour key (rebuilt per focus)
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  return n;
+}
+function keyLine(children) {
+  const svg = svgEl('svg', { class: 'key-line', viewBox: '0 0 52 18', 'aria-hidden': 'true', focusable: 'false' });
+  for (const c of children) svg.append(svgEl(c[0], c[1]));
+  return svg;
+}
+const THREAD_WORDS = {
+  T1: 'T1 a blue disc', T2: 'T2 an orange dashed ring', T3: 'T3 a purple diamond',
+  T4: 'T4 a green square', T5: 'T5 a disc that is half blue, half orange', T6: 'T6 a red ring with a cross',
+};
+function keySwatch(key, focus) {
+  switch (key) {
+    case 'arg-home':
+      return keyLine([['path', { class: 'key-axis', d: 'M4 16H50M12 16L24.86 0.68' }], ['path', { class: 'arg-home', d: 'M24 16A12 12 0 0 0 19.71 6.81' }]]);
+    case 'arg-ghost':
+      if (focus.id !== 't1') {
+        return keyLine([['circle', { class: 'ghost-dot', cx: 26, cy: 2.5, r: 2.5 }], ['circle', { class: 'solid-dot', cx: 26, cy: 9, r: 3 }], ['circle', { class: 'ghost-dot', cx: 26, cy: 15.5, r: 2.5 }]]);
+      }
+      return keyLine([['path', { class: 'key-axis', d: 'M4 16H50M12 16L24.86 0.68' }],
+        ['path', { class: 'arg-ghost', d: 'M18 16A6 6 0 0 0 15.86 11.4M26 16A14 14 0 0 0 21.0 5.28M30 16A18 18 0 0 0 23.57 2.21' }],
+        ['path', { class: 'arg-home', d: 'M22 16A10 10 0 0 0 18.43 8.34' }]]);
+    case 'seam':
+      return keyLine([['line', { class: 'seam-line', x1: 2, y1: 9, x2: 50, y2: 9 }]]);
+    case 'threads': {
+      const box = el('span', { class: 'nav-threads key-threads', 'aria-hidden': 'true' });
+      for (const t of focus.threads || []) box.append(el('i', { class: 'thread-dot', 'data-thread': t }));
+      return box;
+    }
+    default:
+      return el('span', { class: 'key-swatch', 'data-key': key });
+  }
+}
+function keyText(item, focus) {
+  if (item.key !== 'threads') return item.text;
+  const words = (focus.threads || []).map((t) => THREAD_WORDS[t]).filter(Boolean);
+  return words.length ? `${item.text} ${words.join(', ')}.` : item.text;
+}
+
 const THEME_API = Object.freeze({ cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion });
 
 let running = null;
-const scrollMem = new Map();
-let lastHash = '';
-let restoreScroll = false;
-let pendingScroll = null;
 
 export function start() {
   if (running) return running.stop;
@@ -189,10 +187,15 @@ export function start() {
   const skipLink = document.getElementById('skip-link');
   const footer = document.getElementById('site-footer');
   const routeStatus = document.getElementById('route-status');
+  const brandLink = document.getElementById('site-title');
+  const brandText = brandLink ? brandLink.querySelector('.site-title-text') : null;
+  const footerLine = footer ? footer.querySelector('p') : null;
+  const keyList = footer ? footer.querySelector('.colour-key-list') : null;
+  const switchHost = document.getElementById('focus-switch');
   if (!view || !nav) throw new Error('index.html must contain #view and #site-nav');
 
   const store = createStore('mv:');
-  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null };
+  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null };
   const cleanups = [];
   const listen = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
@@ -207,70 +210,71 @@ export function start() {
 
   // ------------------------------------------------------------ navigation list
 
-  let activeMap = 'test1';
-
-  function readMap() {
-    try {
-      return normalizeMapId(store.get(MAP_STORAGE_KEY, 'test1'));
-    } catch {
-      return 'test1';
-    }
+  // The menu of the current focus: its parts, its stations in order, numbered by position (home is the dot).
+  function focusGroups(focus) {
+    let n = 0;
+    return (focus.parts || []).map((p) => ({
+      part: p.part, title: p.title, note: p.note,
+      stations: (p.stations || []).map((id) => stationById(id)).filter(Boolean).map((st) => ({ st, num: st.id === 'home' ? '·' : String(++n) })),
+    })).filter((g) => g.stations.length);
   }
 
-  function syncFooter() {
-    const note = document.getElementById('site-footer-note');
-    if (!note) return;
-    note.textContent = 'Chapters 1 to 7 for MAT 412. Chapters 4 and 5 are open. It runs in your browser and works offline.';
-  }
-
-  // The drawer is the same list on every page: Chapters 1–7, then Test prep.
-  function buildShellNav() {
+  function buildNav(focus) {
     nav.replaceChildren();
-    const list = el('ul', { class: 'nav-list', id: 'nav-chapters', 'aria-label': 'Chapters' });
-    for (const ch of shellChapters()) {
-      list.append(el('li', {}, el('a', {
-        class: 'nav-link', id: `nav-chapter-${ch.n}`, href: `#chapter-${ch.n}`, 'data-chapter': String(ch.n),
-        'aria-label': `${ch.n} ${ch.title}`,
-      }, [
-        el('span', { class: 'nav-num', 'aria-hidden': 'true' }, String(ch.n)),
-        el('span', { class: 'nav-title' }, ch.title),
-      ])));
+    const groups = focusGroups(focus);
+    if (groups.length === 0) {
+      nav.append(el('p', { class: 'muted' }, 'No places are registered.'));
+      return;
     }
-    list.append(el('li', {}, el('a', {
-      class: 'nav-link', id: 'nav-test-prep', href: '#test-prep', 'aria-label': 'Test prep',
-    }, [
-      el('span', { class: 'nav-num', 'aria-hidden': 'true' }, ''),
-      el('span', { class: 'nav-title' }, 'Test prep'),
-    ])));
-    nav.append(list);
-  }
-
-  function whereText(route, st) {
-    if (route.book) {
-      if (route.book.kind === 'prep') return 'Test prep';
-      if (route.book.kind === 'chapter') {
-        const ch = bookChapter(route.book.chapter);
-        return ch ? `Chapter ${ch.n} · ${ch.title}` : `Chapter ${route.book.chapter}`;
+    const lit = new Set(focus.threads || []);
+    for (const g of groups) {
+      const titleId = `nav-part-${g.part}`;
+      const list = el('ul', { class: 'nav-list', 'aria-labelledby': titleId });
+      for (const { st, num } of g.stations) {
+        const dots = el('span', { class: 'nav-threads', 'aria-hidden': 'true' });
+        for (const t of st.threads || []) if (lit.has(t)) dots.append(el('i', { class: 'thread-dot', 'data-thread': t }));
+        const link = el('a', { class: 'nav-link', id: `nav-${st.id}`, href: joinHash(focus.id, st.id), 'data-station': st.id }, [
+          el('span', { class: 'nav-num', 'aria-hidden': 'true' }, num),
+          el('span', { class: 'nav-title' }, titleNodes(st.title)),
+          dots,
+        ]);
+        list.append(el('li', {}, link));
       }
-      return 'The book · Chapters 1–7';
+      nav.append(
+        el('section', { class: 'nav-part', 'data-part': g.part }, [
+          el('p', { class: 'nav-part-title', id: titleId }, [
+            el('span', { class: 'nav-part-roman' }, g.part),
+            el('span', { class: 'nav-part-name' }, g.title),
+            el('span', { class: 'nav-part-note' }, titleNodes(g.note || '')),
+          ]),
+          list,
+        ]),
+      );
     }
-    if (!st || st.id === 'home') return 'The book · Chapters 1–7';
-    if (st.id === 'problems') return 'Test prep · Test 1';
-    if (st.id === 'index') return 'Test prep · Test 2';
-    if (st.chapter) {
-      const ch = bookChapter(st.chapter);
-      const name = ch ? ch.title : st.title;
-      return `Chapter ${st.chapter} · ${name}`;
-    }
-    return st.title;
   }
 
-  function placeWhere(root, text) {
-    if (!root || !text || root.querySelector('.where-line')) return;
-    const h1 = root.querySelector('h1');
-    if (!h1) return;
-    const line = el('p', { class: 'where-line', id: 'where-line' }, text);
-    h1.insertAdjacentElement('afterend', line);
+  // Everything in the shell that depends on the focus: menu, brand, footer line, colour key, the switch.
+  function applyShell(focus) {
+    if (state.shellFocus === focus.id) return;
+    state.shellFocus = focus.id;
+    buildNav(focus);
+    if (brandText) {
+      // Phones show a short title when the focus has one (critic r2, N11); the full title stays the link's name.
+      if (focus.titleShort && focus.titleShort !== focus.title) {
+        brandText.replaceChildren(el('span', { class: 'title-long' }, focus.title), el('span', { class: 'title-short', 'aria-hidden': 'true' }, focus.titleShort));
+        if (brandLink) brandLink.setAttribute('aria-label', focus.title);
+      } else {
+        brandText.textContent = focus.title;
+        if (brandLink) brandLink.removeAttribute('aria-label');
+      }
+    }
+    if (brandLink) brandLink.setAttribute('href', joinHash(focus.id, 'home'));
+    if (footerLine) footerLine.textContent = focus.footer;
+    if (keyList) {
+      keyList.replaceChildren();
+      for (const item of focus.colourKey || []) keyList.append(el('li', {}, [keySwatch(item.key, focus), el('span', {}, keyText(item, focus))]));
+    }
+    if (focusSwitch) focusSwitch.sync(focus.id);
   }
 
   function revealActive() {
@@ -281,15 +285,9 @@ export function start() {
     if (ar.top < nr.top || ar.bottom > nr.bottom) nav.scrollTop += ar.top - nr.top - (nr.height - ar.height) / 2;
   }
 
-  function markCurrent(id, bookRoute, station) {
-    let chapter = '';
-    let prep = false;
-    if (bookRoute && bookRoute.kind === 'chapter') chapter = String(bookRoute.chapter);
-    else if ((bookRoute && bookRoute.kind === 'prep') || id === 'problems' || id === 'index') prep = true;
-    else if (station && station.chapter && station.chapter <= 7) chapter = String(station.chapter);
+  function markCurrent(id) {
     for (const a of nav.querySelectorAll('a.nav-link')) {
-      const on = prep ? a.id === 'nav-test-prep' : (chapter !== '' && a.dataset.chapter === chapter);
-      if (on) a.setAttribute('aria-current', 'page');
+      if (a.dataset.station === id) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     revealActive();
@@ -316,14 +314,13 @@ export function start() {
 
   // ------------------------------------------------------------ router panels
 
-  function buildNoSuchPlace(raw) {
+  function buildNoSuchPlace(raw, focus) {
     const list = el('ol', { class: 'place-list', id: 'no-such-place-list' });
-    const places = stationsForMap(activeMap);
-    for (const st of [...places].sort((a, b) => a.order - b.order)) {
+    for (const { st, num } of focusGroups(focus).flatMap((g) => g.stations)) {
       list.append(
         el('li', {}, [
-          el('a', { class: 'place-link', href: `#${st.id}` }, [
-            el('span', { class: 'place-num' }, st.order === 0 ? '·' : String(st.order)),
+          el('a', { class: 'place-link', href: joinHash(focus.id, st.id) }, [
+            el('span', { class: 'place-num' }, num),
             el('span', { class: 'place-title' }, st.title),
           ]),
           el('span', { class: 'place-summary' }, st.summary || ''),
@@ -333,17 +330,11 @@ export function start() {
     return el('div', { class: 'panel no-such-place', id: 'no-such-place' }, [
       el('h1', { class: 'panel-title' }, 'No such place'),
       el('p', { class: 'lede' }, ['Nothing lives at ', el('code', { class: 'route-token' }, `#${shorten(raw, 60)}`), '.']),
-      el('p', {}, `The link may be mistyped or from an older version. These are the places on ${activeMap === 'test2' ? 'Test 2' : 'Test 1'}. Pick one, or go back to the map.`),
-      el('p', { class: 'muted' }, [
-        'Problem links look like ',
-        el('code', {}, '#problem-1-4-2'),
-        ' or ',
-        el('code', {}, '#problem-P3'),
-        '. Topic links look like ',
-        el('code', {}, '#topic-T2-4'),
-        '.',
-      ]),
-      el('div', { class: 'row' }, el('a', { class: 'btn btn-primary', id: 'no-such-place-home', href: '#home' }, 'Back to the map')),
+      el('p', {}, 'The link may be mistyped or from an older version. Pick a place below, or go back to the map.'),
+      focus.id === 't1'
+        ? el('p', { class: 'muted' }, ['Problem links look like ', el('code', {}, '#problem-1-4-2'), ' or ', el('code', {}, '#problem-P3'), '. Topic links look like ', el('code', {}, '#topic-T2-4'), '.'])
+        : el('p', { class: 'muted' }, ['Links in this focus look like ', el('code', {}, `#${focus.id}/home`), ', ', el('code', {}, `#${focus.id}/tricks`), ' or ', el('code', {}, `#${focus.id}/bank`), '.']),
+      el('div', { class: 'row' }, el('a', { class: 'btn btn-primary', id: 'no-such-place-home', href: joinHash(focus.id, 'home') }, 'Back to the map')),
       el('h2', { class: 'panel-subtitle' }, 'All the places'),
       list,
     ]);
@@ -360,7 +351,7 @@ export function start() {
       el('h1', { class: 'panel-title' }, st.title),
       el('p', { class: 'lede' }, 'This station is under construction.'),
       el('p', {}, 'It did not load. If your connection dropped, reload the page. If not, there is nothing to draw here yet. The rest of the map still works.'),
-      el('div', { class: 'row' }, [el('a', { class: 'btn btn-primary', id: 'under-construction-home', href: '#home' }, 'Back to the map'), retry]),
+      el('div', { class: 'row' }, [el('a', { class: 'btn btn-primary', id: 'under-construction-home', href: joinHash(getFocus(), 'home') }, 'Back to the map'), retry]),
       el('details', { class: 'error-details' }, [
         el('summary', {}, 'What went wrong'),
         el('pre', { id: 'under-construction-detail' }, String(err && err.message ? err.message : err)),
@@ -370,23 +361,65 @@ export function start() {
 
   // ------------------------------------------------------------ mounting
 
+  // navigate('roots') keeps the current focus; navigate('t2/exp') names one.
   function navigate(token) {
-    const hash = `#${String(token).replace(/^#/, '')}`;
+    const sp = splitHash(String(token));
+    const hash = joinHash(sp.focus || getFocus(), sp.route);
     if (location.hash === hash) render();
     else location.hash = hash;
   }
 
-  function makeCtx(route, st, mapId) {
+  // The switch: stay on the place when the new focus has it, otherwise go to that focus's home.
+  function setFocus(id) {
+    const focus = focusById(id);
+    if (!focus || !focus.enabled) return;
+    const here = view.dataset.station || '';
+    const stays = here && focusStations(id).includes(here);
+    state.announceFocus = true;
+    // Same place in the new focus: keep the item in the address (the mind-map rewrites it without telling the router)
+    // and keep the reader's scroll position (critic r1, P1-11).
+    const liveRoute = splitHash(location.hash).route || state.route;
+    // Critic r2, N4: a pixel offset means nothing on a page of another height. Same station: remember WHAT was at the
+    // top of the window (the station's own answer through ctx.scrollAnchor, else the topmost element with an id) and
+    // put that back under the header after the new focus has rendered. Another station (home to home): start at the top.
+    state.anchor = null;
+    // Every focus has its own page at 'home', so home to home counts as another station.
+    if (stays && here !== 'home' && window.scrollY > 4) {
+      let own = null;
+      const hook = state.anchorHook;
+      if (hook && typeof hook.capture === 'function') { try { own = hook.capture(); } catch (err) { console.warn('[mv] scrollAnchor.capture threw', err); } }
+      state.anchor = { station: here, own: own == null ? null : own, dom: captureAnchor(view) };
+    }
+    const hash = joinHash(id, stays ? liveRoute : 'home');
+    if (location.hash === hash) render();
+    else location.hash = hash;
+  }
+
+  const T1_IDS = new Set(STATIONS.map((x) => x.id));
+
+  function makeCtx(route, st, focus) {
+    // Legacy contract: a Test 1 station sees exactly the Test 1 lists it was written against.
+    const legacy = T1_IDS.has(st.id) && !(st.id === 'home' && focus.id !== 't1');
+    const lit = new Set(focus.threads || []);
     return Object.freeze({
       navigate,
       route: route.raw || 'home',
       station: st,
-      map: mapId,
-      stations: stationsForMap(mapId),
-      threads: threadsForMap(mapId),
+      stations: legacy ? STATIONS : focusStations(focus.id).map((id) => stationById(id)).filter(Boolean),
+      threads: legacy ? THREADS : ALL_THREADS.filter((t) => lit.has(t.id)),
       preset: route.preset,
       store,
       theme: THEME_API,
+      focus: focus.id,
+      focusInfo: focus,
+      setFocus,
+      href: (r) => joinHash(focus.id, r),
+      // Focus-switch scroll hook (optional). A station calls ctx.scrollAnchor({ capture, restore }) during mount.
+      //   capture()    -> any small value naming what the reader is looking at (an item id, an open section), or null
+      //   restore(key) -> put that item back under the header in THIS mount; return true when handled (may be async:
+      //                   return a Promise of true). Anything else falls back to the router's own id-based re-anchor.
+      // Only called when the focus switch keeps the same station.
+      scrollAnchor: (hook) => { if (hook && typeof hook === 'object') state.anchorHook = hook; },
     });
   }
 
@@ -402,52 +435,21 @@ export function start() {
   function teardown() {
     const cur = state.current;
     state.current = null;
+    state.anchorHook = null;
+    if (state.stopAnchor) { state.stopAnchor(); state.stopAnchor = null; }
     if (state.stopIds) { state.stopIds(); state.stopIds = null; }
     if (cur) runUnmount(cur.id, cur.unmount);
   }
 
   function finish(first, label) {
-    if (routeStatus) routeStatus.textContent = label;
-    if (!first) view.focus({ preventScroll: true });
-  }
-
-  async function renderBook(seq, route, first) {
-    const spec = route.book;
-    const label = spec.kind === 'chapter' ? `Chapter ${spec.chapter}` : spec.kind === 'prep' ? 'Test prep' : 'The Book';
-    view.dataset.state = 'loading';
-    document.title = documentTitle(label);
-    const section = el('section', {
-      class: 'station', id: 'station-book', 'data-station': 'book', 'data-book': spec.kind,
-    });
-    view.append(section);
-    state.stopIds = watchIds(section, 'book');
-    try {
-      const mod = await import(bookModuleFor(spec));
-      if (seq !== state.seq) return;
-      if (typeof mod.mount !== 'function') throw new Error('book page has no mount() export');
-      section.replaceChildren();
-      const unmount = mod.mount(section, Object.freeze({
-        navigate,
-        store,
-        book: spec,
-        map: activeMap,
-      }));
-      if (seq !== state.seq) {
-        runUnmount('book', unmount);
-        return;
-      }
-      state.current = { id: 'book', unmount: typeof unmount === 'function' ? unmount : null };
-      placeWhere(section, whereText(route, null));
-      view.dataset.state = 'ready';
-      if (pendingScroll != null) window.scrollTo(0, pendingScroll);
-      finish(first, label);
-    } catch (err) {
-      if (seq !== state.seq) return;
-      console.error(`[mv] the book page failed to load: ${err && err.message ? err.message : err}`, err);
-      section.replaceChildren(buildUnderConstruction({ id: 'book', title: label }, err));
-      view.dataset.state = 'error';
-      finish(first, `${label}: under construction`);
+    if (routeStatus) {
+      const f = focusById(getFocus());
+      routeStatus.textContent = state.announceFocus && f ? `${f.label} focus. ${label}` : label;
     }
+    state.announceFocus = false;
+    // Someone working the focus switch from the keyboard keeps their place in it (Left/Right again, Home, End).
+    const inSwitch = !!(switchHost && switchHost.contains(document.activeElement));
+    if (!first && !inSwitch) view.focus({ preventScroll: true });
   }
 
   async function render() {
@@ -456,51 +458,43 @@ export function start() {
     teardown();
     const first = state.first;
     state.first = false;
+    const anchor = state.anchor || null;
+    state.anchor = null;
 
-    const route = parseRoute(location.hash);
-    const nowHash = location.hash || '#home';
-    if (lastHash && lastHash !== nowHash) scrollMem.set(lastHash, window.scrollY);
-    pendingScroll = restoreScroll ? (scrollMem.get(nowHash) ?? null) : null;
-    restoreScroll = false;
-    lastHash = nowHash;
+    const split = splitHash(location.hash);
+    const route = parseRoute(split.route);
     const st = route.station ? stationById(route.station) : null;
-    const forced = mapForcedByRoute(st, route);
-    const mapId = forced || readMap();
-    if (forced) {
-      try {
-        if (store.get(MAP_STORAGE_KEY, 'test1') !== mapId) store.set(MAP_STORAGE_KEY, mapId);
-      } catch { /* memory only */ }
+    const before = getFocus();
+    const focusId = setCurrentFocus(resolveFocus({ hashFocus: split.focus, stored: storedFocus(store), stationId: st ? st.id : null }), store);
+    const focus = focusById(focusId) || enabledFoci()[0];
+    if (state.shellFocus && before !== focusId) state.announceFocus = true;
+    applyShell(focus);
+    state.route = route.raw || 'home';
+    // Keep the address bar linkable: '#roots' becomes '#t1/roots'. replaceState fires no hashchange.
+    if (st) {
+      const canon = joinHash(focusId, state.route);
+      if (location.hash !== canon) {
+        try { history.replaceState(null, '', canon); } catch { /* sandboxed history */ }
+      }
     }
-    activeMap = mapId;
-    document.body.dataset.map = mapId;
-    document.body.dataset.book = route.book ? 'true' : 'false';
-    document.body.dataset.station = st ? st.id : '';
-    syncFooter();
-    buildShellNav();
 
     setNavOpen(false);
     view.replaceChildren();
     view.dataset.route = route.raw || 'home';
     view.dataset.station = st ? st.id : '';
-    view.dataset.map = mapId;
-    if (pendingScroll == null) window.scrollTo(0, 0);
-    markCurrent(st ? st.id : null, route.book, st);
-
-    if (route.book) {
-      await renderBook(seq, route, first);
-      return;
-    }
+    window.scrollTo(0, 0);
+    markCurrent(st ? st.id : null);
 
     if (!st) {
       view.dataset.state = 'nosuchplace';
-      document.title = documentTitle('No such place');
-      view.append(buildNoSuchPlace(route.raw));
+      document.title = documentTitle('No such place', focus.title);
+      view.append(buildNoSuchPlace(location.hash.replace(/^#/, ''), focus));
       finish(first, 'No such place');
       return;
     }
 
     view.dataset.state = 'loading';
-    document.title = documentTitle(st.title);
+    document.title = documentTitle(st.title, focus.title);
     const section = el('section', { class: 'station', id: `station-${st.id}`, 'data-station': st.id });
     view.append(section);
     state.stopIds = watchIds(section, st.id);          // every link and tab stop the station builds gets a stable id (js/core/ids.js)
@@ -512,42 +506,29 @@ export function start() {
     }, LOADING_DELAY_MS);
 
     try {
-      const mod = await import(st.module);
+      const mod = await import(st.id === 'home' && focus.home ? focus.home : st.module);
       if (seq !== state.seq) return;
       if (typeof mod.mount !== 'function') throw new Error(`station module ${st.module} has no mount() export`);
       clearTimeout(state.loadingTimer);
       if (placeholder) placeholder.remove();
       section.replaceChildren();
-      const ctx = makeCtx(route, st, mapId);
-      const unmount = await mod.mount(section, ctx);
+      const unmount = await mod.mount(section, makeCtx(route, st, focus));
       if (seq !== state.seq) {
         runUnmount(st.id, unmount);
         return;
       }
-      // A station can carry films (js/data/films.js). The film panel owns its own unmount; a film that
-      // fails to load never takes the station down with it.
-      let unFilms = null;
-      const films = filmsFor(st.id);
-      if (films.length) {
-        try {
-          const { mountFilms } = await import('./core/film.js');
-          if (seq !== state.seq) {
-            runUnmount(st.id, unmount);
-            return;
-          }
-          unFilms = mountFilms(section, films, ctx, { book: BOOK });
-        } catch (err) {
-          console.error(`[mv] films for "${st.id}" failed to load`, err);
-        }
-      }
-      const both = (typeof unmount === 'function' || unFilms)
-        ? () => { if (unFilms) runUnmount(`${st.id} films`, unFilms); if (typeof unmount === 'function') unmount(); }
-        : null;
-      state.current = { id: st.id, unmount: both };
-      placeWhere(section, whereText(route, st));
+      state.current = { id: st.id, unmount: typeof unmount === 'function' ? unmount : null };
       view.dataset.state = 'ready';
-      if (pendingScroll != null) window.scrollTo(0, pendingScroll);
       finish(first, st.title);
+      if (anchor && anchor.station === st.id) {
+        const hook = state.anchorHook;
+        let handled = false;
+        if (anchor.own != null && hook && typeof hook.restore === 'function') {
+          try { handled = await hook.restore(anchor.own); } catch (err) { console.warn('[mv] scrollAnchor.restore threw', err); }
+          if (seq !== state.seq) return;
+        }
+        if (handled !== true && anchor.dom) state.stopAnchor = restoreAnchor(view, anchor.dom);
+      }
     } catch (err) {
       // A superseded navigation must not touch the timer: it now belongs to the newer one.
       if (seq !== state.seq) return;
@@ -611,20 +592,16 @@ export function start() {
     });
   }
 
-  listen(window, 'popstate', () => { restoreScroll = true; });
+  const focusSwitch = mountFocusSwitch(switchHost, { onChange: setFocus });
+  cleanups.push(() => focusSwitch.destroy());
+  cleanups.push(watchWideMath(view));
+  cleanups.push(watchRangeFill(document.body));
+  cleanups.push(watchCompactHeader(document.getElementById('site-header')));
   listen(window, 'hashchange', render);
-
-  function syncHeaderHeight() {
-    const header = document.getElementById('site-header');
-    if (!header) return;
-    document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
-  }
-  syncHeaderHeight();
-  listen(window, 'resize', syncHeaderHeight);
 
   const mv = (window.__mv = window.__mv || { planes: new Map() });
   if (!mv.planes) mv.planes = new Map();
-  mv.app = { render, navigate, state: () => view.dataset.state };
+  mv.app = { render, navigate, setFocus, focus: getFocus, state: () => view.dataset.state };
 
   function stop() {
     for (const fn of cleanups.splice(0)) fn();

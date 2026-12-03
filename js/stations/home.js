@@ -1,12 +1,12 @@
 // js/stations/home.js
 // The Map: the first screen of the site. A finder, one draggable dot with both of its addresses and all of its names,
-// the four-line spine of the test, an SVG map of the places with the story threads, and a night-before plan.
+// the four-line spine of the test, an SVG map of the 21 places with the three story threads, and a night-before plan.
 //
 // Pure helpers (layoutMap, the finder, the readout) have no DOM and import in Node. All DOM work happens inside mount.
 // Every text goes through textContent, createTextNode, prose() or appendStatement() (tex() in problems.js); there is no innerHTML in this file.
 // Design: docs/designs/iter-1/i1-station-home-problems.md (sections 2 to 5 and Appendix A).
 
-import { STATIONS, THREADS, stationById, stationForTopic, threadByToken, threadLabel, threadLinkPrefix, stationsForMap } from '../registry.js';
+import { STATIONS, THREADS, stationById, stationForTopic, threadLabel, threadLinkPrefix } from '../registry.js';
 import { PROBLEMS, TOPICS, problemById, routeFor, topicRoute, statementParts } from '../data/problems.js';
 import { createPlane, drawCartAddress, drawPolarAddress, drawSeam } from '../core/plane.js';
 import { createExplainer } from '../core/explainer.js';
@@ -14,9 +14,6 @@ import { createStaircase } from '../core/staircase.js';
 import { cart as tintCart, polar as tintPolar, prose } from '../core/katex.js';
 import { C, Arg, abs, eq, fromPolar, fmtCart, fmtNum, fmtAngle, exactAngle, texAngle } from '../core/complex.js';
 import { sanitizeProgress, countTicked, stationNeighbours, shortTitle, shortThreadTitle, typesetTitle, titleSpan, appendStatement, PROGRESS_KEY } from './problems.js';
-import { mapSwitch } from './map-switch.js';
-import { mountTest2Home } from './home-test2.js';
-import { mountMatrixBoard } from './matrix-board.js';
 
 export { shortTitle, shortThreadTitle };
 
@@ -27,8 +24,8 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // The narrowest host that gets the serpentine map. 712 is where the part captions (the longest words on the map) still clear each other
 // in the collision sweep of the unit tests (U6); below it a caption pair overlaps, so the tall single column takes over.
 export const WIDE_MIN = 712;
-// The part names. app.js keeps its own copy (PART_TITLES); a unit test checks that they still agree.
-export const PART_LABELS = { I: 'The point (Ch 1)', II: 'Curves and sets (Ch 1)', III: 'Motions (Ch 2)', IV: 'Zoom (Ch 3)', V: 'The diary and the index', VI: 'Circuit (§5.4) and phase' };
+// The five part names. app.js keeps its own copy (PART_TITLES); a unit test checks that they still agree.
+export const PART_LABELS = { I: 'The point (Ch 1)', II: 'Curves and sets (Ch 1)', III: 'Motions (Ch 2)', IV: 'Zoom (Ch 3)', V: 'The diary and the index' };
 export const GEOM = Object.freeze({
   PADX: 24, COLS: 7, TOP: 64, PITCH: 156, BOTTOM: 100, LANE: 9, PILL_W: 26, PILL_H: 40, CHAR_W: 6.6,
   N_AXIS: 32, N_PITCH: 48, N_PART_H: 30, N_TOP: 8, N_BOTTOM: 12,
@@ -67,7 +64,7 @@ export function threadStops(stations, threadId) {
 }
 
 // Pure geometry of the map for a container width. Wide (>= WIDE_MIN): 3 serpentine rows of 7. Narrow: one vertical track.
-export function layoutMap(stations = STATIONS, width = 360, threads = THREADS, problems = PROBLEMS, partLabels = PART_LABELS) {
+export function layoutMap(stations = STATIONS, width = 360, threads = THREADS, problems = PROBLEMS) {
   const K = GEOM;
   const list = stations.slice().sort((a, b) => a.order - b.order);
   const W = Math.max(280, Math.round(Number(width) || 360));
@@ -102,7 +99,7 @@ export function layoutMap(stations = STATIONS, width = 360, threads = THREADS, p
       const first = i === 0 || list[i - 1].part !== s.part;
       if (first || c === 0) {
         parts.push({
-          part: s.part, text: `${s.part} · ${partLabels[s.part] || s.part}` + (first ? '' : ' cont.'), cont: !first,
+          part: s.part, text: `${s.part} · ${PART_LABELS[s.part]}` + (first ? '' : ' cont.'), cont: !first,
           x: x - dir * 12, y: y - 44, anchor: dir > 0 ? 'start' : 'end', node: s.id,
         });
       }
@@ -114,7 +111,7 @@ export function layoutMap(stations = STATIONS, width = 360, threads = THREADS, p
     rows = list.length;
     list.forEach((s, i) => {
       if (i === 0 || list[i - 1].part !== s.part) {
-        parts.push({ part: s.part, text: `${s.part} · ${partLabels[s.part] || s.part}`, cont: false, x: 78, y: y + 20, anchor: 'start', node: s.id });
+        parts.push({ part: s.part, text: `${s.part} · ${PART_LABELS[s.part]}`, cont: false, x: 78, y: y + 20, anchor: 'start', node: s.id });
         y += K.N_PART_H;
       }
       const cy = y + K.N_PITCH / 2;
@@ -353,7 +350,6 @@ const CSS = `
 .home-map a.map-station:focus-visible .hit { stroke: var(--focus); stroke-width: 2.5; }
 .home-map .stop { fill: var(--tone); stroke: var(--surface); stroke-width: 1.5; }
 .home-map .stop[data-thread="T2"] { fill: var(--surface); stroke: var(--tone); stroke-width: 2.5; }
-.home-map .stop[data-thread="C1"] { fill: var(--surface); stroke: var(--tone); stroke-width: 2; }
 .home-map .pdot { fill: none; stroke: var(--text-muted); stroke-width: 1.4; }
 .home-map .pdot.is-done { fill: var(--ok); stroke: var(--ok); }
 .home-map .map-num { fill: var(--text-muted); font: 600 11px var(--font-mono); }
@@ -363,8 +359,7 @@ const CSS = `
 .home-map .is-dim { opacity: 0.3; }
 .home-map .thread-line.is-dim { opacity: 0.18; }
 .home-map[data-focus="T1"] .stop:not([data-thread="T1"]), .home-map[data-focus="T2"] .stop:not([data-thread="T2"]),
-.home-map[data-focus="T3"] .stop:not([data-thread="T3"]),
-.home-map[data-focus="C1"] .stop:not([data-thread="C1"]) { opacity: 0.25; }
+.home-map[data-focus="T3"] .stop:not([data-thread="T3"]) { opacity: 0.25; }
 .home-swatch { flex: none; }
 .home-swatch .swatch-line { stroke: var(--tone); stroke-width: 3; stroke-linecap: round; }
 .home-legend { margin: var(--space-3) 0 var(--space-1); }
@@ -374,7 +369,6 @@ const CSS = `
 .home-plan .chips { margin-top: var(--space-1); }
 .home-plan .chips .chip { min-height: 2rem; font-size: 0.88rem; }
 .home-header-actions { margin-top: var(--space-2); }
-.home-topics .chip { max-width: 100%; }
 `;
 
 // ---------------------------------------------------------------- DOM helpers (browser only; called from mount)
@@ -420,10 +414,6 @@ function proseEl(tag, attrs, text) {
 // ---------------------------------------------------------------- mount
 
 export function mount(el, ctx) {
-  const token = ctx && ctx.preset && ctx.preset.kind === 'token';
-  if (!token) return import('./book.js').then((mod) => mod.mountBookHome(el, ctx, { kind: 'roadmap', chapter: null, focus: null }));
-  if (ctx && ctx.map === 'test2') return mountTest2Home(el, ctx);
-  const mapStations = stationsForMap('test1');
   const t0 = performance.now();
   const store = ctx.store;
   const style = document.createElement('style');
@@ -442,10 +432,7 @@ export function mount(el, ctx) {
 
   let progress = sanitizeProgress(safeGet(PROGRESS_KEY, {}));
   let focusThread = null;
-  if (ctx.preset && ctx.preset.kind === 'token') {
-    const th = threadByToken(ctx.preset.token);
-    if (th && Array.isArray(th.maps) && th.maps.includes('test1')) focusThread = th.id;
-  }
+  if (ctx.preset && ctx.preset.kind === 'token' && /^t[123]$/i.test(String(ctx.preset.token))) focusThread = String(ctx.preset.token).toUpperCase();
   let geom = null;
   let lastW = 0;
   let relayoutRaf = 0;
@@ -461,12 +448,11 @@ export function mount(el, ctx) {
 
   // ---- header
   const self = ctx.station && ctx.station.id ? stationById(ctx.station.id) || stationById('home') : stationById('home');
-  const badges = h('ul', { class: 'thread-badges', 'aria-label': 'The story threads' });
+  const badges = h('ul', { class: 'thread-badges', 'aria-label': 'The three story threads' });
   for (const th of THREADS) {
     badges.append(h('li', null, h('span', { class: 'thread-badge', 'data-thread': th.id, title: th.summary }, threadLabel(th))));
   }
   const header = h('header', { class: 'station-header' },
-    mapSwitch(ctx, 'home-which'),
     h('h1', null, self.title),
     h('p', { class: 'station-lede' },
       `Test 1 is not ${PROBLEMS.length} recipes. It is one picture, seen from different sides. Drag the dot, read the four lines, then find your problem on the map.`),
@@ -476,7 +462,7 @@ export function mount(el, ctx) {
       h('a', { class: 'btn', id: 'home-open-problems', href: '#problems' }, 'Open the problem index')));
 
   // ---- finder
-  const items = buildSearchItems(PROBLEMS, mapStations, TOPICS);
+  const items = buildSearchItems();
   const finderInput = h('input', {
     type: 'search', id: 'home-finder', placeholder: '1.4.2, P3, circle, roots of unity', autocomplete: 'off', spellcheck: 'false', 'aria-controls': 'home-finder-results',
   });
@@ -663,11 +649,10 @@ export function mount(el, ctx) {
   const progressText = h('span', { id: 'home-progress-text' });
   const progressLine = h('p', { class: 'home-progress', id: 'home-progress' }, progressText, document.createTextNode(' '),
     h('a', { href: '#problems', id: 'home-progress-link' }, 'Open the problem index'));
-  const matrixPanel = mountMatrixBoard(mapStations, 'test1');
   const mapPanel = h('section', { class: 'panel', id: 'home-map-panel', 'aria-labelledby': 'home-map-title' },
     h('h2', { id: 'home-map-title' }, 'The map'),
     h('p', { class: 'muted' },
-      'Each place is a stop. The lines are the story threads: a dot on a line means that thread stops there. A stop with no dot on a line is one that line skips. The small circles under a place are its review problems; they fill in when you tick them in the problem index.'),
+      'Each place is a stop. The three lines are the story threads: a dot on a line means that thread stops there. The small circles under a place are its review problems; they fill in when you tick them in the problem index.'),
     legend, threadNote, mapHost, fallbackHost, progressLine);
 
   const ownedIds = (id) => PROBLEMS.filter((p) => p.station === id).map((p) => p.id);
@@ -683,7 +668,7 @@ export function mount(el, ctx) {
     svg.setAttribute('hidden', '');
     if (fallbackHost.childNodes.length) return;
     const list = h('ul', { class: 'place-list', id: 'home-map-fallback' });
-    for (const st of [...mapStations].sort((a, b) => a.order - b.order)) {
+    for (const st of [...STATIONS].sort((a, b) => a.order - b.order)) {
       list.append(h('li', null, h('a', { class: 'place-link', href: `#${st.id}` },
         h('span', { class: 'place-num' }, st.order === 0 ? '·' : String(st.order)), h('span', { class: 'place-title' }, titleSpan(st.title)))));
     }
@@ -700,7 +685,7 @@ export function mount(el, ctx) {
       svg.removeAttribute('width');
       svg.removeAttribute('height');
       svg.setAttribute('data-mode', g.mode);
-      svg.setAttribute('aria-label', `Map of the ${mapStations.length} places in story order, with ${THREADS.length} story threads.`);
+      svg.setAttribute('aria-label', `Map of the ${STATIONS.length} places in story order, with three story threads.`);
       const gParts = sv('g', { class: 'map-parts' });
       for (const p of g.parts) gParts.append(sv('text', { class: 'map-part', x: p.x, y: p.y, 'text-anchor': p.anchor }, p.text));
       const gStrands = sv('g', { class: 'map-strands' });
@@ -724,10 +709,7 @@ export function mount(el, ctx) {
           sv('title', null, label),
           sv('rect', { class: 'hit', x: n.hit.x, y: n.hit.y, width: n.hit.w, height: n.hit.h, rx: 8 }),
           sv('rect', { class: 'node-pill', x: n.pill.x, y: n.pill.y, width: n.pill.w, height: n.pill.h, rx: 12 }));
-        for (const stp of stopsOf.get(n.id) || []) {
-          if (stp.thread === 'C1') a.append(sv('rect', { class: 'stop', 'data-thread': stp.thread, x: stp.x - 4, y: stp.y - 4, width: 8, height: 8 }));
-          else a.append(sv('circle', { class: 'stop', 'data-thread': stp.thread, cx: stp.x, cy: stp.y, r: 4.5 }));
-        }
+        for (const stp of stopsOf.get(n.id) || []) a.append(sv('circle', { class: 'stop', 'data-thread': stp.thread, cx: stp.x, cy: stp.y, r: 4.5 }));
         a.append(sv('text', { class: 'map-num', x: n.num.x, y: n.num.y, 'text-anchor': n.num.anchor }, n.num.text));
         const text = sv('text', { class: 'map-label', x: n.label.x, y: n.label.y, 'text-anchor': n.label.anchor });
         n.label.lines.forEach((line, i) => text.append(sv('tspan', i === 0 ? { x: n.label.x, y: n.label.y } : { x: n.label.x, dy: 14.5 }, line)));
@@ -794,7 +776,7 @@ export function mount(el, ctx) {
     if (w < 1) w = 360;
     if (w === lastW) return;
     lastW = w;
-    geom = layoutMap(mapStations, w);
+    geom = layoutMap(STATIONS, w);
     renderMap(geom);
   }
 
@@ -828,7 +810,7 @@ export function mount(el, ctx) {
   // ---- station links
   const links = h('nav', { class: 'station-links', 'aria-label': 'More places' });
   {
-    const nb = stationNeighbours(mapStations, self.id);
+    const nb = stationNeighbours(STATIONS, self.id);
     const shown = new Set();
     const add = (targetId, attrs, prefix) => {
       const st = targetId ? stationById(targetId) : null;
@@ -847,19 +829,8 @@ export function mount(el, ctx) {
     add('problems', { id: `${self.id}-link-problems` });
   }
 
-  const topicChips = h('div', { class: 'chips home-topics', id: 'home-topics', role: 'group', 'aria-label': 'Topics on Test 1' });
-  for (const t of TOPICS) {
-    topicChips.append(h('a', {
-      class: 'chip', href: `#${topicRoute(t.id)}`, id: `home-topic-${t.id.replace(/\./g, '-')}`, title: t.summary,
-    }, `${t.id} ${t.title}`));
-  }
-  const topicPanel = h('section', { class: 'panel', id: 'home-topics-panel', 'aria-labelledby': 'home-topics-title' },
-    h('h2', { id: 'home-topics-title' }, 'Pick a topic'),
-    h('p', { class: 'muted' }, 'These are the Test 1 topics. Choose one to open the place that teaches it.'),
-    topicChips);
-
-  el.append(header, topicPanel, finderPanel, h('div', { class: 'two-planes home-hero', id: 'home-hero' }, demoPanel, namesPanel),
-    workingPanel, spinePanel, mapPanel, matrixPanel, planPanel, links);
+  el.append(header, finderPanel, h('div', { class: 'two-planes home-hero', id: 'home-hero' }, demoPanel, namesPanel),
+    workingPanel, spinePanel, mapPanel, planPanel, links);
 
   // ---- the demo: plane, handle, staircase, explainer
   function setDemoZ(z) {

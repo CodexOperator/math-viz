@@ -92,7 +92,7 @@ const PLANE_CSS = `
   color:var(--text,CanvasText);font:600 14px/1 var(--font,system-ui,sans-serif)}
 .plane-btn:hover{opacity:1;background:var(--surface-2,var(--surface,Canvas))}
 .plane-btn:focus-visible{outline:3px solid var(--focus,Highlight);outline-offset:2px;opacity:1}
-.plane-btn[aria-disabled="true"]{opacity:.45;cursor:default}
+.plane-btn[aria-disabled="true"]{opacity:1;color:var(--text-muted,GrayText);border-style:dashed;cursor:default}
 .plane-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .plane-note{position:absolute;left:8px;right:8px;bottom:8px;padding:6px 8px;border:1px solid var(--border,currentColor);
   border-radius:var(--radius,8px);background:var(--surface,Canvas);color:var(--text,CanvasText);
@@ -110,23 +110,6 @@ const copyZ = (z) => ({ re: z.re, im: z.im });
 const finiteZ = (z) => !!z && Number.isFinite(z.re) && Number.isFinite(z.im);
 const round6 = (x) => Number(x.toFixed(6));
 const round9 = (x) => Math.round(x * 1e9) / 1e9;
-// A second double for a centre whose low digits do not fit in one. Used only
-// when a plane is opened with deep: true. No import: this file stays free of them.
-function ddFrom(x) { return { hi: Number.isFinite(x) ? x : 0, lo: 0 }; }
-function ddQuick(a, b) { const s = a + b; return { hi: s, lo: b - (s - a) }; }
-function ddTwo(a, b) { const s = a + b; const v = s - a; return { hi: s, lo: (a - (s - v)) + (b - v) }; }
-function ddAddPair(a, b) {
-  const s = ddTwo(a.hi, b.hi);
-  const t = ddTwo(a.lo, b.lo);
-  const c = ddQuick(s.hi, s.lo + t.hi);
-  return ddQuick(c.hi, c.lo + t.lo);
-}
-function viewAttr(x) {
-  if (!Number.isFinite(x)) return '0';
-  const a = Math.abs(x);
-  if (a !== 0 && (a < 1e-4 || a >= 1e7)) return x.toExponential(6);
-  return String(round6(x));
-}
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 // unitsAcross is the number of units across the canvas WIDTH; scale = w / unitsAcross (px per unit).
@@ -900,6 +883,43 @@ function strokePolyline(ctx, pts) {
 
 const withCtx = (ctx, fn) => { ctx.save(); try { fn(); } finally { ctx.restore(); } };
 
+// A word beside a plane point that finds its own spot. The Test 2 widgets use it in place of drawLabel: the asked-for
+// offset (dx, dy) is tried first, then seven more spots around the point, then the same ring further out. It is placed at
+// the END of the frame, so it keeps clear of everything the frame knows (zoom buttons, handle dots and their labels, tick
+// numbers, lines drawn with `obstacle`, every word placed before it) and stays inside the canvas. Outside a plane frame it
+// is drawn straight away. `prio`: lower numbers pick first (default 50). `optional`: drop the word when no spot is clean.
+export function placeWord(ctx, plane, z, text, { color = '--text', dx = 8, dy = -8, align = 'left', gap = 9, prio = 50, optional = false, knockout = true, dot = 0 } = {}) {
+  const p0 = plane.toPixel(z);
+  if (!okPt(p0)) return;
+  const str = String(text), F = labelFrame || newFrame();
+  if (dot > 0) F.boxes.push(sqBox(p0, dot));
+  queueLabel(F, prio, () => {
+    const p = plane.toPixel(z);
+    if (!okPt(p)) return;
+    const fs = fontPx(plane.getSize().w), up = -gap, down = gap + fs - 2;
+    const cands = [{ x: p.x + dx, y: p.y + dy, align }];
+    for (const k of [1, 2.4]) {
+      const g = gap * k, u = up * k, d = gap * k + fs - 2;
+      cands.push({ x: p.x + g, y: p.y + u, align: 'left' }, { x: p.x + g, y: p.y + d, align: 'left' },
+        { x: p.x - g, y: p.y + u, align: 'right' }, { x: p.x - g, y: p.y + d, align: 'right' },
+        { x: p.x, y: p.y + u - 3, align: 'center' }, { x: p.x, y: p.y + d + 3, align: 'center' },
+        { x: p.x + g + 4, y: p.y + fs / 2 - 2, align: 'left' }, { x: p.x - g - 4, y: p.y + fs / 2 - 2, align: 'right' });
+    }
+    void up; void down;
+    // A third, far ring: only reached when every near spot touches something (critic r2, N9).
+    { const g = gap * 4.2, d = g + fs - 2;
+      cands.push({ x: p.x + g, y: p.y - g, align: 'left' }, { x: p.x - g, y: p.y - g, align: 'right' }, { x: p.x + g, y: p.y + d, align: 'left' }, { x: p.x - g, y: p.y + d, align: 'right' },
+        { x: p.x, y: p.y + d + 6, align: 'center' }, { x: p.x, y: p.y - g - 6, align: 'center' }); }
+    // A point under the zoom buttons: the word goes just below them, or just left of them.
+    if (F.ctrl && p.x > F.ctrl.x0 - 6 && p.y < F.ctrl.y1 + 6) cands.push({ x: p.x, y: F.ctrl.y1 + fs + 4, align: 'center' }, { x: F.ctrl.x0 - 8, y: Math.max(fs + 4, p.y + 4), align: 'right' });
+    // For these words a tick number is as solid as another word (the plane's own labels only pay 8 for one).
+    const put = createLabelPlacer(ctx, plane, { boxes: F.ticks || [] });
+    const prev = labelFrame;
+    labelFrame = F;
+    try { put(str, cands, { color, knockout }, { optional }); } finally { labelFrame = prev; }
+  });
+}
+
 export function drawLabel(ctx, plane, z, text, { color = '--text', dx = 8, dy = -8, font, align = 'left', clamp: doClamp = true } = {}) {
   const p = plane.toPixel(z);
   if (!okPt(p)) return;
@@ -1301,11 +1321,6 @@ export function drawTimedCurve(ctx, plane, points, { color = '--input', width = 
 
 const hub = { planes: new Set(), attached: false, mo: null, mq: null };
 
-function tabHidden() {
-  try { return typeof document !== 'undefined' && document.hidden === true; }
-  catch { return false; }
-}
-
 function hubSignal() {
   colorCache.clear();
   probeCache.clear();
@@ -1313,19 +1328,10 @@ function hubSignal() {
   for (const p of [...hub.planes]) p.requestDraw();
 }
 
-function hubVis() {
-  const hidden = tabHidden();
-  for (const p of [...hub.planes]) {
-    if (hidden) { if (p.holdDraw) p.holdDraw(); }
-    else if (p.releaseDraw) p.releaseDraw();
-  }
-}
-
 function hubAttach() {
   if (hub.attached || !hasDOM()) return;
   hub.attached = true;
   document.addEventListener('themechange', hubSignal);
-  document.addEventListener('visibilitychange', hubVis);
   try {
     hub.mo = new MutationObserver(hubSignal);
     hub.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
@@ -1340,7 +1346,6 @@ function hubDetach() {
   if (!hub.attached) return;
   hub.attached = false;
   document.removeEventListener('themechange', hubSignal);
-  document.removeEventListener('visibilitychange', hubVis);
   if (hub.mo) { hub.mo.disconnect(); hub.mo = null; }
   if (hub.mq) {
     if (hub.mq.removeEventListener) hub.mq.removeEventListener('change', hubSignal); else if (hub.mq.removeListener) hub.mq.removeListener(hubSignal);
@@ -1414,10 +1419,6 @@ export function createPlane(container, options) {
   // ---- state ----
   let center = { re: (xRange[0] + xRange[1]) / 2, im: (yRange[0] + yRange[1]) / 2 };
   let unitsAcross = clamp(Math.max(xSpan, ySpan * aspect), limits.minUnitsAcross, limits.maxUnitsAcross);
-  const deep = o.deep === true;
-  let cre = ddFrom(center.re);
-  let cim = ddFrom(center.im);
-  let zoomFactor = ZOOM_STEP;
   let home = { center: copyZ(center), unitsAcross };
   let w = 0, h = 0, dpr = 1, measured = false, drawMode = false, destroyed = false, noCanvas = false;
   let T = null;
@@ -1482,27 +1483,18 @@ export function createPlane(container, options) {
   refreshTransform();
   const toPixel = (z) => T.toPixel(z);
   const fromPixel = (x, y) => T.fromPixel(x, y);
-  const getView = () => ({
-    center: deep ? { re: cre.hi, im: cim.hi, reLo: cre.lo, imLo: cim.lo } : copyZ(center),
-    unitsAcross, scale: T.scale,
-  });
+  const getView = () => ({ center: copyZ(center), unitsAcross, scale: T.scale });
 
   function syncDataAttrs() {
-    el.dataset.centerRe = viewAttr(deep ? cre.hi : center.re);
-    el.dataset.centerIm = viewAttr(deep ? cim.hi : center.im);
-    if (deep) {
-      el.dataset.centerReLo = String(cre.lo);
-      el.dataset.centerImLo = String(cim.lo);
-    }
-    el.dataset.scale = Number.isFinite(T.scale) && T.scale < 1e6 ? T.scale.toFixed(4) : String(T.scale);
-    el.dataset.unitsAcross = viewAttr(unitsAcross);
+    el.dataset.centerRe = String(round6(center.re));
+    el.dataset.centerIm = String(round6(center.im));
+    el.dataset.scale = T.scale.toFixed(4);
+    el.dataset.unitsAcross = String(round6(unitsAcross));
   }
   function refreshZoomButtons() {
     if (!btnIn) return;
-    const slackIn = Math.max(limits.minUnitsAcross, unitsAcross) * 1e-9;
-    const slackOut = Math.max(limits.maxUnitsAcross, unitsAcross) * 1e-9;
-    btnIn.setAttribute('aria-disabled', unitsAcross <= limits.minUnitsAcross + slackIn ? 'true' : 'false');
-    btnOut.setAttribute('aria-disabled', unitsAcross >= limits.maxUnitsAcross - slackOut ? 'true' : 'false');
+    btnIn.setAttribute('aria-disabled', unitsAcross <= limits.minUnitsAcross + 1e-9 ? 'true' : 'false');
+    btnOut.setAttribute('aria-disabled', unitsAcross >= limits.maxUnitsAcross - 1e-9 ? 'true' : 'false');
   }
   function emit(type, payload) {
     for (const cb of [...listeners[type]]) {
@@ -1517,37 +1509,12 @@ export function createPlane(container, options) {
 
   // The ONLY writer of center and unitsAcross.
   function setViewInternal(next, reason) {
-    const u0 = next.unitsAcross ?? unitsAcross;
-    if (!Number.isFinite(u0)) return false;
+    const c = next.center ?? center, u0 = next.unitsAcross ?? unitsAcross;
+    if (!c || !Number.isFinite(c.re) || !Number.isFinite(c.im) || !Number.isFinite(u0)) return false;
     const u = clamp(u0, limits.minUnitsAcross, limits.maxUnitsAcross);
-    let nre = cre;
-    let nim = cim;
-    let cc = { re: center.re, im: center.im };
-    if (next.center && Number.isFinite(next.center.re) && Number.isFinite(next.center.im)) {
-      if (deep && (Number.isFinite(next.center.reLo) || Number.isFinite(next.center.imLo))) {
-        nre = { hi: clamp(next.center.re, -1e6, 1e6), lo: next.center.reLo || 0 };
-        nim = { hi: clamp(next.center.im, -1e6, 1e6), lo: next.center.imLo || 0 };
-        if (nre.hi !== next.center.re) nre.lo = 0;
-        if (nim.hi !== next.center.im) nim.lo = 0;
-        cc = { re: nre.hi, im: nim.hi };
-      } else {
-        cc = { re: clamp(next.center.re, -1e6, 1e6), im: clamp(next.center.im, -1e6, 1e6) };
-        if (deep && (cc.re !== cre.hi || cc.im !== cim.hi)) {
-          nre = ddFrom(cc.re);
-          nim = ddFrom(cc.im);
-        }
-      }
-    }
-    const eps = 1e-9 * Math.max(u, unitsAcross, 1e-30);
-    const sameU = Math.abs(u - unitsAcross) <= eps;
-    const sameC = deep
-      ? Math.abs(nre.hi - cre.hi) <= eps && Math.abs(nim.hi - cim.hi) <= eps
-        && Math.abs(nre.lo - cre.lo) <= Math.max(1e-30, eps * 1e-15)
-        && Math.abs(nim.lo - cim.lo) <= Math.max(1e-30, eps * 1e-15)
-      : Math.abs(cc.re - center.re) < 1e-12 && Math.abs(cc.im - center.im) < 1e-12 && Math.abs(u - unitsAcross) < 1e-12 * Math.max(1, u);
-    if (deep ? (sameC && sameU) : sameC) return false;
-    if (deep) { cre = nre; cim = nim; center = { re: cre.hi, im: cim.hi }; }
-    else center = cc;
+    const cc = { re: clamp(c.re, -1e6, 1e6), im: clamp(c.im, -1e6, 1e6) };
+    if (Math.abs(cc.re - center.re) < 1e-12 && Math.abs(cc.im - center.im) < 1e-12 && Math.abs(u - unitsAcross) < 1e-12 * Math.max(1, u)) return false;
+    center = cc;
     unitsAcross = u;
     refreshTransform(); syncDataAttrs(); positionHandles(); refreshZoomButtons(); requestDraw();
     emit('viewchange', { ...getView(), reason });
@@ -1555,31 +1522,11 @@ export function createPlane(container, options) {
   }
   function zoomAbout(factor, px, py, reason) {
     const s = size();
-    let changed;
-    if (deep) {
-      const u = clamp(unitsAcross / factor, limits.minUnitsAcross, limits.maxUnitsAcross);
-      const s0 = s.w / Math.max(unitsAcross, 1e-300);
-      const shiftRe = (px - s.w / 2) / s0;
-      const shiftIm = -(py - s.h / 2) / s0;
-      const kk = 1 - u / unitsAcross;
-      const nre = ddAddPair(cre, ddFrom(shiftRe * kk));
-      const nim = ddAddPair(cim, ddFrom(shiftIm * kk));
-      changed = setViewInternal({
-        center: { re: nre.hi, im: nim.hi, reLo: nre.lo, imLo: nim.lo },
-        unitsAcross: u,
-      }, reason);
-    } else {
-      changed = setViewInternal(zoomView(getView(), s.w, s.h, factor, px, py, limits), reason);
-    }
+    const changed = setViewInternal(zoomView(getView(), s.w, s.h, factor, px, py, limits), reason);
     if (!changed && factor !== 1) announce(factor > 1 ? MSG_AT_MIN : MSG_AT_MAX);
     return changed;
   }
-  const panByPixels = (dx, dy) => {
-    if (!deep) return setViewInternal({ center: { re: center.re - dx / T.scale, im: center.im + dy / T.scale } }, 'pan');
-    const nre = ddAddPair(cre, ddFrom(-dx / T.scale));
-    const nim = ddAddPair(cim, ddFrom(dy / T.scale));
-    return setViewInternal({ center: { re: nre.hi, im: nim.hi, reLo: nre.lo, imLo: nim.lo } }, 'pan');
-  };
+  const panByPixels = (dx, dy) => setViewInternal({ center: { re: center.re - dx / T.scale, im: center.im + dy / T.scale } }, 'pan');
   function fitTo(points, padding = 0.15) {
     if (destroyed) return;
     const s = size();
@@ -1617,29 +1564,15 @@ export function createPlane(container, options) {
     if (c.width > 0 && c.height > 0) ctrlRect = { x0: c.left - e.left - 4, y0: c.top - e.top - 4, x1: c.right - e.left + 4, y1: c.bottom - e.top + 4 };
   }
   function requestDraw() {
-    if (destroyed) return;
+    if (destroyed || dirty) return;
     dirty = true;
-    if (tabHidden()) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      return;
-    }
-    if (rafId) return;
-    rafId = requestAnimationFrame(draw);
-  }
-  function holdDraw() {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-  }
-  function releaseDraw() {
-    if (destroyed || !dirty || rafId || tabHidden()) return;
     rafId = requestAnimationFrame(draw);
   }
   const crisp = (v, lw) => { const lwDev = Math.round(lw * dpr); const off = lwDev % 2 === 1 ? 0.5 : 0; return (Math.round(v * dpr - off) + off) / dpr; };
 
   function draw() {
-    rafId = 0;
-    if (destroyed || noCanvas || !measured) { dirty = false; return; }
-    if (tabHidden()) return;
-    dirty = false;
+    rafId = 0; dirty = false;
+    if (destroyed || noCanvas || !measured) return;
     const t0 = performance.now();
     beginFrame();
     labelFrame = newFrame();                                  // this frame's obstacles for the address labels ("Label placement")
@@ -1668,7 +1601,7 @@ export function createPlane(container, options) {
   // The handle dots, their DOM labels and the zoom buttons are DOM above the canvas: tell the label placer to keep clear.
   function registerObstacles() {
     const F = labelFrame;
-    if (ctrlRect) F.boxes.push(ctrlRect);
+    if (ctrlRect) { F.boxes.push(ctrlRect); F.ctrl = ctrlRect; }
     for (const hd of handles.values()) {
       if (hd.el.hidden) continue;
       const p = T.toPixel(hd.z);
@@ -1753,6 +1686,8 @@ export function createPlane(container, options) {
     let reX = w - 8, imX = L.imX;
     if (ctrlRect && boxesOverlap(textBox(reX, reY, reW, 12, 'right', 'alphabetic'), ctrlRect)) reX = ctrlRect.x0 - 6;
     if (ctrlRect && boxesOverlap(textBox(imX, 14, imW, 12, 'left', 'alphabetic'), ctrlRect)) imX = Math.max(8, ctrlRect.x0 - 6 - imW);
+    // Origin near the top-right corner: the two names would sit on each other, so 'Re' steps left of 'Im'.
+    if (boxesOverlap(padBox(textBox(reX, reY, reW, 12, 'right', 'alphabetic'), 3), padBox(textBox(imX, 14, imW, 12, 'left', 'alphabetic'), 3))) reX = Math.max(reW + 6, imX - 8);
     const reBox = padBox(textBox(reX, reY, reW, 12, 'right', 'alphabetic'), 2), imBox = padBox(textBox(imX, 14, imW, 12, 'left', 'alphabetic'), 2);
     if (showTickLabels && sp > 0) {
       ctx.font = `11px ${fam}`;
@@ -2231,8 +2166,8 @@ export function createPlane(container, options) {
     if (destroyed || !interactive || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
     const s = size(), onPlane = e.target === el;
     switch (e.key) {
-      case '+': case '=': if (zoomAbout(zoomFactor, s.w / 2, s.h / 2, 'zoom')) announceView(); break;
-      case '-': case '_': if (zoomAbout(1 / zoomFactor, s.w / 2, s.h / 2, 'zoom')) announceView(); break;
+      case '+': case '=': if (zoomAbout(ZOOM_STEP, s.w / 2, s.h / 2, 'zoom')) announceView(); break;
+      case '-': case '_': if (zoomAbout(1 / ZOOM_STEP, s.w / 2, s.h / 2, 'zoom')) announceView(); break;
       case '0': case 'Home': resetView(); announceView(); break;
       default: {
         const dir = ARROW_DIRS[e.key];
@@ -2249,8 +2184,8 @@ export function createPlane(container, options) {
   const clearPointerFocus = (e) => { el.classList.remove('is-pointer-focus'); if (e.target && e.target.classList) e.target.classList.remove('is-pointer-focus'); };
   el.addEventListener('keydown', clearPointerFocus, true);
   const onFocusOut = (e) => { if (e.target === el) el.classList.remove('is-pointer-focus'); };
-  const onZoomIn = () => { const s = size(); if (zoomAbout(zoomFactor, s.w / 2, s.h / 2, 'zoom')) announceView(); };
-  const onZoomOut = () => { const s = size(); if (zoomAbout(1 / zoomFactor, s.w / 2, s.h / 2, 'zoom')) announceView(); };
+  const onZoomIn = () => { const s = size(); if (zoomAbout(ZOOM_STEP, s.w / 2, s.h / 2, 'zoom')) announceView(); };
+  const onZoomOut = () => { const s = size(); if (zoomAbout(1 / ZOOM_STEP, s.w / 2, s.h / 2, 'zoom')) announceView(); };
   const onZoomReset = () => { resetView(); announceView(); };
   el.addEventListener('focusout', onFocusOut);
   if (btnIn) {
@@ -2302,13 +2237,6 @@ export function createPlane(container, options) {
     toPixel, fromPixel, getView,
     getSize: () => size(),
     setView(v) { if (!destroyed && v) setViewInternal({ center: v.center, unitsAcross: v.unitsAcross }, 'set'); },
-    zoomBy(factor) {
-      if (destroyed || !Number.isFinite(factor) || factor <= 0) return false;
-      const s = size();
-      return zoomAbout(factor, s.w / 2, s.h / 2, 'zoom');
-    },
-    setZoomFactor(f) { if (Number.isFinite(f) && f > 1 && f < 1e6) zoomFactor = f; },
-    getZoomFactor: () => zoomFactor,
     fitTo,
     resetView,
     setHome() { if (!destroyed) home = { center: copyZ(center), unitsAcross }; },
@@ -2334,7 +2262,7 @@ export function createPlane(container, options) {
       if (drawMode) { pan = null; gesture = null; el.classList.remove('is-panning'); }
     },
     isDrawMode: () => drawMode,
-    requestDraw, holdDraw, releaseDraw, resize, destroy,
+    requestDraw, resize, destroy,
     getStats: () => ({ draws: stats.draws, lastDrawMs: stats.lastDrawMs, resizes: stats.resizes, layers: layers.length, handles: handles.size, destroyed: stats.destroyed }),
   };
 

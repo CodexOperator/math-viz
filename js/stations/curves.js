@@ -8,8 +8,6 @@
 // it in Node. Design: docs/designs/iter-1/i1-station-curves-linear.md.
 
 import { createPlane, drawCartAddress, drawPolarAddress, drawLabel, drawSegment } from '../core/plane.js';
-import { createFrame, createMotion } from '../core/anim.js';
-import { mountStepControl, quantize, substepsForFrame } from '../core/stepper.js';
 import { createExplainer } from '../core/explainer.js';
 import { tex, prose, cart, plainProse } from '../core/katex.js';
 import { classify } from '../core/shapes.js';
@@ -672,16 +670,7 @@ export function mount(el, ctx) {
   const playBtn = mk('button', 'btn', { type: 'button', id: 'curves-play' }, reduced() ? 'Step by 1/4' : 'Play');
   playRow.appendChild(playBtn);
   const readout = mk('div', 'readout', { id: 'curves-readout' });
-  const stepHost = mk('div', '', { id: 'curves-step-host' });
-  timebar.append(sliderRow, playRow, stepHost, readout);
-  const stepControl = mountStepControl(stepHost, {
-    id: 'curves-step',
-    min: 1e-5,
-    max: 0.25,
-    value: 0.01,
-    legend: 'Time step',
-    label: 'Time step',
-  });
+  timebar.append(sliderRow, playRow, readout);
   left.append(caption, planeHost, planeHint, timebar);
 
   // right column: reverse, orientation, addresses, the five checks
@@ -881,11 +870,10 @@ export function mount(el, ctx) {
   }
 
   // ---- flush: one recompute per animation frame
-  let dirtyCurve = true;
-  const flushFrame = createFrame();
+  let rafFlush = 0, dirtyCurve = true;
   function scheduleFlush(curveChanged) {
     if (curveChanged) dirtyCurve = true;
-    if (!destroyed) flushFrame.arm(() => { if (!destroyed) flush(); });
+    if (!rafFlush && !destroyed) rafFlush = requestAnimationFrame(flush);
   }
   function renderChecks() {
     const t = classificationTexts(S.cls, S.preset);
@@ -903,10 +891,11 @@ export function mount(el, ctx) {
     else orientBtn.removeAttribute('aria-pressed');
   }
   function flushNow() {
-    flushFrame.stop();
+    if (rafFlush) { cancelAnimationFrame(rafFlush); rafFlush = 0; }
     flush();
   }
   function flush() {
+    rafFlush = 0;
     if (destroyed) return;
     if (dirtyCurve) {
       S.curve = buildCurve(S.preset, S.a, S.b, S.reversed);
@@ -959,18 +948,30 @@ export function mount(el, ctx) {
   }
 
   // ---- play
-  const playMotion = createMotion();
+  let rafPlay = 0, lastTs = null;
   const setPlayLabel = (label) => { playBtn.textContent = label; };
   function stepQuarter() {
-    const q = stepControl.get();
-    S.t = S.t >= 1 - 1e-9 ? 0 : Math.min(1, quantize(S.t + q, q));
+    const k = Math.floor(S.t * 4 + 1e-9) + 1;
+    S.t = k > 4 ? 0 : k / 4;
     scheduleFlush(false);
     say(`t = ${fmtNum(S.t)}. z is ${fmtCart(curveAt(S.preset, S.a, S.b, S.t, S.reversed))}.`);
   }
   function stopPlay(label = 'Play') {
     S.playing = false;
-    playMotion.cancel();
+    if (rafPlay) cancelAnimationFrame(rafPlay);
+    rafPlay = 0;
     setPlayLabel(reduced() ? 'Step by 1/4' : label);
+  }
+  function tick(ts) {
+    rafPlay = 0;
+    if (!S.playing || destroyed) return;
+    if (lastTs === null) lastTs = ts;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    S.t = Math.min(1, S.t + dt / PLAY_SECONDS);
+    scheduleFlush(false);
+    if (S.t >= 1) { stopPlay('Replay'); return; }
+    rafPlay = requestAnimationFrame(tick);
   }
   function startPlay() {
     if (destroyed) return;
@@ -978,16 +979,9 @@ export function mount(el, ctx) {
     if (S.playing) { stopPlay('Play'); return; }                    // a second press pauses
     if (S.t >= 1 - 1e-9) S.t = 0;
     S.playing = true;
+    lastTs = null;
     setPlayLabel('Pause');
-    playMotion.drive((dtMs) => {
-      if (!S.playing || destroyed) return false;
-      const q = stepControl.get();
-      const plan = substepsForFrame({ dtMs, step: q, ratePerSec: 1 / PLAY_SECONDS });
-      S.t = Math.min(1, quantize(S.t + plan.advanced, q));
-      scheduleFlush(false);
-      if (S.t >= 1 - 1e-12) { stopPlay('Replay'); return false; }
-      return true;
-    });
+    rafPlay = requestAnimationFrame(tick);
   }
 
   // ---- events
@@ -1019,8 +1013,9 @@ export function mount(el, ctx) {
   return function unmount() {
     if (destroyed) return;
     destroyed = true;
-    playMotion.cancel();
-    flushFrame.stop();
+    if (rafPlay) cancelAnimationFrame(rafPlay);
+    if (rafFlush) cancelAnimationFrame(rafFlush);
+    rafPlay = 0; rafFlush = 0;
     clearTimeout(statusTimer);
     disposeCard();
     try { plane.destroy(); } catch (e) { /* already gone */ }

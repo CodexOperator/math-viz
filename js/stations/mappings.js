@@ -9,7 +9,6 @@
 // thetaTex) are named exports and the module has no top-level DOM access, so tests/unit imports it in Node.
 // Design: docs/designs/iter-1/i1-station-mappings-cr.md.
 
-import { createFrame, createMotion } from '../core/anim.js';
 import { fnById } from '../data/functions.js';
 import { problemById, problemsForStation, routeFor, statementParts, addressLabel, addressTones } from '../data/problems.js';
 import { compile } from '../core/parse.js';
@@ -456,8 +455,7 @@ export function mount(el, ctx) {
   // ---- layers
   let zCurves = [];
   let wPieces = [];
-  let imageDirty = false;
-  const imageFrame = createFrame();
+  let imageDirty = false, imageRaf = 0;
   // obstacle: the address labels (x, y, r, Arg, u, v) keep off the carried grid where a free spot exists, instead of printing across its lines
   const GRID_STYLE = { width: 1.5, dots: false, arrow: false, ramp: false, alpha: 0.85, obstacle: true };
   const colorFor = (c) => (c.family === 'polar' ? '--polar' : '--cart');
@@ -520,11 +518,11 @@ export function mount(el, ctx) {
   function scheduleImage() {
     if (destroyed) return;
     imageDirty = true;
-    imageFrame.arm(() => { if (!destroyed) rebuildImage(); });
+    if (!imageRaf) imageRaf = requestAnimationFrame(() => { imageRaf = 0; rebuildImage(); });
   }
   function flushImage() {
     if (!imageDirty) return;
-    imageFrame.stop();
+    if (imageRaf) { cancelAnimationFrame(imageRaf); imageRaf = 0; }
     rebuildImage();
   }
 
@@ -572,7 +570,7 @@ export function mount(el, ctx) {
   }
 
   // ---- morph slider and Play
-  const playMotion = createMotion();
+  let playRaf = 0, playT0 = 0, playFrom = 0;
   function setS(s, { fromPlay = false } = {}) {
     if (destroyed) return;
     const v = Number.isFinite(s) ? Math.min(1, Math.max(0, s)) : state.s;
@@ -588,9 +586,19 @@ export function mount(el, ctx) {
     wplane.requestDraw();
   }
   function stopPlay() {
-    playMotion.cancel();
+    if (playRaf) cancelAnimationFrame(playRaf);
+    playRaf = 0;
     state.playing = false;
     playBtn.textContent = reduced() ? 'Step the motion' : 'Play the motion';
+  }
+  function tick(now) {
+    playRaf = 0;
+    if (destroyed || !state.playing) return;
+    const span = DURATION_MS * (1 - playFrom);
+    const u = span <= 0 ? 1 : Math.min(1, Math.max(0, (now - playT0) / span));
+    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    setS(playFrom + (1 - playFrom) * e, { fromPlay: true });
+    if (u >= 1) { stopPlay(); setS(1, { fromPlay: true }); } else playRaf = requestAnimationFrame(tick);
   }
   function stepMotion() {
     const stops = [0, 0.25, 0.5, 0.75, 1];
@@ -602,21 +610,12 @@ export function mount(el, ctx) {
     if (destroyed) return;
     if (reduced()) { if (state.playing) stopPlay(); stepMotion(); return; }
     if (state.playing) { stopPlay(); return; }
-    const playFrom = state.s >= 0.999 ? 0 : state.s;
+    playFrom = state.s >= 0.999 ? 0 : state.s;
     if (state.s >= 0.999) setS(0, { fromPlay: true });
     state.playing = true;
     playBtn.textContent = 'Pause';
-    const span = Math.max(1, DURATION_MS * (1 - playFrom));
-    playMotion.run(span, (u) => {
-      if (destroyed || !state.playing) return;
-      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      setS(playFrom + (1 - playFrom) * e, { fromPlay: true });
-    }, () => {
-      if (!state.playing) return;
-      state.playing = false;
-      playBtn.textContent = reduced() ? 'Step the motion' : 'Play the motion';
-      setS(1, { fromPlay: true });
-    });
+    playT0 = performance.now();
+    playRaf = requestAnimationFrame(tick);
   }
 
   // ---- controls
@@ -667,8 +666,9 @@ export function mount(el, ctx) {
   return function unmount() {
     if (destroyed) return;
     destroyed = true;
-    imageFrame.stop();
-    playMotion.cancel();
+    if (imageRaf) cancelAnimationFrame(imageRaf);
+    if (playRaf) cancelAnimationFrame(playRaf);
+    imageRaf = 0; playRaf = 0;
     try { offView(); } catch (e) { /* already gone */ }
     explainer.destroy();
     stairs.destroy();

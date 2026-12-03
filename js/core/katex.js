@@ -70,9 +70,12 @@ function renderOrThrow(katex, src, display, mathml) {
     macros: { ...MACROS },
     maxExpand: 1000,
   });
-  htmlCache.set(key, html);
+  // KaTeX draws roots and braces with small inline SVGs inside its aria-hidden HTML half. Mark each one itself, so an
+  // audit (and a reader that walks svgs) does not meet an unnamed picture (critic r1, P2-11).
+  const named = html.replace(/<svg /g, '<svg aria-hidden="true" focusable="false" ');
+  htmlCache.set(key, named);
   if (htmlCache.size > CACHE_MAX) htmlCache.delete(htmlCache.keys().next().value);
-  return html;
+  return named;
 }
 
 // ---------------------------------------------------------------- rendering

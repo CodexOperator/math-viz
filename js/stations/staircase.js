@@ -1,7 +1,7 @@
 // js/stations/staircase.js - "The Staircase: z, arg z, Arg z" (hub of Thread 2; problem 1.3.1's second home; topics T1.3, T2.4 first look).
 //
 // One blue dot (the point z, drawn once) on a static polar-grid plane. Beside it the list of every name for its angle
-// (k = -3..3); under it the 3D helix; below that Theorem 1.3, page 26 as sets. Drag z once around the origin: the dot moves smoothly, the set
+// (k = -3..3); under it the 3D helix; below that Theorem 1.4.14 as sets. Drag z once around the origin: the dot moves smoothly, the set
 // arg z never changes, and the chosen name Arg z drops by 2 pi at the seam. The readout prints Arg(z) unsmoothed (no easing, no
 // averaging), so the jump is a jump. A Walk button does the lap and counts it, a slider moves the seam (the first look at a branch cut).
 //
@@ -9,9 +9,6 @@
 // unit tests; nothing here touches the DOM at import time.
 // Design: docs/designs/iter-1/i1-station-staircase-powers.md (sections 2 to 6).
 
-import { createMotion } from '../core/anim.js';
-import { publishFilmParams } from '../core/film.js';
-import { mountStepControl, quantize, substepsForFrame } from '../core/stepper.js';
 import { Arg, argSet, branchArg, wrapArg, fromPolar, mul, abs, eq, fmtCart, fmtNum, fmtAngle, texAngle } from '../core/complex.js';
 import { createStaircase, windowText, argReadout } from '../core/staircase.js';
 import { createPlane, drawSeam, drawCartAddress, drawSegment, drawDot, createLabelPlacer, registerObstacle, cssColor } from '../core/plane.js';
@@ -104,7 +101,7 @@ export function createLapTracker() {
   };
 }
 
-/** SumModel for Theorem 1.3, page 26: a = Arg z1, b = Arg z2, sum = a + b (not reduced), c = Arg(z1 z2), j = how many turns the sum is above c. */
+/** SumModel for Theorem 1.4.14: a = Arg z1, b = Arg z2, sum = a + b (not reduced), c = Arg(z1 z2), j = how many turns the sum is above c. */
 export function sumModel(z1, z2) {
   const bad = !z1 || !z2 || !Number.isFinite(z1.re) || !Number.isFinite(z1.im) || !Number.isFinite(z2.re) || !Number.isFinite(z2.im)
     || Math.hypot(z1.re, z1.im) < 1e-9 || Math.hypot(z2.re, z2.im) < 1e-9;
@@ -289,12 +286,10 @@ export function mount(el, ctx) {
   const SUM = { z1: { re: -1, im: 1 }, z2: { re: 0, im: 1.5 }, model: null };
   let view = null;
   let helix = null;
-  const walkMotion = createMotion();
 
   function cleanup() {
     S.destroyed = true;
-    walkMotion.cancel();
-    S.walking = null;
+    if (S.walking) { try { cancelAnimationFrame(S.walking.raf); } catch (e) { /* ignore */ } S.walking = null; }
     for (const d of disposers.splice(0).reverse()) {
       try { d(); } catch (e) { /* already gone */ }
     }
@@ -370,7 +365,6 @@ export function mount(el, ctx) {
             h('div', { cls: 'stair-controls' },
               h('div', { cls: 'row' }, h('span', { cls: 'stair-label', text: 'Try a point' }), presetRow),
               h('div', { cls: 'stair-actions' }, walkBtn, resetBtn),
-              h('div', { id: 'staircase-step-host' }),
               walkStatus, live,
               h('div', { cls: 'slider-row', 'data-tone': 'polar' }, h('label', { for: 'staircase-turn', text: 'Turn z around 0' }), turnInput, turnOutput),
               h('p', { cls: 'muted stair-status', id: 'staircase-turn-note', text: 'This slider is the total turn. The dot only shows the angle modulo 360°.' }),
@@ -387,7 +381,6 @@ export function mount(el, ctx) {
           h('div', { cls: 'callout', 'data-tone': 'polar' },
             h('h3', { text: 'Why must Arg z jump?' }),
             h('p', { text: 'One trip around 0 adds a full turn, 2π, to the angle. Arg z has to be a single number for each point, so it cannot keep climbing. Somewhere it must drop back by 2π. That place is the seam. Roots, principal values and branch cuts later in the course all come from this one fact.' })))),
-      h('div', { id: 'staircase-film-slot', 'data-film-slot': '' }),
       h('section', { cls: 'panel', 'data-tone': 'polar', 'aria-labelledby': 'staircase-helix-title' },
         h('h2', { cls: 'panel-title', id: 'staircase-helix-title', text: 'The same staircase, standing up' }),
         h('p', { cls: 'muted', text: 'The dot z stays on the floor. Above it is one bead for each name in arg z, and the height of a bead is its angle. The big bead is the home step. Drag z in the plane: all the beads rise together, and at the seam the big bead hops down to the next bead while the beads themselves stay put.' }),
@@ -395,7 +388,7 @@ export function mount(el, ctx) {
         helixFallback,
         h('p', { cls: 'stair-helix-caption', text: 'Drag to turn the view. The dashed strip on the floor is the seam. The helix shows five steps (k = -2 to 2); the list shows seven.' })),
       h('section', { cls: 'panel', 'data-tone': 'polar', 'aria-labelledby': 'staircase-sum-title' },
-        h('h2', { cls: 'panel-title', id: 'staircase-sum-title', text: 'Adding names: Theorem 1.3, page 26' }),
+        h('h2', { cls: 'panel-title', id: 'staircase-sum-title', text: 'Adding names: Theorem 1.4.14' }),
         h('p', { text: 'Multiplying adds angles. Take any name of z₁ and any name of z₂. Their sum is a name of z₁z₂, and every name of z₁z₂ comes this way. That is arg(z₁z₂) = arg z₁ + arg z₂ as sets. Drag z₁ and z₂.' }),
         h('p', { cls: 'muted', text: 'The home steps Arg z₁ + Arg z₂ can land outside (-π, π]. Then Arg(z₁z₂) is that sum minus a whole number of turns, and the sum shows up as a higher row of the third list (outlined).' }),
         sumHost,
@@ -546,7 +539,7 @@ export function mount(el, ctx) {
       render();
     }
     const setLabel = (text) => { if (walkBtn.textContent !== text) walkBtn.textContent = text; };
-    const walkLabel = () => (S.walking && !S.walking.paused ? 'Pause' : ctx.theme.prefersReducedMotion() ? 'Step 30° counterclockwise' : 'Walk one lap');
+    const walkLabel = () => (S.walking ? 'Stop walking' : ctx.theme.prefersReducedMotion() ? 'Step 30° counterclockwise' : 'Walk one lap');
 
     function render() {
       if (S.destroyed) return;
@@ -568,7 +561,6 @@ export function mount(el, ctx) {
         turnOutput.textContent = m.defined ? `${Math.round((m.principal * 180) / PI)}°` : '-';
       }
       stairs.update(m.defined ? m.principal : null);
-      if (m.defined) publishFilmParams(el, 'seam', { r: m.r });
       ex.update({ model: m, k: S.picked === null ? 0 : S.picked });
       if (helix) helix.update(m.defined ? m.z : { re: NaN, im: NaN }, S.seam);
       setLabel(walkLabel());
@@ -584,21 +576,15 @@ export function mount(el, ctx) {
       setLabel(walkLabel());
     }
     function stopWalk(byUser) {
-      walkMotion.cancel();
       if (!S.walking) return;
-      if (byUser && !S.walking.paused && (S.walking.u == null || S.walking.u < 1 - 1e-9)) {
-        S.walking.paused = true;
-        setLabel(walkLabel());
-        walkStatus.textContent = `Stopped. laps = ${tracker.laps}.`;
-        return;
-      }
+      cancelAnimationFrame(S.walking.raf);
       S.walking = null;
       setLabel(walkLabel());
       if (byUser) walkStatus.textContent = `Stopped. laps = ${tracker.laps}.`;
     }
-    function stepWalk(u) {
-      if (S.destroyed || !S.walking || S.walking.paused) return;
-      S.walking.u = u;
+    function tick(now) {
+      if (S.destroyed || !S.walking) return;
+      const u = clamp((now - S.walking.t0) / WALK_MS, 0, 1);
       const phi = S.walking.phi0 + TAU * u;
       const z = u >= 1 ? S.walking.z0 : fromPolar(S.walking.r, phi);
       handleZ.set(z, { silent: true });
@@ -609,17 +595,11 @@ export function mount(el, ctx) {
       S.trail.push({ re: z.re, im: z.im, t: u });
       if (S.trail.length > 400) S.trail.shift();
       trail.update(S.trail);
+      if (u < 1) S.walking.raf = requestAnimationFrame(tick);
+      else finishWalk();
     }
-    const stepControl = mountStepControl(el.querySelector('#staircase-step-host'), {
-      id: 'staircase-step',
-      min: 1e-5,
-      max: 1,
-      value: Math.PI / 6,
-      legend: 'Angle step',
-      label: 'Angle step in radians',
-    });
     function stepOnce(m) {
-      const phi = (tracker.phi !== null ? tracker.phi : m.principal) + stepControl.get();
+      const phi = (tracker.phi !== null ? tracker.phi : m.principal) + STEP;
       const z = fromPolar(Math.min(m.r, MAX_R), phi);
       handleZ.set(z, { silent: true });
       S.z = z;
@@ -631,38 +611,17 @@ export function mount(el, ctx) {
       if (S.stepCount === 0) live.textContent = walkStatus.textContent;
     }
     function onWalkClick() {
-      if (S.walking && !S.walking.paused) { stopWalk(true); return; }
-      if (S.walking && S.walking.paused && S.walking.u < 1 - 1e-9) {
-        const from = S.walking.u;
-        S.walking.paused = false;
-        setLabel(walkLabel());
-        walkStatus.textContent = '';
-        driveWalk(from);
-        return;
-      }
+      if (S.walking) { stopWalk(true); return; }
       const m = S.model;
       if (!m.defined || m.r < MIN_R) { walkStatus.textContent = 'Move z away from 0 first, then walk.'; return; }
       if (ctx.theme.prefersReducedMotion()) { stepOnce(m); return; }
       const r = Math.min(m.r, MAX_R);
       const phi0 = tracker.phi !== null ? tracker.phi : m.principal;
       clearTrail();
-      S.walking = { z0: { re: m.z.re, im: m.z.im }, r, phi0, u: 0, paused: false };
+      S.walking = { t0: performance.now(), z0: { re: m.z.re, im: m.z.im }, r, phi0, raf: 0 };
       setLabel(walkLabel());
       walkStatus.textContent = '';
-      driveWalk(0);
-    }
-    function driveWalk(fromU) {
-      S.walking.base = S.walking.phi0 + TAU * fromU;
-      walkMotion.drive((dtMs) => {
-        if (S.destroyed || !S.walking || S.walking.paused) return false;
-        const q = stepControl.get();
-        const plan = substepsForFrame({ dtMs, step: q, ratePerSec: TAU / 4 });
-        const walked = Math.min(TAU, quantize((S.walking.base - S.walking.phi0) + plan.advanced, q));
-        S.walking.base = S.walking.phi0 + walked;
-        stepWalk(Math.min(1, walked / TAU));
-        if (walked >= TAU - 1e-9) { finishWalk(); return false; }
-        return true;
-      });
+      S.walking.raf = requestAnimationFrame(tick);
     }
 
     // ---- the Turn slider ----
@@ -842,13 +801,13 @@ export function mount(el, ctx) {
       planeS.requestDraw();
     }) : null;
     if (offTheme) disposers.push(offTheme);
-    const onKey = (e) => { if (e.key === 'Escape' && S.walking && !S.walking.paused) stopWalk(true); };
+    const onKey = (e) => { if (e.key === 'Escape' && S.walking) stopWalk(true); };
     el.addEventListener('keydown', onKey);
     disposers.push(() => el.removeEventListener('keydown', onKey));
     disposers.push(() => { if (view) { try { view.dispose(); } catch (e) { /* already gone */ } view = null; helix = null; } });
     const mv = (window.__mv = window.__mv || {});
     mine.hook = {
-      state: () => ({ z: { re: S.z.re, im: S.z.im }, seam: S.seam, home: S.model.home, principal: S.model.principal, laps: tracker.laps, picked: S.picked, walking: !!(S.walking && !S.walking.paused) }),
+      state: () => ({ z: { re: S.z.re, im: S.z.im }, seam: S.seam, home: S.model.home, principal: S.model.principal, laps: tracker.laps, picked: S.picked, walking: !!S.walking }),
       tracker,
     };
     mv.staircase = mine.hook;

@@ -10,8 +10,6 @@
 // helpers below are named exports and the module has no top-level DOM access, so tests/unit imports it in Node.
 // Design: docs/designs/iter-1/i1-station-roots-principal.md.
 
-import { createMotion } from '../core/anim.js';
-import { publishFilmParams } from '../core/film.js';
 import { Arg, wrapArg, abs as cabs, sub, add, mul, pow as cpow, sqrt as csqrt, fromPolar, rootsOf, isPrimitiveRoot, quadraticRoots, eq,
          fmtNum, fmtCart, fmtAngle, texNumber, texAngle, texCart } from '../core/complex.js';
 import { createPlane, drawCircle, drawSegment, drawLabel, drawDot, drawSeam, drawCartAddress, drawPolarAddress,
@@ -371,12 +369,6 @@ export function initialState(preset) {
     if (preset.id === '1.4.3') { S.quadFirst = true; S.c = { re: quadraticModel(1, -4, 13).d, im: 0 }; S.n = 2; }
   }
   if (preset && preset.kind === 'token') {
-    // The Newton card. Three cube roots of 1, with no new chip on this page.
-    if (preset.token === 'cube') {
-      S.c = { re: 1, im: 0 };
-      S.n = 3;
-      return S;
-    }
     key = Object.prototype.hasOwnProperty.call(TOKEN_KEYS, preset.token) ? TOKEN_KEYS[preset.token] : null;
     if (preset.token === 'quadratic') { S.quadFirst = true; S.c = { re: quadraticModel(1, -4, 13).d, im: 0 }; S.n = 2; }
   }
@@ -617,8 +609,7 @@ export function mount(el, ctx) {
   let M = rootsModel(S.c, S.n);
   let Q = quadraticModel(S.quad.a, S.quad.b, S.quad.c);
   let destroyed = false;
-  let statusTimer = 0, lastM = 0;
-  const raiseMotion = createMotion();
+  let loopId = 0, statusTimer = 0, lastM = 0;
   let listN = -1, stairsN = -1;
   let lastCallout = undefined;
   const disposables = [];
@@ -692,8 +683,6 @@ export function mount(el, ctx) {
   // divide the staircase
   const divide = mk('section', 'panel', { id: 'roots-divide' });
   divide.appendChild(mk('h2', 'panel-title', null, 'Divide the staircase'));
-  divide.appendChild(mk('p', 'rt-cap', { id: 'roots-film-tie' }, 'The film is Equation (1.43), page 31: divide the staircase by the n on this stop. The picture under it is that same division. Raise is the other move, one root back to c.'));
-  divide.appendChild(mk('div', '', { id: 'roots-film-slot', 'data-film-slot': '' }));
   const divGrid = mk('div', 'rt-two');
   const leftCol = mk('div', 'rt-stack');
   leftCol.appendChild(mk('h3', 'rt-sub', null, 'The steps of arg c'));
@@ -994,14 +983,13 @@ export function mount(el, ctx) {
   function raiseLabel() {
     const j = S.sel % S.n;
     if (reduced()) return S.raise.mode === 'done' ? 'Start again' : 'Next power';
-    return S.raise.mode === 'playing' ? 'Pause' : `Raise root ${j} to the power ${S.n}`;
+    return S.raise.mode === 'playing' ? 'Skip to the end' : `Raise root ${j} to the power ${S.n}`;
   }
 
   function update(source) {
     if (destroyed) return;
     M = rootsModel(S.c, S.n);
     S.sel = clamp(S.sel, 0, S.n);
-    publishFilmParams(el, 'unity', { n: S.n, re: M.c.re, im: M.c.im });
     // 2. the c handle
     if (source !== 'drag') cHandle.set(M.c, { silent: true });
     cHandle.el.setAttribute('aria-label', cLabel(M));
@@ -1146,10 +1134,21 @@ export function mount(el, ctx) {
     cPlane.requestDraw();
   }
   function setRaiseUi() { setText(raiseBtn, raiseLabel()); raiseBtn.dataset.state = S.raise.mode; }
-  function pauseRaise() {
-    raiseMotion.cancel();
-    if (S.raise.mode === 'playing') S.raise.mode = 'paused';
+  function tick(now) {
+    loopId = 0;
+    if (destroyed || S.raise.mode !== 'playing') return;
+    const u = clamp((now - S.raise.startedAt) / raiseDurationMs(M.n), 0, 1);
+    applyRaise(1 + (M.n - 1) * u);
+    if (u < 1) loopId = requestAnimationFrame(tick);
+    else { S.raise.mode = 'done'; setRaiseUi(); announce(raiseOut.textContent); }
+  }
+  function finishRaise() {
+    if (loopId) cancelAnimationFrame(loopId);
+    loopId = 0;
+    applyRaise(M.n);
+    S.raise.mode = 'done';
     setRaiseUi();
+    announce(raiseOut.textContent);
   }
   function stepRaise() {
     if (M.zero) return;
@@ -1166,30 +1165,17 @@ export function mount(el, ctx) {
       stepRaise();
       return;
     }
-    if (S.raise.mode === 'playing') { pauseRaise(); return; }
-    const resume = S.raise.mode === 'paused' && S.raise.t < M.n - 1e-6;
-    const from = resume ? S.raise.t : 1;
-    if (!resume) {
-      S.raise = { mode: 'playing', k: S.sel, t: 1, m: 1, startedAt: 0 };
-      lastM = 0;
-      applyRaise(1);
-    } else S.raise.mode = 'playing';
+    if (S.raise.mode === 'playing') { finishRaise(); return; }
+    if (loopId) cancelAnimationFrame(loopId);
+    S.raise = { mode: 'playing', k: S.sel, t: 1, m: 1, startedAt: performance.now() };
+    lastM = 0;
+    applyRaise(1);
     setRaiseUi();
-    const span = Math.max(1e-6, M.n - 1);
-    const dur = raiseDurationMs(M.n) * ((M.n - from) / span);
-    raiseMotion.run(Math.max(1, dur), (u) => {
-      if (destroyed || S.raise.mode !== 'playing') return;
-      applyRaise(from + (M.n - from) * u);
-    }, () => {
-      if (destroyed || S.raise.mode !== 'playing') return;
-      S.raise.t = M.n;
-      S.raise.mode = 'done';
-      setRaiseUi();
-      announce(raiseOut.textContent);
-    });
+    loopId = requestAnimationFrame(tick);
   }
   function cancelRaise() {
-    raiseMotion.cancel();
+    if (loopId) cancelAnimationFrame(loopId);
+    loopId = 0;
     const was = S.raise.mode;
     S.raise = { mode: 'idle', t: 1, m: 1, k: S.raise.k, startedAt: 0 };
     lastM = 0;
@@ -1256,17 +1242,6 @@ export function mount(el, ctx) {
   updateQuadratic();
   clearTimeout(statusTimer);
 
-  // #roots-cube is the card under Newton. That card promises the three points.
-  // The staircase, the unmatched-problem line, and "Three things to try" stay on the
-  // page, above this picture. Only this token scrolls to the roots. #roots still opens at the top.
-  let openPicture = 0;
-  if (preset && preset.kind === 'token' && preset.token === 'cube') {
-    openPicture = requestAnimationFrame(() => {
-      openPicture = 0;
-      if (!destroyed) zPanel.scrollIntoView({ block: 'start', behavior: 'auto' });
-    });
-  }
-
   mv.roots = {
     state() {
       return {
@@ -1286,8 +1261,8 @@ export function mount(el, ctx) {
   return function unmount() {
     if (destroyed) return;
     destroyed = true;
-    raiseMotion.cancel();
-    if (openPicture) cancelAnimationFrame(openPicture);
+    if (loopId) cancelAnimationFrame(loopId);
+    loopId = 0;
     clearTimeout(statusTimer);
     for (const off of offViews) { try { off(); } catch (e) { /* already gone */ } }
     for (const d of disposables) { try { d(); } catch (e) { /* already gone */ } }

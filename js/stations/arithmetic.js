@@ -11,8 +11,6 @@
 // (sections 4.2, 4.3, 5.1, 5.3).
 
 import { createPlane, createLabelPlacer, drawSegment, drawArc, drawCircle, drawDot, DASH } from '../core/plane.js';
-import { createMotion } from '../core/anim.js';
-import { publishFilmParams } from '../core/film.js';
 import { createExplainer } from '../core/explainer.js';
 import { tex, prose, plainProse } from '../core/katex.js';
 import {
@@ -825,7 +823,7 @@ const PHASE_MS = 1400;
 export function mount(el, ctx) {
   const disposers = [];
   const mine = {};
-  const playMotion = createMotion();
+  let frame = 0;
   let S = null;
   let clearAnim = () => {};
 
@@ -840,11 +838,8 @@ export function mount(el, ctx) {
     const reduced = () => !!(ctx.theme && typeof ctx.theme.prefersReducedMotion === 'function' && ctx.theme.prefersReducedMotion());
 
     // ---- DOM ----
-    // A mode token is one operation. The 1.1.1 strip is a product, so it stays
-    // off the slide (and off the other operations) that a token asked for.
-    const modeToken = ctx.preset && ctx.preset.kind === 'token' && MODES.includes(ctx.preset.token);
     const stripId = ctx.preset && ctx.preset.kind === 'problem' && ['1.1.1', '1.1.2', 'P1', 'P2'].includes(ctx.preset.id) ? ctx.preset.id : '1.1.1';
-    const problem = modeToken ? null : problemById(stripId);
+    const problem = problemById(stripId);
     el.dataset.mode = S.mode;
     el.dataset.conjResult = String(S.conjResult);
     el.append(stationHeader(ctx,
@@ -870,9 +865,6 @@ export function mount(el, ctx) {
       h('h2', { cls: 'panel-title', id: 'arithmetic-operation-title', text: 'Operation' }),
       h('div', { cls: 'ar-actions' }, modesRow, presetBtn)));
 
-    const filmSlot = h('div', { id: 'arithmetic-film-slot', 'data-film-slot': '' });
-    // The film is the book's multiply, full width, before the plane that varies it.
-    el.append(filmSlot);
     const planeHost = h('div', { id: 'arithmetic-plane-host' });
     const mkField = (n, label) => {
       const input = h('input', { id: 'arithmetic-z' + n + '-input', type: 'text', autocomplete: 'off', spellcheck: 'false' });
@@ -887,8 +879,7 @@ export function mount(el, ctx) {
     const conjChip = h('button', { cls: 'chip', type: 'button', id: 'arithmetic-conj-result', 'aria-pressed': 'false', text: 'Then mirror the answer (conj)' });
     const playBtn = h('button', { cls: 'btn', type: 'button', id: 'arithmetic-animate', text: PLAY_LABELS[S.mode] });
     const fitBtn = h('button', { cls: 'btn', type: 'button', id: 'arithmetic-fit', text: 'Fit the view' });
-    const hintEl = h('p', { cls: 'ar-hint', id: 'arithmetic-hint', text: 'The film multiplies the z₁ and z₂ on this picture. Pause on the film is the play button for that move.' });
-    const captionEl = h('p', { cls: 'ar-caption', id: 'arithmetic-caption', 'aria-live': 'polite', text: 'The film uses the z₁ and z₂ on this picture.' });
+    const captionEl = h('p', { cls: 'ar-caption', id: 'arithmetic-caption', 'aria-live': 'polite', text: 'Press Play to watch the move.' });
     const noteEl = h('p', { cls: 'ar-note', id: 'arithmetic-note', 'aria-live': 'polite' });
     const doneEl = h('span', { cls: 'sr-only', id: 'arithmetic-announce', 'aria-live': 'polite' });
     const readoutEl = h('div', { cls: 'readout', id: 'arithmetic-readout' });
@@ -900,7 +891,7 @@ export function mount(el, ctx) {
     el.append(h('div', { cls: 'ar-main' },
       h('div', { cls: 'ar-left' },
         planeHost,
-        hintEl),
+        h('p', { cls: 'ar-hint', id: 'arithmetic-hint', text: 'Drag z₁ or z₂, or Tab to one and use the arrow keys (Shift moves 10 times as far). The purple dot is the result. Snap helps you land on round numbers; turn it off to move freely.' })),
       h('div', { cls: 'ar-right' },
         h('section', { cls: 'panel', 'data-tone': 'input', 'aria-labelledby': 'arithmetic-points-title' },
           h('h2', { cls: 'panel-title', id: 'arithmetic-points-title', text: 'The two points' }),
@@ -1100,22 +1091,7 @@ export function mount(el, ctx) {
       const phasesN = phasesFor(S).length;
       playBtn.disabled = phasesN === 0;
       playBtn.title = phasesN === 0 ? 'There is nothing to play: the result is undefined.' : '';
-      const bookExample = S.mode === 'mul';
-      filmSlot.hidden = !bookExample;
-      playBtn.hidden = bookExample;
-      if (bookExample) publishFilmParams(el, 'multiply', { z1re: S.z1.re, z1im: S.z1.im, z2re: S.z2.re, z2im: S.z2.im });
-      const bookPair = Math.abs(S.z1.re - Math.sqrt(3)) < 1e-6 && Math.abs(S.z1.im - 1) < 1e-6 && Math.abs(S.z2.re - 1) < 1e-6 && Math.abs(S.z2.im - 1) < 1e-6;
-      hintEl.textContent = bookExample
-        ? (bookPair
-          ? 'The film multiplies the z₁ and z₂ on this picture: the book’s pair, √3 + i times 1 + i. Pause on the film is the play button for that move.'
-          : 'The film multiplies the z₁ and z₂ on this picture. Pause on the film is the play button for that move.')
-        : 'Drag z₁ or z₂, or Tab to one and use the arrow keys (Shift moves 10 times as far). The purple dot is the result. Snap helps you land on round numbers; turn it off to move freely.';
-      if (S.anim.kind === 'idle') {
-        playBtn.textContent = playLabel();
-        captionEl.textContent = bookExample
-          ? (bookPair ? 'The film is the book’s pair. Drag z₁ or z₂ to vary it.' : 'The film uses the z₁ and z₂ on this picture. Drag either one to vary it.')
-          : 'Press Play to watch the move.';
-      }
+      if (S.anim.kind === 'idle') playBtn.textContent = playLabel();
       for (const b of badges.values()) b.hidden = !(S.hint === '1.1.1' && S.mode === 'mul');
       const pm = proofsModel(S.z1, S.z2);
       p1Ex.update(pm.p1);
@@ -1129,15 +1105,19 @@ export function mount(el, ctx) {
     const setIdle = () => { S.anim = { kind: 'idle', startMs: 0, u: 0, step: 0, phases: [], trail: [], point: null }; };
     clearAnim = function clearAnimImpl() {
       if (S.anim.kind === 'idle') return;
-      playMotion.cancel();
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
       setIdle();
       trailLayer.update([]);
       captionEl.textContent = 'Press Play to watch the move.';
       playBtn.textContent = playLabel();
       plane.requestDraw();
     };
-    function paintPlay(u) {
+    function tick(nowMs) {
+      frame = 0;
+      if (S.anim.kind !== 'playing') return;
       const ph = S.anim.phases;
+      const u = clamp((nowMs - S.anim.startMs) / (PHASE_MS * ph.length), 0, 1);
       const p = travelerAt(ph, u);
       S.anim.point = p;
       S.anim.u = u;
@@ -1145,9 +1125,16 @@ export function mount(el, ctx) {
       trailLayer.update(S.anim.trail);
       captionEl.textContent = ph[Math.min(ph.length - 1, Math.floor(u * ph.length))].caption;
       plane.requestDraw();
+      if (u < 1) frame = requestAnimationFrame(tick);
+      else {
+        S.anim.kind = 'done';
+        playBtn.textContent = playLabel();
+        doneEl.textContent = 'Done. The result is ' + fmtCart(M.result) + '.';
+      }
     }
     function stop() {
-      playMotion.cancel();
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
       S.anim.kind = 'stopped';
       playBtn.textContent = playLabel();                                // the traveller and the trail stay where they are
     }
@@ -1165,31 +1152,16 @@ export function mount(el, ctx) {
       playBtn.textContent = step < n ? 'Next step (' + (step + 1) + ' of ' + n + ')' : 'Start over';
     }
     function play() {
+      const ph = phasesFor(S);
+      if (ph.length === 0) return;
       if (reduced()) { stepNext(); return; }
       if (S.anim.kind === 'playing') { stop(); return; }
-      const resume = S.anim.kind === 'stopped' && S.anim.phases && S.anim.phases.length > 0 && S.anim.u < 1 - 1e-6;
-      const ph = resume ? S.anim.phases : phasesFor(S);
-      if (ph.length === 0) return;
-      const from = resume ? S.anim.u : 0;
-      if (!resume) {
-        clearAnim();
-        doneEl.textContent = '';                                        // so a second Play that ends on the same sentence is announced again
-        S.anim = { kind: 'playing', startMs: 0, u: 0, step: 0, phases: ph, trail: [], point: null };
-        trailLayer.update([]);
-      } else {
-        S.anim.kind = 'playing';
-        doneEl.textContent = '';
-      }
-      playBtn.textContent = 'Pause';
-      playMotion.run(Math.max(1, PHASE_MS * ph.length * (1 - from)), (u) => {
-        if (S.anim.kind !== 'playing') return;
-        paintPlay(from + (1 - from) * u);
-      }, () => {
-        if (S.anim.kind !== 'playing') return;
-        S.anim.kind = 'done';
-        playBtn.textContent = playLabel();
-        doneEl.textContent = 'Done. The result is ' + fmtCart(M.result) + '.';
-      });
+      clearAnim();
+      doneEl.textContent = '';                                          // so a second Play that ends on the same sentence is announced again
+      S.anim = { kind: 'playing', startMs: performance.now(), u: 0, step: 0, phases: ph, trail: [], point: null };
+      trailLayer.update([]);
+      playBtn.textContent = 'Stop';
+      frame = requestAnimationFrame(tick);
     }
 
     // ---- state changes ----
@@ -1285,7 +1257,8 @@ export function mount(el, ctx) {
   }
 
   function cleanup() {
-    playMotion.cancel();
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
     for (const d of disposers.splice(0).reverse()) { try { d(); } catch (e) { /* already gone */ } }
     if (typeof window !== 'undefined' && window.__mv && mine.hook && window.__mv.arithmetic === mine.hook) delete window.__mv.arithmetic;
   }

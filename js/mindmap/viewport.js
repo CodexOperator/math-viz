@@ -1,0 +1,205 @@
+// js/mindmap/viewport.js — pan and zoom for one SVG layer: drag, wheel, pinch, buttons, animated "fly to".
+// Owner: UI-C (mind-map). No dependencies.
+//
+//   const vp = createViewport(svg, layer, { reduced: () => boolean, onChange(view), onTap(target, event) })
+//   vp.setContent(width, height)            the size of the drawing in its own units
+//   vp.get() -> { k, x, y }                 screen = k * world + (x, y)
+//   vp.set({ k, x, y }, { animate })
+//   vp.zoomBy(factor, [px, py])             about a screen point (default: the centre of the visible part)
+//   vp.fit(rect, { inset, pad, maxK, minK, animate, align })   rect = { x, y, w, h } in world units
+//   vp.centerOn(wx, wy, { k, inset, animate })
+//   vp.reveal(rect, { inset, pad })         pan the least needed to bring a world rect into view
+//   vp.panBy(dx, dy)                        screen pixels
+//   vp.size() -> { w, h }
+//   vp.destroy()
+//
+// One transform attribute per frame (requestAnimationFrame), so dragging stays smooth with a few hundred elements.
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const NO_INSET = Object.freeze({ l: 0, t: 0, r: 0, b: 0 });
+
+export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, maxK = 2.2 } = {}) {
+  const view = { k: 1, x: 0, y: 0 };
+  const content = { w: 1, h: 1 };
+  let minK = 0.2;
+  let raf = 0;
+  let anim = 0;
+  let dead = false;
+
+  const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 });
+  const limit = (v) => {
+    const s = size();
+    const keep = Math.min(120, s.w * 0.4, s.h * 0.4);       // never let the whole drawing leave the frame
+    v.k = clamp(v.k, minK, maxK);
+    v.x = clamp(v.x, keep - content.w * v.k, s.w - keep);
+    v.y = clamp(v.y, keep - content.h * v.k, s.h - keep);
+    return v;
+  };
+  const paint = () => {
+    raf = 0;
+    if (dead) return;
+    layer.setAttribute('transform', `translate(${view.x.toFixed(2)} ${view.y.toFixed(2)}) scale(${view.k.toFixed(4)})`);
+    onChange({ ...view });
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(paint); };
+  const stopAnim = () => { if (anim) cancelAnimationFrame(anim); anim = 0; };
+
+  function set(next, { animate = false, ms = 420 } = {}) {
+    const to = limit({ k: next.k ?? view.k, x: next.x ?? view.x, y: next.y ?? view.y });
+    stopAnim();
+    if (!animate || reduced()) { Object.assign(view, to); schedule(); return; }
+    const from = { ...view };
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = clamp((now - t0) / ms, 0, 1);
+      const e = ease(t);
+      // Interpolate the zoom geometrically and the screen position of the world centre linearly: no swooping.
+      const k = from.k * Math.pow(to.k / from.k, e);
+      const s = size();
+      const cFrom = { x: (s.w / 2 - from.x) / from.k, y: (s.h / 2 - from.y) / from.k };
+      const cTo = { x: (s.w / 2 - to.x) / to.k, y: (s.h / 2 - to.y) / to.k };
+      const cx = cFrom.x + (cTo.x - cFrom.x) * e;
+      const cy = cFrom.y + (cTo.y - cFrom.y) * e;
+      view.k = k;
+      view.x = s.w / 2 - cx * k;
+      view.y = s.h / 2 - cy * k;
+      schedule();
+      anim = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t >= 1) Object.assign(view, to);
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  function zoomBy(factor, px, py) {
+    const s = size();
+    const cx = px ?? s.w / 2;
+    const cy = py ?? s.h / 2;
+    const k = clamp(view.k * factor, minK, maxK);
+    const f = k / view.k;
+    return { k, x: cx - (cx - view.x) * f, y: cy - (cy - view.y) * f };
+  }
+
+  function fit(rect, { inset = NO_INSET, pad = 24, maxK: cap = 1, minK: floor = 0, animate = false, align = 'center' } = {}) {
+    const s = size();
+    const w = Math.max(40, s.w - inset.l - inset.r - 2 * pad);
+    const hh = Math.max(40, s.h - inset.t - inset.b - 2 * pad);
+    let k = Math.min(w / rect.w, hh / rect.h, cap);
+    k = clamp(Math.max(k, floor), minK, maxK);
+    const x = inset.l + pad + (w - rect.w * k) / 2 - rect.x * k;
+    let y = inset.t + pad + (hh - rect.h * k) / 2 - rect.y * k;
+    if (rect.h * k > hh) y = align === 'bottom' ? inset.t + pad + hh - (rect.y + rect.h) * k : align === 'top' ? inset.t + pad - rect.y * k : y;
+    set({ k, x, y }, { animate });
+  }
+
+  function centerOn(wx, wy, { k = view.k, inset = NO_INSET, animate = false } = {}) {
+    const s = size();
+    const kk = clamp(k, minK, maxK);
+    const cx = inset.l + (s.w - inset.l - inset.r) / 2;
+    const cy = inset.t + (s.h - inset.t - inset.b) / 2;
+    set({ k: kk, x: cx - wx * kk, y: cy - wy * kk }, { animate });
+  }
+
+  function reveal(rect, { inset = NO_INSET, pad = 16, animate = false } = {}) {
+    const s = size();
+    const l = rect.x * view.k + view.x;
+    const t = rect.y * view.k + view.y;
+    const r = l + rect.w * view.k;
+    const b = t + rect.h * view.k;
+    let dx = 0;
+    let dy = 0;
+    if (l < inset.l + pad) dx = inset.l + pad - l; else if (r > s.w - inset.r - pad) dx = s.w - inset.r - pad - r;
+    if (t < inset.t + pad) dy = inset.t + pad - t; else if (b > s.h - inset.b - pad) dy = s.h - inset.b - pad - b;
+    if (dx || dy) set({ x: view.x + dx, y: view.y + dy }, { animate });
+    return !!(dx || dy);
+  }
+
+  // ---- pointers: one finger or the mouse pans, two fingers pinch
+  const pts = new Map();
+  let tap = null;
+  let pinch = null;
+  const local = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const startPinch = () => {
+    const [a, b] = [...pts.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: { ...view } };
+  };
+  const down = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopAnim();
+    const p = local(e);
+    pts.set(e.pointerId, p);
+    try { svg.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+    if (pts.size === 1) tap = { id: e.pointerId, x: p.x, y: p.y, target: e.target, moved: false, t: performance.now() };
+    else { tap = null; if (pts.size === 2) startPinch(); }
+  };
+  const move = (e) => {
+    const prev = pts.get(e.pointerId);
+    if (!prev) return;
+    const p = local(e);
+    pts.set(e.pointerId, p);
+    if (pts.size === 1) {
+      if (tap && !tap.moved && Math.hypot(p.x - tap.x, p.y - tap.y) > 6) { tap.moved = true; svg.classList.add('is-dragging'); }
+      if (!tap || tap.moved) { Object.assign(view, limit({ k: view.k, x: view.x + p.x - prev.x, y: view.y + p.y - prev.y })); schedule(); }
+    } else if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const k = clamp(pinch.view.k * (d / pinch.d), minK, maxK);
+      const f = k / pinch.view.k;
+      Object.assign(view, limit({ k, x: mx - (pinch.mx - pinch.view.x) * f, y: my - (pinch.my - pinch.view.y) * f }));
+      schedule();
+    }
+  };
+  const up = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    try { svg.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 0) {
+      svg.classList.remove('is-dragging');
+      const t = tap;
+      tap = null;
+      if (t && !t.moved && e.type === 'pointerup') onTap(t.target, e);
+    }
+  };
+  const wheel = (e) => {
+    e.preventDefault();
+    stopAnim();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    const dy = clamp(e.deltaY * unit, -240, 240);
+    const p = local(e);
+    Object.assign(view, limit(zoomBy(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018)), p.x, p.y)));
+    schedule();
+  };
+  svg.addEventListener('pointerdown', down);
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerup', up);
+  svg.addEventListener('pointercancel', up);
+  svg.addEventListener('wheel', wheel, { passive: false });
+
+  return {
+    get: () => ({ ...view }),
+    set,
+    size,
+    setContent(w, h) {
+      content.w = w;
+      content.h = h;
+      const s = size();
+      minK = Math.min(0.5, Math.min(s.w / w, s.h / h) * 0.85);
+    },
+    zoomBy(factor, px, py) { set(zoomBy(factor, px, py), { animate: true, ms: 180 }); },
+    fit, centerOn, reveal,
+    panBy(dx, dy) { set({ x: view.x + dx, y: view.y + dy }); },
+    destroy() {
+      dead = true;
+      stopAnim();
+      if (raf) cancelAnimationFrame(raf);
+      svg.removeEventListener('pointerdown', down);
+      svg.removeEventListener('pointermove', move);
+      svg.removeEventListener('pointerup', up);
+      svg.removeEventListener('pointercancel', up);
+      svg.removeEventListener('wheel', wheel);
+    },
+  };
+}
