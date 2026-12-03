@@ -313,6 +313,11 @@ export function start() {
     if (st.id === 'home') return;
     const { prev, next } = neighbours(focus, st.id);
     if (!prev && !next) return;
+    // Phones have no sidebar and the pages are long: the same two links also sit above the page (hidden on wide screens).
+    const top = el('nav', { class: 'stop-pager no-print', id: 'pager-top', 'aria-label': 'Previous and next place' });
+    if (prev) top.append(pagerLink(focus, prev, 'prev', 'stop-pager-link', 'pager-top-prev'));
+    if (next) top.append(pagerLink(focus, next, 'next', 'stop-pager-link', 'pager-top-next'));
+    view.insertBefore(top, section);
     if (!section.querySelector('.station-links')) {
       const end = el('nav', { class: 'station-links', id: 'pager-end', 'aria-label': 'Neighbouring places' });
       if (prev) end.append(pagerLink(focus, prev, 'prev', 'station-link', 'pager-end-prev'));

@@ -1095,3 +1095,18 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
 .hk-hero-presets-wrap { position: relative; min-width: 0; }
 .hk-hero-presets-wrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 2px; width: 1.6rem; pointer-events: none; background: linear-gradient(to right, transparent, var(--surface)); }
 .hk-hero-presets { padding-right: 1.4rem; }
+
+/* ---------- previous / next above the page on phones (UX pass) ----------
+   Below 56.25rem there is no sidebar, and the links that end a station sit thousands of pixels down. js/app.js puts
+   the previous and the next place of the current focus above every station; wide screens keep the sidebar instead. */
+.stop-pager { display: none; }
+@media (max-width: 56.24rem) {
+  .stop-pager { display: flex; justify-content: space-between; gap: var(--space-3); margin: calc(-1 * var(--space-3)) 0 var(--space-2); }
+  .stop-pager-link { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 48%; min-height: var(--tap); color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+  .stop-pager-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stop-pager-link:hover, .stop-pager-link:active { color: var(--text); }
+  .stop-pager-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+  .stop-pager-link[data-dir="prev"]::before { content: "\2190"; flex: none; }
+  .stop-pager-link[data-dir="next"] { margin-left: auto; }
+  .stop-pager-link[data-dir="next"]::after { content: "\2192"; flex: none; }
+}
