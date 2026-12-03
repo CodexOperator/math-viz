@@ -45,6 +45,24 @@
   <link rel="stylesheet" href="css/components.css">
   <!-- Classic script, deferred: it runs before the module scripts below, in document order. -->
   <script src="vendor/katex/katex.min.js" defer></script>
+  <!-- The two maths fonts nearly every page uses, fetched with the page rather than after the first formula. -->
+  <link rel="preload" href="vendor/katex/fonts/KaTeX_Main-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/katex/fonts/KaTeX_Math-Italic.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- The router and everything it imports on every route (the static imports of js/app.js), fetched side by side
+       with the page instead of one import level at a time. A stale line here only costs a wasted request. -->
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/registry.js">
+  <link rel="modulepreload" href="js/data/focus.js">
+  <link rel="modulepreload" href="js/data/util.js">
+  <link rel="modulepreload" href="js/data/rh/places.js">
+  <link rel="modulepreload" href="js/core/focus.js">
+  <link rel="modulepreload" href="js/core/theme.js">
+  <link rel="modulepreload" href="js/core/store.js">
+  <link rel="modulepreload" href="js/core/ids.js">
+  <link rel="modulepreload" href="js/core/katex.js">
+  <link rel="modulepreload" href="js/core/fitmath.js">
+  <link rel="modulepreload" href="js/core/rangefill.js">
+  <link rel="modulepreload" href="js/core/anchor.js">
 </head>
 <body>
 <a class="skip-link" id="skip-link" href="#view">Skip to the page</a>
