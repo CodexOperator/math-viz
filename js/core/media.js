@@ -242,6 +242,7 @@ function buildVideo(body, id, v) {
   const video = el('video', {
     class: 'media-video', id: `${id}-player`, controls: true, playsinline: true, preload: 'metadata',
     'aria-describedby': `${id}-summary`, 'aria-label': `Video: ${v.title}`,
+    ...(v.poster ? { poster: v.poster } : {}),
   });
   video.playsInline = true;
   video.append(el('source', { src: v.src, type: /\.webm(?:[?#]|$)/i.test(v.src) ? 'video/webm' : 'video/mp4' }));

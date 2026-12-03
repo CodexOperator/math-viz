@@ -8,6 +8,7 @@ export const VIDEOS = [
     "station": "addresses",
     "src": "media/video/two-addresses.mp4",
     "captions": "media/video/two-addresses.vtt",
+    "poster": "media/video/two-addresses.jpg",
     "seconds": 165,
     "narrated": true,
     "music": true
@@ -19,6 +20,7 @@ export const VIDEOS = [
     "station": "staircase",
     "src": "media/video/staircase-roots.mp4",
     "captions": "media/video/staircase-roots.vtt",
+    "poster": "media/video/staircase-roots.jpg",
     "seconds": 187,
     "narrated": true,
     "music": true
@@ -30,6 +32,7 @@ export const VIDEOS = [
     "station": "mappings",
     "src": "media/video/motion-time.mp4",
     "captions": "media/video/motion-time.vtt",
+    "poster": "media/video/motion-time.jpg",
     "seconds": 137,
     "narrated": true,
     "music": true
@@ -41,6 +44,7 @@ export const VIDEOS = [
     "station": "derivative",
     "src": "media/video/zoom-cr.mp4",
     "captions": "media/video/zoom-cr.vtt",
+    "poster": "media/video/zoom-cr.jpg",
     "seconds": 148,
     "narrated": true,
     "music": true
@@ -52,6 +56,7 @@ export const VIDEOS = [
     "station": "graph4d",
     "src": "media/video/shadows-4d.mp4",
     "captions": "media/video/shadows-4d.vtt",
+    "poster": "media/video/shadows-4d.jpg",
     "seconds": 150,
     "narrated": true,
     "music": true
