@@ -1,0 +1,28 @@
+# One Point, Two Addresses
+
+An interactive study map for MAT 412, complex analysis: Test 1, Test 2 and the final.
+
+Live site: https://complexanalysis.pages.dev/
+
+## How it deploys
+
+Push to `main`. The workflow in `.github/workflows/deploy.yml` copies the site onto the
+`gh-pages` branch, and the hosts build from there (Cloudflare and GitHub Pages).
+
+## Run it locally
+
+It is a static site with no build step. Serve the folder and open it:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit http://localhost:8000/.
+
+## Layout
+
+- `index.html`, `css/`, `js/`: the site. Stations live in `js/stations/`, data in `js/data/`.
+- `vendor/`: KaTeX and three.js, checked in so the site needs no CDN.
+- `dist/`: the printable study guides, linked from the site.
+- `tools/`: scripts that build the guides and check the math (`node tools/check-math.mjs`).
+  They are not deployed.

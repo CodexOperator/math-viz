@@ -1,0 +1,57 @@
+# Deploys the site on every push to main.
+#
+# The live site (complexanalysis.pages.dev on Cloudflare, and GitHub Pages) is built from the
+# gh-pages branch. This job copies the site files from main onto gh-pages as one new commit,
+# so pushing to main is all it takes. gh-pages keeps its history, so any earlier version can
+# be restored from there.
+#
+# Not copied: .github/, tools/ (build and check scripts) and README.md.
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Check out gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: out
+
+      - name: Replace the gh-pages files with the site from main
+        run: |
+          git -C out rm -rq --ignore-unmatch .
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'README.md' src/ out/
+          touch out/.nojekyll
+          printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > out/version.json
+
+      - name: Commit and push to gh-pages
+        working-directory: out
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "gh-pages already matches main."
+            exit 0
+          fi
+          git commit -q -m "Deploy ${GITHUB_SHA::7} from main"
+          git push origin gh-pages
+          echo "Deployed ${GITHUB_SHA::7}: https://complexanalysis.pages.dev/"

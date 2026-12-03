@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Complex Analysis Study Guide: Test 1 review</title>
+</head>
+<body>
+<h1>Complex Analysis Study Guide: Test 1 review</h1>
+<p>MAT 412, Howell and Mathews. Test 2 (Chapters 4 to 6) and the Final (Chapters 1 to 6): the map, the tricks, the procedures, the proof formats, and every review problem worked.</p>
+<p>Cite theorems by name. Numbers here are the Topics-sheet numbers; the Definitions sheet numbers Chapter 6 differently.</p>
+<p><b>Notation:</b> ζ is a limit (ζₙ in the ratio test is the n-th term), α the centre of a power series, ρ (or R) its radius, z₀ a singular point, c and r the centre and radius of a loop, log_α the branch of log with α &lt; θ ≤ α + 2π.</p>
+<h1>Part F. Test 1 for the Final: review, proof formats, worked problems</h1>
+<h2>A plan for the Final</h2>
+<p>The final uses the Test 1 and Test 2 review sets together. About three hours, in two sittings: steps 1 to 3, then steps 4 to 8.</p>
+<h3>A plan for the final (about three hours, in two sittings)</h3>
+<ol>
+<li>Read the night-before sheet (Part A) and the three Test 1 summaries below out loud. (10 min)</li>
+<li>Test 2 is the newest and the largest part. Redo the professor's 23 Test 2 review problems in his order: say the category, say the first step, then check. (60 min)</li>
+<li>Test 1 pass: the 29 Test 1 review problems, worked at the end of this part. For each, say the first step before you read it. (40 min)</li>
+<li>Walk the bridges between the tests: roots and e^z = w (match modulus and angle), branches of roots and of log, parameterizations and contour integrals, Cauchy-Riemann and Cauchy-Goursat. (15 min)</li>
+<li>Drill the 16 tricks: read the cue, cover the move, say it. (15 min)</li>
+<li>Write the proof formats from memory: both ε-N formats, iff, into / one-to-one / onto, radius comparison, ML bound, parameterization formula, Liouville; then the five Test 1 formats. Compare. (25 min)</li>
+<li>Reread the quadrant table for Arg and the integral chooser. (5 min)</li>
+<li>Morning of the final: Part A once more.</li>
+</ol>
+<h2>Test 1 review: the point and its two addresses (Chapter 1) (Howell 1.1 to 1.6)</h2>
+<p>A complex number has two addresses. Cartesian, z = x + iy: where it sits. Polar, z = re^(iθ): how to reach it (turn by θ, stretch by r). Adding is easy in Cartesian; multiplying, powers and roots are easy in polar.</p>
+<ul>
+<li>Arithmetic: (x₁ + iy₁)(x₂ + iy₂) = (x₁x₂ − y₁y₂) + i(x₁y₂ + x₂y₁). To divide, multiply top and bottom by the conjugate of the bottom.</li>
+<li>Conjugate: z̄ = x − iy; conj(z₁z₂) = z̄₁z̄₂; zz̄ = |z|²; Re z = (z + z̄)/2, Im z = (z − z̄)/(2i).</li>
+<li>Modulus: |z| = √(x² + y²); |z₁ − z₂| is the distance between two points; |z − a| = r is a circle; |zw| = |z||w|.</li>
+<li>Triangle inequality: |z₁ + z₂| ≤ |z₁| + |z₂|; lower bound |z₁ + z₂| ≥ ||z₁| − |z₂||.</li>
+<li>arg z is the set of all angles of z; Arg z is the one in (−π, π]. arg(z₁z₂) = arg z₁ + arg z₂ as sets; Arg may be off by 2π.</li>
+<li>Multiplying multiplies moduli and adds angles. Powers: (re^(iθ))ⁿ = rⁿe^(inθ). Example: (√3 + i)¹⁰ = (2e^(iπ/6))¹⁰ = 1024e^(i5π/3) = 512 − 512√3 i.</li>
+<li>Roots: zⁿ = ρe^(iφ) has the n solutions ρ^(1/n)e^(i(φ + 2kπ)/n), k = 0, …, n − 1, equally spaced on a circle. Example: the 4th roots of −16 are ±√2 ±i√2.</li>
+<li>The quadratic formula works over the complex numbers: z² − 4z + 13 = 0 gives z = 2 ±3i.</li>
+<li>Parameterizations: segment z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1; circle z(t) = a + re^(it). Positive orientation is counterclockwise.</li>
+<li>Sets: D_ε(z₀) = {|z − z₀| &lt; ε}. Interior, exterior and boundary points. Open: every point is interior. Closed: contains its boundary. Bounded: fits in a disk. Domain: open and connected.</li>
+</ul>
+<p><b>Note:</b> Bridges into Test 2: the two addresses become the two sides of e^z; the staircase of angles becomes log z = ln|z| + i arg z; solving zⁿ = c and solving e^z = w are the same move (match modulus and angle, keep every 2kπ).</p>
+<h2>Test 1 review: functions as motions (Chapter 2) (Howell 2.1 to 2.5)</h2>
+<ul>
+<li>Write f(z) = u(x, y) + iv(x, y), or in polar form. Example: z² + iz has u = x² − y² − y, v = 2xy + x.</li>
+<li>To find an image, write the input in the address the function reads. Linear maps az + b: rotate by Arg a, stretch by |a|, then translate by b. The composition of two linear maps is linear.</li>
+<li>w = zⁿ multiplies angles by n and raises moduli to the n: the sector 0 &lt; arg z &lt; π/4 goes to 0 &lt; arg w &lt; 3π/4 under z³. Under z² the vertical line x = 2 goes to the parabola u = 4 − v²/16.</li>
+<li>Principal square root: z^(1/2) = √r e^(i Arg z/2). Example: (2i)^(1/2) = √2 e^(iπ/4) = 1 + i.</li>
+<li>A branch is a continuous single-valued choice; its cut is where the choice jumps. To be continuous across the negative real axis, choose the angle in (0, 2π) and put the cut on the positive real axis.</li>
+<li>w = 1/z sends circles and lines to circles and lines. A circle through 0 goes to a line: |z − 1| = 1 goes to Re w = 1/2.</li>
+<li>Limits: lim(z→z₀) f(z) must be the same along every path. To show a limit does not exist, find two paths with different limits (real axis versus imaginary axis).</li>
+<li>Continuous at z₀: lim(z→z₀) f(z) = f(z₀).</li>
+</ul>
+<p><b>Note:</b> Bridges into Test 2: the seam of a root branch is the branch cut of Log; a parameterization z(t) is the path you integrate along; the ε-disk of a limit is the ε-disk that traps a sequence.</p>
+<h2>Test 1 review: derivatives and Cauchy-Riemann (Chapter 3) (Howell 3.1, 3.2)</h2>
+<ul>
+<li>f′(z₀) = lim(z→z₀) (f(z) − f(z₀))/(z − z₀), the same limit from every direction. The calculus rules hold. Example: for z² + z the difference quotient is 2z + h + 1 → 2z + 1.</li>
+<li>Not differentiable: Re z (the quotient is 1 for real h and 0 for imaginary h) and z̄. |z|² is differentiable only at 0, so it is analytic nowhere.</li>
+<li>Cauchy-Riemann: u_x = v_y and u_y = −v_x, and then f′ = u_x + iv_x. If the partials are continuous and satisfy the equations, f is differentiable there.</li>
+<li>Analytic at z₀: differentiable on a whole disk around z₀. Entire: analytic on the whole plane.</li>
+<li>e^x(cos y + i sin y) satisfies Cauchy-Riemann everywhere, so it is entire and equals its own derivative. That function is e^z.</li>
+<li>If f is entire and u is constant, then u_x = u_y = 0, so v_y = v_x = 0 and f is constant.</li>
+</ul>
+<p><b>Note:</b> Bridges into Test 2: analytic means Cauchy-Riemann, and Cauchy-Riemann with Green's theorem is the proof of Cauchy-Goursat. A power series can be differentiated term by term inside its disk, so it is analytic there. 1/z is analytic except at 0, the model singular point, whose loop integral is 2πi.</p>
+<h2>Test 1 proof formats</h2>
+<p>Five formats cover the Test 1 "Proof Examples" and the proof topics of Chapters 1 to 3. The image-of-a-set proof (Proof Example 4) is the into and onto format of Part D. In one line each:</p>
+<ul>
+<li><b>Test 1: write z = x + iy and compute both sides.</b> Let z = x + iy. Compute the left side. Compute the right side. They are the same expression, so the identity holds.</li>
+<li><b>Test 1: two paths, two limits (a limit or derivative does not exist).</b> Simplify. Path 1 (real axis): limit L₁. Path 2 (imaginary axis): limit L₂. L₁ ≠ L₂, so the limit does not exist. For "not differentiable": the same with the difference quotient and h.</li>
+<li><b>Test 1: derivative from the limit definition.</b> Write (f(z + h) − f(z))/h. Expand and cancel h. Let h → 0. The limit exists for every z, so f′(z) = that limit.</li>
+<li><b>Test 1: Cauchy-Riemann with continuous partials (differentiable, analytic, entire).</b> Name u, v. Compute u_x, u_y, v_x, v_y. Check u_x = v_y and u_y = −v_x. The partials are continuous and satisfy the equations on ⟨the set⟩, so f is differentiable there. f′ = u_x + iv_x.</li>
+<li><b>Test 1: Cauchy-Riemann to show a function is constant.</b> Hypothesis gives two partials equal to 0. Cauchy-Riemann gives the other two equal to 0. So f′ = u_x + iv_x = 0 on a domain, and f is constant.</li>
+</ul>
+<h3>Proof format 12: Test 1: write z = x + iy and compute both sides</h3>
+<p><b>When:</b> "Show that ⟨an identity about conjugates, moduli, real and imaginary parts⟩", or "prove that ⟨a composition / sum⟩ has ⟨a form⟩".</p>
+<p><b>The idea:</b> An identity between complex expressions is proved by writing every number in Cartesian form and simplifying each side separately until the two sides are visibly the same. Do not start from the equation you want and work on both sides at once.</p>
+<p><b>The format to memorize:</b></p>
+<p>Step 1: Name the variables. Let z₁ = x₁ + iy₁ and z₂ = x₂ + iy₂ ⟨or: let T₁(z) = az + b, T₂(z) = cz + d with a, c ≠ 0⟩. <b>Why:</b> Every complex number has a Cartesian form with real x and y. [Complex number, Definitions 1.2.1 to 1.2.6; Real and imaginary parts, Definitions 1.2.8 and 1.2.9]</p>
+<p>Step 2: Compute the left side. ⟨left side⟩ = ⟨multiply out, use i² = −1⟩ = ⟨real part⟩ + i⟨imaginary part⟩. <b>Why:</b> The definitions: z̄ = x − iy, |z| = √(x² + y²), and the product rule. [Conjugate, Definition 1.2.10, Theorem 1.2.12; Modulus, Definition 1.3.4; Powers of i]</p>
+<p>Step 3: Compute the right side. ⟨right side⟩ = ⟨the same kind of simplification⟩. <b>Why:</b> The same definitions. [Conjugate, Definition 1.2.10, Theorem 1.2.12]</p>
+<p>Step 4: Compare. The two sides are the same expression. Therefore ⟨the identity⟩. <b>Why:</b> Two complex numbers are equal when their real parts and their imaginary parts are equal. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]</p>
+<ul>
+<li><b>Trap:</b> Writing the claim as the first line and manipulating both sides. Work on one side at a time.</li>
+<li><b>Trap:</b> For a composition: forgetting the condition ac ≠ 0 that makes the result a linear transformation.</li>
+</ul>
+<p><b>Worked example:</b> Test 1 review P1: conjugate of a product. <b>More practice:</b> Test 1 review P2: |z| = √(z z̄); Test 1 review P3: composition of two linear transformations.</p>
+<h3>Proof format 13: Test 1: two paths, two limits (a limit or derivative does not exist)</h3>
+<p><b>When:</b> "Show that lim(z→z₀) f(z) does not exist", or "show that f is not differentiable" for Re z, z̄, |z|².</p>
+<p><b>The idea:</b> A complex limit must give the same value along every path into the point. So one pair of paths with different limits kills it. The standard pair is the real axis (y = 0, or h real) and the imaginary axis (x = 0, or h = ik). "Not differentiable" is the same proof applied to the difference quotient (f(z + h) − f(z))/h.</p>
+<p><b>The format to memorize:</b></p>
+<p>Step 1: Simplify. With z = x + iy ⟨or: the difference quotient is (f(z + h) − f(z))/h = …⟩, the expression is ⟨simplified form⟩. <b>Why:</b> Definition of the limit, or of the derivative. [Limit of a function; Complex derivative]</p>
+<p>Step 2: First path. Along the real axis ⟨y = 0 / h real⟩ the expression is ⟨…⟩ → ⟨L₁⟩. <b>Why:</b> A path into the point. [Limit of a function]</p>
+<p>Step 3: Second path. Along the imaginary axis ⟨x = 0 / h = ik⟩ the expression is ⟨…⟩ → ⟨L₂⟩. <b>Why:</b> A second path into the same point. [Limit of a function]</p>
+<p>Step 4: Conclude. L₁ ≠ L₂, and a limit must be the same along every path. Therefore the limit does not exist ⟨so f is not differentiable at z⟩. <b>Why:</b> If the limit existed, every path would give it. [Limit of a function; Contrapositive and contradiction]</p>
+<ul>
+<li><b>Trap:</b> Two paths that agree prove nothing. To show a limit exists you need an argument that covers every path.</li>
+<li><b>Trap:</b> For "not differentiable" there is a second route: show the Cauchy-Riemann equations fail (u_x ≠ v_y).</li>
+</ul>
+<p><b>Worked example:</b> Test 1 review P5: a limit that does not exist. <b>More practice:</b> Test 1 review P6: Re z is not differentiable; Test 1 review 3.1.2: |z|² is differentiable only at 0.</p>
+<h3>Proof format 14: Test 1: derivative from the limit definition</h3>
+<p><b>When:</b> "Use the limit definition of the derivative to show f is differentiable and find f′(z)."</p>
+<p><b>The idea:</b> Write the difference quotient, expand the top, and cancel the factor h. What is left has no h underneath, so the limit is found by setting h = 0, and it does not depend on the direction of h.</p>
+<p><b>The format to memorize:</b></p>
+<p>Step 1: Write the difference quotient. (f(z + h) − f(z))/h = ⟨substitute⟩. <b>Why:</b> Definition of the derivative: f′(z) = lim(h→0) (f(z + h) − f(z))/h. [Complex derivative]</p>
+<p>Step 2: Simplify. = ⟨expand, cancel, divide by h⟩ = ⟨expression with no h in a denominator⟩. <b>Why:</b> Algebra; h ≠ 0 while the limit is being taken. [Complex number, Definitions 1.2.1 to 1.2.6]</p>
+<p>Step 3: Take the limit. As h → 0 this tends to ⟨f′(z)⟩, for every z and from every direction. <b>Why:</b> A polynomial in h is continuous. [Limit of a function; Continuity]</p>
+<p>Step 4: Conclude. So f is differentiable everywhere and f′(z) = ⟨…⟩. <b>Why:</b> The limit exists at every point. [Complex derivative]</p>
+<ul>
+<li><b>Trap:</b> Plugging in h = 0 before cancelling: that gives 0/0.</li>
+</ul>
+<p><b>Worked example:</b> Test 1 review 3.1.1: derivative of z² + z from the limit definition.</p>
+<h3>Proof format 15: Test 1: Cauchy-Riemann with continuous partials (differentiable, analytic, entire)</h3>
+<p><b>When:</b> "Use the Cauchy-Riemann equations to verify that f is entire (or differentiable at …), then compute f′(z)."</p>
+<p><b>The idea:</b> Cauchy-Riemann is a test on the real and imaginary parts. Where the four first partials are continuous and satisfy u_x = v_y, u_y = −v_x, the function is differentiable, and f′ = u_x + iv_x. Differentiable on the whole plane is entire. Differentiable only on a line or at a point is not analytic there, because analytic needs a whole disk.</p>
+<p><b>The format to memorize:</b></p>
+<p>Step 1: Name u and v. f(z) = u(x, y) + iv(x, y) with u = ⟨…⟩ and v = ⟨…⟩. <b>Why:</b> Real and imaginary parts. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]</p>
+<p>Step 2: Compute the four partials. u_x = ⟨…⟩, u_y = ⟨…⟩, v_x = ⟨…⟩, v_y = ⟨…⟩. <b>Why:</b> Partial derivatives from calculus. [Cauchy-Riemann equations]</p>
+<p>Step 3: Check the equations. u_x = v_y and u_y = −v_x hold ⟨at every point / exactly on the set …⟩. <b>Why:</b> The Cauchy-Riemann equations. [Cauchy-Riemann equations]</p>
+<p>Step 4: Conclude. The partials are continuous and satisfy the Cauchy-Riemann equations ⟨everywhere⟩, so f is differentiable ⟨everywhere: f is entire⟩. <b>Why:</b> The sufficient conditions: continuous partials plus Cauchy-Riemann give differentiability. Entire means analytic on the whole plane. [Cauchy-Riemann equations; Analytic; Entire]</p>
+<p>Step 5: The derivative. f′(z) = u_x + iv_x = ⟨…⟩. <b>Why:</b> The derivative taken in the x direction. [Complex derivative]</p>
+<ul>
+<li><b>Trap:</b> Leaving out "continuous partials".</li>
+<li><b>Trap:</b> Sign: u_y = −v_x, with the minus.</li>
+<li><b>Trap:</b> Concluding "analytic" at a point where the equations hold only at that point (such as |z|² at 0). Practice on exactly this: Test 1 review 3.1.2.</li>
+<li><b>Trap:</b> Quick self-test: f(z) = z² has u = x² − y², v = 2xy, so u_x = 2x = v_y and u_y = −2y = −v_x everywhere: entire, with f′ = 2x + 2iy = 2z.</li>
+</ul>
+<p><b>Worked example:</b> Test 1 review 3.2.1: Cauchy-Riemann for e^x(cos y + i sin y).</p>
+<h3>Proof format 16: Test 1: Cauchy-Riemann to show a function is constant</h3>
+<p><b>When:</b> "Suppose f = u + iv is analytic (entire) and ⟨u is constant / v is constant / f is real-valued / |f| is constant⟩. Prove f is constant."</p>
+<p><b>The idea:</b> The hypothesis kills two of the four partial derivatives. The Cauchy-Riemann equations tie the other two to them, so all four vanish. Then f′ = u_x + iv_x = 0 everywhere, and a function with zero derivative on a domain is constant.</p>
+<p><b>The format to memorize:</b></p>
+<p>Step 1: Differentiate the hypothesis. ⟨u = c⟩ everywhere, so ⟨u_x = 0 and u_y = 0⟩. <b>Why:</b> The partial derivatives of a constant are 0. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]</p>
+<p>Step 2: Apply Cauchy-Riemann. f is analytic, so u_x = v_y and u_y = −v_x. Hence ⟨v_y = 0 and v_x = 0⟩. <b>Why:</b> An analytic function satisfies the Cauchy-Riemann equations. [Cauchy-Riemann equations; Analytic]</p>
+<p>Step 3: Compute the derivative. f′(z) = u_x + iv_x = 0 for every z. <b>Why:</b> The formula for f′ in terms of the partials. [Complex derivative]</p>
+<p>Step 4: Conclude. f′ = 0 throughout a domain, so f is constant. <b>Why:</b> Zero derivative on a domain (open and connected) means constant. [Domain]</p>
+<ul>
+<li><b>Trap:</b> Using only one Cauchy-Riemann equation. You need both to kill both partials of v.</li>
+<li><b>Trap:</b> For |f| constant: differentiate u² + v² = c in x and in y, then use Cauchy-Riemann to solve the two equations.</li>
+</ul>
+<p><b>Worked example:</b> Test 1 review P7: entire with constant real part is constant.</p>
+<h2>The 29 Test 1 review problems, worked</h2>
+<p>In the order of the Test 1 review sheet, in the same step style as the Test 2 solutions. The site's Test 1 map shows each problem a second way (Cartesian route and polar route).</p>
+<h3>Chapter 1</h3>
+<h4>Test 1 review 1.1.1: product and quotient in the form x + iy</h4>
+<p><b>Problem.</b> Let z₁ = 3 − 2i and z₂ = −1 + 4i. Compute z₁z₂ and z₁/z₂ in the form x + iy.</p>
+<p><b>The idea:</b> Multiply by the definition; the polar column checks the modulus √13·√17 = √221 and Arg(z₁z₂). For division, multiply top and bottom by the mirror of z₂ so the spins cancel.</p>
+<p><b>Step 1: Multiply out.</b> z₁z₂ = (3 − 2i)(−1 + 4i) = −3 + 12i + 2i − 8i².</p>
+<p><b>Step 2: Use i² = −1.</b> −8i² = 8, so z₁z₂ = 5 + 14i.</p>
+<p><b>Step 3: Divide: multiply by the conjugate of the bottom.</b> z₁/z₂ = ((3 − 2i)(−1 − 4i))/((−1 + 4i)(−1 − 4i)) = (−3 − 12i + 2i + 8i²)/(1 + 16) = (−11 − 10i)/17.</p>
+<p><b>Step 4: Write as x + iy.</b> z₁/z₂ = −11/17 − (10/17) i.</p>
+<p><b>Answer:</b> z1 z2 = 5 + 14i; z1/z2 = -11/17 - (10/17)i</p>
+<ul>
+<li><b>Trap:</b> Forgetting that zz̄ = x² + y² is real: the bottom is 1 + 16 = 17, not 1 − 16.</li>
+</ul>
+<h4>Test 1 review 1.1.2: imaginary part of a conjugate</h4>
+<p><b>Problem.</b> Find Im(conj(z₁ − z₂)) for z₁ = 3 − 2i and z₂ = −1 + 4i.</p>
+<p><b>The idea:</b> Two slides and a mirror: 4 − 6i mirrored is 4 + 6i.</p>
+<p><b>Step 1: Subtract.</b> z₁ − z₂ = (3 + 1) + (−2 − 4)i = 4 − 6i.</p>
+<p><b>Step 2: Conjugate.</b> conj(4 − 6i) = 4 + 6i.</p>
+<p><b>Step 3: Read the imaginary part.</b> Im(4 + 6i) = 6.</p>
+<p><b>Answer:</b> Im(conj(z1 - z2)) = Im(4 + 6i) = 6</p>
+<ul>
+<li><b>Trap:</b> Im is the real number 6, not 6i.</li>
+</ul>
+<h4>Test 1 review 1.2.1: sketch the circle |z − (1 + 2i)| = 3</h4>
+<p><b>Problem.</b> Sketch the set of points in the complex plane that satisfy |z − (1 + 2i)| = 3.</p>
+<p><b>The idea:</b> "Distance from 1 + 2i equals 3" is a circle; no algebra.</p>
+<p><b>Step 1: Read the modulus as a distance.</b> |z − (1 + 2i)| is the distance from z to the point 1 + 2i.</p>
+<p><b>Step 2: Name the set.</b> The points at distance 3 from 1 + 2i form the circle with centre 1 + 2i and radius 3.</p>
+<p><b>Step 3: Cartesian equation and sketch.</b> With z = x + iy: (x − 1)² + (y − 2)² = 9. Sketch: centre (1, 2); the circle passes through (4, 2), (−2, 2), (1, 5), (1, −1).</p>
+<p><b>Answer:</b> circle, center 1 + 2i, radius 3: (x - 1)^2 + (y - 2)^2 = 9</p>
+<ul>
+<li><b>Trap:</b> Centre −(1 + 2i). The form is |z − a| = r with a = 1 + 2i.</li>
+</ul>
+<h4>Test 1 review 1.2.2: distance between two points</h4>
+<p><b>Problem.</b> Find the distance between 4 + 3i and −1 + i.</p>
+<p><b>The idea:</b> Distance is the length of one slide: |5 + 2i|.</p>
+<p><b>Step 1: Subtract.</b> (4 + 3i) − (−1 + i) = 5 + 2i.</p>
+<p><b>Step 2: Take the modulus.</b> Distance = |5 + 2i| = √(25 + 4) = √29 ≈ 5.385.</p>
+<p><b>Answer:</b> distance = |5 + 2i| = sqrt(29) = 5.385</p>
+<h4>Test 1 review 1.3.1: polar and exponential form of −1 + i√3</h4>
+<p><b>Problem.</b> Write z = −1 + i√3 in polar form r(cos θ + i sin θ) and exponential form re^(iθ). What is Arg(z)?</p>
+<p><b>The idea:</b> Read the polar address of the dot at (−1, √3): length 2, second quadrant, Arg z = 120°.</p>
+<p><b>Step 1: Modulus.</b> r = |z| = √((−1)² + (√3)²) = √4 = 2.</p>
+<p><b>Step 2: Quadrant and reference angle.</b> x &lt; 0 and y &gt; 0: quadrant II. tan θ_ref = √3/1, so θ_ref = π/3 and θ = π − π/3 = 2π/3.</p>
+<p><b>Step 3: Write both forms.</b> z = 2(cos 2π/3 + i sin 2π/3) = 2e^(i2π/3).</p>
+<p><b>Step 4: State Arg.</b> 2π/3 lies in (−π, π], so Arg z = 2π/3. (And arg z = {2π/3 + 2πk}.)</p>
+<p><b>Answer:</b> z = 2(cos(2pi/3) + i sin(2pi/3)) = 2e^(i 2pi/3); Arg z = 2pi/3; arg z = {2pi/3 + 2 pi k}</p>
+<ul>
+<li><b>Trap:</b> Taking arctan(−√3) = −π/3 as the angle. That is quadrant IV; locate the quadrant first.</li>
+</ul>
+<h4>Test 1 review 1.3.2: (√3 + i)¹⁰ by polar form</h4>
+<p><b>Problem.</b> Use polar form to compute (√3 + i)¹⁰. Express the final answer in Cartesian form x + iy.</p>
+<p><b>The idea:</b> The same move (turn π/6, stretch 2) ten times; wrap 10π/6 onto the home step −π/3.</p>
+<p><b>Step 1: Polar form of the base.</b> |√3 + i| = √(3 + 1) = 2 and the point is in quadrant I with tan θ = 1/√3, so θ = π/6: √3 + i = 2e^(iπ/6).</p>
+<p><b>Step 2: Raise to the power (De Moivre).</b> (2e^(iπ/6))¹⁰ = 2¹⁰e^(i10π/6) = 1024 e^(i5π/3).</p>
+<p><b>Step 3: Convert back.</b> cos 5π/3 = 1/2 and sin 5π/3 = −√3/2, so (√3 + i)¹⁰ = 1024(1/2 − (√3/2) i) = 512 − 512√3 i.</p>
+<p><b>Answer:</b> (sqrt(3) + i)^10 = 1024 e^(i 5pi/3) = 512 - 512 sqrt(3) i (about 512 - 886.81i); Arg = -pi/3</p>
+<p><b>Note:</b> 5π/3 is the same direction as −π/3, which is the Arg of the answer.</p>
+<ul>
+<li><b>Trap:</b> Multiplying the modulus by 10 instead of raising it: 2¹⁰ = 1024, not 20.</li>
+</ul>
+<h4>Test 1 review 1.4.1: the 5th roots of unity</h4>
+<p><b>Problem.</b> Find and sketch the 5th roots of unity.</p>
+<p><b>The idea:</b> Divide the staircase of 1 (arg 1 = {2πk}) by 5: five points 72° apart on the unit circle.</p>
+<p><b>Step 1: Write 1 in polar form with every angle.</b> 1 = e^(i2πk), k any integer.</p>
+<p><b>Step 2: Take fifth roots.</b> z⁵ = 1 gives |z| = 1 and 5θ = 2πk, so zₖ = e^(i2πk/5) for k = 0, 1, 2, 3, 4. (k = 5 repeats k = 0.)</p>
+<p><b>Step 3: List and sketch.</b> 1, e^(i2π/5) ≈ 0.309 + 0.951i, e^(i4π/5) ≈ −0.809 + 0.588i, e^(i6π/5) ≈ −0.809 − 0.588i, e^(i8π/5) ≈ 0.309 − 0.951i. Sketch: five points on the unit circle, 72 degrees apart, starting at 1: a regular pentagon.</p>
+<p><b>Answer:</b> z_k = e^(i 2 pi k/5), k = 0..4: 1; 0.309 + 0.951i; -0.809 + 0.588i; -0.809 - 0.588i; 0.309 - 0.951i; all but 1 are primitive</p>
+<ul>
+<li><b>Trap:</b> Stopping at one root. An n-th root problem has n answers.</li>
+</ul>
+<h4>Test 1 review 1.4.2: the 4th roots of −16</h4>
+<p><b>Problem.</b> Find all the 4th roots of −16. Express answers in both exponential and Cartesian forms.</p>
+<p><b>The idea:</b> −16 is 16 at Arg π; divide the staircase arg(−16) by 4: radius 2, angles π/4 + kπ/2.</p>
+<p><b>Step 1: Polar form of −16 with every angle.</b> −16 = 16e^(i(π + 2πk)).</p>
+<p><b>Step 2: Take fourth roots.</b> |z| = 16^(1/4) = 2 and θ = (π + 2πk)/4, k = 0, 1, 2, 3: 2e^(iπ/4), 2e^(i3π/4), 2e^(i5π/4), 2e^(i7π/4).</p>
+<p><b>Step 3: Convert to Cartesian.</b> 2 cos π/4 = 2 sin π/4 = √2, so the roots are √2 + √2 i, −√2 + √2 i, −√2 − √2 i, √2 − √2 i.</p>
+<p><b>Answer:</b> 2e^(i pi/4), 2e^(i 3pi/4), 2e^(i 5pi/4), 2e^(i 7pi/4) = sqrt(2) + sqrt(2)i, -sqrt(2) + sqrt(2)i, -sqrt(2) - sqrt(2)i, sqrt(2) - sqrt(2)i; as Arg values the angles are pi/4, 3pi/4, -3pi/4, -pi/4</p>
+<ul>
+<li><b>Trap:</b> Using angle 0 for −16. A negative real number has angle π.</li>
+</ul>
+<h4>Test 1 review 1.4.3: solve z² − 4z + 13 = 0</h4>
+<p><b>Problem.</b> Use the quadratic formula to solve z² − 4z + 13 = 0.</p>
+<p><b>The idea:</b> (z − 2)² = −9, so z − 2 is a square root of −9 (±3i), then slide by 2; the roots are a mirror pair.</p>
+<p><b>Step 1: Quadratic formula.</b> z = (4 ±√(16 − 52))/2 = (4 ±√(−36))/2.</p>
+<p><b>Step 2: Square root of a negative number.</b> √(−36) = 6i (the two square roots of −36 are ±6i, and the ± covers both).</p>
+<p><b>Step 3: Simplify.</b> z = (4 ±6i)/2 = 2 ±3i.</p>
+<p><b>Answer:</b> z = (4 +- sqrt(-36))/2 = 2 + 3i or 2 - 3i</p>
+<p><b>Note:</b> Check: (2 + 3i)² − 4(2 + 3i) + 13 = (−5 + 12i) − 8 − 12i + 13 = 0. Real coefficients give a conjugate pair.</p>
+<h4>Test 1 review 1.5.1: parameterize a line segment</h4>
+<p><b>Problem.</b> Find a parameterization of the line from 2 + i to −3 − 3i.</p>
+<p><b>The idea:</b> A slide that grows with time: start + t·(end − start).</p>
+<p><b>Step 1: Write the formula.</b> The segment from z₀ to z₁ is z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1.</p>
+<p><b>Step 2: Direction.</b> z₁ − z₀ = (−3 − 3i) − (2 + i) = −5 − 4i.</p>
+<p><b>Step 3: Substitute.</b> z(t) = (2 + i) + t(−5 − 4i) = (2 − 5t) + i(1 − 4t), 0 ≤ t ≤ 1. Check: z(0) = 2 + i, z(1) = −3 − 3i.</p>
+<p><b>Answer:</b> z(t) = (2 - 5t) + i(1 - 4t), 0 &lt;= t &lt;= 1</p>
+<ul>
+<li><b>Trap:</b> Leaving out the interval 0 ≤ t ≤ 1. Without it the formula is the whole line.</li>
+</ul>
+<h4>Test 1 review 1.5.2: open, closed, connected, bounded?</h4>
+<p><b>Problem.</b> Consider S = {z ∈ ℂ: 1 &lt; |z + i| ≤ 3}. Is S open, closed, or neither? Is S bounded? What are the boundary points of S? Is S a domain? Why or why not?</p>
+<p><b>The idea:</b> An annulus around −i; the inner circle is left out, the outer circle is kept in; decide each word by looking at a tiny disk.</p>
+<p><b>Step 1: Describe the set.</b> |z + i| = |z − (−i)| is the distance to −i. S is the ring (annulus) around −i between radius 1 and radius 3; the inner circle is left out, the outer circle is included.</p>
+<p><b>Step 2: Open? Closed?.</b> Not open: a point on the outer circle |z + i| = 3 is in S, but every disk around it contains points outside S. Not closed: the points of the inner circle |z + i| = 1 are boundary points of S that are not in S. So S is neither.</p>
+<p><b>Step 3: Bounded? Boundary?.</b> Bounded: S lies inside the disk |z| &lt; 5. Boundary points: the two circles |z + i| = 1 and |z + i| = 3.</p>
+<p><b>Step 4: Domain?.</b> A domain is an open connected set. S is connected but not open, so it is not a domain. (It is a region.)</p>
+<p><b>Answer:</b> neither open nor closed; bounded; boundary = {|z + i| = 1} union {|z + i| = 3}; not a domain (not open); it is a region (connected)</p>
+<ul>
+<li><b>Trap:</b> "Not open, so closed." A set can be neither.</li>
+</ul>
+<h3>Chapter 2</h3>
+<h4>Test 1 review 2.1.1: u + iv form of z² + iz</h4>
+<p><b>Problem.</b> Express f(z) = z² + iz in the form u(x, y) + iv(x, y) and u(r, θ) + iv(r, θ).</p>
+<p><b>The idea:</b> Expand (x + iy)² + i(x + iy); or, with θ a name for arg z, r²e^(2iθ) + re^(i(θ + π/2)) because i is a quarter turn.</p>
+<p><b>Step 1: Substitute z = x + iy.</b> f(z) = (x + iy)² + i(x + iy) = x² − y² + 2ixy + ix − y.</p>
+<p><b>Step 2: Collect real and imaginary parts.</b> u(x, y) = x² − y² − y and v(x, y) = 2xy + x.</p>
+<p><b>Step 3: Substitute z = re^(iθ).</b> z² = r²(cos 2θ + i sin 2θ) and iz = ir(cos θ + i sin θ) = −r sin θ + ir cos θ.</p>
+<p><b>Step 4: Collect.</b> u(r, θ) = r² cos 2θ − r sin θ and v(r, θ) = r² sin 2θ + r cos θ.</p>
+<p><b>Answer:</b> u = x^2 - y^2 - y, v = 2xy + x; u = r^2 cos(2 theta) - r sin(theta), v = r^2 sin(2 theta) + r cos(theta)</p>
+<p><b>Note:</b> Check at z = 1 + i: f = 2i + i − 1 = −1 + 3i, and u = 1 − 1 − 1 = −1, v = 2 + 1 = 3.</p>
+<h4>Test 1 review 2.1.2: image of the line x = 2 under z²</h4>
+<p><b>Problem.</b> Determine the image of the vertical line x = 2 under w = z². Describe the resulting curve in the w-plane.</p>
+<p><b>The idea:</b> Push the line forward with y as the clock: u = 4 − y², v = 4y; eliminate y.</p>
+<p><b>Step 1: Parameterize the line.</b> Points of the line are z = 2 + iy, y real.</p>
+<p><b>Step 2: Apply the map.</b> w = z² = (2 + iy)² = (4 − y²) + 4iy, so u = 4 − y² and v = 4y.</p>
+<p><b>Step 3: Eliminate the parameter.</b> y = v/4, so u = 4 − v²/16.</p>
+<p><b>Step 4: Describe.</b> A parabola in the w-plane with vertex at w = 4, opening to the left, crossing the v-axis at v = ±8.</p>
+<p><b>Answer:</b> parabola u = 4 - v^2/16 (vertex 4, opens left, focus 0)</p>
+<h4>Test 1 review 2.1.3: image of the line x = 2 under iz − 2i</h4>
+<p><b>Problem.</b> Find the image of the line x = 2 under f(z) = iz − 2i. What does this linear transformation do to the plane in general?</p>
+<p><b>The idea:</b> i(z − 2): slide left 2, quarter turn; the line x = 2 lands on the real axis.</p>
+<p><b>Step 1: Parameterize the line.</b> z = 2 + iy, y real.</p>
+<p><b>Step 2: Apply the map.</b> f(z) = i(2 + iy) − 2i = 2i − y − 2i = −y.</p>
+<p><b>Step 3: Describe the image.</b> −y takes every real value, so the image is the real axis v = 0.</p>
+<p><b>Step 4: In general.</b> f(z) = iz − 2i with i = e^(iπ/2): rotate the plane by π/2 counterclockwise about 0 (no stretch, since |i| = 1), then translate by −2i. Equivalently f(z) = i(z − 2): translate by −2, then rotate.</p>
+<p><b>Answer:</b> the real axis (v = 0); in general: rotate by pi/2 (a quarter turn) counterclockwise, then slide by -2i</p>
+<h4>Test 1 review 2.2.1: image of a sector under z³</h4>
+<p><b>Problem.</b> Find the image of the sector 0 &lt; arg(z) &lt; π/4 under w = z³.</p>
+<p><b>The idea:</b> zⁿ multiplies every name of arg z by n; the fan opens three times wider.</p>
+<p><b>Step 1: Write z in polar form.</b> z = re^(iθ) with r &gt; 0 and 0 &lt; θ &lt; π/4.</p>
+<p><b>Step 2: Apply the map.</b> w = z³ = r³e^(i3θ): the modulus is cubed and the angle is tripled.</p>
+<p><b>Step 3: Translate the conditions.</b> r³ takes every positive value, and 0 &lt; 3θ &lt; 3π/4.</p>
+<p><b>Step 4: Describe the image.</b> The sector 0 &lt; arg w &lt; 3π/4.</p>
+<p><b>Answer:</b> the sector 0 &lt; arg w &lt; 3pi/4</p>
+<ul>
+<li><b>Trap:</b> Cubing the angle bound instead of tripling it.</li>
+</ul>
+<h4>Test 1 review 2.2.2: principal square root of 2i</h4>
+<p><b>Problem.</b> Compute the principal value of the square root of 2i, i.e. (2i)^(1/2) on the principal branch.</p>
+<p><b>The idea:</b> |2i| = 2 and Arg(2i) = π/2; take the square root of the length and halve the angle.</p>
+<p><b>Step 1: Polar form with the principal angle.</b> 2i = 2e^(iπ/2), and Arg(2i) = π/2.</p>
+<p><b>Step 2: Principal square root.</b> z^(1/2) = √r e^(i Arg z/2), so (2i)^(1/2) = √2 e^(iπ/4).</p>
+<p><b>Step 3: Convert.</b> √2(√2/2 + (√2/2) i) = 1 + i.</p>
+<p><b>Answer:</b> (2i)^(1/2) = sqrt(2) e^(i Arg(2i)/2) = sqrt(2) e^(i pi/4) = 1 + i, using Arg(2i) = pi/2 (the other square root is -1 - i)</p>
+<p><b>Note:</b> Check: (1 + i)² = 1 + 2i − 1 = 2i. The other square root is −1 − i; it is not the principal value.</p>
+<h4>Test 1 review 2.3.1: a limit along two paths</h4>
+<p><b>Problem.</b> Find lim(z→0) (x² − y² + i2xy)/(x² + y²) as z → 0 along the curve y = x².</p>
+<p><b>The idea:</b> The expression is z/conj z = e^(2iθ) (θ a name for arg z): it remembers only the direction; y = x² arrives tangent to the real axis.</p>
+<p><b>Step 1: Substitute the curve.</b> On y = x²: (x² − x⁴ + 2ix³)/(x² + x⁴).</p>
+<p><b>Step 2: Cancel x².</b> For x ≠ 0 this is (1 − x² + 2ix)/(1 + x²).</p>
+<p><b>Step 3: Take the limit.</b> As x → 0: (1 − 0 + 0)/(1 + 0) = 1.</p>
+<p><b>Answer:</b> 1 along y = x^2 (the full limit at 0 does not exist)</p>
+<p><b>Note:</b> The expression is z²/(|z|²) = z/(z̄). Along the imaginary axis (x = 0) it is (−y²)/y² = −1. Two paths give 1 and −1, so the full limit at 0 does not exist; the problem only asks for the one path.</p>
+<h4>Test 1 review 2.4.1: a cube-root branch continuous on the negative axis</h4>
+<p><b>Problem.</b> Find a branch of the cube root of z that is continuous along the negative x-axis.</p>
+<p><b>The idea:</b> Choose a window of steps whose seam is not the negative real axis.</p>
+<p><b>Step 1: See the problem.</b> The principal cube root r^(1/3)e^(i Arg z/3) uses −π &lt; Arg z ≤ π. Arg jumps across the negative real axis, so that branch is not continuous there.</p>
+<p><b>Step 2: Move the cut.</b> Choose the angle in a window whose ends are not at the negative real axis: write z = re^(iθ) with 0 &lt; θ ≤ 2π (the professor's log_α convention, α &lt; θ ≤ α + 2π, with α = 0). The cut is now the positive real axis.</p>
+<p><b>Step 3: Define the branch.</b> f(z) = r^(1/3)e^(iθ/3), 0 &lt; θ ≤ 2π.</p>
+<p><b>Step 4: Check.</b> The negative real axis is θ = π, in the middle of the window, so θ and f are continuous there. For example f(−1) = e^(iπ/3) = 1/2 + (√3/2) i, and f(−1)³ = e^(iπ) = −1.</p>
+<p><b>Answer:</b> f(z) = r^(1/3) e^(i theta/3), with theta the name of arg z chosen in 0 &lt; theta &lt; 2pi (cut on the positive real axis); f(-1) = e^(i pi/3) = 1/2 + (sqrt(3)/2) i</p>
+<p><b>Note:</b> The same idea returns on Test 2 as the branches log_α of the logarithm: choosing a branch is choosing where the cut goes.</p>
+<h4>Test 1 review 2.5.1: image of the circle |z − 1| = 1 under 1/z</h4>
+<p><b>Problem.</b> Find the image of the circle |z − 1| = 1 under w = 1/z.</p>
+<p><b>The idea:</b> z = 2cos θ e^(iθ) on the circle (θ = Arg z), so 1/z = ½ − (i/2)tan θ; 0 goes to ∞ so the circle must open into a line.</p>
+<p><b>Step 1: Write the circle in x and y.</b> |z − 1| = 1 is (x − 1)² + y² = 1, that is x² + y² = 2x.</p>
+<p><b>Step 2: Write the map.</b> w = 1/z = z̄/(|z|²) = (x − iy)/(x² + y²), so u = x/(x² + y²) and v = (−y)/(x² + y²).</p>
+<p><b>Step 3: Use the circle.</b> On the circle (with z ≠ 0): u = x/(2x) = 1/2, while v = (−y)/(2x) takes every real value.</p>
+<p><b>Step 4: Describe the image.</b> The vertical line Re w = 1/2. The point z = 0 of the circle goes to ∞, which is why a circle through 0 opens into a line.</p>
+<p><b>Answer:</b> the line Re w = 1/2</p>
+<h3>Chapter 3</h3>
+<h4>Test 1 review 3.1.1: derivative of z² + z from the limit definition</h4>
+<p><b>Problem.</b> Use the limit definition of the derivative to show f(z) = z² + z is differentiable everywhere and find f′(z).</p>
+<p><b>The idea:</b> The quotient is 2z + 1 + Δz, no direction in sight.</p>
+<p><b>Step 1: Write the difference quotient.</b> (f(z + h) − f(z))/h = ((z + h)² + (z + h) − z² − z)/h.</p>
+<p><b>Step 2: Simplify.</b> = (2zh + h² + h)/h = 2z + h + 1 for h ≠ 0.</p>
+<p><b>Step 3: Take the limit.</b> As h → 0 (from any direction) this tends to 2z + 1. The limit exists for every z.</p>
+<p><b>Step 4: Conclude.</b> So f is differentiable everywhere and f′(z) = 2z + 1.</p>
+<p><b>Answer:</b> f'(z) = 2z + 1, for every z</p>
+<h4>Test 1 review 3.1.2: |z|² is differentiable only at 0</h4>
+<p><b>Problem.</b> Let f(z) = |z|². Show f is differentiable only at z = 0, and thus nowhere analytic.</p>
+<p><b>The idea:</b> The quotient tends to conj z + z e^(−2iφ) (φ names arg h): a circle of radius |z|, a point only at 0.</p>
+<p><b>Step 1: Write the difference quotient.</b> With |z|² = zz̄: ((z + h)(z̄ + h̄) − zz̄)/h = z̄ + z h̄/h + h̄.</p>
+<p><b>Step 2: Approach along the real axis.</b> For real h: h̄/h = 1, and the quotient tends to z̄ + z.</p>
+<p><b>Step 3: Approach along the imaginary axis.</b> For h = ik with k real: h̄/h = −1, and the quotient tends to z̄ − z.</p>
+<p><b>Step 4: Compare.</b> The two limits agree only if z̄ + z = z̄ − z, that is z = 0. So f is not differentiable at any z ≠ 0. At z = 0 the quotient is h̄ → 0, so f′(0) = 0.</p>
+<p><b>Step 5: Conclude.</b> Analytic at a point means differentiable on a whole disk around it. f is differentiable only at the single point 0, so it is analytic nowhere.</p>
+<p><b>Answer:</b> differentiable only at z = 0 (f'(0) = 0); nowhere analytic</p>
+<ul>
+<li><b>Trap:</b> Stopping at "differentiable at 0, so analytic at 0". Analytic needs a neighbourhood.</li>
+</ul>
+<h4>Test 1 review 3.2.1: Cauchy-Riemann for e^x(cos y + i sin y)</h4>
+<p><b>Problem.</b> Given f(z) = e^x(cos y + i sin y), use the Cauchy–Riemann equations to verify f is entire. Then compute f′(z).</p>
+<p><b>The idea:</b> u_x = v_y = e^x cos y, u_y = −v_x = −e^x sin y, continuous everywhere: no mirror part.</p>
+<p><b>Step 1: Name u and v.</b> u(x, y) = e^x cos y and v(x, y) = e^x sin y.</p>
+<p><b>Step 2: Compute the four partials.</b> u_x = e^x cos y, u_y = −e^x sin y, v_x = e^x sin y, v_y = e^x cos y.</p>
+<p><b>Step 3: Check the Cauchy-Riemann equations.</b> u_x = v_y and u_y = −v_x at every point (x, y).</p>
+<p><b>Step 4: Check continuity and conclude.</b> The four partials are continuous everywhere and satisfy the Cauchy-Riemann equations everywhere, so f is differentiable at every point: f is entire.</p>
+<p><b>Step 5: Compute the derivative.</b> f′(z) = u_x + iv_x = e^x cos y + ie^x sin y = f(z).</p>
+<p><b>Answer:</b> entire; f'(z) = e^x cos y + i e^x sin y = f(z)</p>
+<p><b>Note:</b> This function is e^z; the computation is the proof that e^z is entire and equals its own derivative.</p>
+<ul>
+<li><b>Trap:</b> Leaving out "the partials are continuous". The Cauchy-Riemann equations alone are not enough for differentiability.</li>
+</ul>
+<h3>Proof Examples</h3>
+<h4>Test 1 review P1: conjugate of a product</h4>
+<p><b>Problem.</b> Show that z̄₁ · z̄₂ = conj(z₁z₂).</p>
+<p><b>The idea:</b> Mirror negates names of arg, and −θ₁ − θ₂ = −(θ₁ + θ₂); in C, expand both sides.</p>
+<p><b>Step 1: Name the variables.</b> Let z₁ = x₁ + iy₁ and z₂ = x₂ + iy₂.</p>
+<p><b>Step 2: Compute the left side.</b> z̄₁ · z̄₂ = (x₁ − iy₁)(x₂ − iy₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).</p>
+<p><b>Step 3: Compute the right side.</b> z₁z₂ = (x₁x₂ − y₁y₂) + i(x₁y₂ + x₂y₁), so conj(z₁z₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).</p>
+<p><b>Step 4: Compare.</b> The two sides are the same expression. Therefore z̄₁ · z̄₂ = conj(z₁z₂).</p>
+<p><b>Answer:</b> conj(z1) conj(z2) = (x1 x2 - y1 y2) - i(x1 y2 + x2 y1) = conj(z1 z2)</p>
+<h4>Test 1 review P2: |z| = √(z z̄)</h4>
+<p><b>Problem.</b> Show that |z| = √(z · z̄).</p>
+<p><b>The idea:</b> Spin and unspin cancel: re^(iθ)·re^(−iθ) = r² (θ a name for arg z).</p>
+<p><b>Step 1: Name the variables.</b> Let z = x + iy, so z̄ = x − iy and |z| = √(x² + y²) by definition.</p>
+<p><b>Step 2: Compute z·z̄.</b> zz̄ = (x + iy)(x − iy) = x² − ixy + ixy − i²y² = x² + y².</p>
+<p><b>Step 3: Take the square root.</b> x² + y² is a nonnegative real number, so √(zz̄) = √(x² + y²) = |z|.</p>
+<p><b>Answer:</b> z conj(z) = x^2 + y^2 = |z|^2, so |z| = sqrt(z conj(z)); for z = 3 - 2i that is sqrt(13)</p>
+<h4>Test 1 review P3: composition of two linear transformations</h4>
+<p><b>Problem.</b> Prove that the composition of two linear transformations is a linear transformation.</p>
+<p><b>The idea:</b> a(cz + d) + b = (ac)z + (ad + b): spins add, stretches multiply.</p>
+<p><b>Step 1: Name the maps.</b> A linear transformation has the form T(z) = az + b with a ≠ 0. Let T₁(z) = az + b and T₂(z) = cz + d with a ≠ 0 and c ≠ 0.</p>
+<p><b>Step 2: Compose.</b> T₁(T₂(z)) = a(cz + d) + b = (ac)z + (ad + b).</p>
+<p><b>Step 3: Check the form.</b> This is Az + B with A = ac and B = ad + b, and A ≠ 0 because a ≠ 0 and c ≠ 0.</p>
+<p><b>Step 4: Conclude.</b> Therefore the composition of two linear transformations is a linear transformation.</p>
+<p><b>Answer:</b> a(cz + d) + b = (ac) z + (ad + b): linear with coefficient ac and shift ad + b</p>
+<ul>
+<li><b>Trap:</b> Forgetting to say why ac ≠ 0.</li>
+</ul>
+<h4>Test 1 review P4: image of the unit circle under (1 + i)z</h4>
+<p><b>Problem.</b> Show that the image of the circle of radius 1 centered at 0 under f(z) = (1 + i)z is the circle of radius √2 centered at 0.</p>
+<p><b>The idea:</b> 1 + i = √2e^(iπ/4): stretch by √2, spin by Arg = 45°; and every point of the big circle is hit.</p>
+<p><b>Step 1: Name the sets.</b> Let A = {z: |z| = 1} and B = {w: |w| = √2}. "The image of A is B" is two claims: every point of A lands in B, and every point of B is hit.</p>
+<p><b>Step 2: Into.</b> If |z| = 1 then |f(z)| = |(1 + i)z| = |1 + i||z| = √2 · 1 = √2. So f(z) is in B.</p>
+<p><b>Step 3: Onto.</b> Take any w with |w| = √2. Choose z = w/(1 + i). Then |z| = |w|/|1 + i| = √2/√2 = 1, so z is in A, and f(z) = (1 + i) · w/(1 + i) = w.</p>
+<p><b>Step 4: Conclude.</b> Therefore the image of the unit circle under f is the circle of radius √2 centred at 0.</p>
+<p><b>Answer:</b> (1 + i) = sqrt(2) e^(i pi/4): w = sqrt(2) e^(i(t + pi/4)) covers the whole circle |w| = sqrt(2)</p>
+<p><b>Note:</b> This is the "into, onto" format of Test 2 without the one-to-one claim. Geometrically 1 + i = √2e^(iπ/4): stretch by √2, rotate by π/4.</p>
+<ul>
+<li><b>Trap:</b> Proving only |f(z)| = √2. That shows the image is inside the circle, not that it is the whole circle.</li>
+</ul>
+<h4>Test 1 review P5: a limit that does not exist</h4>
+<p><b>Problem.</b> Show that lim(z→0) (Re(1 + z) − 1)/z does not exist.</p>
+<p><b>The idea:</b> x/z = cos θ e^(−iθ) (θ a name for arg z) depends on direction: 1 along the real axis, 0 along the imaginary axis.</p>
+<p><b>Step 1: Simplify.</b> With z = x + iy: Re(1 + z) − 1 = (1 + x) − 1 = x. So the expression is x/z = x/(x + iy).</p>
+<p><b>Step 2: First path: the real axis.</b> z = x, y = 0: x/x = 1 → 1 as x → 0.</p>
+<p><b>Step 3: Second path: the imaginary axis.</b> z = iy, x = 0: 0/(iy) = 0 → 0 as y → 0.</p>
+<p><b>Step 4: Conclude.</b> The two paths give different limits, 1 ≠ 0. A limit must be the same along every path, so the limit does not exist.</p>
+<p><b>Answer:</b> x/z -&gt; 1 along the real axis and 0 along the imaginary axis, so the limit does not exist</p>
+<h4>Test 1 review P6: Re z is not differentiable</h4>
+<p><b>Problem.</b> Show that f(z) = Re(z) is not differentiable.</p>
+<p><b>The idea:</b> Same quotient as P5 at every point; or CR: u_x = 1 ≠ 0 = v_y; or: Re is a squash, not a spin-and-stretch.</p>
+<p><b>Step 1: Write the difference quotient.</b> At any point z: (f(z + h) − f(z))/h = (Re(z + h) − Re z)/h = (Re h)/h.</p>
+<p><b>Step 2: First path: real h.</b> h real: h/h = 1 → 1.</p>
+<p><b>Step 3: Second path: imaginary h.</b> h = ik, k real: 0/(ik) = 0 → 0.</p>
+<p><b>Step 4: Conclude.</b> The limit of the difference quotient does not exist, at any z. So f(z) = Re z is differentiable nowhere.</p>
+<p><b>Answer:</b> (Re(z + h) - Re z)/h = Re(h)/h is 1 for real h and 0 for imaginary h, so f is differentiable nowhere</p>
+<p><b>Note:</b> Second proof by the Cauchy-Riemann equations: u = x, v = 0, so u_x = 1 ≠ 0 = v_y at every point. A function that is differentiable at a point must satisfy the equations there.</p>
+<h4>Test 1 review P7: entire with constant real part is constant</h4>
+<p><b>Problem.</b> Suppose f = u + iv is entire and u(x, y) = c (a real constant) everywhere. Use Cauchy–Riemann to prove f is constant.</p>
+<p><b>The idea:</b> u_x = u_y = 0, so CR forces v_x = v_y = 0, so f′ = 0 and f is constant.</p>
+<p><b>Step 1: Differentiate the hypothesis.</b> u(x, y) = c everywhere, so u_x = 0 and u_y = 0 everywhere.</p>
+<p><b>Step 2: Apply the Cauchy-Riemann equations.</b> f is entire, so u_x = v_y and u_y = −v_x at every point. Hence v_y = 0 and v_x = 0 everywhere.</p>
+<p><b>Step 3: Compute the derivative.</b> f′(z) = u_x + iv_x = 0 + i · 0 = 0 for every z.</p>
+<p><b>Step 4: Conclude.</b> A function whose derivative is 0 throughout a domain is constant there. The plane is a domain, so f is constant.</p>
+<p><b>Answer:</b> u = c gives u_x = u_y = 0; CR gives v_y = v_x = 0; so f' = 0 and f is constant</p>
+<p><b>Note:</b> Directly: v_x = v_y = 0 everywhere means v is a real constant k, so f = c + ik.</p>
+<ul>
+<li><b>Trap:</b> Stopping at v_x = v_y = 0 without the last line that says why that makes f constant.</li>
+</ul>
+</body>
+</html>

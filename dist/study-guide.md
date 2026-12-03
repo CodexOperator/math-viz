@@ -1,0 +1,3335 @@
+# Complex Analysis Study Guide: Test 2 and the Final
+
+MAT 412, Howell and Mathews. Test 2 (Chapters 4 to 6) and the Final (Chapters 1 to 6): the map, the tricks, the procedures, the proof formats, and every review problem worked.
+
+Cite theorems by name. Numbers here are the Topics-sheet numbers; the Definitions sheet numbers Chapter 6 differently.
+
+Part A is the night-before sheet; print it separately. Practice problems marked "in outline" have every step written out in the problem bank of the study site.
+
+**Notation:** ζ is a limit (ζₙ in the ratio test is the n-th term), α the centre of a power series, ρ (or R) its radius, z₀ a singular point, c and r the centre and radius of a loop, log_α the branch of log with α < θ ≤ α + 2π.
+
+# Part A. Night-before sheet
+
+## The whole test in four lines, and a plan
+
+Chapters 4 to 6 add up small complex steps and ask where the walk ends. A series is a walk of terms. A contour integral is a walk of steps f(z) Δz. Singular points (points where the function is not analytic) decide how far a power series reaches and what a loop integral equals.
+
+### The four lines
+
+1. **A limit is a target the terms get trapped near.** Past some N, every term stays inside the ε-disk. Check one address at a time: real parts, then imaginary parts.
+2. **A series is a walk.** The partial sums are where you stand. A power series walks home only inside a disk. For the quotients on this test the disk reaches exactly to the nearest singular point.
+3. **e^z trades the addresses.** It reads the Cartesian address of z and writes a polar one: x becomes the stretch e^x, y becomes the turn. Log trades back and brings the staircase of angles with it.
+4. **An integral is a walk too.** Around a loop it comes home (0) unless a singular point is inside. The model one, 1/(z − z₀), leaves 2πi, and Cauchy's formula scales that by f(z₀).
+
+### What kind of problem is it?
+
+- **Cauchy's Theorem:** Read γ. Closed, and no singular point on or inside it: write "f is analytic in a simply connected domain containing γ, so ∮_γ f(z) dz = 0 by the Cauchy-Goursat theorem."
+- **Fundamental Theorem of Calculus:** Open path, analytic integrand: find F with F′ = f, then F(end) − F(start).
+- **Cauchy's Integral Formula:** Factor the denominator. Name z₀, n, f; check z₀ is inside; (2πi/n!) f⁽ⁿ⁾(z₀).
+- **Complex Sequences:** Write three terms, split into real and imaginary parts, take two real limits.
+- **Complex Series:** Terms → 0? If not, diverges. Geometric? Otherwise the ratio test.
+- **Power Series:** Ratio test with |z − α| left in; solve L < 1. Cross-check with the nearest singular point.
+- **Exponential & Logarithm:** e^(x+iy) = e^x(cos y + i sin y). Log z = ln|z| + i Arg z: quadrant first.
+- **Complex Mappings:** e^z: x range becomes a modulus range, y range an angle range. Log: the reverse.
+- **Proofs:** Recognise the type, then write its format: Step 1, Step 2, Step 3.
+
+### The integral chooser
+
+1. **Is the path closed?** Plug both ends of the t-interval into γ. Equal means closed.
+2. **Closed.** Factor the denominator; find the singular points of the integrand and the loop's centre and radius. No singular point inside: 0 (Cauchy-Goursat). One, z₀, inside under a power (z − z₀)ⁿ⁺¹: (2πi/n!) f⁽ⁿ⁾(z₀) (Cauchy's formula). Two inside: partial fractions, or one small circle around each, and add. Integrand not analytic at all, such as z̄: parameterize.
+3. **Open.** Integrand analytic with an antiderivative you can see: F(end) − F(start), ignore the shape of the path. Otherwise parameterize: ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt.
+4. **"Show that |∫| ≤ a number".** ML: bound, length, multiply.
+
+### A night-before plan for Test 2 (about two hours)
+
+1. Read the four lines above out loud. (5 min)
+2. Read the 16 tricks: cue, then move. Cover the move and say it from the cue. (15 min)
+3. Do the professor's 23 review problems in his order. For each: say the category, say the first move, then check it against the answer key below. Anything not instant, redo on paper. (60 min)
+4. Write the five proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N (both directions of Theorem 4.1.4). Compare with Part D. (20 min)
+5. Say the "State these" block out loud, then reread the traps. (10 min)
+6. Morning of the test: the four lines, the quadrant table for Arg, and the integral chooser. (10 min)
+
+## Answer key, statements, cues, formats and traps
+
+### The 23 review problems: first move, then answer
+
+- **Cauchy's Theorem 1.** Entire integrand, closed loop: 0.
+- **FTC 1.** F = (1/2) e^(z²), ends 0 and 2 + 4i: (1/2) (e^(−12+16i) − 1).
+- **CIF 1.** z₀ = 1 inside, f = z − iz², counterclockwise: 2πi(1 − i) = 2π + 2πi. **CIF 2.** n = 2, f′′ = 4e^(2z), |πi| = π < 2π so inside: 4πi. **CIF 3.** π > 1, outside: 0.
+- **Sequences.** 1: limit 1. 2: e^(πin) = (−1)ⁿ, diverges. 3: limit 1.
+- **Series.** 1: terms → 2i ≠ 0, diverges. 2: ratio 1/(3n) → 0 < 1 (ratios from n ≥ 1), converges absolutely.
+- **Power series.** 1: ρ = ∞. 2: ρ = 3. 3: 1/(z − i) = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹, ρ = 2 = |i − (−i)|; derivative −Σ(n=1 to ∞) (n(z + i)ⁿ⁻¹)/(2i)ⁿ⁺¹.
+- **Exp and Log.** 1: e²/2 − (e²√3/2) i. 2: ln 2 + (5π/6) i. 3: 2i e^(iπ/4) = −√2 + √2 i.
+- **Mappings.** 1: quarter annulus 1 ≤ |w| ≤ 2, 0 ≤ Arg w ≤ π/2. 2: strip −π/2 < Im w < π/2.
+- **Proofs.** 1: M = 2, L = 2π. 2: |f| ≤ 3, f(0) ≠ f(1). 3: w = z², or ratio L = |z|²/R. 4: ρ ≤ |2 + i| = √5 < 3. 5: ∫[a to b] z′(t) dt = z(b) − z(a).
+
+### State these (definitions and theorems, in the sheet’s wording)
+
+- **Limit (Definition 4.1.1).** lim(n→∞) zₙ = ζ means: for any ε > 0 there is a positive integer N_ε such that |zₙ − ζ| < ε whenever n > N_ε.
+- **Series.** Σ zₙ converges to S if the partial sums Sₙ → S. Absolutely convergent: Σ |zₙ| converges. If Σ zₙ converges, then zₙ → 0.
+- **Geometric series.** If |z| < 1, Σ(n=0 to ∞) zⁿ = 1/(1 − z); if |z| ≥ 1 it diverges.
+- **Ratio test.** If lim |ζₙ₊₁/ζₙ| = L, the series Σ ζₙ is absolutely convergent if L < 1 and divergent if L > 1.
+- **Power series.** Σ cₙ(z − α)ⁿ converges at the single point α, or in the disk |z − α| < ρ with none, some or all of its circle, or in the entire plane. Inside the disk f is infinitely differentiable and cₖ = f⁽ᵏ⁾(α)/k!.
+- **Exponential.** e^z = Σ(n=0 to ∞) zⁿ/n!; entire; e^(z₁ + z₂) = e^(z₁)e^(z₂); e^(iθ) = cos θ + i sin θ.
+- **Logarithm.** log z = w iff z = e^w, so log z = ln|z| + i(Arg z + 2kπ). Log z = ln|z| + i Arg z.
+- **Parameterization formula.** ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt for f continuous on C.
+- **ML inequality.** If |f(z)| ≤ M on C and C has length L, then |∫_C f(z) dz| ≤ ML.
+- **Cauchy-Goursat theorem.** If f is analytic throughout a simply connected domain D, then ∮_C f(z) dz = 0 for every simple closed contour C in D.
+- **Corollary 6.3.15.** For z₀ inside a positively oriented simple closed contour C and an integer n: ∮_C dz/(z − z₀)ⁿ = 2πi if n = 1, and 0 if n ≠ 1.
+- **Fundamental theorem of contour integration.** f analytic in a simply connected domain D, F′ = f in D, C in D from z₁ to z₂: ∫_C f(z) dz = F(z₂) − F(z₁).
+- **Cauchy's integral formulas.** f analytic in a simply connected domain D, C a simple closed positively oriented contour in D, z₀ interior to C: f⁽ⁿ⁾(z₀) = n!/(2πi) ∮_C f(z)/(z − z₀)ⁿ⁺¹ dz for n ≥ 0.
+- **Liouville's theorem.** If f is entire and bounded for all z in the complex plane, then f is constant.
+
+### Facts the recipes need
+
+- **Exact values.** π/6: cos = √3/2, sin = 1/2. π/4: both √2/2. π/3: cos = 1/2, sin = √3/2. cos(−θ) = cos θ, sin(−θ) = −sin θ.
+- **Exponential values.** e^(iπ) = −1, e^(iπ/2) = i, e^(2πik) = 1, |e^z| = e^x.
+- **Parameterizations.** Segment: z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1. Circle: z(t) = c + re^(it), 0 ≤ t ≤ 2π. Graph: z(t) = t + ig(t).
+- **Lengths for ML.** Circle 2πr, arc rθ (θ in radians), segment |z₁ − z₀|.
+- **Geometric sums.** Σ(n=0 to ∞) arⁿ = a/(1 − r) and Σ(n=1 to ∞) arⁿ = ar/(1 − r), for |r| < 1.
+- **Cancelling in a ratio.** n!/((n + 1)!) = 1/(n + 1) and 3ⁿ/(3ⁿ⁺¹) = 1/3.
+
+### The 16 tricks: cue, then move
+
+- **1. Split into Re and Im.** A limit, a sum or a dt-integral of something written u + iv. **Move:** Do the real part and the imaginary part separately, then glue them back with i.
+- **2. Take the modulus first.** A question about size, convergence or a bound: zⁿ → ?, a ratio test, |e^z|. **Move:** Put bars on it. |zw| = |z||w| and |zⁿ| = |z|ⁿ turn the complex question into a real one.
+- **3. Match modulus and angle.** An equation with e^… on one side: e^z = w, or "find all values of log w". **Move:** Write both sides in polar form. Set modulus equal to modulus, and angle equal to angle plus 2kπ.
+- **4. Peel with exp(a + b) = exp(a) exp(b).** A sum in an exponent: e^(x+iy), exp(Log z + iπ/4), exp((n+1)z). **Move:** Split the exponent into a product of exponentials, then use e^(Log z) = z and Euler on the pieces.
+- **5. Leg ≤ hypotenuse.** You know |w| is small and need Re w or Im w small. **Move:** |Re w| ≤ |w| and |Im w| ≤ |w|.
+- **6. Triangle inequality to bound.** You need "|sum| ≤ something" on a circle or segment, or you need to join two small pieces (ε/2 + ε/2). **Move:** |a + b| ≤ |a| + |b| for a top; |a + b| ≥ ||a| − |b|| for a bottom.
+- **7. Rename the messy part.** The pattern you know has z where the problem has z + 1, z², z − α or 2z. **Move:** Let w be the messy part, solve the clean problem in w, then translate back.
+- **8. Geometric series in disguise.** A power series is wanted for 1/(z − a) (or anything of the shape 1/(1 − u)). **Move:** Force the shape 1/(1 − u) with u = (z − α)/(a − α), then write Σ uⁿ, valid for |u| < 1.
+- **9. Ratio test gives the radius.** "Find the radius of convergence" or "does the series converge" with factorials or n-th powers. **Move:** Compute L = lim |next/this| with |z − α| left in; solve L < 1.
+- **10. Compare the distance with the radius.** "Is this point inside?": the disk of a power series ("converges here, diverges there"), or a singular point and a circular loop. **Move:** Compute the distance from the centre and compare it with the radius. Series of a quotient: ρ is the distance from the centre to the nearest zero of the denominator. Loop: z₀ is inside |z − c| = r exactly when |z₀ − c| < r.
+- **11. Parameterize: dz = z′(t) dt.** A contour integral with no shortcut: z̄, |z|, Re z, or a proof about a general contour. **Move:** Write z(t), differentiate, replace z by z(t) and dz by z′(t) dt, integrate in t.
+- **12. Antiderivative beats path.** The integrand is analytic and you can see its antiderivative (e^z, polynomials, ze^(z²)). **Move:** Find F with F′ = f; the answer is F(end) − F(start). Ignore the shape of the path.
+- **13. Loop value: 0, or 2πi f⁽ⁿ⁾(z₀)/n!** A closed contour (∮, or γ(a) = γ(b)). **Move:** Use line 2 of the integral chooser: none inside, one inside, two inside.
+- **14. Bound, then multiply (ML).** "Show that |∫_C …| ≤ a number." **Move:** Bound |f| on the path by M, find the length L, multiply.
+- **15. Reversible steps (monotone exp and ln).** An "if and only if" with e^… and an inequality, such as |e^(−z)| < 1 iff Re z > 0. **Move:** Apply e^t or ln t to both sides and say "strictly increasing", which makes the step run both ways.
+- **16. Read γ(t): centre, radius, direction, closed?** The contour is given as a formula: γ(t) = 1 − e^(2πit), 2πe^(2πit), t + it². **Move:** Plug in both ends of the t-interval (equal means closed). Match c + re^(i(angle)): centre c, radius r. Angle increasing with t: counterclockwise.
+
+### Nine recipes the tricks do not already give
+
+- **Limit of a sequence.** Write three terms. Split into xₙ + iyₙ. Take the two real limits. Both exist: lim zₙ = u + iv. One fails: diverges.
+- **Does the series converge?** Terms → 0? No: diverges (Theorem 4.1.17). Geometric with ratio |r| < 1: sum a/(1 − r) (a the first term). Otherwise ratio test: L < 1 converges absolutely, L > 1 diverges.
+- **Power series of 1/(z − a) about α.** z − a = (z − α) − (a − α). Factor out −(a − α) to get 1/(1 − u), u = (z − α)/(a − α). Expand Σ uⁿ. Radius |a − α|. Derivative: term by term.
+- **Write e^z as x + iy.** e^(x+iy) = e^x cos y + i e^x sin y. Radians. Watch the signs of cos and sin.
+- **Image under w = e^z.** |w| = e^x, arg w = y. The x-range becomes a modulus range, the y-range an angle range. Sketch the piece of annulus.
+- **Compute Log z (the tan method).** |z| first. Quadrant, then reference angle from tan, then Arg in (−π, π]. Log z = ln|z| + i Arg z: one value.
+- **All values of log z.** log z = ln|z| + i(Arg z + 2kπ), k any integer.
+- **Image under w = Log z.** w = ln r + iθ: the modulus range becomes a u-range (u = ln r), the Arg range a v-range inside (−π, π].
+- **Integrate f(t) = u + iv.** Split f(t) = u(t) + iv(t) and integrate each part; or use an antiderivative in t, treating i as a constant.
+
+### Arg by quadrant
+
+- Find θ_ref from tan θ_ref = |y|/|x|: 1/√3 → π/6, 1 → π/4, √3 → π/3.
+- Quadrant I: θ_ref. Quadrant II: π − θ_ref. Quadrant III: −(π − θ_ref). Quadrant IV: −θ_ref.
+- Axes: positive real 0, positive imaginary π/2, negative real π (not −π), negative imaginary −π/2.
+
+### Proof formats: the five to memorize
+
+These are the five the professor's review uses.
+
+- **ML bound.** Step 1: bound the integrand, |f(z)| ≤ M on C. Step 2: length L. Step 3: |∫_C f dz| ≤ ML.
+- **Liouville contradiction.** Step 1: |f(z)| ≤ M for every z. Step 2: f(a) ≠ f(b), so not constant. Step 3: if f were entire, Liouville's theorem would make it constant. Step 4: contradiction, so f is not entire.
+- **Radius comparison.** State: converges for |z − α| < ρ, diverges for |z − α| > ρ. **Pf3 type** (Σ cₙ z²ⁿ): rename w = z², so it converges iff |z|² < R; or the ratio test on the new series: L = lim|cₙ₊₁/cₙ||z|² = |z|²/R, and L < 1 iff |z| < √R. **Pf4 type**: f is not analytic at a, so ρ ≤ |a − α| < |the point − α|; the point is outside the disk, so the series diverges there.
+- **Parameterization-formula proof.** ∫_C f dz = ∫[a to b] f(z(t)) z′(t) dt. Recognise the integrand as d/dt G(t). Integrate: G(b) − G(a). Substitute z(a) = z₀, z(b) = z₁.
+- **ε-N limit of a given sequence.** Let ε > 0. Simplify |zₙ − ζ| to a real expression in n. Choose N that makes it < ε. Chain for n > N. Conclude by Definition 4.1.1.
+- **ε-N for real and imaginary parts (Theorem 4.1.4).** Whole ⇒ part: same N, |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| < ε. Parts ⇒ whole: ε/2 each, N = max{N₁, N₂}, triangle inequality.
+
+### Proof formats: also possible
+
+- **If and only if.** Shared computation once; (⇐) then (⇒), each labelled; say "strictly increasing" where a step reverses.
+- **Into, one-to-one, onto.** Three labelled claims: into, one-to-one (f(z₁) = f(z₂) ⇒ z₁ = z₂), onto (build z for any w).
+- **Induction with a rule.** Base case; assume k; peel one factor and use e^ae^b = e^(a+b); conclude.
+- **Cauchy-Goursat / deformation argument.** Read the contour, locate the singular points, then the Cauchy-Goursat sentence or a small circle.
+- **Straight from the definition.** Write the definition in full, plug in, simplify, conclude.
+
+### Traps that cost points
+
+- γ(t) = 1 − e^(2πit) is **counterclockwise** (centre 1, radius 1). Clockwise is a minus sign in the exponent.
+- 2πe^(2πit) has radius 2π; e^(2πit) has radius 1. Compare |z₀ − centre| with the radius before using Cauchy's formula; outside means 0.
+- Power 3 underneath means n = 2: (2πi/2!) f′′(z₀). Divide by n!.
+- "Closed, so 0" is not a reason. Write the Cauchy-Goursat sentence from the category list.
+- Log has one value even if the problem says "find all values". log has + 2kπi.
+- Arg lives in (−π, π]: quadrant first, then the reference angle. Arg(−1) = π.
+- Solving e^z = w: x = ln|w|, not |w|; keep + 2kπ; match modulus and angle, not real and imaginary parts.
+- |e^(iy)| = 1 only when y is real. |e^z| = e^(Re z).
+- Terms tending to 0 prove nothing. Terms **not** tending to 0 prove divergence.
+- Ratio test: next over this; L is not the radius. Solve L < 1. For Σ cₙ z²ⁿ the ratio carries |z|².
+- Convergence at z₁ gives only ρ ≥ |z₁ − α|; divergence at z₂ gives only ρ ≤ |z₂ − α|. Distances from the centre, never directions.
+- For 1/(z − a) about α the radius is |a − α|. In a proof write: f is not analytic at a, so ρ ≤ |a − α|.
+- Analytic integrand on an open path (even a parabola t + it²): F(end) − F(start); do not parameterize. Not analytic (z̄, |z|, Re z): you must parameterize, and do not drop z′(t).
+
+### On paper
+
+- Write "singular point" or "f is not analytic at z₀" (the professor's notes also say "discontinuity").
+- Cite theorems by name: "by the Cauchy-Goursat theorem", "by Cauchy's integral formula", "by the ML inequality", "by Liouville's theorem". His two handouts number them differently.
+- Short labelled steps: "Step 1: … Step 2: … Step 3: …", each with the fact it uses, and a last line that restates what was shown.
+
+# Part B. Test 2, place by place
+
+## Sequences and series (Howell 4.1, 4.3)
+
+**Limit of a sequence (Definition 4.1.1):** lim(n→∞) zₙ = ζ means: for every ε > 0 there is an N_ε such that |zₙ − ζ| < ε whenever n > N_ε. Past N_ε, every term is trapped in the ε-disk around ζ.
+
+**Part by part (Theorem 4.1.4; book: Theorem 4.1):** With zₙ = xₙ + iyₙ and ζ = u + iv: zₙ → ζ if and only if xₙ → u and yₙ → v.
+
+### Procedure: Limit of a sequence
+
+**When:** "Write out the first few terms of zₙ and find its limit or state that it diverges."
+
+1. Write out terms: plug in n = 1, 2, 3 and simplify each to x + iy. **Why:** The question asks for them, and they show you the pattern (settling, hopping, growing).
+2. Put zₙ in the form xₙ + iyₙ. For e^(iθₙ) use Euler: cos θₙ + i sin θₙ. **Why:** The limit theorem is stated for real and imaginary parts.
+3. Take the two real limits u = lim xₙ and v = lim yₙ. Use 1/n → 0, rⁿ → 0 for |r| < 1, and "divide by the highest power of n". **Why:** These are real limits from calculus.
+4. If both exist, the limit is u + iv. If either fails to exist, the sequence diverges. **Why:** zₙ → ζ iff xₙ → u and yₙ → v (Theorem 4.1.4).
+5. To show divergence, name two sets of terms that stay apart (odd n and even n), or show |zₙ| is unbounded. **Why:** A limit would have to be within ε of both sets at once; and a convergent sequence is bounded (Theorem 4.1.8).
+
+**Result:** A limit ζ = u + iv with the two real limits shown, or "diverges" with the reason.
+
+- **Trap:** e^(πin) and e^(πi/n) look alike. The first is (−1)ⁿ and hops forever; the second has angle π/n → 0 and tends to e⁰ = 1.
+- **Trap:** |zₙ| converging is not enough. (−1)ⁿ has |zₙ| = 1 for all n and diverges.
+- **Trap:** Shortcut for powers: zⁿ → 0 when |z| < 1, because |zⁿ| = |z|ⁿ → 0.
+
+**Worked example:** Professor review: Complex Sequences #1: limit of 1 + 2^(−n) + i/n (in Part E).
+
+- A convergent sequence is bounded (Theorem 4.1.8; book: Theorem 4.2). So an unbounded sequence diverges.
+
+**Lecture example:** lim(n→∞) (√n + i(n + 1))/n = lim √n/n + i lim (n + 1)/n = 0 + i · 1 = i.
+
+### Series
+
+**Series (Definitions 4.1.11 to 4.1.14; book: 4.4 to 4.7):** Σ(n=1 to ∞) zₙ = S means the partial sums Sₙ = z₁ + … + zₙ converge to S. A series is absolutely convergent if Σ |zₙ| converges; absolute convergence implies convergence.
+
+- **Divergence test** (Theorem 4.1.17; book: Theorem 4.5): if Σ zₙ converges then zₙ → 0. Use it backwards: terms that do not tend to 0 mean the series diverges. Terms that do tend to 0 prove nothing.
+- **Geometric series** (Theorem 4.3.1; book: Theorem 4.12): Σ(n=0 to ∞) zⁿ = 1/(1 − z) when |z| < 1; it diverges when |z| ≥ 1.
+- **Ratio test** (Theorem 4.3.7; book: Theorem 4.13): L = lim |ζₙ₊₁/ζₙ|. L < 1: converges absolutely. L > 1: diverges. L = 1: no verdict.
+- **Part by part** (Theorem 4.1.16; book: Theorem 4.4): Σ zₙ = U + iV if and only if Σ xₙ = U and Σ yₙ = V.
+- **Linearity** (Theorem 4.1.21; book: Theorem 4.6): constants pull out and convergent series add term by term.
+
+### Procedure: Does the series converge?
+
+**When:** "Determine whether the series Σ ζₙ converges or diverges."
+
+1. Check the terms first: find lim ζₙ (divide top and bottom by the highest power of n). If the limit is not 0, or does not exist, stop: the series diverges. **Why:** A convergent series has terms tending to 0 (Theorem 4.1.17), so terms that do not tend to 0 force divergence.
+2. Is it geometric, Σ c rⁿ with a fixed ratio r? Then it converges exactly when |r| < 1, to c/(1 − r) (sum from n = 0). **Why:** Geometric series (Theorem 4.3.1) and linearity (Theorem 4.1.21).
+3. Otherwise use the ratio test, which is the tool for factorials and n-th powers. Write |ζₙ₊₁/ζₙ|, cancel (n!/((n+1)!) = 1/(n+1), aⁿ/aⁿ⁺¹ = 1/a, bars remove i), and take the limit L. **Why:** d'Alembert's ratio test (Theorem 4.3.7), with |zw| = |z||w|.
+4. Conclude: L < 1 converges absolutely; L > 1 diverges; L = 1 no verdict from this test. **Why:** The statement of the ratio test. Absolute convergence implies convergence.
+
+**Result:** "Diverges by the divergence test", "converges (geometric, |r| < 1)", or "converges absolutely by the ratio test, L = … < 1".
+
+- **Trap:** Terms → 0 does not prove convergence. It only lets you go on to the next test.
+- **Trap:** A single zero term (such as the n = 0 term) does not matter. Convergence is about the tail.
+- **Trap:** In the ratio, the next term goes on top.
+
+**Worked example:** Professor review: Complex Series #1: Σ 2in/(n − 2 + i), divergence test (in Part E).
+
+**Note:** Why the geometric sum is 1/(1 − z): with Sₙ = 1 + z + … + zⁿ⁻¹, Sₙ − zSₙ = 1 − zⁿ, so Sₙ = (1 − zⁿ)/(1 − z) → 1/(1 − z) because zⁿ → 0. The full proof is worked in Part E.
+
+## Power series: the disk and the nearest singular point (Howell 4.4)
+
+**Where a power series converges (Theorem 4.4.1; book: Theorem 4.15):** Σ(n=0 to ∞) cₙ (z − α)ⁿ converges at the single point α, or in a disk |z − α| < ρ (plus none, some or all of the circle |z − α| = ρ), or everywhere. ρ is the radius of convergence.
+
+- Inside the disk it converges. Outside it diverges. On the circle there is no verdict.
+- Only the distance |z − α| matters, never the direction.
+- Radius by the ratio test (Theorem 4.4.3; book: Theorem 4.16): L = |z − α| · lim|cₙ₊₁/cₙ|, and ρ = lim|cₙ/cₙ₊₁|. L = 0 for every z means ρ = ∞.
+- Inside the disk you may differentiate term by term, and the radius does not change (Theorem 4.4.7; book: Theorem 4.17): f′(z) = Σ(n=1 to ∞) n cₙ (z − α)ⁿ⁻¹.
+- The coefficients are the derivatives: cₖ = f⁽ᵏ⁾(α)/k!. So f⁽ᵏ⁾(α) = k! cₖ, and a function has only one power series about a given centre.
+- Radius and singular points. Professor's note: the radius of convergence cannot be larger than the distance from the centre α to the nearest point where f is not analytic (his word: discontinuity); it turns out to be equal. So for 1/(z − a) about α the radius is |a − α|. In a proof write: "f is not analytic at a, so ρ ≤ |a − α|".
+- Beyond this test: the other half, ρ at least that distance, is Taylor's theorem (book: Theorem 7.4), and across a branch cut a series can reach farther: Log z about −1 + i has radius √2 although the cut is at distance 1.
+- Convergence at a point z₁ gives only ρ ≥ |z₁ − α|. Divergence at z₂ gives only ρ ≤ |z₂ − α|.
+
+### Procedure: Radius of convergence
+
+**When:** "Find the radius of convergence of Σ cₙ (z − α)ⁿ."
+
+1. Name the centre α and the coefficient cₙ. Write the whole term ζₙ = cₙ (z − α)ⁿ. **Why:** The disk is centred at α.
+2. Form |ζₙ₊₁/ζₙ| = |cₙ₊₁/cₙ| |z − α| and simplify. Leave |z − α| in. **Why:** Ratio test, with the modulus splitting the product.
+3. Take n → ∞ to get L (it contains |z − α|). **Why:** |z − α| does not depend on n, so it comes out of the limit.
+4. Solve L < 1 for |z − α|. If L = |z − α|/ρ, the radius is ρ. If L = 0 for every z, ρ = ∞. If L = ∞ for every z ≠ α, ρ = 0. **Why:** The series converges where L < 1 and diverges where L > 1 (Theorems 4.4.1 and 4.4.3).
+5. State it: "converges for |z − α| < ρ, diverges for |z − α| > ρ". **Why:** The ratio test gives no verdict on the circle itself.
+
+**Result:** ρ = lim |cₙ/cₙ₊₁|, with the disk |z − α| < ρ.
+
+- **Trap:** Giving lim |cₙ₊₁/cₙ| as the radius. The radius is its reciprocal.
+- **Trap:** L = 0 means the series converges everywhere: ρ = ∞.
+- **Trap:** Cross-check with the nearest singular point when you know the function: Σ (z−1)ⁿ/(3ⁿ) = 3/(4 − z), not analytic at 4, distance 3 from the centre 1.
+
+**Worked example:** Professor review: Power Series #2: radius of Σ (z − 1)ⁿ/3ⁿ (in Part E).
+
+### Procedure: Power series of 1/(z − a) about α
+
+**When:** "Write the power series for 1/(z − a) centred at α", often followed by "find the radius" and "differentiate to get the series for −1/(z − a)²".
+
+1. Make the centre appear: z − a = (z − α) − (a − α). **Why:** A series about α is in powers of (z − α).
+2. Factor out −(a − α): 1/(z − a) = (−1)/(a − α) · 1/(1 − u) with u = (z − α)/(a − α). **Why:** This forces the shape 1/(1 − u).
+3. Expand: 1/(1 − u) = Σ(n=0 to ∞) uⁿ, so 1/(z − a) = −Σ(n=0 to ∞) (z − α)ⁿ/(a − α)ⁿ⁺¹. **Why:** Geometric series, valid for |u| < 1 (Theorem 4.3.1); the constant comes out by linearity.
+4. Radius by the ratio test: L = |z − α|/|a − α|, so ρ = |a − α|. **Why:** Ratio test (Theorem 4.3.7).
+5. Cross-check: f is analytic except at z = a, at distance |a − α| from the centre. The two answers agree. **Why:** For a quotient the disk of convergence reaches exactly to the nearest zero of the denominator: it cannot be larger (a power series is analytic inside its disk) and it is not smaller (Taylor's theorem).
+6. Differentiate both sides term by term: −1/(z − a)² = −Σ(n=1 to ∞) (n (z − α)ⁿ⁻¹)/(a − α)ⁿ⁺¹, same radius. **Why:** Inside its disk a power series may be differentiated term by term (Theorem 4.4.7).
+
+**Result:** 1/(z − a) = −Σ(n=0 to ∞) (z − α)ⁿ/(a − α)ⁿ⁺¹ for |z − α| < |a − α|.
+
+- **Trap:** The derivative series starts at n = 1.
+- **Trap:** Check with z = α: the series gives −1/(a − α), and so does 1/(α − a).
+
+**Worked example:** Professor review: Power Series #3: series of 1/(z − i) about −i, its radius and derivative (in Part E).
+
+**Lecture example:** f(z) = Σ n zⁿ: the ratio is (n + 1)/n|z| → |z|, so ρ = 1. The coefficient of z³ is 3 = f⁽³⁾(0)/3!, so f⁽³⁾(0) = 3 · 3! = 18.
+
+**Worked in Part E:** HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?.
+
+**Note:** e^z = Σ zⁿ/n! has ρ = ∞: e^z is entire, with no singular points.
+
+## The exponential in polar form (Howell 5.1)
+
+**Key formula:** e^(x+iy) = e^x(cos y + i sin y) = e^x e^(iy).
+
+- e^x is a positive real number, so it is the **modulus** of e^z.
+- e^(iy) has length 1 and points at angle y, so y is an **argument** of e^z.
+- So |e^z| = e^(Re z) and arg(e^z) = Im z + 2kπ.
+
+**To write e^z as u + iv (5.1 #4c):** Plug into the formula: e^(−4+5i) = e⁻⁴ cos 5 + i e⁻⁴ sin 5, which is about 0.00520 − 0.01756i. The angle 5 is in radians.
+
+### Procedure: Write e^z as x + iy
+
+**When:** "Evaluate e^(a + ib) (or an exp expression), writing your final answer in Cartesian form x + iy."
+
+1. Peel the exponent: e^(a + ib) = e^a e^(ib). If a Log sits in the exponent, peel it off too and cancel: e^(Log w) = w. **Why:** exp(z₁ + z₂) = exp(z₁) exp(z₂) (Theorem 5.1.2(2)); exp undoes Log.
+2. Euler on the imaginary piece: e^(ib) = cos b + i sin b. For a negative angle, cos(−b) = cos b and sin(−b) = −sin b. **Why:** Euler's formula (Theorem 5.1.2(3)); b is real, in radians.
+3. Multiply out and collect: e^a cos b + i e^a sin b. **Why:** Ordinary complex multiplication, i² = −1.
+
+**Result:** e^(a+ib) = e^a cos b + i e^a sin b.
+
+- **Trap:** Forgetting the factor e^a.
+- **Trap:** The sign of sin(−π/4).
+- **Trap:** The angle is in radians.
+
+**Worked example:** Professor review: Complex Exponential & Logarithm #1: e^(2 − iπ/3) in Cartesian form (in Part E).
+
+### More about e^z (Test 2 topics)
+
+- Definition 5.1.1: e^z = Σ(n=0 to ∞) zⁿ/n!. It is entire and d/dz e^z = e^z (Theorem 5.1.2(1); book: Theorem 5.1).
+- e^(z₁ + z₂) = e^(z₁)e^(z₂) (Theorem 5.1.2(2)). Euler: e^(iθ) = cos θ + i sin θ for real θ (Theorem 5.1.2(3)).
+- Period 2πi: e^(z + 2nπi) = e^z. And e^z = 1 exactly when z = 2nπi.
+- e^z is never 0, and it takes every other value infinitely often: re^(iθ) = exp(ln r + iθ).
+- The fundamental period strip −π < y ≤ π maps one-to-one and onto the nonzero complex numbers.
+- Mapping: vertical lines x = a go to circles |w| = e^a; horizontal lines y = b go to rays at angle b.
+
+### Procedure: Image under w = e^z
+
+**When:** "Determine and sketch the image of the rectangle a ≤ x ≤ b, c ≤ y ≤ d (or a line) under w = e^z."
+
+1. Write w = e^(x+iy) = e^x e^(iy) and read off |w| = e^x and arg w = y. **Why:** Cartesian in, polar out.
+2. Turn the x-range into a modulus range: a ≤ x ≤ b gives e^a ≤ |w| ≤ e^b. **Why:** e^t is strictly increasing, so it keeps the inequalities.
+3. Turn the y-range into an angle range: c ≤ y ≤ d gives c ≤ arg w ≤ d. **Why:** y is an argument of w. This needs d − c ≤ 2π (if d − c = 2π the two horizontal edges land on the same ray); a taller rectangle wraps over itself.
+4. Sketch the piece of annulus: two arcs (images of the vertical sides) and two ray segments (images of the horizontal sides). Label the corners. **Why:** Vertical lines go to circles, horizontal lines go to rays.
+
+**Result:** The annular sector {w: e^a ≤ |w| ≤ e^b, c ≤ arg w ≤ d}.
+
+- **Trap:** Drawing a rectangle in the w-plane. The image is curved.
+- **Trap:** 0 is never in the image: e^z ≠ 0.
+
+**Worked example:** Professor review: Complex Mappings #1: image of a rectangle under e^z (in Part E).
+
+## Solving e^z = w: match modulus and angle, not real and imaginary parts (Howell 5.1)
+
+Two nonzero complex numbers are equal exactly when their moduli are equal and their angles agree up to a multiple of 2π. Think of it as matching coordinates (r, θ) the way (a, b) = (c, d) means a = c and b = d. It is not a dot product.
+
+### Procedure: Solve e^z = w
+
+**When:** An equation e^z = w (or e^(something) = w) and you are asked for all z.
+
+1. Write the left side as e^x e^(iy). **Why:** The exponential splits a sum, and e^(iy) has modulus 1.
+2. Write the right side in polar form |w| e^(i Arg w). Keep the i in the exponent. **Why:** Both sides must be in the same address before you compare them.
+3. Match moduli: e^x = |w|, so x = ln|w|. **Why:** Equal numbers have equal moduli; ln undoes e^x for real x.
+4. Match angles: y = Arg w + 2kπ, k any integer. **Why:** Angles of equal numbers agree only up to whole turns.
+
+**Result:** z = ln|w| + i(Arg w + 2kπ), which is exactly log w.
+
+- **Trap:** x = |w| instead of ln|w|.
+- **Trap:** Omitting + 2kπ.
+- **Trap:** A quadrant III angle because tan y = 1 there too.
+- **Trap:** Shifted exponent: for e^(z+1) = i solve for w = z + 1 first, then subtract.
+- **Trap:** e^z = 0 has no solution.
+
+**Worked example:** HW 5.1 #5b: solve e^z = 2 + 2i (in Part E).
+
+**Example (5.1 #5b):** e^z = 2 + 2i. |2 + 2i| = 2√2 and Arg = π/4, so z = (3/2) ln 2 + i(π/4 + 2kπ).
+
+**Shifted exponent (5.2 #3d):** For e^(z+1) = i, set w = z + 1, solve e^w = i to get w = i(π/2 + 2kπ), then subtract: z = −1 + i(π/2 + 2kπ).
+
+**Note:** In your own words: "align the input representation and the output representation". e^z becomes e^x · e^(iy), w becomes |w| · e^(i Arg w), then match the pieces. The correction: it matches modulus with modulus and angle with angle (up to 2π), not real and imaginary parts, and it is component matching, not a dot product.
+
+## Why |e^(iy)| = 1 (Howell 5.1)
+
+- The reason is Euler's formula, not "it is 1 times e^(iy)": |e^(iy)| = |cos y + i sin y| = √(cos² y + sin² y) = 1.
+- This only works when y is **real**. If the exponent hides a real part, such as e^(i(2+3i)) = e^(−3+2i), the modulus is not 1.
+- Modulus is multiplicative: |zw| = |z||w|. That is what lets you split |e^x e^(iy)| = e^x · 1.
+
+## Log versus log (Howell 5.2)
+
+- **Log z** (capital L) is the principal value: Log z = ln|z| + i Arg z, with Arg z in (−π, π]. It has exactly one value, even if the problem says "find all values."
+- **log z** (lowercase) is multivalued: ln|z| + i(Arg z + 2kπ).
+- To find Arg, locate the quadrant first, then use the reference angle.
+
+**Example (5.2 #1b):** √3 − i is in quadrant IV with tan θ = −1/√3, so Arg = −π/6 and Log(√3 − i) = ln 2 − iπ/6.
+
+### Procedure: Compute Log z (the tan method)
+
+**When:** "Evaluate Log(x + iy)" (capital L: exactly one value, even if the problem says "find all values").
+
+1. Modulus: |z| = √(x² + y²). **Why:** The real part of Log z is ln|z|.
+2. Reference angle from tan = opposite/adjacent: θ_ref = arctan(|y|/|x|). Using absolute values keeps θ_ref between 0 and π/2. **Why:** Reference angles to memorize: tan θ = 1/√3 gives π/6, tan θ = 1 gives π/4, and tan θ = √3 gives π/3.
+3. Quadrant correction, using the table, so that Arg lands in (−π, π]. **Why:** Arg z is the angle of z in (−π, π]; a calculator arctan only covers quadrants I and IV.
+4. Write Log z = ln|z| + i Arg z. **Why:** Definition 5.2.2.
+
+**Result:** Log z = ln|z| + i Arg z, one value.
+
+**Where z is / Arg z:**
+
+- Quadrant I (x > 0, y > 0): Arg z = θ_ref
+- Quadrant II (x < 0, y > 0): Arg z = π − θ_ref
+- Quadrant III (x < 0, y < 0): Arg z = −(π − θ_ref)
+- Quadrant IV (x > 0, y < 0): Arg z = −θ_ref
+- On an axis: Arg z = positive real 0, positive imaginary π/2, negative real π, negative imaginary −π/2
+- **Trap:** Why not just arctan(y/x)? A calculator's arctan only returns angles in (−π/2, π/2), which covers quadrants I and IV. When x < 0 the answer is off by π, so correct it with the table.
+- **Trap:** Log 0 is undefined.
+- **Trap:** Only the modulus goes inside ln: ln 2, never ln(−√3 + i).
+
+**Worked example:** Professor review: Complex Exponential & Logarithm #2: Log(−√3 + i) (in Part E).
+
+**Example:** Log(−1 + i√3). |z| = √(1 + 3) = 2. tan θ_ref = √3/1, so θ_ref = π/3. The point is in quadrant II, so Arg = π − π/3 = 2π/3. Therefore Log(−1 + i√3) = ln 2 + i 2π/3.
+
+### Procedure: All values of log z
+
+**When:** "Find all values of log z" (lowercase), or "solve e^w = z".
+
+1. Compute Log z = ln|z| + i Arg z with the tan method. **Why:** One value first.
+2. Add every multiple of 2πi: log z = ln|z| + i(Arg z + 2kπ), k any integer. **Why:** log z = w iff e^w = z (Definition 5.2.1), and e^w has period 2πi.
+
+**Result:** A column of values 2π apart: ln|z| + i(Arg z + 2kπ).
+
+- **Trap:** Lowercase log needs + 2kπ. Capital Log must not have it.
+
+**Worked example:** Lecture example: log(1 + i) and Log(i) (in Part E).
+
+### Properties of log and Log
+
+The multivalued log follows the familiar rules, read as sets of values (book: Theorem 5.3):
+
+- log(z₁z₂) = log z₁ + log z₂
+- log(z₁/z₂) = log z₁ − log z₂
+- log(1/z) = −log z
+
+The principal Log follows them only when the angles do not wrap past ±π:
+
+- Counterexample (Example 5.5): z₁ = −√3 + i and z₂ = −1 + i√3. Log(z₁z₂) = Log(−4i) = ln 4 − iπ/2, but Log z₁ + Log z₂ = ln 4 + i 3π/2, because 5π/6 + 2π/3 = 3π/2 is past π.
+
+Other facts:
+
+- exp(Log z) = z for every z ≠ 0, but Log(exp z) = z only when −π < Im z ≤ π (Equations 5.15 and 5.16). In general log(e^z) = z + 2kπi.
+- d/dz Log z = 1/z everywhere except the branch cut, the part of the real axis with x ≤ 0. Log is discontinuous on that cut because Arg jumps from π to values near −π.
+- Other branches: log_α z = ln r + iθ with α < θ ≤ α + 2π. Its branch cut is the ray at angle α, and its derivative is also 1/z off the cut.
+- Log extends the real ln: for x > 0, Log(x) = ln x.
+
+### Mapping with Log
+
+### Procedure: Image under w = Log z
+
+**When:** "Determine and sketch the image of a region (half-plane, sector, annulus, ray) under w = Log z."
+
+1. Describe the region in polar coordinates: which r = |z| and which θ = Arg z occur? Use θ in (−π, π]. **Why:** Log reads the polar address.
+2. Write w = u + iv = ln r + iθ, so u = ln r and v = θ. **Why:** Definition 5.2.2.
+3. Translate the ranges: r₁ < r < r₂ becomes ln r₁ < u < ln r₂ (r > 0 with no other limit gives every real u); the θ-range becomes the v-range unchanged. **Why:** ln is strictly increasing and maps (0, ∞) onto (−∞, ∞).
+4. Sketch the rectangle or strip in the w-plane. Use dashed edges for strict inequalities. **Why:** Rays go to horizontal lines, circles go to vertical segments.
+
+**Result:** A rectangle or strip {u + iv: ln r₁ < u < ln r₂, θ₁ < v < θ₂}.
+
+- **Trap:** Describing the region in x and y and getting stuck. Switch to r and θ.
+- **Trap:** Forgetting that u runs over all reals when r runs over (0, ∞).
+
+**Worked example:** Professor review: Complex Mappings #2: image of the right half-plane under Log (in Part E).
+
+## Integrating complex-valued functions of t (Howell 6.1)
+
+For f(t) = u(t) + iv(t), integrate the real and imaginary parts separately: ∫[a to b] f(t) dt = ∫[a to b] u(t) dt + i ∫[a to b] v(t) dt (Definition 6.1.1; Equations 6.1 and 6.2).
+
+**Power rule shortcut:** The usual antiderivative rules still work with complex constants, because i is just a constant. If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a). For example, ∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) even when c is complex.
+
+**Example (6.1 #1b):** ∫₀¹ (t + 2i)³ dt. Expand and split: (t + 2i)³ = t³ + 6it² − 12t − 8i, so u = t³ − 12t and v = 6t² − 8. Integrate each part: ∫₀¹ u dt = 1/4 − 6 = −23/4 and ∫₀¹ v dt = 2 − 8 = −6, so the answer is −23/4 − 6i. Check with the power rule: [(t + 2i)⁴/4] from 0 to 1. (1 + 2i)⁴ = (−3 + 4i)² = −7 − 24i and (2i)⁴ = 16, so (−7 − 24i − 16)/4 = −23/4 − 6i.
+
+### Procedure: Integrate f(t) = u + iv
+
+**When:** ∫[a to b] f(t) dt where t is real and f(t) is complex, such as ∫₀¹ (t + 2i)³ dt or ∫[0 to π] e^(it) dt.
+
+1. Route 1, split: expand (using i² = −1, i³ = −i) or use Euler, and collect f(t) = u(t) + iv(t). **Why:** The integral is defined part by part.
+2. Integrate u and v as real integrals and glue: ∫[a to b] u dt + i ∫[a to b] v dt. **Why:** Definition 6.1.1.
+3. Route 2, antiderivative: find F with F′(t) = f(t), treating i as a constant, and compute F(b) − F(a). **Why:** The usual antiderivative rules work with complex constants (Equations 6.1.8 and 6.1.9).
+4. Do both and compare. **Why:** Working a problem both ways is a quick self-check on a test.
+
+**Result:** A complex number U + iV.
+
+- **Trap:** To raise a + bi to the 4th power, square it twice.
+- **Trap:** ∫ e^(ct) dt = e^(ct)/c for a complex constant c ≠ 0, and 1/i = −i.
+
+**Worked example:** HW 6.1 #1b: ∫₀¹ (t + 2i)³ dt (in Part E).
+
+## Contour integrals (Howell 6.2)
+
+Every contour integral in 6.2 uses the same four steps. They are the parameterization formula (Theorem 6.2.11; book: Theorem 6.1) read from left to right.
+
+### Procedure: Contour integral by parameterization
+
+**When:** A contour integral where no shortcut applies (z̄, |z|, Re z), or the problem says "parameterize", or a proof about a general contour.
+
+1. Parameterize the curve as z(t) for a ≤ t ≤ b. The segment from z₀ to z₁ is z(t) = z₀ + t(z₁ − z₀) for 0 ≤ t ≤ 1. The circle of radius r centered at a, counterclockwise, is z(t) = a + re^(it) for 0 ≤ t ≤ 2π. An arc: the same formula with t running over the angles seen from the centre. **Why:** For clockwise, use e^(−it) or reverse the limits, which flips the sign.
+2. Differentiate to get z′(t). **Why:** i is a constant: d/dt e^(it) = ie^(it).
+3. Substitute: ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt. Think of it as replacing dz with z′(t) dt. **Why:** The parameterization formula (Theorem 6.2.11).
+4. Integrate in t, treating i as a constant. **Why:** It is now an integral of a complex-valued function of t (Section 6.1).
+
+**Result:** A complex number. On a circle, simplify first: z̄ = re^(−it) and |z| = r when the centre is 0.
+
+- **Trap:** Dropping z′(t).
+- **Trap:** Contrast: ∮ z dz = 0 over a circle because z is analytic, but z̄ is not, so its loop integral need not be 0. In general ∮[|z| = r] z̄ dz = 2πi r².
+- **Trap:** When f has an antiderivative, the path does not matter: only the endpoints do. Use that as a check.
+
+**Worked example:** HW 6.2 #7b: ∮ z̄ dz on the circle |z| = 4 (in Part E).
+
+**Example (6.2 #7b):** ∫ z̄ dz over the circle |z| = 4, counterclockwise. z(t) = 4e^(it), z′(t) = 4ie^(it), and z̄ = 4e^(−it). The integrand becomes 4e^(−it) · 4ie^(it) = 16i, so the integral is ∫[0 to 2π] 16i dt = 32πi. Contrast with ∫ z dz = 0 over the same circle: z is analytic, but z̄ is not, so its loop integral need not be 0. In general ∫ z̄ dz over a circle of radius r is 2πi · r².
+
+**Example (6.2 #13):** ∫ e^z dz on the segment from 1 to 1 + iπ. z(t) = 1 + iπt, z′(t) = iπ, so the integral is e ∫₀¹ iπ e^(iπt) dt = e[e^(iπt)]₀¹ = e(−1 − 1) = −2e. Shortcut check: e^z has antiderivative e^z, so the answer is e^(1+iπ) − e¹ = −e − e = −2e. When f has an antiderivative, the path does not matter: only the endpoints do.
+
+### Reading a contour that is given as a formula
+
+### Procedure: Read a given γ(t)
+
+**When:** The contour is handed to you as a formula: γ(t) = 1 − e^(2πit), 0 ≤ t ≤ 1; γ(t) = t + it², 0 ≤ t ≤ 2.
+
+1. Endpoints: compute γ(a) and γ(b). Equal means closed. **Why:** C is closed if z(b) = z(a) (the sheet's definition of a closed curve, Section 6.2). Closed unlocks the loop theorems; open needs the endpoints.
+2. Shape: match c + re^(i(angle)). Then c is the centre and r > 0 the radius. Absorb a minus sign into the angle: −e^(iφ) = e^(i(φ + π)). **Why:** |γ(t) − c| = r for all t is the circle of radius r about c.
+3. Direction: is the angle increasing with t (counterclockwise, positive) or decreasing (clockwise, negative)? How many times around: total change of angle divided by 2π. **Why:** The loop theorems are stated for positive orientation.
+4. For a loop, list the integrand's singular points and test each: inside a circle exactly when |z₀ − c| < r. For a polygon (a triangle, a square) there is no formula: sketch it and mark each point. **Why:** Distance from the centre.
+
+**Result:** A sentence such as: "γ is the circle |z − 1| = 1, once counterclockwise, starting and ending at 0."
+
+- **Trap:** 1 − e^(2πit) is **counterclockwise**: −e^(2πit) = e^(i(2πt + π)), and the angle 2πt + π increases. The minus sign moves the starting point to the other side of the circle; it does not reverse the direction.
+- **Trap:** Clockwise looks like e^(−it): a minus sign in the exponent.
+- **Trap:** 2πe^(2πit) has radius 2π; e^(2πit) has radius 1. The same integrand can give different answers.
+
+**Worked example:** Professor review: Cauchy’s Integral Formula #1: ∮ (z − iz²)/(z − 1) dz, z₀ = 1 inside (in Part E).
+
+### Definitions for 6.2
+
+- Simple: does not cross itself. Closed: z(b) = z(a). Smooth: z′(t) continuous and nonzero (no corners). Contour: finitely many smooth curves joined end to end.
+- Length: L = ∫[a to b] |z′(t)| dt. Circle of radius r: 2πr. Segment: |z₁ − z₀|.
+- The contour integral is the limit of the Riemann sums Σ f(cₖ) Δzₖ (Definition 6.2.7): each small step Δzₖ is turned and stretched by f, then added.
+- ∫[−C] f dz = −∫_C f dz; ∫[C₁ + C₂] = ∫[C₁] + ∫[C₂]; the value does not depend on the parameterization, only on the curve and its direction.
+
+## The ML bound (Howell 6.2)
+
+**ML inequality (Theorem 6.2.19; book: Theorem 6.3):** If |f(z)| ≤ M for every z on C and C has length L, then |∫_C f(z) dz| ≤ ML. A walk cannot end farther away than the total length of its steps.
+
+### Procedure: ML estimate
+
+**When:** "Show that |∫_C f(z) dz| ≤ a number."
+
+1. Bound the integrand: find M with |f(z)| ≤ M for every z on C. Use what C tells you about |z|. **Why:** Triangle inequality for a sum on top; reverse triangle inequality (or distances) for a denominator.
+2. Find the length L of C: 2πr for a circle, |z₁ − z₀| for a segment. **Why:** L = ∫[a to b] |z′(t)| dt.
+3. Apply the ML estimate: |∫_C f(z) dz| ≤ ML. **Why:** The ML inequality (Theorem 6.2.19).
+
+**Result:** The bound ML. It is an upper bound, not the value of the integral.
+
+- **Trap:** Bounding at one point of the path instead of at every point.
+- **Trap:** Using the area instead of the length.
+- **Trap:** For a fraction: make the top big and the bottom small. |1/g(z)| ≤ 1/m needs |g(z)| ≥ m on C.
+
+**Worked example:** Professor review: Proofs #1: ML bound, |∮ (z + 1) dz| ≤ 4π (in Part E).
+
+- A sum on top: triangle inequality, |a + b| ≤ |a| + |b|. On |z| = r use |zᵏ| = rᵏ.
+- A denominator: you need it bounded **below**. Reverse triangle inequality |a + b| ≥ ||a| − |b||, or factor it and read each factor |z − a| as a distance.
+- ML gives a ceiling, not the value. |∮[|z|=2] (z² + 1) dz| ≤ 20π and the integral is 0.
+- Behind it: |∫[a to b] f(t) dt| ≤ ∫[a to b] |f(t)| dt (Theorem 6.2.18; book: Theorem 6.2).
+
+**Worked in Part E:** Lecture example: ML bound for ∫ dz/(z² + 1) on a segment.
+
+## Loops and singular points: Cauchy-Goursat, antiderivatives, Cauchy’s formula (Howell 6.3 to 6.5)
+
+**Cauchy-Goursat theorem (6.3.6 on the Topics sheet; Theorem 6.3 in the 6.3 block of the Definitions sheet; book: Theorem 6.5):** If f is analytic throughout a simply connected domain D, then ∮_C f(z) dz = 0 for every simple closed contour C in D. In practice: no singular point on or inside the loop means the integral is 0.
+
+- Simply connected means no holes: the inside of every loop in D is in D.
+- Positive orientation is counterclockwise (interior on the left). A clockwise loop gives the negative.
+- **Deformation of contour** (6.3.12 on the Topics sheet; Theorem 6.4 on the Definitions sheet; book: Theorem 6.6): you may slide a loop across any region where f is analytic without changing the integral. Only the singular points it encloses matter.
+- **The model integrals** (Corollary 6.3.15; book: Corollary 6.1): for a positively oriented loop around z₀, ∮ dz/(z − z₀) = 2πi and ∮ dz/(z − z₀)ⁿ = 0 for n ≠ 1.
+- Why Cauchy-Goursat is true: Green's theorem (Theorem 6.3.4; book: Theorem 6.4) turns the loop integral into two area integrals, and the Cauchy-Riemann equations make both integrands 0.
+- It does not apply to integrands that are not analytic: ∮[|z|=4] z̄ dz = 32πi.
+
+### Procedure: Closed-loop integral: the decision
+
+**When:** ∮_γ f(z) dz over a closed contour, or "use Cauchy's Theorem", or "use Cauchy's Integral Formula (or Cauchy's Theorem)".
+
+1. Read the contour: closed? centre c, radius r, direction. A polygon: sketch it. **Why:** The loop theorems need a simple closed contour and are stated for positive orientation.
+2. List the singular points of the integrand (where it is not analytic): zeros of the denominator, so **factor the denominator**; the cut of any Log; everywhere for z̄, |z|, Re z. **Why:** The theorems apply where the integrand is analytic.
+3. Test each singular point: inside the loop exactly when |z₀ − c| < r. **Why:** Distance from the centre.
+4. No singular point on or inside: the integral is 0. Write: "f is analytic in the disk |z − c| < r′ with r′ slightly larger than r, a simply connected domain containing γ, so ∮_γ f(z) dz = 0 by the Cauchy-Goursat theorem." (For an entire f the domain is the whole plane.) **Why:** Cauchy-Goursat (Theorem 6.3.6).
+5. One singular point z₀ inside, integrand f(z)/(z − z₀)ⁿ⁺¹ with f analytic on and inside: the integral is (2πi/n!) f⁽ⁿ⁾(z₀). A factor of the denominator whose zero is **outside** the loop belongs to f. **Why:** Cauchy's integral formulas (Theorems 6.5.1 and 6.5.7).
+6. Two singular points inside: split the fraction with partial fractions and do one Cauchy formula per piece, or put one small circle around each point (deformation of contour) and add the two answers. **Why:** Linearity of the integral; deformation of contour. (The professor's topic sheet: "factoring denominators to isolate interior singularities", Examples 6.5.3 to 6.5.5.)
+7. Integrand not analytic anywhere (z̄, |z|, Re z): parameterize. **Why:** The parameterization formula always works.
+
+**Result:** 0, or (2πi/n!) f⁽ⁿ⁾(z₀), or a parameterized computation. Multiply by −1 if the loop is clockwise.
+
+- **Trap:** Using Cauchy's formula when the singular point is outside the loop.
+- **Trap:** Writing "= 0 because the curve is closed". Closed is not enough: the integrand must be analytic inside.
+- **Trap:** ∮ dz/(z − z₀)ⁿ = 0 for n ≠ 1 even though z₀ is inside. Only the first power leaves 2πi.
+
+**Worked example:** Professor review: Cauchy’s Theorem #1: ∮ z e^(2z−1) dz on γ(t) = 1 − e^(2πit) (in Part E).
+
+### Antiderivatives (6.4)
+
+**Fundamental theorem of contour integration (6.4.5 on the Topics sheet; Theorem 6.2 in the 6.4 block of the Definitions sheet; book: Theorem 6.9):** If f is analytic in a simply connected domain D and F′ = f in D, then ∫_C f(z) dz = F(z₂) − F(z₁) for every contour in D from z₁ to z₂.
+
+- Path independence (Remark 6.4.4): the integral depends only on the endpoints, so an awkward path can be swapped for an easy one.
+- An analytic function on a simply connected domain always has an antiderivative: F(z) = ∫[z₀ to z] f(ξ) dξ (6.4.1 on the Topics sheet; Theorem 6.1 in the 6.4 block of the Definitions sheet; book: Theorem 6.8).
+- For 1/z the antiderivative Log z works only on a path that stays off the cut. Around a full loop the answer is 2πi.
+- Lecture: d/dz √z = 1/(2√z) for the principal branch, so ∫[4 to 8+6i] dz/(2√z) = √(8 + 6i) − √4 = (3 + i) − 2 = 1 + i along a path that stays off the cut x ≤ 0.
+
+### Procedure: Open-path integral with an antiderivative
+
+**When:** ∫_γ f(z) dz along an open path, with f analytic (entire is the usual case), or "use the Fundamental Theorem of Calculus".
+
+1. Check that f is analytic in a simply connected domain containing the path. Entire functions always pass. **Why:** The hypothesis of Theorem 6.4.5.
+2. Find an antiderivative F with F′(z) = f(z). Use the calculus rules; for a product like z e^(z²) substitute u = z². **Why:** The derivative rules are the same as in real calculus, so the antiderivative rules are too.
+3. Get the endpoints from the path: z₁ = γ(a), z₂ = γ(b). **Why:** Only the endpoints matter.
+4. Evaluate F(z₂) − F(z₁) and simplify. **Why:** Fundamental theorem of contour integration (Theorem 6.4.5).
+
+**Result:** ∫_γ f(z) dz = F(γ(b)) − F(γ(a)).
+
+- **Trap:** Parameterizing anyway and drowning in algebra. The parabola t + it² is a decoy.
+- **Trap:** Checking F: differentiate it. d/dz (1/2) e^(z²) = 1/2 · 2z e^(z²) = z e^(z²).
+- **Trap:** For 1/z use Log only on a path that stays off the negative real axis.
+- **Trap:** The same care for √z (principal branch): d/dz √z = 1/(2√z) off the cut x ≤ 0. Lecture: ∫[4 to 8+6i] dz/(2√z) = √(8 + 6i) − √4 = (3 + i) − 2 = 1 + i along a path that stays off the cut.
+
+**Worked example:** Professor review: Fundamental Theorem of Calculus #1: ∫ z e^(z²) dz along t + it² (in Part E).
+
+### Cauchy’s integral formula (6.5)
+
+**Cauchy’s integral formulas (6.5.1 and 6.5.7 on the Topics sheet; Theorems 6.1 and 6.2 in the 6.5 block of the Definitions sheet; book: Theorems 6.10 and 6.12):** Let f be analytic in a simply connected domain containing the positively oriented simple closed contour C, with z₀ inside C. Then ∮_C f(z)/(z − z₀) dz = 2πi f(z₀) and ∮_C f(z)/(z − z₀)ⁿ⁺¹ dz = (2πi/n!) f⁽ⁿ⁾(z₀).
+
+### Procedure: Apply Cauchy’s integral formula
+
+**When:** ∮_γ (something analytic)/(z − z₀)ᵏ dz over a closed contour, or "use Cauchy's Integral Formula".
+
+1. Read the contour: centre, radius, direction. **Why:** The formula needs a simple closed positively oriented contour.
+2. Factor the denominator. Name z₀ (the zero of the denominator that is inside the loop), the power k = n + 1 underneath, and f (everything else, including any factor whose zero is outside the loop). Two zeros inside: partial fractions, or one small circle around each, and add. **Why:** The formula's shape is f(z)/(z − z₀)ⁿ⁺¹ with f analytic on and inside the loop.
+3. Check: z₀ is inside the loop (|z₀ − c| < r), and f is analytic on and inside it. **Why:** The hypotheses of Theorems 6.5.1 and 6.5.7. If z₀ is outside, the answer is 0 by Cauchy-Goursat.
+4. Differentiate f n times and plug in z₀. **Why:** n = 0 means no derivative: just f(z₀).
+5. Answer: ∮_γ f(z)/(z − z₀)ⁿ⁺¹ dz = (2πi/n!) f⁽ⁿ⁾(z₀). **Why:** Cauchy's integral formula solved for the integral.
+
+**Result:** 2πi f(z₀) for power 1; 2πi f′(z₀) for power 2; πi f′′(z₀) for power 3.
+
+- **Trap:** Power 3 underneath means n = 2, not n = 3.
+- **Trap:** Forgetting to divide by n!.
+- **Trap:** Chain rule slips: (d²/(dz²)) e^(2z) = 4e^(2z).
+- **Trap:** e^(2πi) = 1: simplify the value of f⁽ⁿ⁾(z₀).
+- **Trap:** 1/(z² + 1) on a loop around i only: f(z) = 1/(z + i), not 1. The factor with its zero outside goes into f.
+
+**Worked example:** Professor review: Cauchy’s Integral Formula #2: ∮ e^(2z)/(z − πi)³ dz on radius 2π (inside, n = 2) (in Part E).
+
+- Corollary 6.5.10 (book: Corollary 6.2): an analytic function has derivatives of every order, and they are analytic.
+- Factorable denominators (the Topics sheet: Examples 6.5.3 to 6.5.5). Factor first. A factor whose zero is outside the loop goes into f: ∮[|z − i| = 1] dz/(z² + 1) = 2πi · 1/(2i) = π with f(z) = 1/(z + i). Two zeros inside: partial fractions, or one small circle around each: ∮[|z| = 2] e^z/(z² + 1) dz = 2πi sin 1.
+- A loop that is not a circle (lecture: a triangle): sketch it. If the integrand is entire the answer is 0 whatever the shape.
+- Lecture examples: ∮[|z|=2] e^z/(z − 1) dz = 2πi e; the same integrand on |z + 1| = 1 gives 0; ∮[|z|=3] (z² − 2z)/(z − i) dz = 2πi(−1 − 2i); ∮[|z|=3] (e^(z² − 1))/(z − 2)³ dz = 18e³πi.
+
+## Liouville, Morera and the fundamental theorem of algebra (Howell 6.6)
+
+**Liouville’s Theorem (6.6.8 on the Topics sheet; Theorem 6.3 in the 6.6 block of the Definitions sheet; book: Theorem 6.18):** If f is entire and bounded on the whole plane, then f is constant. Used backwards: a function that is bounded and not constant is not entire.
+
+### Procedure: Liouville: bounded and not constant, so not entire
+
+**When:** "Show that f is not analytic (not entire) using Liouville's Theorem."
+
+1. Show f is bounded on all of ℂ: find M with |f(z)| ≤ M for every z. **Why:** Triangle inequality, and a fraction with a positive numerator and a denominator at least 1 is at most its numerator.
+2. Show f is not constant: evaluate at two points and get two different values. **Why:** A constant function takes one value.
+3. Suppose f were entire. Bounded and entire means constant. **Why:** Liouville's theorem (Theorem 6.6.8).
+4. That contradicts step 2. So f is not entire: it fails to be analytic somewhere in the plane. **Why:** Proof by contradiction.
+
+**Result:** "f is bounded and not constant, so by Liouville's theorem it is not entire."
+
+- **Trap:** Bounding on the real axis only. The bound must hold for every complex z.
+- **Trap:** Skipping "not constant". A constant function is bounded and entire.
+
+**Worked example:** Professor review: Proofs #2: Liouville, 1/(x² + y² + 1) + 2i is not analytic (in Part E).
+
+- Why it is true: Cauchy's formula for f′ on a circle of radius R plus ML gives |f′(z₀)| ≤ M/R. R can be as large as you like, so f′(z₀) = 0 for every z₀.
+- sin z and cos z are entire and not constant, so they are not bounded: |sin(iy)| = sinh|y|.
+- Morera's theorem (6.6.1 on the Topics sheet; Theorem 6.1 in the 6.6 block of the Definitions sheet; book: Theorem 6.13): if f is continuous in a simply connected D and ∮_C f(z) dz = 0 for every closed contour in D, then f is analytic in D. It is the converse of Cauchy-Goursat.
+- Maximum modulus principle (Theorem 6.2 in the 6.6 block of the Definitions sheet; not numbered on the Topics sheet; book: Theorem 6.15): if f is analytic and not constant in a domain D, then |f| has no maximum at any point of D. So on a closed disk the maximum is on the boundary circle: on |z| ≤ 2 the maximum of |z² + 1| is 5, at z = ±2.
+- Fundamental theorem of algebra (Theorem 6.6.10 and Corollary 6.6.11; book: Theorem 6.19, Corollary 6.4): a polynomial of degree n ≥ 1 has a zero, so it factors as A(z − z₁)⋯(z − zₙ). Proof idea: with no zero, 1/P would be entire and bounded, so constant by Liouville's theorem. The proof is worked in Part E.
+
+# Part C. The 16 tricks
+
+## The 16 tricks: when you see this, do that
+
+Cue, move, reason.
+
+### Trick 1: Split into Re and Im
+
+**When you see:** A limit, a sum or a dt-integral of something written u + iv.
+
+**Do:** Do the real part and the imaginary part separately, then glue them back with i.
+
+**Why it works:** A complex limit exists exactly when both real limits exist (Theorems 4.1.4 and 4.1.16), and ∫ (u + iv) dt is defined part by part (Definition 6.1.1).
+
+**Cleanest example:** zₙ = 1 + 2⁻ⁿ + i/n: the real part 1 + 2⁻ⁿ → 1, the imaginary part 1/n → 0, so zₙ → 1.
+
+**Used in:** Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; Practice: a contour made of two pieces.
+
+- **Trap:** It is the wrong tool for e^z = w: there you match modulus and angle.
+- **Trap:** Im z is the real number y, not iy. Put the i back only when you glue.
+
+### Trick 2: Take the modulus first
+
+**When you see:** A question about size, convergence or a bound: zⁿ → ?, a ratio test, |e^z|.
+
+**Do:** Put bars on it. |zw| = |z||w| and |zⁿ| = |z|ⁿ turn the complex question into a real one.
+
+**Why it works:** The modulus is multiplicative, and zₙ → 0 exactly when the real sequence |zₙ| → 0 (the definition of the limit with ζ = 0 reads |zₙ| < ε). Size questions never need the angle.
+
+**Cleanest example:** Does zⁿ → 0 when |z| < 1? |zⁿ| = |z|ⁿ → 0 because |z| is a real number below 1. So zⁿ → 0.
+
+**Used in:** Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.2 #4; HW 4.4 #6; HW 5.1 #10; Lecture proof; Practice; Lecture proof: the ML inequality; and 6 more in Part E.
+
+- **Trap:** |z + w| = |z| + |w| is false. Bars split products, not sums.
+- **Trap:** |zₙ| → 1 does not make zₙ converge: (−1)ⁿ has modulus 1 and diverges. Only |zₙ| → 0 settles the limit.
+- **Trap:** |e^(iy)| = 1 needs y real. If the exponent hides a real part, such as e^(i(2+3i)) = e^(−3+2i), the modulus is not 1.
+
+### Trick 3: Match modulus and angle
+
+**When you see:** An equation with e^… on one side: e^z = w, or "find all values of log w".
+
+**Do:** Write both sides in polar form. Set modulus equal to modulus, and angle equal to angle plus 2kπ.
+
+**Why it works:** Two nonzero complex numbers are equal exactly when their moduli are equal and their angles agree up to a multiple of 2π. It is matching coordinates (r, θ), the way (a, b) = (c, d) means a = c and b = d. It is not a dot product.
+
+**Cleanest example:** e^z = 2 + 2i: left side e^x e^(iy), right side 2√2 e^(iπ/4). So e^x = 2√2 and y = π/4 + 2kπ: z = (3/2) ln 2 + i(π/4 + 2kπ).
+
+**Used in:** Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Practice: the solution in the fundamental period strip; Practice: another branch of the logarithm, log_α; Practice: proof of Theorem 5.2.6 (when Log of a product splits).
+
+- **Trap:** Matching real and imaginary parts instead of modulus and angle.
+- **Trap:** Writing x = |w| instead of x = ln|w|.
+- **Trap:** Dropping the i in the exponent of |w|e^(i Arg w).
+- **Trap:** Forgetting + 2kπ, or picking the wrong quadrant because tan y is the same in two of them (tan y = 1 in quadrants I and III).
+
+### Trick 4: Peel with exp(a + b) = exp(a) exp(b)
+
+**When you see:** A sum in an exponent: e^(x+iy), exp(Log z + iπ/4), exp((n+1)z).
+
+**Do:** Split the exponent into a product of exponentials, then use e^(Log z) = z and Euler on the pieces.
+
+**Why it works:** exp(z₁ + z₂) = exp(z₁) exp(z₂) is Theorem 5.1.2(2). Euler's formula (Theorem 5.1.2(3)) turns the piece e^(iy) into cos y + i sin y, and e^(Log z) = z because Log z is one of the solutions w of e^w = z.
+
+**Cleanest example:** e^(2 − iπ/3) = e² e^(−iπ/3) = e²(cos π/3 − i sin π/3) = e²/2 − i e²√3/2.
+
+**Used in:** Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice.
+
+- **Trap:** Forgetting the factor e^x and writing only cos y + i sin y.
+- **Trap:** The sign of sin for a negative angle: e^(−iπ/4) = cos π/4 − i sin π/4.
+- **Trap:** The angle is in radians: e^(−4+5i) uses cos 5 and sin 5 with 5 radians.
+- **Trap:** Log(e^z) = z is only true for −π < Im z ≤ π. The safe direction is e^(Log z) = z.
+
+### Trick 5: Leg ≤ hypotenuse
+
+**When you see:** You know |w| is small and need Re w or Im w small.
+
+**Do:** |Re w| ≤ |w| and |Im w| ≤ |w|.
+
+**Why it works:** For w = a + ib, |b| = √(b²) ≤ √(a² + b²) = |w|. In the picture, a and b are the legs of a right triangle and |w| is its hypotenuse.
+
+**Cleanest example:** If zₙ → ζ then yₙ → v: |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| < ε for n > N_ε. One N, no ε/2.
+
+**Used in:** HW 4.1 #13; Lecture proof: the ML inequality.
+
+- **Trap:** This is not the triangle inequality. The triangle inequality goes the other way: from the parts to the whole.
+- **Trap:** Splitting ε into ε/2 + ε/2 here. That belongs to the other direction (parts ⇒ whole).
+- **Trap:** Swapping hypothesis and conclusion: here you are **given** |zₙ − ζ| < ε and **want** |yₙ − v| < ε.
+
+### Trick 6: Triangle inequality to bound
+
+**When you see:** You need "|sum| ≤ something" on a circle or segment, or you need to join two small pieces (ε/2 + ε/2).
+
+**Do:** |a + b| ≤ |a| + |b| for a top; |a + b| ≥ ||a| − |b|| for a bottom.
+
+**Why it works:** Theorem 1.3.8. On a circle |z| = r each term's modulus is known exactly (|zᵏ| = rᵏ), so the right side becomes a number. Under a fraction bar you need the denominator to be at least something, which is the reverse form.
+
+**Cleanest example:** On |z| = 1: |z + 1| ≤ |z| + 1 = 2. So M = 2.
+
+**Used in:** Review Proofs #1; Review Proofs #2; HW 4.1 #13; Lecture example; Practice: the other half of Theorem 4.1.4; Lecture proof: Cauchy’s integral formula; Practice; Practice: proof of Theorem 4.1.8 (convergent implies bounded); Practice: the fundamental theorem of algebra from Liouville’s theorem; Practice: the maximum modulus principle.
+
+- **Trap:** Using |a + b| ≤ |a| + |b| on a denominator. A bigger bottom makes the fraction smaller, so that bound goes the wrong way.
+- **Trap:** Confusing it with leg ≤ hypotenuse, which goes from the whole to a part.
+
+### Trick 7: Rename the messy part
+
+**When you see:** The pattern you know has z where the problem has z + 1, z², z − α or 2z.
+
+**Do:** Let w be the messy part, solve the clean problem in w, then translate back.
+
+**Why it works:** A statement that is true for every complex number is true for the number w. Renaming changes nothing: it only lets you see the pattern. The translation back is one line of algebra.
+
+**Cleanest example:** e^(z+1) = i: let w = z + 1. e^w = i gives w = i(π/2 + 2kπ), so z = −1 + i(π/2 + 2kπ).
+
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 5.2 #3d; Lecture example; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.
+
+- **Trap:** Forgetting to translate back: the answer must be in z, not w.
+- **Trap:** Translating the condition wrongly: |z²| < R means |z| < √R, not |z| < R².
+
+### Trick 8: Geometric series in disguise
+
+**When you see:** A power series is wanted for 1/(z − a) (or anything of the shape 1/(1 − u)).
+
+**Do:** Force the shape 1/(1 − u) with u = (z − α)/(a − α), then write Σ uⁿ, valid for |u| < 1.
+
+**Why it works:** Σ(n=0 to ∞) uⁿ = 1/(1 − u) for |u| < 1 (Theorem 4.3.1). Write z − a = (z − α) − (a − α) and factor out −(a − α): 1/(z − a) = (−1)/(a − α) · 1/(1 − u). The condition |u| < 1 is |z − α| < |a − α|: the disk reaching to the singular point a.
+
+**Cleanest example:** 1/(z − i) about −i: z − i = (z + i) − 2i, so 1/(z − i) = (−1)/(2i) · 1/(1 − (z+i)/(2i)) = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹ for |z + i| < 2.
+
+**Used in:** Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).
+
+- **Trap:** Factoring out the wrong constant. Check by setting z = α: both sides must give 1/(α − a).
+- **Trap:** Losing the minus sign: 1/(z − a) = −1/(a − z).
+- **Trap:** A power series about α must be in powers of (z − α), not powers of z.
+
+### Trick 9: Ratio test gives the radius
+
+**When you see:** "Find the radius of convergence" or "does the series converge" with factorials or n-th powers.
+
+**Do:** Compute L = lim |next/this| with |z − α| left in; solve L < 1.
+
+**Why it works:** d'Alembert's ratio test (Theorem 4.3.7): L < 1 converges absolutely, L > 1 diverges. For a power series L = |z − α| · lim|cₙ₊₁/cₙ|, so L < 1 is a disk |z − α| < ρ (Theorems 4.4.1 and 4.4.3).
+
+**Cleanest example:** Σ (z − 2i)ⁿ/n!: |(z − 2i)ⁿ⁺¹/((n+1)!) · n!/(z − 2i)ⁿ| = |z − 2i|/(n + 1) → 0 < 1 for every z. So ρ = ∞.
+
+**Used in:** Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; Lecture example; Practice: read derivatives off a series (Theorem 4.4.7).
+
+- **Trap:** Flipping the ratio. It is next over this: ζₙ₊₁/ζₙ.
+- **Trap:** Reporting L as the radius. The radius is where L = 1: ρ = 1/lim|cₙ₊₁/cₙ|.
+- **Trap:** L = 1 gives no verdict: on the circle |z − α| = ρ the test is silent.
+- **Trap:** L = 0 for every z means ρ = ∞, not ρ = 0.
+
+### Trick 10: Compare the distance with the radius
+
+**When you see:** "Is this point inside?": the disk of a power series ("converges here, diverges there"), or a singular point and a circular loop.
+
+**Do:** Compute the distance from the centre and compare it with the radius. Series of a quotient: ρ is the distance from the centre to the nearest zero of the denominator. Loop: z₀ is inside |z − c| = r exactly when |z₀ − c| < r.
+
+**Why it works:** A power series converges inside |z − α| < ρ and diverges outside (Theorem 4.4.1), so only the distance |z − α| matters. Professor's note: ρ cannot be larger than the distance from α to the nearest point where f is not analytic (his word: discontinuity), because a power series is analytic inside its disk; it turns out to be equal. In a proof write the half he proved: "f is not analytic at a, so ρ ≤ |a − α|". Beyond this test: the other half (ρ is at least that distance) is Taylor's theorem, and a series can reach across a branch cut.
+
+**Cleanest example:** 1/(z − i) about −i: the only singular point is i, and |i − (−i)| = 2. So ρ = 2, which matches the ratio test.
+
+**Used in:** Review Cauchy’s Integral Formula #3; Review Power Series #3; Review Proofs #4; HW 4.4 #6; Lecture example; Practice: Cauchy’s formula with two singular points inside; Practice: factor, and move the outside factor into f.
+
+- **Trap:** Thinking the direction matters. Only the distance from the centre does.
+- **Trap:** Claiming ρ = |z₁| because the series converges at z₁. Convergence at z₁ only gives ρ ≥ |z₁|.
+- **Trap:** Ignoring that z₁ may lie on the boundary circle, where a series can converge or diverge.
+- **Trap:** Measuring the distance from 0 instead of from the centre α.
+- **Trap:** Quoting the equality as a theorem in a proof. Write the half the professor proved: "f is not analytic at a, so ρ ≤ |a − α|".
+- **Trap:** On paper write "singular point" or "not analytic at z₀", not "bad point".
+
+### Trick 11: Parameterize: dz = z′(t) dt
+
+**When you see:** A contour integral with no shortcut: z̄, |z|, Re z, or a proof about a general contour.
+
+**Do:** Write z(t), differentiate, replace z by z(t) and dz by z′(t) dt, integrate in t.
+
+**Why it works:** Theorem 6.2.11 (the parameterization formula): ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt whenever f is continuous on C. It needs nothing about analyticity, so it always works.
+
+**Cleanest example:** ∮[|z|=4] z̄ dz: z(t) = 4e^(it), z′(t) = 4ie^(it), z̄ = 4e^(−it). The integrand is 4e^(−it) · 4ie^(it) = 16i, so the integral is ∫[0 to 2π] 16i dt = 32πi.
+
+**Used in:** Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.
+
+- **Trap:** Forgetting the factor z′(t).
+- **Trap:** Clockwise versus counterclockwise: e^(−it), or reversed limits, flips the sign.
+- **Trap:** Using it when a shortcut exists. If the integrand is analytic, try an antiderivative or the loop check first.
+
+### Trick 12: Antiderivative beats path
+
+**When you see:** The integrand is analytic and you can see its antiderivative (e^z, polynomials, ze^(z²)).
+
+**Do:** Find F with F′ = f; the answer is F(end) − F(start). Ignore the shape of the path.
+
+**Why it works:** Theorem 6.4.5: if f is analytic in a simply connected domain D and F′ = f in D, then ∫_C f(z) dz = F(z₂) − F(z₁) for every contour in D from z₁ to z₂. For an integral in t the same holds by Equations 6.1.8 and 6.1.9.
+
+**Cleanest example:** ∫_C e^z dz from 1 to 1 + iπ: F(z) = e^z, so the answer is e^(1 + iπ) − e¹ = −e − e = −2e.
+
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Lecture example: an antiderivative with a branch cut.
+
+- **Trap:** Using it for z̄, |z| or Re z. They are not analytic and have no antiderivative: parameterize.
+- **Trap:** Start minus end instead of end minus start.
+- **Trap:** 1/z: its antiderivative Log z is valid only on a path that stays off the cut. Around a full loop the answer is 2πi, not 0.
+
+### Trick 13: Loop value: 0, or 2πi f⁽ⁿ⁾(z₀)/n!
+
+**When you see:** A closed contour (∮, or γ(a) = γ(b)).
+
+**Do:** Factor the denominator and find the singular points. None inside: 0 by Cauchy-Goursat. One inside, under (z − z₀)ⁿ⁺¹: (2πi/n!) f⁽ⁿ⁾(z₀). Two inside: partial fractions, or one small circle around each, and add.
+
+**Why it works:** Cauchy-Goursat (Theorem 6.3.6) gives 0 when the integrand is analytic on and inside the loop. If one singular point z₀ is inside and the integrand is f(z)/(z − z₀)ⁿ⁺¹ with f analytic, the Cauchy integral formulas (Theorems 6.5.1 and 6.5.7) give the value. Useful values when you simplify: e^(2πik) = 1 and e^(iπ) = −1. Deciding inside or outside is trick 10. With two singular points inside, deformation of contour (Theorem 6.3.12) replaces the loop by one small circle around each.
+
+**Cleanest example:** ∮ e^(2z)/(z − πi)³ dz. On |z| = 2π: |πi| = π < 2π, inside, so 2πi/2! · 4e^(2πi) = 4πi. On |z| = 1: π > 1, outside, so 0.
+
+**Used in:** Review Cauchy’s Theorem #1; Review Cauchy’s Integral Formula #1; Review Cauchy’s Integral Formula #2; Review Cauchy’s Integral Formula #3; Lecture example; Lecture proof: Corollary 6.3.15; Lecture proof: Cauchy’s integral formula; Lecture proof: Liouville’s theorem; Lecture example: a loop that is not a circle; Lecture proof: deformation of contour; Practice: Cauchy’s formula with two singular points inside; Practice: factor, and move the outside factor into f; and 1 more in Part E.
+
+- **Trap:** Applying Cauchy's formula when z₀ is outside the loop. Then the answer is 0.
+- **Trap:** Comparing |z₀| with the radius when the circle is not centred at 0. Compare |z₀ − centre|.
+- **Trap:** Not reading the direction of γ. A clockwise loop gives minus the formula.
+- **Trap:** Using the loop theorems on a non-analytic integrand such as z̄.
+
+### Trick 14: Bound, then multiply (ML)
+
+**When you see:** "Show that |∫_C …| ≤ a number."
+
+**Do:** Bound |f| on the path by M, find the length L, multiply.
+
+**Why it works:** The ML inequality (Theorem 6.2.19): |∫_C f(z) dz| = |∫[a to b] f(z(t))z′(t) dt| ≤ ∫[a to b] |f(z(t))||z′(t)| dt ≤ M ∫[a to b] |z′(t)| dt = ML.
+
+**Cleanest example:** |∮[|z|=1] (z + 1) dz| ≤ 4π: M = 2, L = 2π, ML = 4π.
+
+**Used in:** Review Proofs #1; Lecture example; Lecture proof: the ML inequality; Lecture proof: Cauchy’s integral formula; Lecture proof: Liouville’s theorem.
+
+- **Trap:** Thinking ML is the value of the integral. It is only a ceiling.
+
+### Trick 15: Reversible steps (monotone exp and ln)
+
+**When you see:** An "if and only if" with e^… and an inequality, such as |e^(−z)| < 1 iff Re z > 0.
+
+**Do:** Apply e^t or ln t to both sides and say "strictly increasing", which makes the step run both ways.
+
+**Why it works:** e^t and ln t are strictly increasing real functions, so a < b if and only if e^a < e^b, and for positive s, t: s < t if and only if ln s < ln t. A step justified by a strictly increasing function can be undone by its inverse.
+
+**Cleanest example:** e^(−x) < 1 ⟺ e^(−x) < e⁰ ⟺ −x < 0 ⟺ x > 0. The middle step is reversible because e^t is strictly increasing.
+
+**Used in:** Review Complex Mappings #1; Review Complex Mappings #2; Review Proofs #3; HW 5.1 #10; HW 5.2 #12a; Practice; Practice: proof of Theorem 5.2.6 (when Log of a product splits).
+
+- **Trap:** Writing ⟺ without saying why the step reverses.
+
+### Trick 16: Read γ(t): centre, radius, direction, closed?
+
+**When you see:** The contour is given as a formula: γ(t) = 1 − e^(2πit), 2πe^(2πit), t + it².
+
+**Do:** Plug in both ends of the t-interval (equal means closed). Match c + re^(i(angle)): centre c, radius r. Angle increasing with t: counterclockwise.
+
+**Why it works:** |γ(t) − c| = r for every t is the circle of radius r about c. A curve is closed when z(b) = z(a) (the sheet's definition, Section 6.2). The loop theorems (Cauchy-Goursat, Cauchy's integral formula) are stated for simple closed contours with positive orientation, and an open path needs only its endpoints when the integrand has an antiderivative. So the reading decides which theorem applies.
+
+**Cleanest example:** γ(t) = 1 − e^(2πit), 0 ≤ t ≤ 1: γ(0) = γ(1) = 0, closed; −e^(2πit) = e^(i(2πt + π)), so it is the circle |z − 1| = 1, once counterclockwise.
+
+**Used in:** Review Cauchy’s Theorem #1; Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #1; Review Cauchy’s Integral Formula #2; Review Cauchy’s Integral Formula #3; Lecture “refresh”: three parameterizations; Lecture example: a loop that is not a circle.
+
+- **Trap:** Reading 1 − e^(2πit) as clockwise because of the minus sign. The minus sign moves the starting point; clockwise is a minus sign in the exponent, e^(−it).
+- **Trap:** Mixing up 2πe^(2πit) (radius 2π) and e^(2πit) (radius 1).
+- **Trap:** Testing "inside" with |z₀| when the centre is not 0. Use |z₀ − c|. For a triangle or a square, sketch it.
+
+# Part D. Writing the proofs
+
+## General proof habits
+
+- Start by naming your sets and variables (let z = x + iy, let A = …).
+- Write the definition you are using, including details like the range of Arg.
+- Do a shared computation once and refer back to it.
+- Justify each step with the fact it uses ("ln is one-to-one," "e^t is strictly increasing," "π/3 is in (−π, π]"). That is what makes a step valid instead of only plausible.
+- End with a sentence restating what was proved.
+- Use the professor's words: "singular point", "f is not analytic at z₀", "analytic except at z = z₀". Not "bad point".
+- Cite a theorem by its name (Cauchy-Goursat theorem, Cauchy's integral formula, ML inequality, Liouville's theorem). The two handouts number the Chapter 6 theorems differently, so a bare number can be read as the wrong theorem.
+
+**Note:** The professor's style is short labelled steps: "Step 1: Bound the integrand. Step 2: Find the arc length. Step 3: Apply the ML estimate." Keep the write-up compact; name the fact in a few words instead of quoting a theorem at length. Each format below links every line to the definition or theorem that justifies it, so you can fall back on the format when the idea will not come.
+
+## Writing "if and only if" proofs (Howell 5.1)
+
+An iff statement is two claims, so prove both directions and label them.
+
+- **(⇐)** Assume the right side and derive the left.
+- **(⇒)** Assume the left side and derive the right.
+- Alternative: write one chain of steps joined by ⟺, but only if every step really is reversible, and say why.
+
+**Monotonic functions make steps reversible:** Because e^t and ln t are strictly increasing, a < b if and only if e^a < e^b. Say this out loud in the proof whenever you exponentiate or take a log of an inequality.
+
+**Example (5.1 #10): |e^(−z)| < 1 iff Re z > 0:** 1. Let z = x + iy. Then |e^(−z)| = |e^(−x)||e^(−iy)| = e^(−x), since y is real. 2. (⇐) If x > 0, then −x < 0, and since e^t is strictly increasing, e^(−x) < e⁰ = 1. 3. (⇒) If e^(−x) < 1 = e⁰, take ln (strictly increasing) to get −x < 0, so x > 0.
+
+**Note:** 5.1 #10 was worked in both directions. "How do I work it backwards?" The key is that e^t and ln are strictly increasing, so each step is reversible.
+
+## Proving "f maps A one-to-one and onto B" (Howell 5.2)
+
+This is three separate claims. Name each one in your write-up.
+
+1. **Into:** every point of A lands in B.
+2. **One-to-one:** template "Suppose f(a) = f(b). ... Therefore a = b."
+3. **Onto:** template "Take any w in B. Here is a point z in A with f(z) = w." The work is in constructing z.
+
+**Example (5.2 #12a):** Log maps the ray A = {re^(iπ/3): r > 0} one-to-one and onto the line B = {v = π/3}. **Shared computation:** for z = re^(iπ/3), |z| = r and Arg z = π/3 (since π/3 is in (−π, π]), so Log z = ln r + iπ/3. **Into:** the imaginary part is π/3, so Log z is in B. **One-to-one:** ln r₁ + iπ/3 = ln r₂ + iπ/3 gives ln r₁ = ln r₂, and ln is one-to-one on (0, ∞), so r₁ = r₂. **Onto:** given w = u + iπ/3, choose r = e^u > 0. Then Log(e^u e^(iπ/3)) = u + iπ/3 = w.
+
+## The proof formats
+
+One format per proof type. ⟨Angle brackets⟩ mark a slot you fill in. Under each line is the reason it is allowed. The worked example for each format, and more practice, are in Part E. The Test 1 proof formats are in Part F.
+
+### Proof format 1: ε-N limit of a given sequence
+
+**When:** "Use the definition to prove that lim zₙ = ζ" for a sequence given by a formula, or any short claim that must go back to the definition with ε and N (such as "a convergent sequence is bounded").
+
+**The idea:** Trap the terms. You are handed an ε > 0; you must name one N and then show |zₙ − ζ| < ε for every n > N. Every ε-N proof has the same skeleton: **let ε be given; get an N (from a formula, or from a limit you are given); write the chain "distance you want ≤ … < ε"; conclude by the definition.** The format below is that skeleton filled in for a sequence given by a formula. The next format is the skeleton filled in for Theorem 4.1.4.
+
+**The format to memorize:**
+
+Step 1: Let ε > 0 be given. **Why:** The definition starts "for any real number ε > 0". You do not choose ε. [Limit of a sequence, Definition 4.1.1]
+
+Step 2: Simplify the distance. |zₙ − ζ| = ⟨algebra⟩ = ⟨a real expression in n, such as 1/n⟩. **Why:** Subtract, combine, and take the modulus: |i| = 1, |zw| = |z||w|. [Modulus is multiplicative]
+
+Step 3: Choose an integer N ≥ ⟨what solving "expression < ε" for n gives, such as 1/ε⟩. **Why:** Solve the inequality on scratch paper; the write-up only states N. [Inequality rules]
+
+Step 4: For n > N: |zₙ − ζ| = ⟨expression in n⟩ < ⟨the same expression at N⟩ ≤ ε (the expression is decreasing in n). **Why:** The expression decreases as n grows, so past N it is below its value at N. [Inequality rules]
+
+Step 5: So |zₙ − ζ| < ε whenever n > N. By Definition 4.1.1, lim(n→∞) zₙ = ζ. **Why:** You have produced exactly what the definition asks for. [Limit of a sequence, Definition 4.1.1]
+
+- **Trap:** Choosing N before simplifying the distance.
+- **Trap:** Writing "let ε = …". ε is given to you; N is what you choose.
+- **Trap:** An N that depends on n. N may depend only on ε.
+
+**Worked example:** Practice: an ε-N proof for one sequence. **More practice:** Practice: proof of Theorem 4.1.8 (convergent implies bounded).
+
+### Proof format 2: ε-N for real and imaginary parts (Theorem 4.1.4)
+
+**When:** "Complete the proof of Theorem 4.1.4": zₙ → ζ if and only if xₙ → u and yₙ → v. The test asks for one direction. Write down first which limit you are **given** and which you **want**.
+
+**The idea:** Two directions, each with its own tool. **Whole ⇒ part** (given zₙ → ζ, want yₙ → v): a leg is no longer than the hypotenuse, |Im w| ≤ |w|, so the same N works. **Parts ⇒ whole** (given xₙ → u and yₙ → v, want zₙ → ζ): give each part ε/2, take N as the larger of the two, and join them with the triangle inequality. Each direction is three lines; memorize both.
+
+**The format to memorize:**
+
+**Whole ⇒ part.** Step 1: Let ε > 0 be given. Since lim zₙ = ζ, there is an N such that |zₙ − ζ| < ε whenever n > N. **Why:** Definition 4.1.1 applied to the hypothesis. One N, the full ε. [Limit of a sequence, Definition 4.1.1]
+
+Step 2: zₙ − ζ = (xₙ − u) + i(yₙ − v), so for n > N: |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| < ε. **Why:** A leg is no longer than the hypotenuse: |Im w| ≤ |w|. (For xₙ use |Re w| ≤ |w|.) [Leg ≤ hypotenuse; Real and imaginary parts, Definitions 1.2.8 and 1.2.9]
+
+Step 3: So |yₙ − v| < ε whenever n > N. By the definition of the limit, lim yₙ = v. **Why:** Exactly what Definition 4.1.1 asks for, for the real sequence yₙ. [Limit of a sequence, Definition 4.1.1; A sequence converges part by part, Theorem 4.1.4]
+
+**Parts ⇒ whole.** Step 1: Let ε > 0 be given. Since xₙ → u, there is an N₁ with |xₙ − u| < ε/2 whenever n > N₁. Since yₙ → v, there is an N₂ with |yₙ − v| < ε/2 whenever n > N₂. Let N = max{N₁, N₂}. **Why:** Definition 4.1.1 applied to each hypothesis with ε/2 in place of ε. Past the larger index both estimates hold. [Limit of a sequence, Definition 4.1.1]
+
+Step 2: For n > N: |zₙ − ζ| = |(xₙ − u) + i(yₙ − v)| ≤ |xₙ − u| + |yₙ − v| < ε/2 + ε/2 = ε. **Why:** Triangle inequality, and |i(yₙ − v)| = |yₙ − v|. [Triangle inequality, Theorem 1.3.8; Modulus is multiplicative]
+
+Step 3: So |zₙ − ζ| < ε whenever n > N. By the definition of the limit, lim zₙ = ζ. **Why:** Exactly what Definition 4.1.1 asks for. [Limit of a sequence, Definition 4.1.1; A sequence converges part by part, Theorem 4.1.4]
+
+- **Trap:** Using ε/2 in the whole ⇒ part direction. It is not needed: one N and leg ≤ hypotenuse finish it.
+- **Trap:** Reversing hypothesis and conclusion: write down first which limit you are **given** and which you **want**.
+- **Trap:** Calling |Im w| ≤ |w| "the triangle inequality". It is leg ≤ hypotenuse.
+- **Trap:** Key identity people skip: Im(zₙ − ζ) = yₙ − v.
+- **Trap:** Using one of N₁, N₂ instead of the larger.
+
+**Worked example:** HW 4.1 #13: proof of Theorem 4.1.4, whole ⇒ parts. **More practice:** Practice: the other half of Theorem 4.1.4.
+
+### Proof format 3: If and only if
+
+**When:** The statement says "if and only if" (iff, ⟺).
+
+**The idea:** An iff is two claims. Prove each direction and label it. One chain of ⟺ steps is allowed only when every step is reversible, and you must say why: e^t and ln t are strictly increasing, so they keep inequalities in both directions.
+
+**The format to memorize:**
+
+Step 1: Let ⟨z = x + iy⟩. Shared computation: ⟨simplify the complicated side once⟩. **Why:** Do the common work once and refer back to it. For |e^…|: split with e^(a+b) = e^ae^b, then |e^(iy)| = 1 for real y. [e^z in polar form, Theorem 5.1.2(2) and (3); Modulus is multiplicative]
+
+Step 2: (⇐) Assume ⟨right side⟩. Then ⟨steps⟩, so ⟨left side⟩. **Why:** Each step names the fact it uses, such as "e^t is strictly increasing". [e^t and ln t are strictly increasing]
+
+Step 3: (⇒) Assume ⟨left side⟩. Then ⟨steps⟩, so ⟨right side⟩. **Why:** The same steps backwards; say "strictly increasing" where you undo e^t with ln. [e^t and ln t are strictly increasing; Inequality rules]
+
+Step 4: Therefore ⟨left side⟩ if and only if ⟨right side⟩. **Why:** End by restating what was proved.
+
+- **Trap:** Proving one direction twice.
+- **Trap:** Writing ⟺ between steps that only go one way.
+- **Trap:** Forgetting to flip the inequality when multiplying by −1.
+
+**Worked example:** HW 5.1 #10: |e^(−z)| < 1 iff Re z > 0. **More practice:** Practice: |e^(iz)| > 1 iff Im z < 0; Practice: proof of Theorem 5.2.6 (when Log of a product splits).
+
+### Proof format 4: Into, one-to-one, onto
+
+**When:** "Show that f maps A one-to-one and onto B."
+
+**The idea:** This is three separate claims, and you name each one in the write-up. Do one shared computation of f(z) for a general point of A; then **into** reads it off, **one-to-one** sets two outputs equal and cancels, and **onto** runs it backwards to build a z for a given w. The work is in constructing z.
+
+**The format to memorize:**
+
+Step 1: Name the sets and do the shared computation. Let A = ⟨…⟩ and B = ⟨…⟩. For z in A, write z = ⟨general point with a parameter⟩; then f(z) = ⟨simplified⟩. **Why:** Write the definition you are using, including details like the range of Arg. [The principal logarithm, Definition 5.2.2; arg z versus Arg z, Definitions 1.4.4 and 1.4.6, Theorem 1.4.14]
+
+Step 2: Into. By the shared computation, f(z) satisfies ⟨the condition that defines B⟩, so f(z) is in B. **Why:** "Maps A onto B" includes f(A) ⊆ B. [Function as a mapping]
+
+Step 3: One-to-one. Suppose f(z₁) = f(z₂) with z₁, z₂ in A. Then ⟨equate the computed forms⟩, so ⟨parameters equal⟩ because ⟨ln / e^t is one-to-one⟩. Therefore z₁ = z₂. **Why:** The definition of one-to-one. ln and e^t are strictly increasing, hence one-to-one. [One-to-one; e^t and ln t are strictly increasing]
+
+Step 4: Onto. Take any w in B, say w = ⟨general point of B⟩. Choose z = ⟨constructed from w⟩. Then z is in A because ⟨…⟩, and f(z) = ⟨…⟩ = w. **Why:** The definition of onto. You must check that your z really lies in A. [Onto]
+
+Step 5: Therefore f maps A one-to-one and onto B. **Why:** Restate what was proved.
+
+- **Trap:** Leaving out "into".
+- **Trap:** In onto, starting from z instead of from an arbitrary w in B.
+- **Trap:** Not justifying Arg z = π/3: it holds because π/3 is in (−π, π].
+
+**Worked example:** HW 5.2 #12a: Log maps a ray one-to-one and onto a line. **More practice:** Practice: e^z maps a horizontal line one-to-one and onto a ray.
+
+### Proof format 5: Induction with a rule
+
+**When:** "Let n be a positive integer. Show that ⟨formula with n⟩."
+
+**The idea:** Dominoes. Check n = 1. Then assume the formula for one value k and reach k + 1 by peeling off a single factor: aᵏ⁺¹ = aᵏ · a. The inductive hypothesis replaces aᵏ, and one rule, here exp(z₁) exp(z₂) = exp(z₁ + z₂), glues the pieces back.
+
+**The format to memorize:**
+
+Step 1: Base case. For n = 1: ⟨left side⟩ = ⟨right side⟩, so the statement holds. **Why:** The first domino. [Mathematical induction]
+
+Step 2: Inductive hypothesis. Assume the statement holds for some k ≥ 1: ⟨formula with n = k⟩. **Why:** One fixed k, not all n. [Mathematical induction]
+
+Step 3: Inductive step. ⟨left side at k + 1⟩ = ⟨left side at k⟩ · ⟨one more factor⟩ = ⟨use the hypothesis⟩ = ⟨use the rule⟩ = ⟨right side at k + 1⟩. **Why:** Peel one factor, substitute the hypothesis, then exp(z₁) exp(z₂) = exp(z₁ + z₂). [exp turns sums into products, Theorem 5.1.2(2)]
+
+Step 4: Conclude. By induction the statement holds for every positive integer n. **Why:** Base case plus inductive step. [Mathematical induction]
+
+- **Trap:** Assuming the statement for k + 1 (the thing to be proved) instead of for k.
+- **Trap:** Not saying where the inductive hypothesis is used. Mark that equals sign.
+- **Trap:** Skipping the base case.
+
+**Worked example:** HW 5.1 #14a: (exp z)ⁿ = exp(nz) by induction. **More practice:** Practice: De Moivre’s formula by induction.
+
+### Proof format 6: Radius comparison
+
+**When:** A proof about where a power series converges: "prove the radius is √R", "prove Σ cₙ 3ⁿ does not converge", "can it converge at z₁ and diverge at z₂?"
+
+**The idea:** A power series about α with radius ρ converges when |z − α| < ρ and diverges when |z − α| > ρ. Nothing else matters: not the direction, only the distance. So every such proof is the same three moves: write that sentence down, turn the given information into an inequality between a distance and ρ, and compare. If the series is a known one in disguise, rename (w = z²) so the known radius applies. There are three versions of the middle step; use the one the problem calls for. A fourth route, when the radius came from the ratio test: run the ratio test on the new series (see the worked example, Method 2).
+
+**The format to memorize:**
+
+Step 1: State what the radius means. ⟨The series⟩ converges when ⟨|z − α| < ρ⟩ and diverges when ⟨|z − α| > ρ⟩. **Why:** The convergence theorem for power series. [Radius of convergence, Theorems 4.4.1 and 4.4.3]
+
+Step 2 (rename version): ⟨new series⟩ = Σ cₙ wⁿ with w = ⟨z²⟩, and |w| = ⟨|z|²⟩. So it converges when ⟨|z|² < R⟩ and diverges when ⟨|z|² > R⟩. **Why:** A statement true for every w is true for w = z². |z²| = |z|². [Radius of convergence, Theorems 4.4.1 and 4.4.3; Modulus is multiplicative]
+
+Step 2 (two-points version): convergence at z₁ gives ρ ≥ |z₁ − α| = ⟨number⟩; divergence at z₂ gives ρ ≤ |z₂ − α| = ⟨number⟩. **Why:** A series diverges outside its disk and converges inside it; on the circle it may do either, hence ≥ and ≤. [Distance between two points; Radius of convergence, Theorems 4.4.1 and 4.4.3; Inequality rules]
+
+Step 2 (singular-point version): f is not analytic at z = ⟨a⟩, so ρ ≤ |a − α| = ⟨number⟩. **Why:** A power series is analytic at every point inside its disk of convergence, so a point where f is not analytic (where |f| → ∞) cannot be inside. [Radius and the nearest singular point, Class note after Theorem 4.4.7 (ρ cannot be larger than the distance; it turns out equal); Differentiate term by term, Theorem 4.4.7(1), (2)]
+
+Step 3: Compare and conclude. Since ⟨distance⟩ ⟨< or >⟩ ⟨ρ⟩, the series ⟨converges / diverges⟩ there. Therefore ⟨what was asked⟩. **Why:** Inside the disk converges, outside diverges. For a contradiction: two inequalities that cannot both hold. [Radius of convergence, Theorems 4.4.1 and 4.4.3; Contrapositive and contradiction]
+
+- **Trap:** Thinking direction matters. 4 − i and 2 + 3i point different ways; only √17 and √13 matter.
+- **Trap:** Claiming ρ = |z₁| from convergence at z₁. You only get ρ ≥ |z₁|.
+- **Trap:** Forgetting the boundary: on |z − α| = ρ a series may do either, so use ≤ and ≥, not < and >, when you turn "converges at z₁" into an inequality.
+- **Trap:** For the radius of a new series you need both halves: converges inside **and** diverges outside.
+
+**Worked example:** Professor review: Proofs #3: radius of Σ cₙ z²ⁿ is √R. **More practice:** Professor review: Proofs #4: Σ cₙ 3ⁿ diverges for the series of 1/(z − (2 + i)); HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?.
+
+### Proof format 7: ML bound
+
+**When:** "Show that |∫_C f(z) dz| ≤ ⟨number⟩."
+
+**The idea:** A walk cannot end farther from its start than the total length of its steps. Each step f(z) Δz has length at most M |Δz|, and the |Δz| add up to L.
+
+**The format to memorize:**
+
+Step 1: Bound the integrand. For every z on C, ⟨triangle inequality chain⟩, so |f(z)| ≤ ⟨M⟩. Thus we can take M = ⟨M⟩. **Why:** What C says about |z|, plus the triangle inequality (reverse form for a denominator). [Triangle inequality, Theorem 1.3.8; Reverse triangle inequality]
+
+Step 2: Find the length. C is ⟨circle of radius r / segment from z₀ to z₁⟩, so L = ⟨2πr / |z₁ − z₀|⟩. **Why:** Arc length. [Length of a curve, Equation 6.2.2]
+
+Step 3: Apply the ML estimate. |∫_C f(z) dz| ≤ ML = ⟨M⟩ · ⟨L⟩ = ⟨number⟩. **Why:** The ML inequality. [ML inequality, Theorem 6.2.19]
+
+- **Trap:** The bound must hold at every point of C, so use |z| = r on the whole circle, not one convenient point.
+- **Trap:** Stopping after M and L without the final line that multiplies them.
+
+**Worked example:** Professor review: Proofs #1: ML bound, |∮ (z + 1) dz| ≤ 4π. **More practice:** Lecture example: ML bound for ∫ dz/(z² + 1) on a segment; Lecture example: ML bound for ∮ (z² + 1) dz on a circle; Lecture proof: the ML inequality.
+
+### Proof format 8: Parameterization-formula proof
+
+**When:** "Let C be any smooth contour parameterized by z(t), a ≤ t ≤ b … use the parameterization formula to prove …" A statement about every contour at once.
+
+**The idea:** You cannot compute with a specific curve, so let z(t) stay a letter. The parameterization formula turns the contour integral into an ordinary t-integral whose integrand is f(z(t)) z′(t). Recognise that integrand as the t-derivative of something (chain rule backwards), and the real fundamental theorem of calculus, applied to the real and imaginary parts, gives "end minus start".
+
+**The format to memorize:**
+
+Step 1: Apply the parameterization formula. ∫_C ⟨f(z)⟩ dz = ∫[a to b] ⟨f(z(t))⟩ z′(t) dt. **Why:** f is continuous on C, so the formula applies. [The parameterization formula, Theorem 6.2.11]
+
+Step 2: Recognise a derivative. ⟨f(z(t))⟩ z′(t) = d/dt⟨G(t)⟩. **Why:** Chain rule read backwards. For f = 1: z′(t) is the derivative of z(t). [Substitution and the chain rule]
+
+Step 3: Integrate. ∫[a to b] d/dt⟨G(t)⟩ dt = ⟨G(b)⟩ − ⟨G(a)⟩. **Why:** Write G = U + iV; the integral is ∫ U′ dt + i ∫ V′ dt, and the real fundamental theorem of calculus applies to each. [Integral of f(t) = u + iv, Definition 6.1.1; Fundamental theorem of calculus (real); Antiderivatives in t, Equations 6.1.8 and 6.1.9]
+
+Step 4: Substitute the endpoints. Since z(a) = z₀ and z(b) = z₁, this equals ⟨answer in z₀, z₁⟩. **Why:** The definition of initial and terminal point. [Simple, closed, smooth, contour, Sheet, 6.2: Definitions 6.1 to 6.3]
+
+- **Trap:** Choosing a particular curve (a segment or a circle). The statement is about every contour, so z(t) must stay general.
+- **Trap:** Quoting the fundamental theorem of contour integration (Theorem 6.4.5) when the question says "use the parameterization formula". That is the theorem you are in effect proving.
+- **Trap:** Writing ∫[a to b] 1 dt = b − a: the factor z′(t) was dropped.
+
+**Worked example:** Professor review: Proofs #5: ∫_C 1 dz = z₁ − z₀ by the parameterization formula. **More practice:** Practice: ∫_C z dz = (z₁² − z₀²)/2; Practice: reversing the path changes the sign.
+
+### Proof format 9: Cauchy-Goursat / deformation argument
+
+**When:** A closed contour and a request to justify the value: "evaluate using Cauchy's Theorem", "explain why the integral is 0", "show ∮ dz/(z − z₀)ⁿ is 2πi or 0", or the proof of Cauchy's formula.
+
+**The idea:** Only singular points inside the loop can stop the walk from coming home. So: find the singular points, say where the integrand is analytic, and then either conclude 0 (nothing inside) or slide the loop, without crossing a singular point, to a small circle where you can compute. The picture is a loop shrinking through a region where nothing goes wrong.
+
+**The format to memorize:**
+
+Step 1: Read the contour. γ is ⟨the circle |z − c| = r⟩, a simple closed contour, traversed ⟨once counterclockwise⟩. **Why:** The theorems are about simple closed contours, positively oriented. [Simple, closed, smooth, contour, Sheet, 6.2: Definitions 6.1 to 6.3; Orientation, Test 1 sheet: Positive and Negative Orientation]
+
+Step 2: Find the singular points. The integrand ⟨f⟩ is analytic everywhere except ⟨at z = z₀⟩. ⟨Or: is entire.⟩ **Why:** Polynomials, e^z and their products and compositions are entire; a quotient fails only where the denominator is 0. [Entire; Singular point ("bad point")]
+
+Step 3: Locate them. ⟨|z₀ − c| = … > r, so z₀ is outside γ / < r, so inside⟩. **Why:** Distance from the centre against the radius. [Distance between two points]
+
+Step 4: Conclude. ⟨Outside or none: the integrand is analytic in a simply connected domain containing γ, so ∮_γ f(z) dz = 0 by the Cauchy-Goursat theorem.⟩ ⟨Inside: by deformation of contour replace γ with a small circle C_r(z₀), then compute or apply Cauchy's formula.⟩ **Why:** Cauchy-Goursat when nothing is inside; deformation of contour to move the loop through a region where the integrand is analytic. [Cauchy-Goursat theorem, Theorem 6.3.6; Simply connected domain, Sheet, 6.3: Definitions 6.1 and 6.2; Deformation of contour, Theorem 6.3.12; Cauchy integral formula, Theorem 6.5.1]
+
+- **Trap:** "The curve is closed, so the integral is 0." Not a proof: say the integrand is analytic on and inside it.
+- **Trap:** Naming the domain. A disk slightly larger than the loop that still misses the singular point is simply connected and works. Do not write the domain as "on and inside γ": that set is closed, and a domain is open.
+- **Trap:** Deforming across a singular point.
+
+**Worked example:** Professor review: Cauchy’s Integral Formula #3: ∮ e^(2z)/(z − πi)³ dz on radius 1 (outside). **More practice:** Professor review: Cauchy’s Theorem #1: ∮ z e^(2z−1) dz on γ(t) = 1 − e^(2πit); Lecture example: ∮ e^z/(z − 1) dz on |z + 1| = 1 (outside); Lecture example: a loop that is not a circle; Lecture proof: Corollary 6.3.15; Lecture proof: deformation of contour; Lecture proof: Cauchy’s integral formula; Lecture proof: Cauchy-Goursat; Practice: proof of Corollary 6.5.10 (derivatives of every order).
+
+### Proof format 10: Liouville contradiction
+
+**When:** "Show that f is not analytic using Liouville's Theorem", or "show that an entire function with ⟨some bound⟩ is constant".
+
+**The idea:** An entire function that stays bounded has no room to change. So a function that is bounded on the whole plane and still takes two different values cannot be entire. The proof is a contradiction in four lines: bounded; not constant; if it were entire it would be constant; so it is not entire.
+
+**The format to memorize:**
+
+Step 1: Show f is bounded. For every z: |f(z)| ≤ ⟨triangle inequality chain⟩ ≤ ⟨M⟩. **Why:** Triangle inequality; a fraction with a positive numerator and a denominator at least 1 is at most its numerator. [Triangle inequality, Theorem 1.3.8; Bounded]
+
+Step 2: Show f is not constant. f(⟨a⟩) = ⟨value⟩ and f(⟨b⟩) = ⟨different value⟩. **Why:** Two inputs, two outputs.
+
+Step 3: Apply Liouville's theorem. Suppose f were entire. Since f is bounded, f would be constant. **Why:** Liouville: a bounded entire function is constant. [Liouville’s theorem, Theorem 6.6.8; Entire]
+
+Step 4: Contradiction. This contradicts Step 2, so f is not entire: f is not analytic on all of ℂ. **Why:** Proof by contradiction. [Contrapositive and contradiction]
+
+- **Trap:** A bound that only holds on part of the plane.
+- **Trap:** Leaving out Step 2.
+- **Trap:** Used forwards (prove constant): you must build a function that is entire **and** bounded, such as e^f when Re f ≤ M.
+
+**Worked example:** Professor review: Proofs #2: Liouville, 1/(x² + y² + 1) + 2i is not analytic. **More practice:** Practice: sin z is not bounded; Practice: the fundamental theorem of algebra from Liouville’s theorem; Practice: entire with Re f ≤ M is constant; Lecture proof: Liouville’s theorem.
+
+### Proof format 11: Straight from the definition
+
+**When:** "Using Definition …, explain why …", "prove the formula for the sum", or any short claim where the only tool is the definition itself.
+
+**The idea:** Write the definition out in full, plug in the specific thing, and simplify. For a series that means writing the first few terms or the partial sum Sₙ: exp(0) is a series whose terms after the first are all 0; the geometric sum comes from Sₙ − zSₙ, where everything in the middle cancels.
+
+**The format to memorize:**
+
+Step 1: Write the definition. ⟨object⟩ = ⟨its definition, in full⟩. **Why:** The definition is the only thing you are allowed to assume. [The complex exponential, Definition 5.1.1; Series and partial sums, Definitions 4.1.11 to 4.1.14]
+
+Step 2: Plug in. With ⟨the specific input⟩ this reads ⟨the definition with the input substituted; for a series, write out the first terms or Sₙ⟩. **Why:** Seeing the terms shows what cancels or vanishes. Conventions: 0⁰ = 1, 0! = 1. [Factorials cancel]
+
+Step 3: Simplify. ⟨cancel / subtract / take the limit⟩ = ⟨result⟩. **Why:** For a geometric sum: multiply Sₙ by z, subtract, solve for Sₙ, let n → ∞. [Finite geometric sum; Limit of a sequence, Definition 4.1.1]
+
+Step 4: Conclude. Therefore ⟨the claim⟩. **Why:** Restate what was proved.
+
+- **Trap:** Using a property (such as e⁰ = 1 for real exponents) that the question wants you to derive.
+- **Trap:** In the geometric sum, forgetting to say why zⁿ → 0: |zⁿ| = |z|ⁿ → 0 because |z| < 1.
+
+**Worked example:** HW 5.1 #1: why exp(0) = 1 from the definition. **More practice:** Lecture proof: the geometric series Σ zⁿ = 1/(1 − z); Practice: proof of Theorem 4.1.17 (terms tend to 0); HW 4.2 #3: Newton’s method for a degree 1 polynomial.
+
+# Part E. Worked problems
+
+## The professor’s 23 review problems, worked
+
+In the professor's nine categories and his order, in his step style.
+
+### Cauchy’s Theorem
+
+#### Professor review: Cauchy’s Theorem #1: ∮ z e^(2z−1) dz on γ(t) = 1 − e^(2πit)
+
+**Problem.** Evaluate ∮_γ z e^(2z−1) dz using Cauchy’s Theorem, where γ(t) = 1 − e^(2πit) for 0 ≤ t ≤ 1.
+
+**The idea:** The contour is a closed circle and the integrand is entire (no singular points anywhere), so the walk comes home: 0.
+
+**Step 1: Read the contour.** γ(0) = 1 − 1 = 0 and γ(1) = 1 − e^(2πi) = 0, so γ is closed. Since |γ(t) − 1| = |e^(2πit)| = 1, it is the circle |z − 1| = 1, traversed once: a simple closed contour.
+
+**Step 2: Check where the integrand is analytic.** f(z) = z e^(2z−1) is a product of the polynomial z and the exponential of the polynomial 2z − 1. Both are entire, so f is entire: analytic on the whole plane, which is a simply connected domain containing γ.
+
+**Step 3: Apply the Cauchy-Goursat theorem.** f is analytic throughout a simply connected domain containing the simple closed contour γ, so ∮_γ z e^(2z−1) dz = 0.
+
+**Answer:** ∮_γ z e^(2z−1) dz = 0
+
+**Note:** You never need the direction of γ here: 0 is 0 either way. Do not parameterize.
+
+- **Trap:** Writing "closed, so 0" without saying the integrand is analytic inside.
+
+### Fundamental Theorem of Calculus
+
+#### Professor review: Fundamental Theorem of Calculus #1: ∫ z e^(z²) dz along t + it²
+
+**Problem.** Evaluate ∫_γ z e^(z²) dz using the Fundamental Theorem of Calculus, where γ(t) = t + it² for 0 ≤ t ≤ 2.
+
+**The idea:** The integrand is entire with antiderivative ½e^(z²). Ignore the parabola: plug in the endpoints 0 and 2 + 4i.
+
+**Step 1: Find an antiderivative.** Let u = z², so du = 2z dz. Then z e^(z²) dz = (1/2) e^u du, and an antiderivative is F(z) = (1/2) e^(z²). Check: F′(z) = 1/2 · 2z e^(z²) = z e^(z²). The integrand is entire, so the theorem applies on any path.
+
+**Step 2: Find the endpoints.** γ(0) = 0 and γ(2) = 2 + i · 2² = 2 + 4i.
+
+**Step 3: Apply the Fundamental Theorem.** ∫_γ z e^(z²) dz = F(2 + 4i) − F(0) = (1/2) e^((2+4i)²) − (1/2) e⁰. Now (2 + 4i)² = 4 + 16i + 16i² = −12 + 16i, so the integral is (1/2) (e^(−12 + 16i) − 1).
+
+**Step 4: Write it as x + iy (if asked).** e^(−12+16i) = e⁻¹²(cos 16 + i sin 16), so the integral is (1/2) (e⁻¹² cos 16 − 1) + (i/2) e⁻¹² sin 16, which is about −0.500003 − 0.0000009i.
+
+**Answer:** (1/2) (e^(−12+16i) − 1) = (1/2) (e⁻¹² cos 16 − 1) + (i/2) e⁻¹² sin 16
+
+- **Trap:** Parameterizing the parabola. It works but takes a page.
+- **Trap:** (2 + 4i)² ≠ 4 + 16: the cross term is 16i and (4i)² = −16.
+- **Trap:** Forgetting the 1/2.
+
+### Cauchy’s Integral Formula
+
+#### Professor review: Cauchy’s Integral Formula #1: ∮ (z − iz²)/(z − 1) dz, z₀ = 1 inside
+
+**Problem.** Use Cauchy’s Integral Formula to evaluate ∮_γ (z − iz²)/(z − 1) dz where γ(t) = 1 − e^(2πit) for 0 ≤ t ≤ 1.
+
+**The idea:** γ is the circle of radius 1 about z₀ = 1, counterclockwise. The answer is 2πi·f(1) with f(z) = z − iz².
+
+**Step 1: Read the contour.** γ(t) = 1 − e^(2πit) = 1 + e^(i(2πt + π)) is the circle |z − 1| = 1. It starts at 0 and the angle 2πt + π increases, so it runs once counterclockwise (positively oriented).
+
+**Step 2: Name z₀ and f.** The denominator is z − 1, so z₀ = 1, the centre of the circle, which is inside γ. Take f(z) = z − iz², a polynomial, analytic everywhere.
+
+**Step 3: Apply the formula.** ∮_γ f(z)/(z − 1) dz = 2πi f(1) = 2πi(1 − i) = 2πi − 2πi² = 2π + 2πi.
+
+**Answer:** 2πi (1 − i) = 2π + 2πi
+
+**Note:** Here the direction matters. If the same circle were traversed clockwise, the answer would be the negative: −2π − 2πi. Misreading 1 − e^(2πit) as clockwise is the main risk in this problem.
+
+- **Trap:** Reading 1 − e^(2πit) as clockwise because of the minus sign. It is counterclockwise; a clockwise circle would be 1 + e^(−2πit).
+- **Trap:** f(1) = 1 − i · 1² = 1 − i, not 1 − 1.
+
+#### Professor review: Cauchy’s Integral Formula #2: ∮ e^(2z)/(z − πi)³ dz on radius 2π (inside, n = 2)
+
+**Problem.** Use Cauchy’s Integral Formula to evaluate ∮_γ e^(2z)/(z − πi)³ dz where γ(t) = 2πe^(2πit) for 0 ≤ t ≤ 1.
+
+**The idea:** Singular point πi, distance π from 0, inside the circle of radius 2π. Power 3 means n = 2: (2πi/2!)·f″(πi) with f = e^(2z).
+
+**Step 1: Read the contour.** γ(t) = 2πe^(2πit) is the circle |z| = 2π, centre 0, radius 2π, once counterclockwise.
+
+**Step 2: Name z₀, n and f, and check inside.** The denominator is (z − πi)³: z₀ = πi and n + 1 = 3, so n = 2. Since |πi| = π < 2π, z₀ is inside γ. Take f(z) = e^(2z), which is entire.
+
+**Step 3: Differentiate.** f′(z) = 2e^(2z) and f′′(z) = 4e^(2z). So f′′(πi) = 4e^(2πi) = 4 · 1 = 4.
+
+**Step 4: Apply the formula.** ∮_γ e^(2z)/(z − πi)³ dz = (2πi/2!) f′′(πi) = πi · 4 = 4πi.
+
+**Answer:** 2πi/2! · 4e^(2πi) = 4πi
+
+- **Trap:** Taking n = 3 from the cube. The power is n + 1.
+- **Trap:** Forgetting 2! = 2 underneath.
+- **Trap:** Leaving e^(2πi) unsimplified: it is 1.
+
+#### Professor review: Cauchy’s Integral Formula #3: ∮ e^(2z)/(z − πi)³ dz on radius 1 (outside)
+
+**Problem.** Use Cauchy’s Integral Formula (or Cauchy’s Theorem) to evaluate ∮_γ e^(2z)/(z − πi)³ dz where γ(t) = e^(2πit) for 0 ≤ t ≤ 1.
+
+**The idea:** Same integrand as #2, but the circle now has radius 1 and the singular point πi is at distance π > 1: outside. So 0.
+
+**Step 1: Read the contour.** γ(t) = e^(2πit) is the unit circle |z| = 1, once counterclockwise: a simple closed contour.
+
+**Step 2: Find the singular points.** e^(2z) is entire, so the integrand e^(2z)/(z − πi)³ is analytic everywhere except at z = πi, where the denominator is 0.
+
+**Step 3: Locate the singular point.** |πi| = π ≈ 3.14 > 1, so πi lies outside γ.
+
+**Step 4: Apply the Cauchy-Goursat theorem.** The integrand is analytic in the disk |z| < 2, a simply connected domain that contains γ and misses πi. So ∮_γ e^(2z)/(z − πi)³ dz = 0.
+
+**Answer:** ∮_γ e^(2z)/(z − πi)³ dz = 0
+
+**Note:** Problems #2 and #3 are a pair. The integrand is the same; only the radius changes. Always compare |z₀ − centre| with the radius before reaching for the formula. The direction of γ is never needed here: 0 is 0 either way.
+
+- **Trap:** Copying the answer 4πi from #2. Cauchy's formula needs z₀ inside the loop.
+
+### Complex Sequences
+
+#### Professor review: Complex Sequences #1: limit of 1 + 2^(−n) + i/n
+
+**Problem.** Write out the first few terms of the sequence zₙ = 1 + 2⁻ⁿ + i/n (n ≥ 1), and find its limit or state that it diverges.
+
+**The idea:** Real part 1 + 2⁻ⁿ → 1, imaginary part 1/n → 0. Limit 1.
+
+**Step 1: Write out terms.** z₁ = 1 + 1/2 + i = 3/2 + i, z₂ = 1 + 1/4 + i/2 = 5/4 + (1/2) i, z₃ = 1 + 1/8 + i/3 = 9/8 + (1/3) i.
+
+**Step 2: Split into real and imaginary parts.** xₙ = 1 + 2⁻ⁿ and yₙ = 1/n.
+
+**Step 3: Take the two real limits.** 2⁻ⁿ = (1/2)ⁿ → 0, so xₙ → 1. And yₙ = 1/n → 0.
+
+**Step 4: Combine.** Since xₙ → 1 and yₙ → 0, the sequence converges and lim(n→∞) zₙ = 1 + 0i = 1.
+
+**Answer:** z₁ = 3/2 + i, z₂ = 5/4 + (1/2) i, z₃ = 9/8 + (1/3) i; lim(n→∞) zₙ = 1
+
+#### Professor review: Complex Sequences #2: e^(πin) diverges
+
+**Problem.** Write out the first few terms of the sequence zₙ = e^(πin) (n ≥ 1), and find its limit or state that it diverges.
+
+**The idea:** e^(πin) = (e^(πi))ⁿ = (−1)ⁿ. It hops between −1 and 1 forever: diverges.
+
+**Step 1: Write out terms.** By Euler, e^(πin) = cos(πn) + i sin(πn) = (−1)ⁿ. So z₁ = −1, z₂ = 1, z₃ = −1, z₄ = 1.
+
+**Step 2: Split into real and imaginary parts.** xₙ = (−1)ⁿ and yₙ = 0.
+
+**Step 3: Test the real parts.** The odd terms are −1 and the even terms are 1, so the sequence xₙ = (−1)ⁿ has no limit. (In ε language: the two values are a distance 2 apart, so no single number is within ε = 1 of both.)
+
+**Step 4: Conclude.** A complex sequence converges only if its real parts converge. They do not, so {zₙ} diverges.
+
+**Answer:** zₙ = (−1)ⁿ: −1, 1, −1, 1, … The sequence diverges.
+
+**Note:** |zₙ| = 1 for every n, so the moduli converge. That is not enough: the angle πn keeps moving.
+
+- **Trap:** Answering "1" because |zₙ| = 1.
+- **Trap:** Confusing it with e^(πi/n) (the next problem), which does converge.
+
+#### Professor review: Complex Sequences #3: limit of e^(πi/n)
+
+**Problem.** Write out the first few terms of the sequence zₙ = e^(πi/n) (n ≥ 1), and find its limit or state that it diverges.
+
+**The idea:** The angle π/n shrinks to 0, so the points slide along the unit circle to e⁰ = 1.
+
+**Step 1: Write out terms.** z₁ = e^(πi) = −1, z₂ = e^(πi/2) = i, z₃ = e^(πi/3) = 1/2 + (√3/2) i, z₄ = e^(πi/4) = √2/2 + (√2/2) i.
+
+**Step 2: Split into real and imaginary parts.** By Euler, zₙ = cos π/n + i sin π/n, so xₙ = cos π/n and yₙ = sin π/n.
+
+**Step 3: Take the two real limits.** π/n → 0, and cos and sin are continuous, so xₙ → cos 0 = 1 and yₙ → sin 0 = 0.
+
+**Step 4: Combine.** lim(n→∞) zₙ = 1 + 0i = 1. (That is e⁰.)
+
+**Answer:** z₁ = −1, z₂ = i, z₃ = 1/2 + (√3/2) i; lim(n→∞) zₙ = e⁰ = 1
+
+### Complex Series
+
+#### Professor review: Complex Series #1: Σ 2in/(n − 2 + i), divergence test
+
+**Problem.** Determine whether the series Σ(n=0 to ∞) 2in/(n − 2 + i) converges or diverges.
+
+**The idea:** Check the terms first. They tend to 2i, not 0, so the series diverges.
+
+**Step 1: Find the limit of the terms.** Divide top and bottom by n: zₙ = 2in/(n − 2 + i) = 2i/(1 + (−2 + i)/n). As n → ∞, (−2 + i)/n → 0, so zₙ → 2i/1 = 2i.
+
+**Step 2: Compare with 0.** lim(n→∞) zₙ = 2i ≠ 0.
+
+**Step 3: Apply the divergence test.** If a series converges, its terms tend to 0. Here they do not, so the series Σ(n=0 to ∞) 2in/(n − 2 + i) diverges.
+
+**Answer:** lim(n→∞) 2in/(n − 2 + i) = 2i ≠ 0, so the series diverges.
+
+**Note:** The n = 0 term is 0, and the denominator n − 2 + i is never 0 (its imaginary part is 1). Neither affects convergence.
+
+- **Trap:** Starting a ratio test. The ratio tends to 1 and tells you nothing; the divergence test finishes in one line.
+
+#### Professor review: Complex Series #2: Σ n/(n!(3i)ⁿ), ratio test
+
+**Problem.** Determine whether the series Σ(n=0 to ∞) n/(n! (3i)ⁿ) converges or diverges.
+
+**The idea:** Factorial and n-th power: ratio test. The ratio is 1/(3n) → 0 < 1, so it converges absolutely.
+
+**Step 1: Set up the ratio.** Let ζₙ = n/(n! (3i)ⁿ). The n = 0 term is 0 and a single zero term does not matter, so take ratios for n ≥ 1: |ζₙ₊₁/ζₙ| = |(n+1)/((n+1)! (3i)ⁿ⁺¹) · (n! (3i)ⁿ)/n|.
+
+**Step 2: Cancel.** n!/((n+1)!) = 1/(n+1) and |(3i)ⁿ/(3i)ⁿ⁺¹| = 1/|3i| = 1/3. So the ratio is (n+1)/n · 1/(n+1) · 1/3 = 1/(3n).
+
+**Step 3: Take the limit.** L = lim(n→∞) 1/(3n) = 0.
+
+**Step 4: Apply the ratio test.** L = 0 < 1, so the series converges absolutely, and therefore converges.
+
+**Answer:** L = lim(n→∞) 1/(3n) = 0 < 1, so the series converges (absolutely).
+
+**Note:** Not asked, but the sum is known: Σ (n wⁿ)/n! = w e^w with w = 1/(3i) = −i/3, so the sum is −(i/3) e^(−i/3) ≈ −0.1091 − 0.3150i.
+
+- **Trap:** Leaving i inside the ratio. Bars remove it: |3i| = 3.
+- **Trap:** The n = 0 term is 0; start the ratio at n = 1.
+
+### Power Series
+
+#### Professor review: Power Series #1: radius of Σ (z − 2i)ⁿ/n!
+
+**Problem.** Find the radius of convergence for the power series Σ(n=0 to ∞) (z − 2i)ⁿ/n!.
+
+**The idea:** Ratio test with z left in: |z − 2i|/(n + 1) → 0 for every z. Converges everywhere: ρ = ∞.
+
+**Step 1: Set up the ratio.** The centre is α = 2i and cₙ = 1/n!. |(z − 2i)ⁿ⁺¹/((n+1)!) · n!/(z − 2i)ⁿ| = |z − 2i|/(n + 1).
+
+**Step 2: Take the limit.** For any fixed z, L = lim(n→∞) |z − 2i|/(n + 1) = 0.
+
+**Step 3: Read off the radius.** L = 0 < 1 for every z, so the series converges for all z. The radius of convergence is ρ = ∞.
+
+**Answer:** ρ = ∞
+
+**Note:** This is e^(z − 2i): the exponential series with z − 2i in place of z. It is entire, so there is no singular point to stop the disk.
+
+- **Trap:** Writing ρ = 0 because the limit is 0. L = 0 means it always converges.
+
+#### Professor review: Power Series #2: radius of Σ (z − 1)ⁿ/3ⁿ
+
+**Problem.** Find the radius of convergence for the power series Σ(n=0 to ∞) (z − 1)ⁿ/(3ⁿ).
+
+**The idea:** Ratio test: L = |z − 1|/3 < 1 exactly when |z − 1| < 3. So ρ = 3.
+
+**Step 1: Set up the ratio.** The centre is α = 1 and cₙ = 1/(3ⁿ). |(z − 1)ⁿ⁺¹/(3ⁿ⁺¹) · 3ⁿ/(z − 1)ⁿ| = |z − 1|/3.
+
+**Step 2: Take the limit.** The ratio does not depend on n: L = |z − 1|/3.
+
+**Step 3: Solve L < 1.** |z − 1|/3 < 1 ⟺ |z − 1| < 3. The series converges for |z − 1| < 3 and diverges for |z − 1| > 3, so ρ = 3.
+
+**Answer:** ρ = 3 (converges for |z − 1| < 3)
+
+**Note:** Cross-check: this is a geometric series with ratio u = (z − 1)/3, so it equals 1/(1 − u) = 3/(4 − z) for |u| < 1. The only singular point is z = 4, at distance |4 − 1| = 3 from the centre.
+
+- **Trap:** Answering 1/3. lim|cₙ₊₁/cₙ| = 1/3, and the radius is its reciprocal.
+
+#### Professor review: Power Series #3: series of 1/(z − i) about −i, its radius and derivative
+
+**Problem.** Write out the power series for f(z) = 1/(z − i) centered at z = −i. Use the ratio test to determine the radius of convergence, and compare it to what the theorem says the radius should be. Then, take the derivative of the power series to find the power series for g(z) = −1/(z − i)².
+
+**The idea:** Force 1/(1 − u) with u = (z + i)/(2i). The radius is 2, the distance from −i to the singular point i. Then differentiate term by term.
+
+**Step 1: Force the geometric shape.** Make the centre appear: z − i = (z + i) − 2i = −2i(1 − (z + i)/(2i)). So 1/(z − i) = (−1)/(2i) · 1/(1 − u) with u = (z + i)/(2i).
+
+**Step 2: Write the series.** For |u| < 1, 1/(1 − u) = Σ(n=0 to ∞) uⁿ. Therefore 1/(z − i) = −1/(2i) Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹. The first terms are −1/(2i) − (z + i)/(2i)² − (z + i)²/(2i)³ − … = i/2 + (z + i)/4 − (i(z + i)²)/8 − …
+
+**Step 3: Ratio test for the radius.** |(z + i)ⁿ⁺¹/(2i)ⁿ⁺² · (2i)ⁿ⁺¹/(z + i)ⁿ| = |z + i|/|2i| = |z + i|/2. This is less than 1 exactly when |z + i| < 2, so ρ = 2.
+
+**Step 4: Compare with the theorem.** f is analytic everywhere except at z = i. The distance from the centre −i to that singular point is |i − (−i)| = |2i| = 2. For a quotient like this one the radius equals that distance, so the radius should be 2. It matches.
+
+**Step 5: Differentiate term by term.** f′(z) = −1/(z − i)² = g(z). Inside the disk, differentiate each term: g(z) = −Σ(n=1 to ∞) (n (z + i)ⁿ⁻¹)/(2i)ⁿ⁺¹, valid for |z + i| < 2. The n = 0 term is a constant, so it drops out.
+
+**Answer:** 1/(z − i) = −Σ(n=0 to ∞) (z+i)ⁿ/(2i)ⁿ⁺¹, ρ = 2 = |i − (−i)|; −1/(z−i)² = −Σ(n=1 to ∞) (n (z+i)ⁿ⁻¹)/(2i)ⁿ⁺¹
+
+**Note:** Reindexed, the derivative series is −Σ(m=0 to ∞) ((m + 1)(z + i)ᵐ)/(2i)ᵐ⁺². Either form is fine. Quick check at the centre: the series for f gives −1/(2i) = i/2, and f(−i) = 1/(−2i) = i/2.
+
+- **Trap:** Expanding in powers of z instead of (z + i).
+- **Trap:** Losing the overall minus sign.
+- **Trap:** Starting the derivative series at n = 0.
+
+### Complex Exponential & Logarithm
+
+#### Professor review: Complex Exponential & Logarithm #1: e^(2 − iπ/3) in Cartesian form
+
+**Problem.** Evaluate e^(2 − iπ/3), writing your final answer in Cartesian form x + iy.
+
+**The idea:** Peel: e²·e^(−iπ/3). Modulus e², angle −π/3.
+
+**Step 1: Split the exponent.** e^(2 − iπ/3) = e² e^(−iπ/3), using e^(a + b) = e^a e^b.
+
+**Step 2: Use Euler.** e^(−iπ/3) = cos(−π/3) + i sin(−π/3) = cos π/3 − i sin π/3 = 1/2 − i √3/2.
+
+**Step 3: Multiply.** e^(2 − iπ/3) = e²(1/2 − i √3/2) = e²/2 − i e²√3/2, about 3.6945 − 6.3991i.
+
+**Answer:** e²/2 − i e²√3/2
+
+- **Trap:** Forgetting e².
+- **Trap:** The sign: sin(−π/3) = −√3/2, so the imaginary part is negative.
+
+#### Professor review: Complex Exponential & Logarithm #2: Log(−√3 + i)
+
+**Problem.** Evaluate Log(−√3 + i), writing your final answer in Cartesian form x + iy.
+
+**The idea:** Modulus 2. Quadrant II with reference angle π/6, so Arg = 5π/6.
+
+**Step 1: Modulus.** |−√3 + i| = √((√3)² + 1²) = √4 = 2.
+
+**Step 2: Reference angle.** tan θ_ref = |y|/|x| = 1/√3, so θ_ref = π/6.
+
+**Step 3: Quadrant correction.** x = −√3 < 0 and y = 1 > 0: quadrant II. So Arg z = π − π/6 = 5π/6, which is in (−π, π].
+
+**Step 4: Write Log.** Log(−√3 + i) = ln 2 + i 5π/6, about 0.6931 + 2.6180i.
+
+**Answer:** ln 2 + i 5π/6
+
+- **Trap:** A calculator gives arctan(1/(−√3)) = −π/6, which is quadrant IV. Add π.
+- **Trap:** Adding + 2kπ. Capital Log has one value.
+
+#### Professor review: Complex Exponential & Logarithm #3: exp(Log(2i) + iπ/4)
+
+**Problem.** Evaluate exp(Log(2i) + iπ/4), writing your final answer in Cartesian form x + iy.
+
+**The idea:** Peel the sum in the exponent into a product; exp undoes Log.
+
+**Step 1: Split the exponent.** Use exp(a + b) = exp(a) exp(b): exp(Log(2i) + iπ/4) = exp(Log(2i)) · e^(iπ/4).
+
+**Step 2: Cancel exp against Log.** e^(Log z) = z for every z ≠ 0, so the first factor is 2i.
+
+**Step 3: Use Euler and multiply.** e^(iπ/4) = √2/2 + i√2/2, so 2i(√2/2 + i√2/2) = i√2 + i²√2 = −√2 + i√2.
+
+**Answer:** −√2 + i√2
+
+**Note:** Polar check: 2i = 2e^(iπ/2), and multiplying by e^(iπ/4) turns it to 2e^(i3π/4), which is −√2 + i√2.
+
+- **Trap:** Computing Log(2i) = ln 2 + iπ/2 first is fine but slower. Do not then forget to exponentiate.
+
+### Complex Mappings
+
+#### Professor review: Complex Mappings #1: image of a rectangle under e^z
+
+**Problem.** Determine and sketch the image of the rectangular region 0 ≤ x ≤ ln(2), 0 ≤ y ≤ π/2 under the exponential mapping w = e^z.
+
+**The idea:** x becomes the modulus, y becomes the angle: 1 ≤ |w| ≤ 2 and 0 ≤ Arg w ≤ π/2. A quarter of an annulus in the first quadrant.
+
+**Step 1: Write w in polar form.** w = e^(x + iy) = e^x e^(iy), so |w| = e^x and arg w = y.
+
+**Step 2: Map the x-range to a modulus range.** e^t is strictly increasing, so 0 ≤ x ≤ ln 2 gives e⁰ ≤ e^x ≤ e^(ln 2), that is 1 ≤ |w| ≤ 2.
+
+**Step 3: Map the y-range to an angle range.** 0 ≤ y ≤ π/2 gives 0 ≤ Arg w ≤ π/2: the first quadrant, axes included.
+
+**Step 4: Describe and sketch.** The image is {w: 1 ≤ |w| ≤ 2, 0 ≤ Arg w ≤ π/2}: the quarter annulus in the first quadrant between the circles of radius 1 and 2. Edges: the left side x = 0 goes to the arc |w| = 1; the right side x = ln 2 goes to the arc |w| = 2; the bottom y = 0 goes to the real segment [1, 2]; the top y = π/2 goes to the imaginary segment from i to 2i. Corners: 0 ↦ 1, ln 2 ↦ 2, ln 2 + iπ/2 ↦ 2i, iπ/2 ↦ i. Every point of the quarter annulus is hit: w = ρe^(iφ) comes from z = ln ρ + iφ.
+
+**Answer:** {w: 1 ≤ |w| ≤ 2, 0 ≤ Arg w ≤ π/2}
+
+- **Trap:** Drawing a rectangle in the w-plane.
+- **Trap:** Using |w| = x instead of |w| = e^x.
+
+#### Professor review: Complex Mappings #2: image of the right half-plane under Log
+
+**Problem.** Determine and sketch the image of the right half-plane Re(z) > 0 under the principal logarithm mapping w = Log(z).
+
+**The idea:** In polar terms the half-plane is r > 0, −π/2 < θ < π/2. Log sends r to u = ln r (all reals) and θ to v: the strip −π/2 < v < π/2.
+
+**Step 1: Describe the region in polar form.** Re z > 0 is the set of z = re^(iθ) with r > 0 and −π/2 < θ < π/2, where θ = Arg z.
+
+**Step 2: Apply Log.** w = Log z = ln r + iθ, so u = ln r and v = θ.
+
+**Step 3: Translate the ranges.** As r runs over (0, ∞), u = ln r runs over all real numbers. And v = θ runs over −π/2 < v < π/2.
+
+**Step 4: Describe and sketch.** The image is the infinite horizontal strip {u + iv: −π/2 < v < π/2}, with dashed edges v = ±π/2 (not included). Each ray from 0 at angle θ goes to the horizontal line v = θ; the positive real axis goes to the real axis; each half circle |z| = r goes to a vertical segment u = ln r. Every point of the strip is hit: w = u + iv comes from z = e^u e^(iv), which has Re z = e^u cos v > 0.
+
+**Answer:** {w = u + iv: −π/2 < v < π/2} (all real u)
+
+- **Trap:** Stopping at u > 0. ln r is negative for 0 < r < 1, so u takes every real value.
+- **Trap:** Including the edges. Re z > 0 is strict, so v = ±π/2 are left out.
+
+### Proofs
+
+#### Professor review: Proofs #1: ML bound, |∮ (z + 1) dz| ≤ 4π
+
+**Problem.** Show that |∮_γ (z + 1) dz| ≤ 4π when γ is the closed unit circle.
+
+**The idea:** Bound the integrand by 2 on the circle, the circle has length 2π, multiply.
+
+**Step 1: Bound the integrand.** On the unit circle |z| = 1. By the triangle inequality, for every z on γ: |z + 1| ≤ |z| + 1 = 1 + 1 = 2. Thus we can take M = 2.
+
+**Step 2: Find the arc length.** The unit circle has radius r = 1, so its circumference is L = 2π(1) = 2π.
+
+**Step 3: Apply the ML estimate.** |∮_γ (z + 1) dz| ≤ ML = 2 · 2π = 4π.
+
+**Answer:** |∮_γ (z+1) dz| ≤ ML = 2 · 2π = 4π
+
+**Note:** The integral itself is 0 (z + 1 is entire, Cauchy-Goursat). A bound does not have to be tight.
+
+#### Professor review: Proofs #2: Liouville, 1/(x² + y² + 1) + 2i is not analytic
+
+**Problem.** Show that the function given by f(x + iy) = 1/(x² + y² + 1) + 2i is not analytic using Liouville’s Theorem.
+
+**The idea:** f is bounded by 3 everywhere but takes two different values. A bounded entire function is constant, so f cannot be entire.
+
+**Step 1: Show f is bounded.** For every z = x + iy, x² + y² + 1 ≥ 1, so 0 < 1/(x² + y² + 1) ≤ 1. By the triangle inequality, |f(z)| ≤ |1/(x² + y² + 1)| + |2i| ≤ 1 + 2 = 3. So |f(z)| ≤ 3 on the whole plane.
+
+**Step 2: Show f is not constant.** f(0) = 1/(0 + 0 + 1) + 2i = 1 + 2i and f(1) = 1/(1 + 0 + 1) + 2i = 1/2 + 2i. These are different, so f is not constant.
+
+**Step 3: Apply Liouville’s theorem.** Suppose f were analytic on all of ℂ, that is, entire. By Step 1 it is bounded, so by Liouville's theorem f would be constant.
+
+**Step 4: Contradiction.** That contradicts Step 2. Therefore f is not entire: f is not analytic.
+
+**Answer:** |f(z)| ≤ 3 for all z, f(0) = 1 + 2i ≠ 1/2 + 2i = f(1) ⇒ f is not entire.
+
+**Note:** Liouville gives "not analytic on the whole plane". In fact this f is analytic nowhere: u = 1/(x² + y² + 1), v = 2, and Cauchy-Riemann needs u_x = v_y = 0 and u_y = −v_x = 0, which holds only at z = 0. That is a different proof; the question asks for Liouville.
+
+- **Trap:** Forgetting Step 2. Without "not constant" there is no contradiction.
+- **Trap:** Bounding by 1 + 2i. A bound is a real number: |2i| = 2.
+
+#### Professor review: Proofs #3: radius of Σ cₙ z²ⁿ is √R
+
+**Problem.** Suppose a power series f(z) = Σ(n=0 to ∞) cₙ zⁿ has a known radius of convergence R. Prove that the composed power series Σ(n=0 to ∞) cₙ z²ⁿ has a radius of convergence of √R.
+
+**The idea:** Method 1: rename w = z². The new series is the old one evaluated at w, so it converges when |z|² < R and diverges when |z|² > R. Method 2 (the professor’s ratio test): L = |z|²/R, and L < 1 exactly when |z| < √R.
+
+**Step 1: State what the radius R means.** Since Σ cₙ wⁿ has radius of convergence R, it converges for every w with |w| < R and diverges for every w with |w| > R.
+
+**Step 2: Rename.** Σ(n=0 to ∞) cₙ z²ⁿ = Σ(n=0 to ∞) cₙ (z²)ⁿ. This is the original series evaluated at w = z², and |w| = |z²| = |z|².
+
+**Step 3: Translate the two conditions.** Squaring is strictly increasing on nonnegative reals, so |z| < √R ⟺ |z|² < R and |z| > √R ⟺ |z|² > R. Hence: if |z| < √R then |w| < R and the series converges; if |z| > √R then |w| > R and the series diverges.
+
+**Step 4: Conclude.** Σ cₙ z²ⁿ converges inside the disk |z| < √R and diverges outside it. That is exactly what it means for its radius of convergence to be √R.
+
+**Step 5: Method 2, the ratio test: set up the ratio.** (Use this when the radius comes from the ratio test, as in class: lim|cₙ₊₁/cₙ| = 1/R.) The terms of the new series are ζₙ = cₙ z²ⁿ. For z ≠ 0: |ζₙ₊₁/ζₙ| = |(cₙ₊₁ z²ⁿ⁺²)/(cₙ z²ⁿ)| = |cₙ₊₁/cₙ| |z|².
+
+**Step 6: Method 2: take the limit.** L = lim(n→∞) |ζₙ₊₁/ζₙ| = |z|²/R.
+
+**Step 7: Method 2: solve L < 1 and L > 1.** By the ratio test the series converges when L < 1, that is |z|² < R, that is |z| < √R. It diverges when L > 1, that is |z| > √R. So the radius of convergence is √R.
+
+**Answer:** Σ cₙ z²ⁿ = Σ cₙ (z²)ⁿ converges for |z|² < R and diverges for |z|² > R, so its radius is √R. Ratio test: L = |z|²/R < 1 ⟺ |z| < √R.
+
+**Note:** Either method is a complete answer; write one. Steps 1 to 4 are Method 1 (rename). Steps 5 to 7 are Method 2, the ratio-test version in the professor's style. In Method 2 the ratio is taken between consecutive nonzero **terms** ζₙ = cₙ z²ⁿ, so it is |z|²/R, not |z|/R. Method 2 is valid when lim|cₙ₊₁/cₙ| = 1/R exists. Method 1 needs no such limit and also covers R = 0 and R = ∞.
+
+- **Trap:** Proving only "converges for |z| < √R". A radius needs the divergence half too.
+- **Trap:** Getting R²: |z|² < R solves to |z| < √R.
+- **Trap:** In the ratio test, writing z²ⁿ⁺¹/z²ⁿ. The next term has z^(2(n+1)) = z²ⁿ⁺², so the ratio carries |z|².
+
+#### Professor review: Proofs #4: Σ cₙ 3ⁿ diverges for the series of 1/(z − (2 + i))
+
+**Problem.** Let f(z) = Σ(n=0 to ∞) cₙ zⁿ be a power series representation of f(z) = 1/(z − (2 + i)). Prove that the series Σ(n=0 to ∞) cₙ 3ⁿ does not converge.
+
+**The idea:** Σ cₙ3ⁿ is the series at z = 3. f is not analytic at 2 + i, at distance √5 from the centre 0, so ρ ≤ √5 < 3: z = 3 is outside the disk. Method 2: |cₙ3ⁿ| = 3ⁿ/√5ⁿ⁺¹ → ∞.
+
+**Step 1: Bound the radius.** Let ρ be the radius of convergence of Σ cₙ zⁿ. A power series is analytic at every point inside its disk of convergence |z| < ρ, and equals f there. But f is not analytic at z = 2 + i (the denominator is 0 there and |f(z)| → ∞; this is the professor's "nearest discontinuity"). So 2 + i is not inside the disk: ρ ≤ |2 + i| = √(4 + 1) = √5.
+
+**Step 2: Locate z = 3.** Σ cₙ 3ⁿ is the power series evaluated at z = 3, and |3| = 3 > √5 ≥ ρ (since 9 > 5). So z = 3 lies outside the disk of convergence.
+
+**Step 3: Conclude.** A power series diverges at every point with |z| > ρ. Therefore Σ(n=0 to ∞) cₙ 3ⁿ does not converge.
+
+**Also on the site:** Method 2 (explicit coefficients): find the coefficients; Method 2: take the modulus of the terms; Method 2: show the terms do not tend to 0; Method 2: apply the divergence test.
+
+**Answer:** ρ ≤ |2 + i| = √5 < 3 = |3|, so z = 3 is outside the disk of convergence and Σ cₙ 3ⁿ diverges. (Method 2: |cₙ 3ⁿ| = (1/√5) (3/√5)ⁿ → ∞.)
+
+**Note:** Steps 1 to 3 are the whole proof and use only the half proved in class: the radius cannot be larger than the distance to a point where f is not analytic. You never need the coefficients. Steps 4 to 7 are a second, independent proof (Method 2): with the coefficients of Method 2 the ratio test gives ρ = √5 exactly, and the terms cₙ 3ⁿ do not tend to 0.
+
+- **Trap:** Saying "f(3) = 1/(1 − i) exists, so the series converges". The function is fine at 3; the **series about 0** does not reach that far.
+- **Trap:** Comparing 3 with |2 + i| computed as 2 + 1 = 3. The modulus is √5.
+
+#### Professor review: Proofs #5: ∫_C 1 dz = z₁ − z₀ by the parameterization formula
+
+**Problem.** Let C be any smooth contour defined by a parameterization z(t) for a ≤ t ≤ b, starting at z₀ = z(a) and ending at z₁ = z(b). Use the parameterization formula for a contour integral to prove that ∫_C 1 dz = z₁ − z₀.
+
+**The idea:** With f = 1 the formula gives ∫ z′(t) dt, and the integral of a derivative is end minus start.
+
+**Step 1: Apply the parameterization formula.** With f(z) = 1, which is continuous on C: ∫_C 1 dz = ∫[a to b] 1 · z′(t) dt = ∫[a to b] z′(t) dt.
+
+**Step 2: Split into real and imaginary parts.** Write z(t) = x(t) + iy(t), so z′(t) = x′(t) + iy′(t) and ∫[a to b] z′(t) dt = ∫[a to b] x′(t) dt + i ∫[a to b] y′(t) dt.
+
+**Step 3: Use the Fundamental Theorem of Calculus.** C is smooth, so x′ and y′ are continuous, and the real fundamental theorem gives ∫[a to b] x′(t) dt = x(b) − x(a) and ∫[a to b] y′(t) dt = y(b) − y(a).
+
+**Step 4: Recombine.** ∫_C 1 dz = (x(b) − x(a)) + i(y(b) − y(a)) = (x(b) + iy(b)) − (x(a) + iy(a)) = z(b) − z(a) = z₁ − z₀.
+
+**Answer:** ∫_C 1 dz = ∫[a to b] z′(t) dt = z(b) − z(a) = z₁ − z₀
+
+**Note:** Short version, as on the board: ∫_C 1 dz = ∫[a to b] z′(t) dt = z(b) − z(a) by the fundamental theorem for complex-valued functions of t (if F′(t) = f(t) then ∫[a to b] f(t) dt = F(b) − F(a); here F = z). Steps 2 to 4 are the justification of that theorem, done by splitting into x and y. Meaning: adding up all the small steps Δz of a walk gives the net displacement. For a closed contour z₁ = z₀ and the integral is 0. If C is made of several smooth pieces, do this on each piece and the middle endpoints cancel.
+
+- **Trap:** Dropping z′(t) and getting b − a.
+- **Trap:** Picking a specific curve. The proof must work for any z(t).
+
+## Homework, lecture examples and extra practice, worked
+
+Grouped by place on the map. Homework problems carry the traps that came up in tutoring.
+
+### More worked problems: Sequences (4.1, 4.2)
+
+#### HW 4.1 #13: proof of Theorem 4.1.4, whole ⇒ parts
+
+**Problem.** Complete the proof of Theorem 4.1.4 (book: Theorem 4.1). In other words, suppose that lim(n→∞) zₙ = ζ, where zₙ = xₙ + iyₙ and ζ = u + iv. Prove that lim(n→∞) yₙ = v.
+
+**The idea:** yₙ − v is the imaginary part of zₙ − ζ, and a leg is no longer than the hypotenuse. The same N works.
+
+**Step 1: Let ε be given.** Let ε > 0 be given. We want an N such that |yₙ − v| < ε whenever n > N.
+
+**Step 2: Use the hypothesis.** Since lim zₙ = ζ, there is a positive integer N_ε such that |zₙ − ζ| < ε whenever n > N_ε.
+
+**Step 3: The chain.** zₙ − ζ = (xₙ − u) + i(yₙ − v), so Im(zₙ − ζ) = yₙ − v. A leg of a right triangle is no longer than its hypotenuse, |Im w| ≤ |w|. So for n > N_ε: |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| < ε.
+
+**Step 4: Conclude.** So |yₙ − v| < ε whenever n > N_ε. By the definition of the limit, lim(n→∞) yₙ = v.
+
+**Answer:** |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| < ε for n > N_ε
+
+**Note:** This fills the "similarly" in the book's proof, which does the real part. Why |Im w| ≤ |w|: for w = a + ib, |b| = √(b²) ≤ √(a² + b²).
+
+- **Trap:** Splitting into ε/2 pieces. That belongs to the other direction (parts ⇒ whole). Here a single N does it.
+- **Trap:** Reversing hypothesis and conclusion: you are given zₙ → ζ and must prove yₙ → v.
+- **Trap:** Calling |Im w| ≤ |w| the triangle inequality. It is leg ≤ hypotenuse.
+
+#### HW 4.2 #3: Newton’s method for a degree 1 polynomial
+
+**Problem.** Prove that Newton’s method always works for polynomials having degree 1 (functions of the form f(z) = az + b, where a ≠ 0). How many iterations are necessary before Newton’s method produces the solution z = −b/a to f(z) = 0?
+
+**The idea:** Write the Newton step and plug in. The z cancels: N(z) = −b/a for every start. One iteration.
+
+**Step 1: Write the definition.** Newton's method iterates N(z) = z − f(z)/f′(z): zₖ₊₁ = N(zₖ).
+
+**Step 2: Plug in.** For f(z) = az + b, f′(z) = a ≠ 0. So N(z) = z − (az + b)/a = z − z − b/a = −b/a.
+
+**Step 3: Conclude.** N(z₀) = −b/a for every starting point z₀, and N(−b/a) = −b/a. So z₁ = z₂ = … = −b/a: the sequence converges to the root, and one iteration is enough.
+
+**Answer:** N(z) = z − (az + b)/a = −b/a for every z: one iteration.
+
+**Note:** Picture: Newton's method follows the tangent line to where it crosses zero. For a line, the tangent line is the line itself.
+
+#### HW 4.2 #4: iterates of z² (inside, outside and on the unit circle)
+
+**Problem.** Consider the function f₀(z) = z² and an initial point z₀. Let {zₖ} be the sequence of iterates of z₀ generated by f₀. (a) Show that, if |z₀| < 1, the sequence {zₖ} converges to 0. (b) Show that, if |z₀| > 1, the sequence {zₖ} is unbounded. (c) Show that, if |z₀| = 1, the sequence {zₖ} either converges to 1 or oscillates around the unit circle. Give a simple criterion that you can apply to z₀ that will reveal which of these two paths {zₖ} takes.
+
+**The idea:** zₖ = z₀^(2ᵏ). Take the modulus: |zₖ| = |z₀|^(2ᵏ). On the unit circle the angle doubles each step.
+
+**Step 1: Find a formula for zₖ.** z₁ = z₀², z₂ = z₁² = z₀⁴, and in general zₖ = z₀^(2ᵏ). Taking the modulus, |zₖ| = |z₀|^(2ᵏ), because |zw| = |z||w|.
+
+**Step 2: (a) |z₀| < 1.** |zₖ − 0| = |z₀|^(2ᵏ) → 0, since rᵐ → 0 for a real 0 ≤ r < 1 and 2ᵏ → ∞. So zₖ → 0.
+
+**Step 3: (b) |z₀| > 1.** |zₖ| = |z₀|^(2ᵏ) → ∞, so no R has |zₖ| < R for all large k: the sequence is unbounded (and so it diverges).
+
+**Step 4: (c) |z₀| = 1.** |zₖ| = 1^(2ᵏ) = 1: every iterate stays on the unit circle. Write z₀ = e^(iθ); then zₖ = e^(i2ᵏθ): the angle doubles each step. If z₀^(2ⁿ) = 1 for some n, then zₙ = 1 and every later iterate is 1² = 1: the sequence converges to 1. Otherwise it never lands on 1, and it cannot converge: a limit L would satisfy L = L² with |L| = 1, so L = 1, but near 1 squaring doubles the small angle and pushes the point away. So it keeps moving around the circle.
+
+**Step 5: The criterion.** {zₖ} converges to 1 if and only if z₀ is a 2ⁿ-th root of unity for some n ≥ 0, that is, z₀ = e^(2πi m/2ⁿ).
+
+**Answer:** |zₖ| = |z₀|^(2ᵏ): → 0 (|z₀| < 1), → ∞ (|z₀| > 1), = 1 (|z₀| = 1); zₖ → 1 ⟺ z₀^(2ⁿ) = 1 for some n.
+
+**Note:** The only way to arrive at 1 is to land on it exactly, and that happens exactly for the 2ⁿ-th roots of unity.
+
+#### Lecture example: limit of (√n + i(n + 1))/n
+
+**Problem.** Find lim(n→∞) (√n + i(n + 1))/n.
+
+**The idea:** Split the fraction: √n/n → 0 and (n + 1)/n → 1. Limit i.
+
+**Steps in outline:** (1) Split into real and imaginary parts; (2) Take the two real limits; (3) Combine. Full steps: the site's problem bank.
+
+**Answer:** i
+
+#### Lecture proof: zⁿ → 0 when |z| < 1
+
+**Problem.** Prove that if |z| < 1 then lim(n→∞) zⁿ = 0.
+
+**The idea:** Take the modulus: |zⁿ − 0| = |z|ⁿ = rⁿ, a real geometric sequence with ratio below 1.
+
+**Step 1: Write z in polar form.** Write z = re^(iθ) with r = |z| < 1. Then zⁿ = rⁿ e^(inθ), so |zⁿ| = rⁿ.
+
+**Step 2: Take the real limit.** r is a real number with 0 ≤ r < 1, so lim(n→∞) |zⁿ| = lim(n→∞) rⁿ = 0.
+
+**Step 3: Conclude.** |zⁿ − 0| = |zⁿ| → 0, and if lim |zⁿ| = 0 then lim zⁿ = 0. So lim(n→∞) zⁿ = 0.
+
+**Answer:** |zⁿ − 0| = |z|ⁿ → 0 since 0 ≤ |z| < 1, so zⁿ → 0.
+
+#### Practice: the other half of Theorem 4.1.4
+
+**Problem.** Let zₙ = xₙ + iyₙ and ζ = u + iv. Suppose lim(n→∞) xₙ = u and lim(n→∞) yₙ = v. Prove that lim(n→∞) zₙ = ζ.
+
+**The idea:** Parts to whole: give each part ε/2, take the larger N, and join with the triangle inequality.
+
+**Step 1: Let ε be given.** Let ε > 0 be given. We want an N such that |zₙ − ζ| < ε whenever n > N.
+
+**Step 2: Use the hypotheses.** Since xₙ → u, there is an N₁ with |xₙ − u| < ε/2 whenever n > N₁. Since yₙ → v, there is an N₂ with |yₙ − v| < ε/2 whenever n > N₂. Let N = max{N₁, N₂}.
+
+**Step 3: The chain.** For n > N: |zₙ − ζ| = |(xₙ − u) + i(yₙ − v)| ≤ |xₙ − u| + |i(yₙ − v)| = |xₙ − u| + |yₙ − v| < ε/2 + ε/2 = ε.
+
+**Step 4: Conclude.** So |zₙ − ζ| < ε whenever n > N: lim(n→∞) zₙ = ζ.
+
+**Answer:** |zₙ − ζ| ≤ |xₙ − u| + |yₙ − v| < ε/2 + ε/2 = ε for n > max{N₁, N₂}
+
+**Note:** Compare with HW 4.1 #13, the opposite direction. There: one N, leg ≤ hypotenuse. Here: two N's, ε/2 each, triangle inequality.
+
+- **Trap:** Using one of N₁, N₂ instead of the larger. Past the larger, both estimates hold.
+- **Trap:** |i(yₙ − v)| = |i||yₙ − v| = |yₙ − v|: say it.
+
+#### Practice: an ε-N proof for one sequence
+
+**Problem.** Use Definition 4.1.1 to prove that lim(n→∞) (n + i)/n = 1.
+
+**The idea:** The distance to the limit is |zₙ − 1| = |i/n| = 1/n. Make 1/n smaller than ε by taking n past 1/ε.
+
+**Step 1: Let ε be given.** Let ε > 0 be given.
+
+**Step 2: Simplify the distance.** |zₙ − 1| = |(n + i)/n − 1| = |i/n| = |i|/n = 1/n.
+
+**Step 3: Choose N.** Choose an integer N ≥ 1/ε.
+
+**Step 4: The chain.** For n > N: |zₙ − 1| = 1/n < 1/N ≤ ε.
+
+**Step 5: Conclude.** So |zₙ − 1| < ε whenever n > N. By Definition 4.1.1, lim(n→∞) (n + i)/n = 1.
+
+**Answer:** |zₙ − 1| = 1/n < ε whenever n > N ≥ 1/ε
+
+**Note:** This is the ε-N format for a given sequence: simplify the distance until it is a real expression in n, solve "distance < ε" for n on scratch paper, and that tells you N.
+
+- **Trap:** Choosing N before simplifying |zₙ − ζ|. Simplify first; N comes out of the inequality.
+- **Trap:** Leaving i inside the bars: |i/n| = 1/n.
+
+#### Practice: proof of Theorem 4.1.8 (convergent implies bounded)
+
+**Problem.** Prove Theorem 4.1.8: if {zₙ} is a convergent sequence, then {zₙ} is bounded.
+
+**The idea:** Use the definition with ε = 1: past N every term is within 1 of the limit. Only finitely many terms come before N.
+
+**Steps in outline:** (1) Use the definition with ε = 1; (2) Bound the tail; (3) Bound the first N terms; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** |zₙ| < R = |z₁| + … + |z_N| + 1 + |ζ| for all n
+
+### More worked problems: Series (4.3)
+
+#### Lecture proof: the geometric series Σ zⁿ = 1/(1 − z)
+
+**Problem.** Prove that Σ(n=0 to ∞) zⁿ converges to 1/(1 − z) when |z| < 1, and diverges when |z| ≥ 1.
+
+**The idea:** Multiply the partial sum by z and subtract: everything in the middle cancels. Then zⁿ → 0.
+
+**Step 1: Write the partial sum.** By definition the series converges to S if Sₙ → S, where Sₙ = 1 + z + z² + … + zⁿ⁻¹.
+
+**Step 2: Multiply by z and subtract.** zSₙ = z + z² + … + zⁿ. Subtracting, Sₙ − zSₙ = 1 − zⁿ. For z ≠ 1, Sₙ = (1 − zⁿ)/(1 − z).
+
+**Step 3: Take the limit when |z| < 1.** If |z| < 1 then |zⁿ| = |z|ⁿ → 0, so zⁿ → 0 and lim(n→∞) Sₙ = (1 − 0)/(1 − z) = 1/(1 − z).
+
+**Step 4: The case |z| ≥ 1.** If |z| ≥ 1 then |zⁿ| = |z|ⁿ ≥ 1, so zⁿ ↛ 0. A series whose terms do not tend to 0 diverges.
+
+**Answer:** Sₙ = (1 − zⁿ)/(1 − z) → (1/(1 − z)) (|z| < 1); |zⁿ| ≥ 1 ⇒ diverges (|z| ≥ 1)
+
+- **Trap:** Dividing by 1 − z without noting z ≠ 1.
+- **Trap:** Not justifying zⁿ → 0.
+
+#### Practice: proof of Theorem 4.1.17 (terms tend to 0)
+
+**Problem.** Prove Theorem 4.1.17: if Σ(n=1 to ∞) zₙ is a convergent complex series, then lim(n→∞) zₙ = 0.
+
+**The idea:** A term is the difference of two consecutive partial sums: zₙ = Sₙ − Sₙ₋₁. Both partial sums tend to S.
+
+**Steps in outline:** (1) Write the definition; (2) Write a term as a difference; (3) Take the limit. Full steps: the site's problem bank.
+
+**Answer:** zₙ = Sₙ − Sₙ₋₁ → S − S = 0
+
+#### Practice: a series by real and imaginary parts (Theorem 4.1.16)
+
+**Problem.** Find the sum of Σ(n=0 to ∞) (1/(2ⁿ) + i/(3ⁿ)).
+
+**The idea:** Split into the real series Σ 1/2ⁿ and the imaginary series Σ 1/3ⁿ. Each is geometric.
+
+**Steps in outline:** (1) Split into real and imaginary parts; (2) Sum the real parts; (3) Sum the imaginary parts; (4) Recombine. Full steps: the site's problem bank.
+
+**Answer:** 2 + (3/2) i
+
+#### Practice: converges, or converges absolutely?
+
+**Problem.** (a) Show that Σ(n=1 to ∞) iⁿ/n² converges absolutely. (b) Show that Σ(n=1 to ∞) iⁿ/n converges but does not converge absolutely.
+
+**The idea:** Absolute convergence: put bars on the terms and test the real series Σ|zₙ|. Here |iⁿ| = 1. For (b) split into real and imaginary parts: two alternating series.
+
+**Steps in outline:** (1) (a) Take the modulus of the terms; (2) (b) Not absolutely; (3) (b) Split into real and imaginary parts; (4) (b) Both real series converge. Full steps: the site's problem bank.
+
+**Answer:** (a) Σ |iⁿ/n²| = Σ 1/n² converges: absolutely convergent. (b) converges (to −(1/2) ln 2 + (π/4) i), but Σ 1/n diverges: not absolutely.
+
+#### Practice: negative powers (Corollary 4.3.2)
+
+**Problem.** Find the sum of Σ(n=1 to ∞) (2i)⁻ⁿ.
+
+**The idea:** Corollary 4.3.2: for |z| > 1, Σ z⁻ⁿ (from n = 1) = 1/(z − 1). Here z = 2i and |2i| = 2 > 1.
+
+**Steps in outline:** (1) Check the condition; (2) Substitute; (3) Write it as x + iy. Full steps: the site's problem bank.
+
+**Answer:** 1/(2i − 1) = −1/5 − (2/5) i
+
+### More worked problems: Power series (4.4)
+
+#### HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?
+
+**Problem.** Does there exist a power series Σ(n=0 to ∞) cₙ zⁿ that converges at z₁ = 4 − i and diverges at z₂ = 2 + 3i? Why or why not?
+
+**The idea:** No. Only the distance from the centre matters, and the point where it converges (√17) is farther out than the point where it diverges (√13).
+
+**Step 1: State what the radius means.** Suppose such a series exists, with radius of convergence ρ. The centre is 0. The series converges when |z| < ρ and diverges when |z| > ρ.
+
+**Step 2: Translate the two facts.** It converges at z₁, so z₁ is not outside the disk: |z₁| ≤ ρ. (If |z₁| > ρ it would diverge there.) It diverges at z₂, so z₂ is not inside the disk: |z₂| ≥ ρ. (If |z₂| < ρ it would converge there.)
+
+**Step 3: Compute the distances.** |z₁| = |4 − i| = √(16 + 1) = √17 and |z₂| = |2 + 3i| = √(4 + 9) = √13.
+
+**Step 4: Compare and conclude.** Step 2 gives √17 ≤ ρ ≤ √13, which is impossible because √17 > √13. So no such power series exists.
+
+**Answer:** No: it would need √17 = |z₁| ≤ ρ ≤ |z₂| = √13.
+
+- **Trap:** Thinking direction matters. Only |z − α| does.
+- **Trap:** Claiming ρ = |z₁|. Convergence at z₁ only gives ρ ≥ |z₁|.
+- **Trap:** Ignoring that z₁ may lie on the boundary circle: that is why the inequalities are ≤ and ≥.
+
+#### Lecture example: Σ n zⁿ, radius and f‴(0)
+
+**Problem.** Let f(z) = Σ(n=0 to ∞) n zⁿ = z + 2z² + 3z³ + 4z⁴ + …. Find the radius of convergence, and find f⁽³⁾(0).
+
+**The idea:** Ratio test: (n + 1)/n · |z| → |z|, so ρ = 1. The coefficient of z³ is c₃ = f‴(0)/3!.
+
+**Steps in outline:** (1) Ratio test; (2) Read off the radius; (3) Use c_k = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.
+
+**Answer:** ρ = 1, f⁽³⁾(0) = 3 · 3! = 18
+
+#### Practice: read derivatives off a series (Theorem 4.4.7)
+
+**Problem.** Let f(z) = 1/(1 − z) = Σ(n=0 to ∞) zⁿ for |z| < 1. (a) Find f⁽⁵⁾(0) from the series. (b) Differentiate the series twice and use it to find Σ(n=2 to ∞) n(n − 1)(1/2)ⁿ⁻².
+
+**The idea:** cₖ = f⁽ᵏ⁾(α)/k!, so f⁽ᵏ⁾(α) = k!·cₖ. And inside the disk the derivative of the sum is the sum of the derivatives.
+
+**Steps in outline:** (1) (a) Read the coefficient; (2) (b) Differentiate term by term; (3) (b) Differentiate the closed form; (4) (b) Evaluate at z = 1/2. Full steps: the site's problem bank.
+
+**Answer:** f⁽⁵⁾(0) = 5! = 120, Σ(n=2 to ∞) n(n−1)(1/2)ⁿ⁻² = 2/(1 − 1/2)³ = 16
+
+### More worked problems: e^z (5.1)
+
+#### HW 5.1 #1: why exp(0) = 1 from the definition
+
+**Problem.** Using Definition 5.1.1 (book: Definition 5.1), explain why exp(0) = e⁰ = 1.
+
+**The idea:** Plug z = 0 into the series. Only the n = 0 term survives, and it is 0⁰/0! = 1.
+
+**Step 1: Write the definition.** exp(z) = Σ(n=0 to ∞) zⁿ/n! = 1 + z + z²/2! + z³/3! + …
+
+**Step 2: Plug in z = 0.** exp(0) = 0⁰/0! + 0¹/1! + 0²/2! + …. With the conventions 0⁰ = 1 and 0! = 1 the first term is 1. Every other term is 0ⁿ/n! = 0.
+
+**Step 3: Simplify.** Every partial sum is Sₙ = 1 + 0 + … + 0 = 1, so the series converges to 1.
+
+**Step 4: Conclude.** Therefore exp(0) = 1.
+
+**Answer:** exp(0) = 0⁰/0! + 0 + 0 + … = 1
+
+- **Trap:** Answering "because e⁰ = 1". The question wants it from the series.
+- **Trap:** The convention 0⁰ = 1 is what makes the constant term of a power series equal c₀.
+
+#### HW 5.1 #4b: e^(1/2 − iπ/4) as u + iv
+
+**Problem.** Express e^z in the form u + iv for z = 1/2 − iπ/4.
+
+**The idea:** Modulus e^(1/2) = √e, angle −π/4.
+
+**Step 1: Split the exponent.** e^(1/2 − iπ/4) = e^(1/2) e^(−iπ/4) = √e e^(−iπ/4).
+
+**Step 2: Use Euler.** e^(−iπ/4) = cos π/4 − i sin π/4 = √2/2 − i √2/2.
+
+**Step 3: Multiply.** e^z = √e(√2/2 − i √2/2) = √(2e)/2 − i √(2e)/2, about 1.1658 − 1.1658i.
+
+**Answer:** √e(cos π/4 − i sin π/4) = √(2e)/2 − i √(2e)/2
+
+- **Trap:** Forgetting the factor e^x = √e.
+- **Trap:** The sign of sin(−π/4): the imaginary part is negative.
+
+#### HW 5.1 #4c: e^(−4 + 5i) as u + iv
+
+**Problem.** Express e^z in the form u + iv for z = −4 + 5i.
+
+**The idea:** Plug into e^x(cos y + i sin y) with x = −4 and y = 5 radians.
+
+**Step 1: Split the exponent.** e^(−4 + 5i) = e⁻⁴ e^(5i).
+
+**Step 2: Use Euler.** e^(5i) = cos 5 + i sin 5. The angle 5 is in radians and is not a special angle, so leave it.
+
+**Step 3: Multiply.** e^(−4+5i) = e⁻⁴ cos 5 + i e⁻⁴ sin 5 ≈ 0.00520 − 0.01756i.
+
+**Answer:** e⁻⁴ cos 5 + i e⁻⁴ sin 5 ≈ 0.00520 − 0.01756i
+
+- **Trap:** A calculator in degree mode. The angle 5 is in radians.
+
+#### HW 5.1 #5b: solve e^z = 2 + 2i
+
+**Problem.** Find all values of z for which e^z = 2 + 2i.
+
+**The idea:** Both sides in polar form, then match modulus with modulus and angle with angle.
+
+**Step 1: Write the left side in polar form.** Let z = x + iy. Then e^z = e^x e^(iy): modulus e^x, angle y.
+
+**Step 2: Write the right side in polar form.** |2 + 2i| = √(4 + 4) = 2√2. The point is in quadrant I with tan θ = 1, so Arg(2 + 2i) = π/4. So 2 + 2i = 2√2 e^(iπ/4).
+
+**Step 3: Match moduli.** e^x = 2√2, so x = ln(2√2) = ln(2^(3/2)) = (3/2) ln 2.
+
+**Step 4: Match angles.** y = π/4 + 2kπ for any integer k.
+
+**Answer:** z = (3/2) ln 2 + i(π/4 + 2kπ), k ∈ ℤ
+
+**Note:** This is exactly log(2 + 2i).
+
+- **Trap:** x = |w| instead of x = ln|w|.
+- **Trap:** A quadrant III angle because tan y = 1 there too. Look at the signs of the real and imaginary parts: both positive, quadrant I.
+
+#### HW 5.1 #10: |e^(−z)| < 1 iff Re z > 0
+
+**Problem.** Show that |e^(−z)| < 1 iff Re(z) > 0.
+
+**The idea:** |e^(−z)| = e^(−x). Then e^(−x) < 1 = e⁰ exactly when −x < 0, because e^t is strictly increasing.
+
+**Step 1: Shared computation.** Let z = x + iy. Then |e^(−z)| = |e^(−x)e^(−iy)| = |e^(−x)| |e^(−iy)| = e^(−x), since y is real (so |e^(−iy)| = 1) and e^(−x) > 0.
+
+**Step 2: (⇐) Assume Re z > 0.** If x > 0, then −x < 0, and since e^t is strictly increasing, e^(−x) < e⁰ = 1. So |e^(−z)| < 1.
+
+**Step 3: (⇒) Assume |e^(−z)| < 1.** If e^(−x) < 1 = e⁰, take ln (strictly increasing) to get −x < 0, so x > 0. That is Re z > 0.
+
+**Step 4: Conclude.** Therefore |e^(−z)| < 1 if and only if Re(z) > 0.
+
+**Answer:** |e^(−z)| = e^(−x) < 1 = e⁰ ⟺ −x < 0 ⟺ x > 0
+
+**Note:** "How do I work it backwards?" The key is that e^t and ln t are strictly increasing, so each step is reversible. Say it out loud in the proof whenever you exponentiate or take a log of an inequality.
+
+- **Trap:** Proving only one direction.
+- **Trap:** Writing |e^(−iy)| = 1 without saying y is real.
+
+#### HW 5.1 #14a: (exp z)ⁿ = exp(nz) by induction
+
+**Problem.** Let n be a positive integer. Show that (exp z)ⁿ = exp(nz).
+
+**The idea:** Induction on n. Peel one factor of exp z off the power, use the hypothesis, then exp(a)exp(b) = exp(a + b).
+
+**Step 1: Base case.** For n = 1: (exp z)¹ = exp z = exp(1 · z). The statement holds.
+
+**Step 2: Inductive hypothesis.** Assume the statement holds for some k ≥ 1: (exp z)ᵏ = exp(kz).
+
+**Step 3: Inductive step.** (exp z)ᵏ⁺¹ = (exp z)ᵏ · exp z = exp(kz) · exp(z) by the hypothesis. By exp(z₁) exp(z₂) = exp(z₁ + z₂) with z₁ = kz and z₂ = z, this is exp(kz + z) = exp((k+1)z).
+
+**Step 4: Conclude.** By induction, (exp z)ⁿ = exp(nz) for every positive integer n.
+
+**Answer:** (exp z)ᵏ⁺¹ = (exp z)ᵏ exp z = exp(kz) exp(z) = exp((k+1)z)
+
+- **Trap:** The structure of weak induction: base case, assume for one k, prove for k + 1. Do not assume the formula for k + 1.
+- **Trap:** Not naming the rule used in the inductive step: Theorem 5.1.2(2).
+
+#### Practice: |e^(iz)| > 1 iff Im z < 0
+
+**Problem.** Show that |e^(iz)| > 1 if and only if Im(z) < 0.
+
+**The idea:** iz = −y + ix, so |e^(iz)| = e^(−y). The i in front does not make the modulus 1, because z is not real.
+
+**Steps in outline:** (1) Shared computation; (2) (⇐) Assume Im z < 0; (3) (⇒) Assume |e^(iz)| > 1; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** |e^(iz)| = e^(−y) > 1 = e⁰ ⟺ −y > 0 ⟺ y < 0
+
+#### Practice: e^z maps a horizontal line one-to-one and onto a ray
+
+**Problem.** Show that w = e^z maps the horizontal line A = {x + iπ/4: x ∈ ℝ} one-to-one and onto the ray B = {ρe^(iπ/4): ρ > 0}.
+
+**The idea:** Shared computation e^(x+iπ/4) = e^x e^(iπ/4): modulus e^x > 0, angle π/4. Then three claims.
+
+**Steps in outline:** (1) Shared computation; (2) Into; (3) One-to-one; (4) Onto; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** e^(x + iπ/4) = e^x e^(iπ/4): into (ρ = e^x > 0), one−to−one (e^(x₁) = e^(x₂) ⇒ x₁ = x₂), onto (x = ln ρ).
+
+#### Practice: De Moivre’s formula by induction
+
+**Problem.** Let n be a positive integer and θ a real number. Use exp(z₁) exp(z₂) = exp(z₁ + z₂) and Euler’s formula to prove that (cos θ + i sin θ)ⁿ = cos nθ + i sin nθ.
+
+**The idea:** Same proof as (exp z)ⁿ = exp(nz) with z = iθ: peel one factor, use the hypothesis, add exponents.
+
+**Steps in outline:** (1) Base case; (2) Inductive hypothesis; (3) Inductive step; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** (cos θ + i sin θ)ᵏ⁺¹ = e^(ikθ)e^(iθ) = e^(i(k+1)θ) = cos(k+1)θ + i sin(k+1)θ
+
+#### Practice: the solution in the fundamental period strip
+
+**Problem.** Find all solutions of e^z = −2. Which one lies in the fundamental period strip −π < Im z ≤ π?
+
+**The idea:** Match modulus and angle: eˣ = 2, y = π + 2kπ. The strip keeps exactly one k, and that solution is Log(−2).
+
+**Steps in outline:** (1) Write both sides in polar form; (2) Match moduli; (3) Match angles; (4) Pick the one in the strip. Full steps: the site's problem bank.
+
+**Answer:** z = ln 2 + i(π + 2kπ); in the strip: z = ln 2 + iπ = Log(−2)
+
+### More worked problems: Log (5.2)
+
+#### HW 5.2 #1b: Log(√3 − i)
+
+**Problem.** Find all values for Log(√3 − i).
+
+**The idea:** Capital Log has exactly one value. Modulus 2, quadrant IV, reference angle π/6.
+
+**Step 1: Modulus.** |√3 − i| = √(3 + 1) = 2.
+
+**Step 2: Reference angle.** tan θ_ref = |−1|/|√3| = 1/√3, so θ_ref = π/6.
+
+**Step 3: Quadrant correction.** x > 0 and y < 0: quadrant IV, so Arg = −π/6.
+
+**Step 4: Write Log.** Log(√3 − i) = ln 2 − i π/6. That is the only value.
+
+**Answer:** ln 2 − i π/6
+
+- **Trap:** Adding 2kπ because the problem says "all values". Log is single-valued.
+
+#### HW 5.2 #3d: solve exp(z + 1) = i
+
+**Problem.** Find all the values of z for which exp(z + 1) = i.
+
+**The idea:** Rename w = z + 1, solve e^w = i, then subtract 1.
+
+**Step 1: Rename.** Let w = z + 1. The equation is e^w = i.
+
+**Step 2: Polar form of the right side.** |i| = 1 and Arg i = π/2, so i = 1 · e^(iπ/2).
+
+**Step 3: Match modulus and angle.** With w = a + ib: e^a = 1 gives a = ln 1 = 0, and b = π/2 + 2kπ. So w = i(π/2 + 2kπ).
+
+**Step 4: Translate back.** z = w − 1 = −1 + i(π/2 + 2kπ), k any integer.
+
+**Answer:** z = −1 + i(π/2 + 2kπ), k ∈ ℤ
+
+- **Trap:** Forgetting to subtract the 1 at the end.
+
+#### HW 5.2 #12a: Log maps a ray one-to-one and onto a line
+
+**Problem.** Show that the mapping w = Log(z) maps the ray {z = re^(iθ): r > 0, θ = π/3} one-to-one and onto the horizontal line {(u, v): v = π/3}.
+
+**The idea:** One shared computation: Log(re^(iπ/3)) = ln r + iπ/3. Then three labelled claims.
+
+**Step 1: Name the sets; shared computation.** Let A = {re^(iπ/3): r > 0} and B = {u + iv: v = π/3}. For z = re^(iπ/3) in A: |z| = r and Arg z = π/3 (since π/3 is in (−π, π]), so Log z = ln r + i π/3.
+
+**Step 2: Into.** The imaginary part of Log z is π/3, so Log z is in B.
+
+**Step 3: One-to-one.** Suppose Log(r₁e^(iπ/3)) = Log(r₂e^(iπ/3)). Then ln r₁ + iπ/3 = ln r₂ + iπ/3, which gives ln r₁ = ln r₂, and ln is one-to-one on (0, ∞), so r₁ = r₂. Therefore the two points are equal.
+
+**Step 4: Onto.** Take any w in B, say w = u + iπ/3 with u real. Choose r = e^u > 0 and z = e^u e^(iπ/3), which is in A. Then Log z = ln(e^u) + iπ/3 = u + iπ/3 = w.
+
+**Step 5: Conclude.** Therefore Log maps the ray A one-to-one and onto the line B.
+
+**Answer:** Log(re^(iπ/3)) = ln r + iπ/3: into (v = π/3), one−to−one (ln r₁ = ln r₂ ⇒ r₁ = r₂), onto (r = e^u).
+
+- **Trap:** Skipping "into".
+- **Trap:** In onto, forgetting to say r = e^u > 0, which is why z is on the ray.
+
+#### Study guide example: the tan method: Log(−1 + i√3)
+
+**Problem.** Compute Log(−1 + i√3).
+
+**The idea:** Modulus 2, reference angle π/3, quadrant II: Arg = π − π/3.
+
+**Steps in outline:** (1) Modulus; (2) Reference angle; (3) Quadrant correction; (4) Write Log. Full steps: the site's problem bank.
+
+**Answer:** ln 2 + i 2π/3
+
+#### Howell Example 5.5: Log(z₁z₂) against Log z₁ + Log z₂
+
+**Problem.** Let z₁ = −√3 + i and z₂ = −1 + i√3. Compare Log(z₁z₂) with Log z₁ + Log z₂.
+
+**The idea:** The moduli multiply to 4 either way. The angles 5π/6 and 2π/3 add to 3π/2, which is past π, so Arg wraps and the two sides differ by 2πi.
+
+**Steps in outline:** (1) Each Log; (2) The sum; (3) The product; (4) Compare. Full steps: the site's problem bank.
+
+**Answer:** Log(z₁z₂) = ln 4 − iπ/2 but Log z₁ + Log z₂ = ln 4 + i3π/2
+
+#### Lecture example: log(1 + i) and Log(i)
+
+**Problem.** Evaluate log(1 + i) and Log(i).
+
+**The idea:** Lowercase log: every angle. Capital Log: the principal angle only.
+
+**Step 1: Polar form of 1 + i.** |1 + i| = √2 and the angle is π/4 (quadrant I), so 1 + i = √2 e^(i(π/4 + 2πk)).
+
+**Step 2: All values of log.** log(1 + i) = ln √2 + i(π/4 + 2πk) for k ∈ ℤ. (ln √2 = (1/2) ln 2.)
+
+**Step 3: Log(i).** |i| = 1 and Arg i = π/2, so Log(i) = ln 1 + iπ/2 = i π/2. One value.
+
+**Answer:** log(1 + i) = ln √2 + i(π/4 + 2πk), Log(i) = i π/2
+
+**Note:** Log extends the real ln: for x > 0, Log(x + 0i) = ln x + i · 0 = ln x.
+
+#### Practice: another branch of the logarithm, log_α
+
+**Problem.** Let log₀ be the branch of the logarithm with α = 0: log₀ z = ln r + iθ where z = re^(iθ) and 0 < θ ≤ 2π. Compute log₀(−i) and compare it with Log(−i). Where is the branch cut of log₀?
+
+**The idea:** Same modulus, a different window for the angle. −i has angle 3π/2 in (0, 2π] and −π/2 in (−π, π].
+
+**Steps in outline:** (1) Modulus; (2) Angle in the window of the branch; (3) Compare with Log; (4) The branch cut. Full steps: the site's problem bank.
+
+**Answer:** log₀(−i) = (3π/2) i, Log(−i) = −(π/2) i, cut of log₀: the ray θ = 0
+
+#### Practice: proof of Theorem 5.2.6 (when Log of a product splits)
+
+**Problem.** Prove Theorem 5.2.6: for nonzero z₁, z₂, Log(z₁z₂) = Log z₁ + Log z₂ if and only if −π < Arg z₁ + Arg z₂ ≤ π.
+
+**The idea:** The real parts always agree (ln of a product). The imaginary parts agree exactly when the sum of the two Args is still in (−π, π], because then it is the Arg of the product.
+
+**Steps in outline:** (1) Shared computation; (2) (⇐) Assume −π < θ₁ + θ₂ ≤ π; (3) (⇒) Assume the identity; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Log z₁ + Log z₂ = ln|z₁z₂| + i(θ₁ + θ₂), which equals Log(z₁z₂) ⟺ θ₁ + θ₂ = Arg(z₁z₂) ⟺ −π < θ₁ + θ₂ ≤ π
+
+### More worked problems: Integrals in t (6.1)
+
+#### HW 6.1 #1b: ∫₀¹ (t + 2i)³ dt
+
+**Problem.** Use Equations (6.1) and (6.2) to find ∫₀¹ (t + 2i)³ dt.
+
+**The idea:** Expand and split into u + iv, integrate each. Check with the power rule.
+
+**Step 1: Expand and split.** (t + 2i)³ = t³ + 3t²(2i) + 3t(2i)² + (2i)³ = t³ + 6it² − 12t − 8i, using i² = −1 and i³ = −i. So u = t³ − 12t and v = 6t² − 8.
+
+**Step 2: Integrate each part.** ∫₀¹ u dt = [t⁴/4 − 6t²]₀¹ = 1/4 − 6 = −23/4 and ∫₀¹ v dt = [2t³ − 8t]₀¹ = 2 − 8 = −6.
+
+**Step 3: Glue.** ∫₀¹ (t + 2i)³ dt = −23/4 − 6i.
+
+**Step 4: Check with the power rule.** [(t + 2i)⁴/4]₀¹. (1 + 2i)² = −3 + 4i, so (1 + 2i)⁴ = (−3 + 4i)² = −7 − 24i, and (2i)⁴ = 16. So (−7 − 24i − 16)/4 = −23/4 − 6i. Same answer.
+
+**Answer:** −23/4 − 6i
+
+**Note:** Tips: use i² = −1 and i³ = −i when expanding. To raise a + bi to the 4th power, square it twice. Working a problem both ways is a quick self-check on a test.
+
+#### Lecture example: ∫₀¹ (t − i)³ dt
+
+**Problem.** Evaluate ∫₀¹ (t − i)³ dt.
+
+**The idea:** Expand, split, integrate each part. Or power rule: [(t − i)⁴/4].
+
+**Steps in outline:** (1) Expand and split; (2) Integrate each part; (3) Glue; (4) Check with the power rule. Full steps: the site's problem bank.
+
+**Answer:** −5/4
+
+#### Lecture example: ∫ e^(it) dt from 0 to π
+
+**Problem.** Calculate ∫[0 to π] e^(it) dt.
+
+**The idea:** Euler, then two real integrals. Or the antiderivative e^(it)/i.
+
+**Steps in outline:** (1) Split with Euler; (2) Integrate each part; (3) Glue; (4) Check with an antiderivative. Full steps: the site's problem bank.
+
+**Answer:** 2i
+
+### More worked problems: Contour integrals (6.2)
+
+#### HW 6.2 #7b: ∮ z̄ dz on the circle |z| = 4
+
+**Problem.** Recall C_r⁺(a) is the circle of radius r that is centered at a and oriented counter-clockwise. Evaluate ∫[C₄⁺(0)] z̄ dz.
+
+**The idea:** z̄ is not analytic, so no shortcut: parameterize. On the circle z̄·z′ collapses to the constant 16i.
+
+**Step 1: Parameterize.** z(t) = 4e^(it), 0 ≤ t ≤ 2π.
+
+**Step 2: Differentiate.** z′(t) = 4ie^(it).
+
+**Step 3: Substitute.** z̄ = 4e^(−it), so the integrand becomes z̄ z′(t) = 4e^(−it) · 4ie^(it) = 16i.
+
+**Step 4: Integrate.** ∫[0 to 2π] 16i dt = 32πi.
+
+**Answer:** 32πi
+
+**Note:** Contrast with ∮ z dz = 0 over the same circle: z is analytic, but z̄ is not, so its loop integral need not be 0. In general ∮[|z| = r] z̄ dz = 2πi r².
+
+- **Trap:** Answering 0 "by Cauchy". Cauchy-Goursat needs an analytic integrand.
+
+#### HW 6.2 #13: ∫ e^z dz on the segment from 1 to 1 + iπ
+
+**Problem.** Evaluate ∫_C exp z dz, where C is the straight-line segment joining 1 to 1 + iπ.
+
+**The idea:** Parameterize the segment, or use the antiderivative e^z: e^(1+iπ) − e = −2e.
+
+**Step 1: Parameterize.** z(t) = 1 + iπt, 0 ≤ t ≤ 1.
+
+**Step 2: Differentiate.** z′(t) = iπ.
+
+**Step 3: Substitute.** ∫_C e^z dz = ∫₀¹ e^(1 + iπt) iπ dt = e ∫₀¹ iπ e^(iπt) dt.
+
+**Step 4: Integrate.** e[e^(iπt)]₀¹ = e(e^(iπ) − 1) = e(−1 − 1) = −2e.
+
+**Step 5: Shortcut check.** e^z has antiderivative e^z, so the answer is e^(1 + iπ) − e¹ = −e − e = −2e.
+
+**Answer:** −2e
+
+**Note:** When f has an antiderivative, the path does not matter: only the endpoints do.
+
+#### Lecture example: ∮ z dz on the unit circle, two parameterizations
+
+**Problem.** Compute ∫_C z dz over the circle of radius 1 centered at 0 using the following two parameterizations: z₁(t) = e^(it), 0 ≤ t ≤ 2π, and z₂(t) = e^(2it), 0 ≤ t ≤ π.
+
+**The idea:** Both give 0. A contour integral does not care how fast you walk the path.
+
+**Steps in outline:** (1) First parameterization; (2) Second parameterization; (3) Compare. Full steps: the site's problem bank.
+
+**Answer:** ∮[|z|=1] z dz = 0 (both parameterizations)
+
+#### Lecture example: ∫ z̄ dz on the line from 1 + i to 2 − i
+
+**Problem.** Evaluate ∫_C z̄ dz where C is the line from 1 + i to 2 − i.
+
+**The idea:** z̄ is not analytic: parameterize the segment and grind.
+
+**Step 1: Parameterize.** z(t) = (1 + i) + t((2 − i) − (1 + i)) = (1 + t) + i(1 − 2t), 0 ≤ t ≤ 1.
+
+**Step 2: Differentiate.** z′(t) = 1 − 2i.
+
+**Step 3: Substitute.** conj(z(t)) = (1 + t) − i(1 − 2t). So conj(z(t)) z′(t) = ((1 + t) − i(1 − 2t))(1 − 2i) = (1 + t) − 2(1 − 2t) + i(−2(1 + t) − (1 − 2t)) = (−1 + 5t) − 3i.
+
+**Step 4: Integrate.** ∫₀¹ ((−1 + 5t) − 3i) dt = [−t + 5t²/2 − 3it]₀¹ = −1 + 5/2 − 3i = 3/2 − 3i.
+
+**Answer:** 3/2 − 3i
+
+#### Lecture example: ∫ z² dz from 1 to i along two paths
+
+**Problem.** Calculate ∫_C z² dz where C is the line from 1 to i. Then calculate it along the quarter circle z(t) = e^(it), 0 ≤ t ≤ π/2.
+
+**The idea:** Two different paths from 1 to i, same answer, because z² has the antiderivative z³/3.
+
+**Steps in outline:** (1) The segment; (2) The quarter circle; (3) Why they agree. Full steps: the site's problem bank.
+
+**Answer:** −1/3 − i/3 (both paths)
+
+#### Practice: ∫_C z dz = (z₁² − z₀²)/2
+
+**Problem.** Let C be any smooth contour parameterized by z(t), a ≤ t ≤ b, from z₀ = z(a) to z₁ = z(b). Use the parameterization formula to prove that ∫_C z dz = (z₁² − z₀²)/2.
+
+**The idea:** The integrand z(t)z′(t) is the t-derivative of z(t)²/2.
+
+**Steps in outline:** (1) Apply the parameterization formula; (2) Recognise a derivative; (3) Integrate; (4) Substitute the endpoints. Full steps: the site's problem bank.
+
+**Answer:** ∫_C z dz = ∫[a to b] d/dt[z(t)²/2]dt = (z₁² − z₀²)/2
+
+#### Practice: reversing the path changes the sign
+
+**Problem.** Let C be parameterized by z(t), a ≤ t ≤ b, and let −C be the same curve traversed in the opposite direction. Use the parameterization formula to prove that ∫[−C] f(z) dz = −∫_C f(z) dz.
+
+**The idea:** Parameterize −C by w(t) = z(a + b − t). The chain rule puts a minus sign on w′.
+
+**Steps in outline:** (1) Parameterize −C; (2) Apply the parameterization formula; (3) Substitute s = a + b − t; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** ∫[−C] f(z) dz = ∫[b to a] f(z(s)) z′(s) ds = −∫_C f(z) dz
+
+#### Lecture “refresh”: three parameterizations
+
+**Problem.** Parameterize: (a) the line segment from 1 + i to −3i; (b) the arc of the circle of radius 3 centred at −i, starting at 2i and going counterclockwise to −4i; (c) the curve y = √x starting at the origin.
+
+**The idea:** Segment: start + t(end − start). Circle: centre + r·e^(it), and the t-interval is the range of angles seen from the centre. Graph y = g(x): z = t + i g(t).
+
+**Steps in outline:** (1) (a) Segment; (2) (b) Arc: centre and radius; (3) (b) Arc: the range of t; (4) (c) A graph. Full steps: the site's problem bank.
+
+**Answer:** (a) z(t) = (1 − t) + i(1 − 4t), 0 ≤ t ≤ 1 (b) z(t) = 3e^(it) − i, π/2 ≤ t ≤ 3π/2 (c) z(t) = t + i√t, t ≥ 0
+
+#### Practice: arc length from the integral
+
+**Problem.** Use L = ∫[a to b] |z′(t)| dt to find the length of (a) the arc z(t) = 3e^(it) − i, π/2 ≤ t ≤ 3π/2; (b) the parabola z(t) = t + it², 0 ≤ t ≤ 1.
+
+**The idea:** Differentiate, take the modulus (a real function of t), integrate.
+
+**Steps in outline:** (1) (a) Differentiate and take the modulus; (2) (a) Integrate; (3) (b) Differentiate and take the modulus; (4) (b) Integrate. Full steps: the site's problem bank.
+
+**Answer:** (a) L = 3π (b) L = √5/2 + (1/4) ln(2 + √5) ≈ 1.479
+
+#### Practice: a contour made of two pieces
+
+**Problem.** Let C = C₁ + C₂, where C₁ is the segment from 0 to 1 and C₂ is the segment from 1 to 1 + i. Evaluate ∫_C z̄ dz. Compare with ∫_S z̄ dz, where S is the straight segment from 0 to 1 + i.
+
+**The idea:** A contour is smooth pieces joined end to end: integrate over each piece and add. z̄ is not analytic, so expect the two routes to disagree.
+
+**Steps in outline:** (1) Split the contour; (2) First piece; (3) Second piece; (4) Add; (5) The straight segment. Full steps: the site's problem bank.
+
+**Answer:** ∫[C₁ + C₂] z̄ dz = 1 + i, ∫_S z̄ dz = 1
+
+### More worked problems: ML bounds (6.2)
+
+#### Lecture example: ML bound for ∫ dz/(z² + 1) on a segment
+
+**Problem.** Show that |∫_C 1/(z² + 1) dz| ≤ 1/(2√5) where C is the line segment from 2 to 2 + i.
+
+**The idea:** Factor z² + 1 = (z + i)(z − i) and read each factor as a distance. On the segment those distances are at least √5 and 2.
+
+**Step 1: Bound the integrand.** |1/(z² + 1)| = 1/(|z + i| |z − i|), where |z + i| is the distance from z to −i and |z − i| is the distance from z to i. A point of C is z = 2 + iy with 0 ≤ y ≤ 1. Then |z + i| = √(4 + (y + 1)²) ≥ √5 (smallest at z = 2) and |z − i| = √(4 + (y − 1)²) ≥ 2 (smallest at z = 2 + i). So |1/(z² + 1)| ≤ 1/(√5 · 2). Take M = 1/(2√5).
+
+**Step 2: Find the length.** L = |(2 + i) − 2| = |i| = 1.
+
+**Step 3: Apply the ML estimate.** |∫_C 1/(z² + 1) dz| ≤ ML = 1/(2√5) · 1 = 1/(2√5).
+
+**Answer:** M = 1/(2√5), L = 1, |∫_C dz/(z² + 1)| ≤ 1/(2√5)
+
+**Note:** To make a fraction big, make its bottom small: you need **lower** bounds for the two distances. The two minimums happen at different points of C, which is fine for an upper bound.
+
+#### Lecture example: ML bound for ∮ (z² + 1) dz on a circle
+
+**Problem.** Use the ML-estimate to bound |∮_C (z² + 1) dz| where C is a circle of radius 2 (centered at 0).
+
+**The idea:** On |z| = 2, |z² + 1| ≤ 4 + 1 = 5. Length 4π. Bound 20π.
+
+**Steps in outline:** (1) Bound the integrand; (2) Find the length; (3) Apply the ML estimate. Full steps: the site's problem bank.
+
+**Answer:** |∮_C (z² + 1) dz| ≤ 5 · 4π = 20π
+
+#### Lecture proof: the ML inequality
+
+**Problem.** Let f be continuous on a contour C of length L, with |f(z)| ≤ M for all z on C. Using |∫[a to b] g(t) dt| ≤ ∫[a to b] |g(t)| dt, prove that |∫_C f(z) dz| ≤ ML.
+
+**The idea:** Parameterize, push the bars inside the integral, split |f·z′| = |f||z′|, bound |f| by M, and what is left is the length.
+
+**Steps in outline:** (1) Parameterize; (2) Move the bars inside; (3) Bound the integrand; (4) Recognise the length. Full steps: the site's problem bank.
+
+**Answer:** |∫_C f dz| = |∫[a to b] f(z(t))z′(t) dt| ≤ ∫[a to b] |f(z(t))||z′(t)| dt ≤ M ∫[a to b] |z′(t)| dt = ML
+
+### More worked problems: Cauchy-Goursat (6.3)
+
+#### Lecture example: ∮ e^z/(z − 1) dz on |z + 1| = 1 (outside)
+
+**Problem.** Evaluate ∮_C e^z/(z − 1) dz where C = C₁⁺(−1), the circle of radius 1 about −1.
+
+**The idea:** The singular point 1 is at distance 2 from the centre −1, and the radius is 1: outside. So 0.
+
+**Steps in outline:** (1) Read the contour; (2) Find the singular points; (3) Locate the singular point; (4) Apply the Cauchy-Goursat theorem. Full steps: the site's problem bank.
+
+**Answer:** 0
+
+#### Lecture proof: Cauchy-Goursat
+
+**Problem.** Let f = u + iv be analytic (with continuous partial derivatives) on and inside a simple closed positively oriented contour C that bounds the region R. Use Green’s theorem and the Cauchy-Riemann equations to show that ∮_C f(z) dz = 0.
+
+**The idea:** Split f dz into two real line integrals. Green turns each into a double integral, and Cauchy-Riemann makes each integrand 0.
+
+**Steps in outline:** (1) Split into real line integrals; (2) Apply Green’s theorem to each; (3) Use Cauchy-Riemann; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** ∮_C f dz = ∬_R (−v_x − u_y) dA + i ∬_R (u_x − v_y) dA = 0 + i · 0 = 0
+
+#### Lecture proof: Corollary 6.3.15
+
+**Problem.** Let z₀ be a fixed complex number and C a positively oriented simple closed contour with z₀ in its interior. Show that ∮_C dz/(z − z₀) = 2πi and ∮_C dz/(z − z₀)ⁿ = 0 for every integer n ≠ 1.
+
+**The idea:** Slide the loop to a small circle around z₀, then parameterize. For n = 1 the integrand becomes the constant i; for n ≠ 1 it is a full period of an exponential.
+
+**Step 1: Find the singular point.** If n ≤ 0, 1/(z − z₀)ⁿ is a polynomial, entire, and the integral is 0 by Cauchy-Goursat. If n ≥ 1 the integrand is analytic except at z₀, which is inside C.
+
+**Step 2: Slide the loop.** Choose r > 0 so small that the circle C_r: |z − z₀| = r lies inside C. The integrand is analytic on both curves and between them, so by deformation of contour ∮_C = ∮[C_r].
+
+**Step 3: Parameterize the circle.** z(t) = z₀ + re^(it), 0 ≤ t ≤ 2π, z′(t) = ire^(it). Then ∮[C_r] dz/(z − z₀)ⁿ = ∫[0 to 2π] ire^(it)/(rⁿe^(int)) dt = i/rⁿ⁻¹ ∫[0 to 2π] e^(i(1−n)t) dt.
+
+**Step 4: The case n = 1.** The integrand is i: ∫[0 to 2π] i dt = 2πi.
+
+**Step 5: The case n ≠ 1.** i/rⁿ⁻¹[(e^(i(1−n)t))/i(1−n)]₀^(2π) = i/rⁿ⁻¹ · (e^(2πi(1−n)) − 1)/i(1−n) = 0, because e^(2πi(1−n)) = 1.
+
+**Answer:** ∮_C dz/(z − z₀) = ∫[0 to 2π] i dt = 2πi; ∮_C dz/(z − z₀)ⁿ = i/rⁿ⁻¹ ∫[0 to 2π] e^(i(1−n)t) dt = 0 (n ≠ 1)
+
+**Note:** Why only n = 1 survives: for n ≠ 1 the integrand has the antiderivative (z − z₀)¹⁻ⁿ/(1 − n) away from z₀, so a closed loop gives end minus start = 0. For n = 1 the antiderivative would be log(z − z₀), which gains 2πi each time around: one step of the staircase.
+
+#### Lecture example: a loop that is not a circle
+
+**Problem.** Evaluate ∮_C (e^(z² + 2z + 1) − (z sin z)³)dz, where C is the triangle with vertices 0, 1 and 1 + i, traversed once counterclockwise.
+
+**The idea:** An ugly integrand on a closed contour. Do not parameterize: the integrand is entire, so the answer is 0.
+
+**Steps in outline:** (1) Read the contour; (2) Check where the integrand is analytic; (3) Apply the Cauchy-Goursat theorem. Full steps: the site's problem bank.
+
+**Answer:** ∮_C (e^(z² + 2z + 1) − (z sin z)³)dz = 0
+
+#### Lecture proof: deformation of contour
+
+**Problem.** Let C₁ and C₂ be simple closed positively oriented contours with C₁ interior to C₂. Suppose f is analytic in a domain D that contains both contours and the region between them. Prove that ∮[C₁] f(z) dz = ∮[C₂] f(z) dz.
+
+**The idea:** Cut the ring between the two loops with two short segments. That makes two closed contours K₁ and K₂ with f analytic on and inside each, so each integral is 0. Added together, the cuts cancel and what is left is C₂ minus C₁.
+
+**Steps in outline:** (1) Cut the region; (2) Apply the Cauchy-Goursat theorem to each piece; (3) Add the two; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** 0 = ∮[K₁] f dz + ∮[K₂] f dz = ∮[C₂] f dz − ∮[C₁] f dz
+
+### More worked problems: Antiderivatives (6.4)
+
+#### Lecture example: ∫ (e^z + z² + 1) dz from −i to 2 + i
+
+**Problem.** Evaluate ∫_C (e^z + z² + 1) dz where C is the straight line from −i to 2 + i.
+
+**The idea:** Entire integrand: antiderivative e^z + z³/3 + z, then endpoints.
+
+**Steps in outline:** (1) Find an antiderivative; (2) Apply the Fundamental Theorem; (3) Simplify. Full steps: the site's problem bank.
+
+**Answer:** e^(2+i) − e^(−i) + 8/3 + (16/3) i
+
+#### Lecture example: an antiderivative with a branch cut
+
+**Problem.** Evaluate ∫[4 to 8 + 6i] dz/(2√z), where √z is the principal branch and the path is the straight segment from 4 to 8 + 6i.
+
+**The idea:** d/dz √z = 1/(2√z) off the cut, so the integral is √(8 + 6i) − √4. The square root of 8 + 6i is 3 + i.
+
+**Steps in outline:** (1) Check the hypotheses; (2) Apply the fundamental theorem; (3) Compute the square root; (4) Subtract. Full steps: the site's problem bank.
+
+**Answer:** √(8 + 6i) − √4 = (3 + i) − 2 = 1 + i
+
+### More worked problems: Cauchy’s formula (6.5)
+
+#### Lecture example: ∮ e^z/(z − 1) dz on |z| = 2 (inside)
+
+**Problem.** Evaluate ∮_C e^z/(z − 1) dz where C = C₂⁺(0), the circle of radius 2 about 0, counterclockwise.
+
+**The idea:** z₀ = 1 is inside |z| = 2. f = e^z. Answer 2πi·e.
+
+**Steps in outline:** (1) Name z₀ and f, and check inside; (2) Apply the formula. Full steps: the site's problem bank.
+
+**Answer:** 2πi e
+
+#### Lecture example: ∮ (z² − 2z)/(z − i) dz on |z| = 3
+
+**Problem.** Evaluate ∮_C (z² − 2z)/(z − i) dz where C = C₃⁺(0).
+
+**The idea:** z₀ = i is inside |z| = 3. f(i) = i² − 2i = −1 − 2i.
+
+**Steps in outline:** (1) Name z₀ and f, and check inside; (2) Evaluate f(z₀); (3) Apply the formula. Full steps: the site's problem bank.
+
+**Answer:** 2πi (−1 − 2i) = 4π − 2πi
+
+#### Lecture example: ∮ e^(z² − 1)/(z − 2)³ dz on |z| = 3
+
+**Problem.** Evaluate ∮_C (e^(z² − 1))/(z − 2)³ dz where C = C₃⁺(0).
+
+**The idea:** z₀ = 2 is inside |z| = 3, power 3 so n = 2: (2πi/2!)·f″(2) with f = e^(z²−1).
+
+**Step 1: Name z₀, n and f, and check inside.** z₀ = 2, |2| < 3: inside. Power 3 = n + 1, so n = 2. f(z) = e^(z² − 1) is entire.
+
+**Step 2: Differentiate twice.** f′(z) = 2z e^(z² − 1). f′′(z) = 2e^(z² − 1) + 2z · 2z e^(z² − 1) = (4z² + 2)e^(z² − 1). So f′′(2) = 18e³.
+
+**Step 3: Apply the formula.** ∮_C (e^(z² − 1))/(z − 2)³ dz = (2πi/2!) f′′(2) = πi · 18e³ = 18e³πi.
+
+**Answer:** 2πi/2! · 18e³ = 18e³πi
+
+- **Trap:** Product rule on 2z e^(z² − 1): two terms.
+
+#### Lecture proof: Cauchy’s integral formula
+
+**Problem.** Let f be analytic in a simply connected domain D, let C be a positively oriented simple closed contour in D, and let z₀ be inside C. Explain why 1/(2πi) ∮_C f(z)/(z − z₀) dz = f(z₀).
+
+**The idea:** Shrink the loop to a tiny circle around z₀. There f(z) is almost f(z₀), and (1/2πi)∮ f(z₀)/(z − z₀) dz is exactly f(z₀). ML shows the leftover is smaller than any ε.
+
+**Steps in outline:** (1) Shrink the loop; (2) Write f(z₀) as an integral; (3) Subtract; (4) Bound the error with ML; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** |1/(2πi) ∮[C_r] (f(z) − f(z₀))/(z − z₀) dz| ≤ 1/(2π) · ε/r · 2πr = ε for every ε > 0
+
+#### Practice: Cauchy’s formula with two singular points inside
+
+**Problem.** Evaluate ∮_C e^z/(z² + 1) dz, where C is the circle |z| = 2, positively oriented.
+
+**The idea:** Factor: z² + 1 = (z − i)(z + i). Both ±i are inside |z| = 2. Split with partial fractions and use Cauchy’s formula once for each piece.
+
+**Step 1: Factor the denominator and find the singular points.** z² + 1 = (z − i)(z + i), so the integrand is analytic except at z = i and z = −i.
+
+**Step 2: Locate them.** |i| = |−i| = 1 < 2: both are inside C.
+
+**Step 3: Split with partial fractions.** 1/((z − i)(z + i)) = (1/(2i)) (1/(z − i) − 1/(z + i)). So ∮_C e^z/(z² + 1) dz = (1/(2i)) (∮_C e^z/(z − i) dz − ∮_C e^z/(z + i) dz).
+
+**Step 4: Apply Cauchy’s integral formula to each piece.** f(z) = e^z is entire. ∮_C e^z/(z − i) dz = 2πi e^i and ∮_C e^z/(z + i) dz = 2πi e^(−i).
+
+**Step 5: Combine.** 1/(2i) · 2πi(e^i − e^(−i)) = π(e^i − e^(−i)) = π · 2i sin 1 = 2πi sin 1.
+
+**Answer:** ∮[|z|=2] e^z/(z² + 1) dz = π(e^i − e^(−i)) = 2πi sin 1 ≈ 5.287 i
+
+**Note:** Second method, two small circles (deformation of contour): ∮_C = ∮[C₁] + ∮[C₂] with C₁ a small circle around i and C₂ a small circle around −i. On C₁ take f(z) = e^z/(z + i): 2πi e^i/(2i) = πe^i. On C₂ take f(z) = e^z/(z − i): 2πi (e^(−i))/(−2i) = −πe^(−i). The sum is the same. sin 1 means 1 radian.
+
+- **Trap:** Applying Cauchy's formula once with f(z) = e^z/(z + i) on the big circle. That f is not analytic inside C: it fails at −i.
+- **Trap:** Sign in the partial fractions: the piece at −i comes with a minus.
+
+#### Practice: factor, and move the outside factor into f
+
+**Problem.** Evaluate ∮_C dz/(z² + 1), where C is the circle |z − i| = 1, positively oriented.
+
+**The idea:** z² + 1 = (z − i)(z + i). Only i is inside this circle; −i is at distance 2. So f(z) = 1/(z + i) and the answer is 2πi·f(i).
+
+**Step 1: Factor the denominator and find the singular points.** z² + 1 = (z − i)(z + i): the integrand is analytic except at z = i and z = −i.
+
+**Step 2: Locate them.** The centre is i and the radius is 1. |i − i| = 0 < 1: inside. |−i − i| = 2 > 1: outside.
+
+**Step 3: Name z₀ and f.** Write the integrand as f(z)/(z − i) with f(z) = 1/(z + i). f is analytic except at −i, so it is analytic in the disk |z − i| < 2, a simply connected domain containing C.
+
+**Step 4: Apply Cauchy’s integral formula.** ∮_C f(z)/(z − i) dz = 2πi f(i) = 2πi · 1/(2i) = π.
+
+**Answer:** ∮[|z − i| = 1] dz/(z² + 1) = 2πi · 1/(2i) = π
+
+**Note:** On the circle |z + i| = 1 the roles swap: f(z) = 1/(z − i), f(−i) = 1/(−2i), and the integral is −π. On |z| = 2 both are inside and the two answers add to 0.
+
+- **Trap:** Taking f(z) = 1. Everything that is not (z − z₀) belongs to f.
+- **Trap:** Testing "inside" with |−i| = 1 instead of the distance to the centre, |−i − i| = 2.
+
+#### Practice: proof of Corollary 6.5.10 (derivatives of every order)
+
+**Problem.** Prove Corollary 6.5.10: if f is analytic in the domain D, then for every integer n ≥ 0 the derivative f⁽ⁿ⁾(z) exists for all z in D (and so every f⁽ⁿ⁾ is analytic in D).
+
+**The idea:** Around any point of D there is a small disk inside D. Put a circle in that disk and use Cauchy’s formula for the n-th derivative.
+
+**Steps in outline:** (1) Pick a point and a circle; (2) Check the hypotheses; (3) Apply Cauchy’s integral formulas; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** f⁽ⁿ⁾(z₀) = n!/(2πi) ∮[|z − z₀| = r/2] f(z)/(z − z₀)ⁿ⁺¹ dz exists for every z₀ ∈ D, n ≥ 0
+
+### More worked problems: Liouville (6.6)
+
+#### Practice: sin z is not bounded
+
+**Problem.** Use Liouville’s theorem to show that sin z is not a bounded function on ℂ.
+
+**The idea:** Liouville the other way round: sin is entire and not constant, so it cannot be bounded.
+
+**Steps in outline:** (1) sin z is entire; (2) sin z is not constant; (3) Apply Liouville’s theorem; (4) Contradiction. Full steps: the site's problem bank.
+
+**Answer:** sin z is entire and not constant, so by Liouville it is not bounded.
+
+#### Practice: entire with Re f ≤ M is constant
+
+**Problem.** Suppose f is entire and Re f(z) ≤ M for all z, where M is a real constant. Prove that f is constant.
+
+**The idea:** f itself may not be bounded, so build a function that is: g = e^f has |g| = e^(Re f) ≤ e^M.
+
+**Steps in outline:** (1) Build a bounded entire function; (2) Apply Liouville’s theorem; (3) Go back to f; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** g = e^f: |g| = e^(Re f) ≤ e^M ⇒ g constant ⇒ f′e^f = 0 ⇒ f′ = 0
+
+#### Lecture proof: Liouville’s theorem
+
+**Problem.** Let f be entire with |f(z)| ≤ M for all z. Explain why f must be constant.
+
+**The idea:** Cauchy’s formula for f′(z₀) on a circle of radius R, bounded by ML, gives |f′(z₀)| ≤ M/R. R can be as large as you like.
+
+**Steps in outline:** (1) Write f′(z₀) as a loop integral; (2) Bound it with ML; (3) Let R grow; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** |f′(z₀)| ≤ 1/(2π) · M/R² · 2πR = M/R → 0 (R → ∞) ⇒ f′ = 0
+
+#### Practice: the fundamental theorem of algebra from Liouville’s theorem
+
+**Problem.** Use Liouville's theorem to prove the fundamental theorem of algebra: if P is a polynomial of degree n ≥ 1, then P has at least one zero.
+
+**The idea:** Liouville used forwards. If P had no zero, 1/P would be entire, and bounded because |P(z)| → ∞. Then 1/P is constant, so P is constant: contradiction.
+
+**Steps in outline:** (1) Suppose not; (2) Show f is bounded far away; (3) Show f is bounded nearby; (4) Apply Liouville’s theorem; (5) Contradiction. Full steps: the site's problem bank.
+
+**Answer:** P has no zero ⇒ 1/P entire and bounded ⇒ 1/P constant ⇒ P constant: contradiction.
+
+#### Practice: the maximum modulus principle
+
+**Problem.** Find the maximum value of |z² + 1| on the closed disk |z| ≤ 2, and say where it is attained.
+
+**The idea:** An analytic, non-constant function has no maximum of |f| inside a domain, so the maximum on the closed disk is on the boundary circle. There the triangle inequality gives 5.
+
+**Steps in outline:** (1) Move to the boundary; (2) Bound on the circle; (3) Show the bound is reached. Full steps: the site's problem bank.
+
+**Answer:** maximum 5, attained at z = ±2 (on the boundary)
+
+# Part F. Test 1 for the Final: review, proof formats, worked problems
+
+## A plan for the Final
+
+The final uses the Test 1 and Test 2 review sets together. About three hours, in two sittings: steps 1 to 3, then steps 4 to 8.
+
+### A plan for the final (about three hours, in two sittings)
+
+1. Read the night-before sheet (Part A) and the three Test 1 summaries below out loud. (10 min)
+2. Test 2 is the newest and the largest part. Redo the professor's 23 Test 2 review problems in his order: say the category, say the first step, then check. (60 min)
+3. Test 1 pass: the 29 Test 1 review problems, worked at the end of this part. For each, say the first step before you read it. (40 min)
+4. Walk the bridges between the tests: roots and e^z = w (match modulus and angle), branches of roots and of log, parameterizations and contour integrals, Cauchy-Riemann and Cauchy-Goursat. (15 min)
+5. Drill the 16 tricks: read the cue, cover the move, say it. (15 min)
+6. Write the proof formats from memory: both ε-N formats, iff, into / one-to-one / onto, radius comparison, ML bound, parameterization formula, Liouville; then the five Test 1 formats. Compare. (25 min)
+7. Reread the quadrant table for Arg and the integral chooser. (5 min)
+8. Morning of the final: Part A once more.
+
+## Test 1 review: the point and its two addresses (Chapter 1) (Howell 1.1 to 1.6)
+
+A complex number has two addresses. Cartesian, z = x + iy: where it sits. Polar, z = re^(iθ): how to reach it (turn by θ, stretch by r). Adding is easy in Cartesian; multiplying, powers and roots are easy in polar.
+
+- Arithmetic: (x₁ + iy₁)(x₂ + iy₂) = (x₁x₂ − y₁y₂) + i(x₁y₂ + x₂y₁). To divide, multiply top and bottom by the conjugate of the bottom.
+- Conjugate: z̄ = x − iy; conj(z₁z₂) = z̄₁z̄₂; zz̄ = |z|²; Re z = (z + z̄)/2, Im z = (z − z̄)/(2i).
+- Modulus: |z| = √(x² + y²); |z₁ − z₂| is the distance between two points; |z − a| = r is a circle; |zw| = |z||w|.
+- Triangle inequality: |z₁ + z₂| ≤ |z₁| + |z₂|; lower bound |z₁ + z₂| ≥ ||z₁| − |z₂||.
+- arg z is the set of all angles of z; Arg z is the one in (−π, π]. arg(z₁z₂) = arg z₁ + arg z₂ as sets; Arg may be off by 2π.
+- Multiplying multiplies moduli and adds angles. Powers: (re^(iθ))ⁿ = rⁿe^(inθ). Example: (√3 + i)¹⁰ = (2e^(iπ/6))¹⁰ = 1024e^(i5π/3) = 512 − 512√3 i.
+- Roots: zⁿ = ρe^(iφ) has the n solutions ρ^(1/n)e^(i(φ + 2kπ)/n), k = 0, …, n − 1, equally spaced on a circle. Example: the 4th roots of −16 are ±√2 ±i√2.
+- The quadratic formula works over the complex numbers: z² − 4z + 13 = 0 gives z = 2 ±3i.
+- Parameterizations: segment z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1; circle z(t) = a + re^(it). Positive orientation is counterclockwise.
+- Sets: D_ε(z₀) = {|z − z₀| < ε}. Interior, exterior and boundary points. Open: every point is interior. Closed: contains its boundary. Bounded: fits in a disk. Domain: open and connected.
+
+**Note:** Bridges into Test 2: the two addresses become the two sides of e^z; the staircase of angles becomes log z = ln|z| + i arg z; solving zⁿ = c and solving e^z = w are the same move (match modulus and angle, keep every 2kπ).
+
+## Test 1 review: functions as motions (Chapter 2) (Howell 2.1 to 2.5)
+
+- Write f(z) = u(x, y) + iv(x, y), or in polar form. Example: z² + iz has u = x² − y² − y, v = 2xy + x.
+- To find an image, write the input in the address the function reads. Linear maps az + b: rotate by Arg a, stretch by |a|, then translate by b. The composition of two linear maps is linear.
+- w = zⁿ multiplies angles by n and raises moduli to the n: the sector 0 < arg z < π/4 goes to 0 < arg w < 3π/4 under z³. Under z² the vertical line x = 2 goes to the parabola u = 4 − v²/16.
+- Principal square root: z^(1/2) = √r e^(i Arg z/2). Example: (2i)^(1/2) = √2 e^(iπ/4) = 1 + i.
+- A branch is a continuous single-valued choice; its cut is where the choice jumps. To be continuous across the negative real axis, choose the angle in (0, 2π) and put the cut on the positive real axis.
+- w = 1/z sends circles and lines to circles and lines. A circle through 0 goes to a line: |z − 1| = 1 goes to Re w = 1/2.
+- Limits: lim(z→z₀) f(z) must be the same along every path. To show a limit does not exist, find two paths with different limits (real axis versus imaginary axis).
+- Continuous at z₀: lim(z→z₀) f(z) = f(z₀).
+
+**Note:** Bridges into Test 2: the seam of a root branch is the branch cut of Log; a parameterization z(t) is the path you integrate along; the ε-disk of a limit is the ε-disk that traps a sequence.
+
+## Test 1 review: derivatives and Cauchy-Riemann (Chapter 3) (Howell 3.1, 3.2)
+
+- f′(z₀) = lim(z→z₀) (f(z) − f(z₀))/(z − z₀), the same limit from every direction. The calculus rules hold. Example: for z² + z the difference quotient is 2z + h + 1 → 2z + 1.
+- Not differentiable: Re z (the quotient is 1 for real h and 0 for imaginary h) and z̄. |z|² is differentiable only at 0, so it is analytic nowhere.
+- Cauchy-Riemann: u_x = v_y and u_y = −v_x, and then f′ = u_x + iv_x. If the partials are continuous and satisfy the equations, f is differentiable there.
+- Analytic at z₀: differentiable on a whole disk around z₀. Entire: analytic on the whole plane.
+- e^x(cos y + i sin y) satisfies Cauchy-Riemann everywhere, so it is entire and equals its own derivative. That function is e^z.
+- If f is entire and u is constant, then u_x = u_y = 0, so v_y = v_x = 0 and f is constant.
+
+**Note:** Bridges into Test 2: analytic means Cauchy-Riemann, and Cauchy-Riemann with Green's theorem is the proof of Cauchy-Goursat. A power series can be differentiated term by term inside its disk, so it is analytic there. 1/z is analytic except at 0, the model singular point, whose loop integral is 2πi.
+
+## Test 1 proof formats
+
+Five formats cover the Test 1 "Proof Examples" and the proof topics of Chapters 1 to 3. The image-of-a-set proof (Proof Example 4) is the into and onto format of Part D. In one line each:
+
+- **Test 1: write z = x + iy and compute both sides.** Let z = x + iy. Compute the left side. Compute the right side. They are the same expression, so the identity holds.
+- **Test 1: two paths, two limits (a limit or derivative does not exist).** Simplify. Path 1 (real axis): limit L₁. Path 2 (imaginary axis): limit L₂. L₁ ≠ L₂, so the limit does not exist. For "not differentiable": the same with the difference quotient and h.
+- **Test 1: derivative from the limit definition.** Write (f(z + h) − f(z))/h. Expand and cancel h. Let h → 0. The limit exists for every z, so f′(z) = that limit.
+- **Test 1: Cauchy-Riemann with continuous partials (differentiable, analytic, entire).** Name u, v. Compute u_x, u_y, v_x, v_y. Check u_x = v_y and u_y = −v_x. The partials are continuous and satisfy the equations on ⟨the set⟩, so f is differentiable there. f′ = u_x + iv_x.
+- **Test 1: Cauchy-Riemann to show a function is constant.** Hypothesis gives two partials equal to 0. Cauchy-Riemann gives the other two equal to 0. So f′ = u_x + iv_x = 0 on a domain, and f is constant.
+
+### Proof format 12: Test 1: write z = x + iy and compute both sides
+
+**When:** "Show that ⟨an identity about conjugates, moduli, real and imaginary parts⟩", or "prove that ⟨a composition / sum⟩ has ⟨a form⟩".
+
+**The idea:** An identity between complex expressions is proved by writing every number in Cartesian form and simplifying each side separately until the two sides are visibly the same. Do not start from the equation you want and work on both sides at once.
+
+**The format to memorize:**
+
+Step 1: Name the variables. Let z₁ = x₁ + iy₁ and z₂ = x₂ + iy₂ ⟨or: let T₁(z) = az + b, T₂(z) = cz + d with a, c ≠ 0⟩. **Why:** Every complex number has a Cartesian form with real x and y. [Complex number, Definitions 1.2.1 to 1.2.6; Real and imaginary parts, Definitions 1.2.8 and 1.2.9]
+
+Step 2: Compute the left side. ⟨left side⟩ = ⟨multiply out, use i² = −1⟩ = ⟨real part⟩ + i⟨imaginary part⟩. **Why:** The definitions: z̄ = x − iy, |z| = √(x² + y²), and the product rule. [Conjugate, Definition 1.2.10, Theorem 1.2.12; Modulus, Definition 1.3.4; Powers of i]
+
+Step 3: Compute the right side. ⟨right side⟩ = ⟨the same kind of simplification⟩. **Why:** The same definitions. [Conjugate, Definition 1.2.10, Theorem 1.2.12]
+
+Step 4: Compare. The two sides are the same expression. Therefore ⟨the identity⟩. **Why:** Two complex numbers are equal when their real parts and their imaginary parts are equal. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]
+
+- **Trap:** Writing the claim as the first line and manipulating both sides. Work on one side at a time.
+- **Trap:** For a composition: forgetting the condition ac ≠ 0 that makes the result a linear transformation.
+
+**Worked example:** Test 1 review P1: conjugate of a product. **More practice:** Test 1 review P2: |z| = √(z z̄); Test 1 review P3: composition of two linear transformations.
+
+### Proof format 13: Test 1: two paths, two limits (a limit or derivative does not exist)
+
+**When:** "Show that lim(z→z₀) f(z) does not exist", or "show that f is not differentiable" for Re z, z̄, |z|².
+
+**The idea:** A complex limit must give the same value along every path into the point. So one pair of paths with different limits kills it. The standard pair is the real axis (y = 0, or h real) and the imaginary axis (x = 0, or h = ik). "Not differentiable" is the same proof applied to the difference quotient (f(z + h) − f(z))/h.
+
+**The format to memorize:**
+
+Step 1: Simplify. With z = x + iy ⟨or: the difference quotient is (f(z + h) − f(z))/h = …⟩, the expression is ⟨simplified form⟩. **Why:** Definition of the limit, or of the derivative. [Limit of a function; Complex derivative]
+
+Step 2: First path. Along the real axis ⟨y = 0 / h real⟩ the expression is ⟨…⟩ → ⟨L₁⟩. **Why:** A path into the point. [Limit of a function]
+
+Step 3: Second path. Along the imaginary axis ⟨x = 0 / h = ik⟩ the expression is ⟨…⟩ → ⟨L₂⟩. **Why:** A second path into the same point. [Limit of a function]
+
+Step 4: Conclude. L₁ ≠ L₂, and a limit must be the same along every path. Therefore the limit does not exist ⟨so f is not differentiable at z⟩. **Why:** If the limit existed, every path would give it. [Limit of a function; Contrapositive and contradiction]
+
+- **Trap:** Two paths that agree prove nothing. To show a limit exists you need an argument that covers every path.
+- **Trap:** For "not differentiable" there is a second route: show the Cauchy-Riemann equations fail (u_x ≠ v_y).
+
+**Worked example:** Test 1 review P5: a limit that does not exist. **More practice:** Test 1 review P6: Re z is not differentiable; Test 1 review 3.1.2: |z|² is differentiable only at 0.
+
+### Proof format 14: Test 1: derivative from the limit definition
+
+**When:** "Use the limit definition of the derivative to show f is differentiable and find f′(z)."
+
+**The idea:** Write the difference quotient, expand the top, and cancel the factor h. What is left has no h underneath, so the limit is found by setting h = 0, and it does not depend on the direction of h.
+
+**The format to memorize:**
+
+Step 1: Write the difference quotient. (f(z + h) − f(z))/h = ⟨substitute⟩. **Why:** Definition of the derivative: f′(z) = lim(h→0) (f(z + h) − f(z))/h. [Complex derivative]
+
+Step 2: Simplify. = ⟨expand, cancel, divide by h⟩ = ⟨expression with no h in a denominator⟩. **Why:** Algebra; h ≠ 0 while the limit is being taken. [Complex number, Definitions 1.2.1 to 1.2.6]
+
+Step 3: Take the limit. As h → 0 this tends to ⟨f′(z)⟩, for every z and from every direction. **Why:** A polynomial in h is continuous. [Limit of a function; Continuity]
+
+Step 4: Conclude. So f is differentiable everywhere and f′(z) = ⟨…⟩. **Why:** The limit exists at every point. [Complex derivative]
+
+- **Trap:** Plugging in h = 0 before cancelling: that gives 0/0.
+
+**Worked example:** Test 1 review 3.1.1: derivative of z² + z from the limit definition.
+
+### Proof format 15: Test 1: Cauchy-Riemann with continuous partials (differentiable, analytic, entire)
+
+**When:** "Use the Cauchy-Riemann equations to verify that f is entire (or differentiable at …), then compute f′(z)."
+
+**The idea:** Cauchy-Riemann is a test on the real and imaginary parts. Where the four first partials are continuous and satisfy u_x = v_y, u_y = −v_x, the function is differentiable, and f′ = u_x + iv_x. Differentiable on the whole plane is entire. Differentiable only on a line or at a point is not analytic there, because analytic needs a whole disk.
+
+**The format to memorize:**
+
+Step 1: Name u and v. f(z) = u(x, y) + iv(x, y) with u = ⟨…⟩ and v = ⟨…⟩. **Why:** Real and imaginary parts. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]
+
+Step 2: Compute the four partials. u_x = ⟨…⟩, u_y = ⟨…⟩, v_x = ⟨…⟩, v_y = ⟨…⟩. **Why:** Partial derivatives from calculus. [Cauchy-Riemann equations]
+
+Step 3: Check the equations. u_x = v_y and u_y = −v_x hold ⟨at every point / exactly on the set …⟩. **Why:** The Cauchy-Riemann equations. [Cauchy-Riemann equations]
+
+Step 4: Conclude. The partials are continuous and satisfy the Cauchy-Riemann equations ⟨everywhere⟩, so f is differentiable ⟨everywhere: f is entire⟩. **Why:** The sufficient conditions: continuous partials plus Cauchy-Riemann give differentiability. Entire means analytic on the whole plane. [Cauchy-Riemann equations; Analytic; Entire]
+
+Step 5: The derivative. f′(z) = u_x + iv_x = ⟨…⟩. **Why:** The derivative taken in the x direction. [Complex derivative]
+
+- **Trap:** Leaving out "continuous partials".
+- **Trap:** Sign: u_y = −v_x, with the minus.
+- **Trap:** Concluding "analytic" at a point where the equations hold only at that point (such as |z|² at 0). Practice on exactly this: Test 1 review 3.1.2.
+- **Trap:** Quick self-test: f(z) = z² has u = x² − y², v = 2xy, so u_x = 2x = v_y and u_y = −2y = −v_x everywhere: entire, with f′ = 2x + 2iy = 2z.
+
+**Worked example:** Test 1 review 3.2.1: Cauchy-Riemann for e^x(cos y + i sin y).
+
+### Proof format 16: Test 1: Cauchy-Riemann to show a function is constant
+
+**When:** "Suppose f = u + iv is analytic (entire) and ⟨u is constant / v is constant / f is real-valued / |f| is constant⟩. Prove f is constant."
+
+**The idea:** The hypothesis kills two of the four partial derivatives. The Cauchy-Riemann equations tie the other two to them, so all four vanish. Then f′ = u_x + iv_x = 0 everywhere, and a function with zero derivative on a domain is constant.
+
+**The format to memorize:**
+
+Step 1: Differentiate the hypothesis. ⟨u = c⟩ everywhere, so ⟨u_x = 0 and u_y = 0⟩. **Why:** The partial derivatives of a constant are 0. [Real and imaginary parts, Definitions 1.2.8 and 1.2.9]
+
+Step 2: Apply Cauchy-Riemann. f is analytic, so u_x = v_y and u_y = −v_x. Hence ⟨v_y = 0 and v_x = 0⟩. **Why:** An analytic function satisfies the Cauchy-Riemann equations. [Cauchy-Riemann equations; Analytic]
+
+Step 3: Compute the derivative. f′(z) = u_x + iv_x = 0 for every z. **Why:** The formula for f′ in terms of the partials. [Complex derivative]
+
+Step 4: Conclude. f′ = 0 throughout a domain, so f is constant. **Why:** Zero derivative on a domain (open and connected) means constant. [Domain]
+
+- **Trap:** Using only one Cauchy-Riemann equation. You need both to kill both partials of v.
+- **Trap:** For |f| constant: differentiate u² + v² = c in x and in y, then use Cauchy-Riemann to solve the two equations.
+
+**Worked example:** Test 1 review P7: entire with constant real part is constant.
+
+## The 29 Test 1 review problems, worked
+
+In the order of the Test 1 review sheet, in the same step style as the Test 2 solutions. The site's Test 1 map shows each problem a second way (Cartesian route and polar route).
+
+### Chapter 1
+
+#### Test 1 review 1.1.1: product and quotient in the form x + iy
+
+**Problem.** Let z₁ = 3 − 2i and z₂ = −1 + 4i. Compute z₁z₂ and z₁/z₂ in the form x + iy.
+
+**The idea:** Multiply by the definition; the polar column checks the modulus √13·√17 = √221 and Arg(z₁z₂). For division, multiply top and bottom by the mirror of z₂ so the spins cancel.
+
+**Step 1: Multiply out.** z₁z₂ = (3 − 2i)(−1 + 4i) = −3 + 12i + 2i − 8i².
+
+**Step 2: Use i² = −1.** −8i² = 8, so z₁z₂ = 5 + 14i.
+
+**Step 3: Divide: multiply by the conjugate of the bottom.** z₁/z₂ = ((3 − 2i)(−1 − 4i))/((−1 + 4i)(−1 − 4i)) = (−3 − 12i + 2i + 8i²)/(1 + 16) = (−11 − 10i)/17.
+
+**Step 4: Write as x + iy.** z₁/z₂ = −11/17 − (10/17) i.
+
+**Answer:** z1 z2 = 5 + 14i; z1/z2 = -11/17 - (10/17)i
+
+- **Trap:** Forgetting that zz̄ = x² + y² is real: the bottom is 1 + 16 = 17, not 1 − 16.
+
+#### Test 1 review 1.1.2: imaginary part of a conjugate
+
+**Problem.** Find Im(conj(z₁ − z₂)) for z₁ = 3 − 2i and z₂ = −1 + 4i.
+
+**The idea:** Two slides and a mirror: 4 − 6i mirrored is 4 + 6i.
+
+**Step 1: Subtract.** z₁ − z₂ = (3 + 1) + (−2 − 4)i = 4 − 6i.
+
+**Step 2: Conjugate.** conj(4 − 6i) = 4 + 6i.
+
+**Step 3: Read the imaginary part.** Im(4 + 6i) = 6.
+
+**Answer:** Im(conj(z1 - z2)) = Im(4 + 6i) = 6
+
+- **Trap:** Im is the real number 6, not 6i.
+
+#### Test 1 review 1.2.1: sketch the circle |z − (1 + 2i)| = 3
+
+**Problem.** Sketch the set of points in the complex plane that satisfy |z − (1 + 2i)| = 3.
+
+**The idea:** "Distance from 1 + 2i equals 3" is a circle; no algebra.
+
+**Step 1: Read the modulus as a distance.** |z − (1 + 2i)| is the distance from z to the point 1 + 2i.
+
+**Step 2: Name the set.** The points at distance 3 from 1 + 2i form the circle with centre 1 + 2i and radius 3.
+
+**Step 3: Cartesian equation and sketch.** With z = x + iy: (x − 1)² + (y − 2)² = 9. Sketch: centre (1, 2); the circle passes through (4, 2), (−2, 2), (1, 5), (1, −1).
+
+**Answer:** circle, center 1 + 2i, radius 3: (x - 1)^2 + (y - 2)^2 = 9
+
+- **Trap:** Centre −(1 + 2i). The form is |z − a| = r with a = 1 + 2i.
+
+#### Test 1 review 1.2.2: distance between two points
+
+**Problem.** Find the distance between 4 + 3i and −1 + i.
+
+**The idea:** Distance is the length of one slide: |5 + 2i|.
+
+**Step 1: Subtract.** (4 + 3i) − (−1 + i) = 5 + 2i.
+
+**Step 2: Take the modulus.** Distance = |5 + 2i| = √(25 + 4) = √29 ≈ 5.385.
+
+**Answer:** distance = |5 + 2i| = sqrt(29) = 5.385
+
+#### Test 1 review 1.3.1: polar and exponential form of −1 + i√3
+
+**Problem.** Write z = −1 + i√3 in polar form r(cos θ + i sin θ) and exponential form re^(iθ). What is Arg(z)?
+
+**The idea:** Read the polar address of the dot at (−1, √3): length 2, second quadrant, Arg z = 120°.
+
+**Step 1: Modulus.** r = |z| = √((−1)² + (√3)²) = √4 = 2.
+
+**Step 2: Quadrant and reference angle.** x < 0 and y > 0: quadrant II. tan θ_ref = √3/1, so θ_ref = π/3 and θ = π − π/3 = 2π/3.
+
+**Step 3: Write both forms.** z = 2(cos 2π/3 + i sin 2π/3) = 2e^(i2π/3).
+
+**Step 4: State Arg.** 2π/3 lies in (−π, π], so Arg z = 2π/3. (And arg z = {2π/3 + 2πk}.)
+
+**Answer:** z = 2(cos(2pi/3) + i sin(2pi/3)) = 2e^(i 2pi/3); Arg z = 2pi/3; arg z = {2pi/3 + 2 pi k}
+
+- **Trap:** Taking arctan(−√3) = −π/3 as the angle. That is quadrant IV; locate the quadrant first.
+
+#### Test 1 review 1.3.2: (√3 + i)¹⁰ by polar form
+
+**Problem.** Use polar form to compute (√3 + i)¹⁰. Express the final answer in Cartesian form x + iy.
+
+**The idea:** The same move (turn π/6, stretch 2) ten times; wrap 10π/6 onto the home step −π/3.
+
+**Step 1: Polar form of the base.** |√3 + i| = √(3 + 1) = 2 and the point is in quadrant I with tan θ = 1/√3, so θ = π/6: √3 + i = 2e^(iπ/6).
+
+**Step 2: Raise to the power (De Moivre).** (2e^(iπ/6))¹⁰ = 2¹⁰e^(i10π/6) = 1024 e^(i5π/3).
+
+**Step 3: Convert back.** cos 5π/3 = 1/2 and sin 5π/3 = −√3/2, so (√3 + i)¹⁰ = 1024(1/2 − (√3/2) i) = 512 − 512√3 i.
+
+**Answer:** (sqrt(3) + i)^10 = 1024 e^(i 5pi/3) = 512 - 512 sqrt(3) i (about 512 - 886.81i); Arg = -pi/3
+
+**Note:** 5π/3 is the same direction as −π/3, which is the Arg of the answer.
+
+- **Trap:** Multiplying the modulus by 10 instead of raising it: 2¹⁰ = 1024, not 20.
+
+#### Test 1 review 1.4.1: the 5th roots of unity
+
+**Problem.** Find and sketch the 5th roots of unity.
+
+**The idea:** Divide the staircase of 1 (arg 1 = {2πk}) by 5: five points 72° apart on the unit circle.
+
+**Step 1: Write 1 in polar form with every angle.** 1 = e^(i2πk), k any integer.
+
+**Step 2: Take fifth roots.** z⁵ = 1 gives |z| = 1 and 5θ = 2πk, so zₖ = e^(i2πk/5) for k = 0, 1, 2, 3, 4. (k = 5 repeats k = 0.)
+
+**Step 3: List and sketch.** 1, e^(i2π/5) ≈ 0.309 + 0.951i, e^(i4π/5) ≈ −0.809 + 0.588i, e^(i6π/5) ≈ −0.809 − 0.588i, e^(i8π/5) ≈ 0.309 − 0.951i. Sketch: five points on the unit circle, 72 degrees apart, starting at 1: a regular pentagon.
+
+**Answer:** z_k = e^(i 2 pi k/5), k = 0..4: 1; 0.309 + 0.951i; -0.809 + 0.588i; -0.809 - 0.588i; 0.309 - 0.951i; all but 1 are primitive
+
+- **Trap:** Stopping at one root. An n-th root problem has n answers.
+
+#### Test 1 review 1.4.2: the 4th roots of −16
+
+**Problem.** Find all the 4th roots of −16. Express answers in both exponential and Cartesian forms.
+
+**The idea:** −16 is 16 at Arg π; divide the staircase arg(−16) by 4: radius 2, angles π/4 + kπ/2.
+
+**Step 1: Polar form of −16 with every angle.** −16 = 16e^(i(π + 2πk)).
+
+**Step 2: Take fourth roots.** |z| = 16^(1/4) = 2 and θ = (π + 2πk)/4, k = 0, 1, 2, 3: 2e^(iπ/4), 2e^(i3π/4), 2e^(i5π/4), 2e^(i7π/4).
+
+**Step 3: Convert to Cartesian.** 2 cos π/4 = 2 sin π/4 = √2, so the roots are √2 + √2 i, −√2 + √2 i, −√2 − √2 i, √2 − √2 i.
+
+**Answer:** 2e^(i pi/4), 2e^(i 3pi/4), 2e^(i 5pi/4), 2e^(i 7pi/4) = sqrt(2) + sqrt(2)i, -sqrt(2) + sqrt(2)i, -sqrt(2) - sqrt(2)i, sqrt(2) - sqrt(2)i; as Arg values the angles are pi/4, 3pi/4, -3pi/4, -pi/4
+
+- **Trap:** Using angle 0 for −16. A negative real number has angle π.
+
+#### Test 1 review 1.4.3: solve z² − 4z + 13 = 0
+
+**Problem.** Use the quadratic formula to solve z² − 4z + 13 = 0.
+
+**The idea:** (z − 2)² = −9, so z − 2 is a square root of −9 (±3i), then slide by 2; the roots are a mirror pair.
+
+**Step 1: Quadratic formula.** z = (4 ±√(16 − 52))/2 = (4 ±√(−36))/2.
+
+**Step 2: Square root of a negative number.** √(−36) = 6i (the two square roots of −36 are ±6i, and the ± covers both).
+
+**Step 3: Simplify.** z = (4 ±6i)/2 = 2 ±3i.
+
+**Answer:** z = (4 +- sqrt(-36))/2 = 2 + 3i or 2 - 3i
+
+**Note:** Check: (2 + 3i)² − 4(2 + 3i) + 13 = (−5 + 12i) − 8 − 12i + 13 = 0. Real coefficients give a conjugate pair.
+
+#### Test 1 review 1.5.1: parameterize a line segment
+
+**Problem.** Find a parameterization of the line from 2 + i to −3 − 3i.
+
+**The idea:** A slide that grows with time: start + t·(end − start).
+
+**Step 1: Write the formula.** The segment from z₀ to z₁ is z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1.
+
+**Step 2: Direction.** z₁ − z₀ = (−3 − 3i) − (2 + i) = −5 − 4i.
+
+**Step 3: Substitute.** z(t) = (2 + i) + t(−5 − 4i) = (2 − 5t) + i(1 − 4t), 0 ≤ t ≤ 1. Check: z(0) = 2 + i, z(1) = −3 − 3i.
+
+**Answer:** z(t) = (2 - 5t) + i(1 - 4t), 0 <= t <= 1
+
+- **Trap:** Leaving out the interval 0 ≤ t ≤ 1. Without it the formula is the whole line.
+
+#### Test 1 review 1.5.2: open, closed, connected, bounded?
+
+**Problem.** Consider S = {z ∈ ℂ: 1 < |z + i| ≤ 3}. Is S open, closed, or neither? Is S bounded? What are the boundary points of S? Is S a domain? Why or why not?
+
+**The idea:** An annulus around −i; the inner circle is left out, the outer circle is kept in; decide each word by looking at a tiny disk.
+
+**Step 1: Describe the set.** |z + i| = |z − (−i)| is the distance to −i. S is the ring (annulus) around −i between radius 1 and radius 3; the inner circle is left out, the outer circle is included.
+
+**Step 2: Open? Closed?.** Not open: a point on the outer circle |z + i| = 3 is in S, but every disk around it contains points outside S. Not closed: the points of the inner circle |z + i| = 1 are boundary points of S that are not in S. So S is neither.
+
+**Step 3: Bounded? Boundary?.** Bounded: S lies inside the disk |z| < 5. Boundary points: the two circles |z + i| = 1 and |z + i| = 3.
+
+**Step 4: Domain?.** A domain is an open connected set. S is connected but not open, so it is not a domain. (It is a region.)
+
+**Answer:** neither open nor closed; bounded; boundary = {|z + i| = 1} union {|z + i| = 3}; not a domain (not open); it is a region (connected)
+
+- **Trap:** "Not open, so closed." A set can be neither.
+
+### Chapter 2
+
+#### Test 1 review 2.1.1: u + iv form of z² + iz
+
+**Problem.** Express f(z) = z² + iz in the form u(x, y) + iv(x, y) and u(r, θ) + iv(r, θ).
+
+**The idea:** Expand (x + iy)² + i(x + iy); or, with θ a name for arg z, r²e^(2iθ) + re^(i(θ + π/2)) because i is a quarter turn.
+
+**Step 1: Substitute z = x + iy.** f(z) = (x + iy)² + i(x + iy) = x² − y² + 2ixy + ix − y.
+
+**Step 2: Collect real and imaginary parts.** u(x, y) = x² − y² − y and v(x, y) = 2xy + x.
+
+**Step 3: Substitute z = re^(iθ).** z² = r²(cos 2θ + i sin 2θ) and iz = ir(cos θ + i sin θ) = −r sin θ + ir cos θ.
+
+**Step 4: Collect.** u(r, θ) = r² cos 2θ − r sin θ and v(r, θ) = r² sin 2θ + r cos θ.
+
+**Answer:** u = x^2 - y^2 - y, v = 2xy + x; u = r^2 cos(2 theta) - r sin(theta), v = r^2 sin(2 theta) + r cos(theta)
+
+**Note:** Check at z = 1 + i: f = 2i + i − 1 = −1 + 3i, and u = 1 − 1 − 1 = −1, v = 2 + 1 = 3.
+
+#### Test 1 review 2.1.2: image of the line x = 2 under z²
+
+**Problem.** Determine the image of the vertical line x = 2 under w = z². Describe the resulting curve in the w-plane.
+
+**The idea:** Push the line forward with y as the clock: u = 4 − y², v = 4y; eliminate y.
+
+**Step 1: Parameterize the line.** Points of the line are z = 2 + iy, y real.
+
+**Step 2: Apply the map.** w = z² = (2 + iy)² = (4 − y²) + 4iy, so u = 4 − y² and v = 4y.
+
+**Step 3: Eliminate the parameter.** y = v/4, so u = 4 − v²/16.
+
+**Step 4: Describe.** A parabola in the w-plane with vertex at w = 4, opening to the left, crossing the v-axis at v = ±8.
+
+**Answer:** parabola u = 4 - v^2/16 (vertex 4, opens left, focus 0)
+
+#### Test 1 review 2.1.3: image of the line x = 2 under iz − 2i
+
+**Problem.** Find the image of the line x = 2 under f(z) = iz − 2i. What does this linear transformation do to the plane in general?
+
+**The idea:** i(z − 2): slide left 2, quarter turn; the line x = 2 lands on the real axis.
+
+**Step 1: Parameterize the line.** z = 2 + iy, y real.
+
+**Step 2: Apply the map.** f(z) = i(2 + iy) − 2i = 2i − y − 2i = −y.
+
+**Step 3: Describe the image.** −y takes every real value, so the image is the real axis v = 0.
+
+**Step 4: In general.** f(z) = iz − 2i with i = e^(iπ/2): rotate the plane by π/2 counterclockwise about 0 (no stretch, since |i| = 1), then translate by −2i. Equivalently f(z) = i(z − 2): translate by −2, then rotate.
+
+**Answer:** the real axis (v = 0); in general: rotate by pi/2 (a quarter turn) counterclockwise, then slide by -2i
+
+#### Test 1 review 2.2.1: image of a sector under z³
+
+**Problem.** Find the image of the sector 0 < arg(z) < π/4 under w = z³.
+
+**The idea:** zⁿ multiplies every name of arg z by n; the fan opens three times wider.
+
+**Step 1: Write z in polar form.** z = re^(iθ) with r > 0 and 0 < θ < π/4.
+
+**Step 2: Apply the map.** w = z³ = r³e^(i3θ): the modulus is cubed and the angle is tripled.
+
+**Step 3: Translate the conditions.** r³ takes every positive value, and 0 < 3θ < 3π/4.
+
+**Step 4: Describe the image.** The sector 0 < arg w < 3π/4.
+
+**Answer:** the sector 0 < arg w < 3pi/4
+
+- **Trap:** Cubing the angle bound instead of tripling it.
+
+#### Test 1 review 2.2.2: principal square root of 2i
+
+**Problem.** Compute the principal value of the square root of 2i, i.e. (2i)^(1/2) on the principal branch.
+
+**The idea:** |2i| = 2 and Arg(2i) = π/2; take the square root of the length and halve the angle.
+
+**Step 1: Polar form with the principal angle.** 2i = 2e^(iπ/2), and Arg(2i) = π/2.
+
+**Step 2: Principal square root.** z^(1/2) = √r e^(i Arg z/2), so (2i)^(1/2) = √2 e^(iπ/4).
+
+**Step 3: Convert.** √2(√2/2 + (√2/2) i) = 1 + i.
+
+**Answer:** (2i)^(1/2) = sqrt(2) e^(i Arg(2i)/2) = sqrt(2) e^(i pi/4) = 1 + i, using Arg(2i) = pi/2 (the other square root is -1 - i)
+
+**Note:** Check: (1 + i)² = 1 + 2i − 1 = 2i. The other square root is −1 − i; it is not the principal value.
+
+#### Test 1 review 2.3.1: a limit along two paths
+
+**Problem.** Find lim(z→0) (x² − y² + i2xy)/(x² + y²) as z → 0 along the curve y = x².
+
+**The idea:** The expression is z/conj z = e^(2iθ) (θ a name for arg z): it remembers only the direction; y = x² arrives tangent to the real axis.
+
+**Step 1: Substitute the curve.** On y = x²: (x² − x⁴ + 2ix³)/(x² + x⁴).
+
+**Step 2: Cancel x².** For x ≠ 0 this is (1 − x² + 2ix)/(1 + x²).
+
+**Step 3: Take the limit.** As x → 0: (1 − 0 + 0)/(1 + 0) = 1.
+
+**Answer:** 1 along y = x^2 (the full limit at 0 does not exist)
+
+**Note:** The expression is z²/(|z|²) = z/(z̄). Along the imaginary axis (x = 0) it is (−y²)/y² = −1. Two paths give 1 and −1, so the full limit at 0 does not exist; the problem only asks for the one path.
+
+#### Test 1 review 2.4.1: a cube-root branch continuous on the negative axis
+
+**Problem.** Find a branch of the cube root of z that is continuous along the negative x-axis.
+
+**The idea:** Choose a window of steps whose seam is not the negative real axis.
+
+**Step 1: See the problem.** The principal cube root r^(1/3)e^(i Arg z/3) uses −π < Arg z ≤ π. Arg jumps across the negative real axis, so that branch is not continuous there.
+
+**Step 2: Move the cut.** Choose the angle in a window whose ends are not at the negative real axis: write z = re^(iθ) with 0 < θ ≤ 2π (the professor's log_α convention, α < θ ≤ α + 2π, with α = 0). The cut is now the positive real axis.
+
+**Step 3: Define the branch.** f(z) = r^(1/3)e^(iθ/3), 0 < θ ≤ 2π.
+
+**Step 4: Check.** The negative real axis is θ = π, in the middle of the window, so θ and f are continuous there. For example f(−1) = e^(iπ/3) = 1/2 + (√3/2) i, and f(−1)³ = e^(iπ) = −1.
+
+**Answer:** f(z) = r^(1/3) e^(i theta/3), with theta the name of arg z chosen in 0 < theta < 2pi (cut on the positive real axis); f(-1) = e^(i pi/3) = 1/2 + (sqrt(3)/2) i
+
+**Note:** The same idea returns on Test 2 as the branches log_α of the logarithm: choosing a branch is choosing where the cut goes.
+
+#### Test 1 review 2.5.1: image of the circle |z − 1| = 1 under 1/z
+
+**Problem.** Find the image of the circle |z − 1| = 1 under w = 1/z.
+
+**The idea:** z = 2cos θ e^(iθ) on the circle (θ = Arg z), so 1/z = ½ − (i/2)tan θ; 0 goes to ∞ so the circle must open into a line.
+
+**Step 1: Write the circle in x and y.** |z − 1| = 1 is (x − 1)² + y² = 1, that is x² + y² = 2x.
+
+**Step 2: Write the map.** w = 1/z = z̄/(|z|²) = (x − iy)/(x² + y²), so u = x/(x² + y²) and v = (−y)/(x² + y²).
+
+**Step 3: Use the circle.** On the circle (with z ≠ 0): u = x/(2x) = 1/2, while v = (−y)/(2x) takes every real value.
+
+**Step 4: Describe the image.** The vertical line Re w = 1/2. The point z = 0 of the circle goes to ∞, which is why a circle through 0 opens into a line.
+
+**Answer:** the line Re w = 1/2
+
+### Chapter 3
+
+#### Test 1 review 3.1.1: derivative of z² + z from the limit definition
+
+**Problem.** Use the limit definition of the derivative to show f(z) = z² + z is differentiable everywhere and find f′(z).
+
+**The idea:** The quotient is 2z + 1 + Δz, no direction in sight.
+
+**Step 1: Write the difference quotient.** (f(z + h) − f(z))/h = ((z + h)² + (z + h) − z² − z)/h.
+
+**Step 2: Simplify.** = (2zh + h² + h)/h = 2z + h + 1 for h ≠ 0.
+
+**Step 3: Take the limit.** As h → 0 (from any direction) this tends to 2z + 1. The limit exists for every z.
+
+**Step 4: Conclude.** So f is differentiable everywhere and f′(z) = 2z + 1.
+
+**Answer:** f'(z) = 2z + 1, for every z
+
+#### Test 1 review 3.1.2: |z|² is differentiable only at 0
+
+**Problem.** Let f(z) = |z|². Show f is differentiable only at z = 0, and thus nowhere analytic.
+
+**The idea:** The quotient tends to conj z + z e^(−2iφ) (φ names arg h): a circle of radius |z|, a point only at 0.
+
+**Step 1: Write the difference quotient.** With |z|² = zz̄: ((z + h)(z̄ + h̄) − zz̄)/h = z̄ + z h̄/h + h̄.
+
+**Step 2: Approach along the real axis.** For real h: h̄/h = 1, and the quotient tends to z̄ + z.
+
+**Step 3: Approach along the imaginary axis.** For h = ik with k real: h̄/h = −1, and the quotient tends to z̄ − z.
+
+**Step 4: Compare.** The two limits agree only if z̄ + z = z̄ − z, that is z = 0. So f is not differentiable at any z ≠ 0. At z = 0 the quotient is h̄ → 0, so f′(0) = 0.
+
+**Step 5: Conclude.** Analytic at a point means differentiable on a whole disk around it. f is differentiable only at the single point 0, so it is analytic nowhere.
+
+**Answer:** differentiable only at z = 0 (f'(0) = 0); nowhere analytic
+
+- **Trap:** Stopping at "differentiable at 0, so analytic at 0". Analytic needs a neighbourhood.
+
+#### Test 1 review 3.2.1: Cauchy-Riemann for e^x(cos y + i sin y)
+
+**Problem.** Given f(z) = e^x(cos y + i sin y), use the Cauchy–Riemann equations to verify f is entire. Then compute f′(z).
+
+**The idea:** u_x = v_y = e^x cos y, u_y = −v_x = −e^x sin y, continuous everywhere: no mirror part.
+
+**Step 1: Name u and v.** u(x, y) = e^x cos y and v(x, y) = e^x sin y.
+
+**Step 2: Compute the four partials.** u_x = e^x cos y, u_y = −e^x sin y, v_x = e^x sin y, v_y = e^x cos y.
+
+**Step 3: Check the Cauchy-Riemann equations.** u_x = v_y and u_y = −v_x at every point (x, y).
+
+**Step 4: Check continuity and conclude.** The four partials are continuous everywhere and satisfy the Cauchy-Riemann equations everywhere, so f is differentiable at every point: f is entire.
+
+**Step 5: Compute the derivative.** f′(z) = u_x + iv_x = e^x cos y + ie^x sin y = f(z).
+
+**Answer:** entire; f'(z) = e^x cos y + i e^x sin y = f(z)
+
+**Note:** This function is e^z; the computation is the proof that e^z is entire and equals its own derivative.
+
+- **Trap:** Leaving out "the partials are continuous". The Cauchy-Riemann equations alone are not enough for differentiability.
+
+### Proof Examples
+
+#### Test 1 review P1: conjugate of a product
+
+**Problem.** Show that z̄₁ · z̄₂ = conj(z₁z₂).
+
+**The idea:** Mirror negates names of arg, and −θ₁ − θ₂ = −(θ₁ + θ₂); in C, expand both sides.
+
+**Step 1: Name the variables.** Let z₁ = x₁ + iy₁ and z₂ = x₂ + iy₂.
+
+**Step 2: Compute the left side.** z̄₁ · z̄₂ = (x₁ − iy₁)(x₂ − iy₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).
+
+**Step 3: Compute the right side.** z₁z₂ = (x₁x₂ − y₁y₂) + i(x₁y₂ + x₂y₁), so conj(z₁z₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).
+
+**Step 4: Compare.** The two sides are the same expression. Therefore z̄₁ · z̄₂ = conj(z₁z₂).
+
+**Answer:** conj(z1) conj(z2) = (x1 x2 - y1 y2) - i(x1 y2 + x2 y1) = conj(z1 z2)
+
+#### Test 1 review P2: |z| = √(z z̄)
+
+**Problem.** Show that |z| = √(z · z̄).
+
+**The idea:** Spin and unspin cancel: re^(iθ)·re^(−iθ) = r² (θ a name for arg z).
+
+**Step 1: Name the variables.** Let z = x + iy, so z̄ = x − iy and |z| = √(x² + y²) by definition.
+
+**Step 2: Compute z·z̄.** zz̄ = (x + iy)(x − iy) = x² − ixy + ixy − i²y² = x² + y².
+
+**Step 3: Take the square root.** x² + y² is a nonnegative real number, so √(zz̄) = √(x² + y²) = |z|.
+
+**Answer:** z conj(z) = x^2 + y^2 = |z|^2, so |z| = sqrt(z conj(z)); for z = 3 - 2i that is sqrt(13)
+
+#### Test 1 review P3: composition of two linear transformations
+
+**Problem.** Prove that the composition of two linear transformations is a linear transformation.
+
+**The idea:** a(cz + d) + b = (ac)z + (ad + b): spins add, stretches multiply.
+
+**Step 1: Name the maps.** A linear transformation has the form T(z) = az + b with a ≠ 0. Let T₁(z) = az + b and T₂(z) = cz + d with a ≠ 0 and c ≠ 0.
+
+**Step 2: Compose.** T₁(T₂(z)) = a(cz + d) + b = (ac)z + (ad + b).
+
+**Step 3: Check the form.** This is Az + B with A = ac and B = ad + b, and A ≠ 0 because a ≠ 0 and c ≠ 0.
+
+**Step 4: Conclude.** Therefore the composition of two linear transformations is a linear transformation.
+
+**Answer:** a(cz + d) + b = (ac) z + (ad + b): linear with coefficient ac and shift ad + b
+
+- **Trap:** Forgetting to say why ac ≠ 0.
+
+#### Test 1 review P4: image of the unit circle under (1 + i)z
+
+**Problem.** Show that the image of the circle of radius 1 centered at 0 under f(z) = (1 + i)z is the circle of radius √2 centered at 0.
+
+**The idea:** 1 + i = √2e^(iπ/4): stretch by √2, spin by Arg = 45°; and every point of the big circle is hit.
+
+**Step 1: Name the sets.** Let A = {z: |z| = 1} and B = {w: |w| = √2}. "The image of A is B" is two claims: every point of A lands in B, and every point of B is hit.
+
+**Step 2: Into.** If |z| = 1 then |f(z)| = |(1 + i)z| = |1 + i||z| = √2 · 1 = √2. So f(z) is in B.
+
+**Step 3: Onto.** Take any w with |w| = √2. Choose z = w/(1 + i). Then |z| = |w|/|1 + i| = √2/√2 = 1, so z is in A, and f(z) = (1 + i) · w/(1 + i) = w.
+
+**Step 4: Conclude.** Therefore the image of the unit circle under f is the circle of radius √2 centred at 0.
+
+**Answer:** (1 + i) = sqrt(2) e^(i pi/4): w = sqrt(2) e^(i(t + pi/4)) covers the whole circle |w| = sqrt(2)
+
+**Note:** This is the "into, onto" format of Test 2 without the one-to-one claim. Geometrically 1 + i = √2e^(iπ/4): stretch by √2, rotate by π/4.
+
+- **Trap:** Proving only |f(z)| = √2. That shows the image is inside the circle, not that it is the whole circle.
+
+#### Test 1 review P5: a limit that does not exist
+
+**Problem.** Show that lim(z→0) (Re(1 + z) − 1)/z does not exist.
+
+**The idea:** x/z = cos θ e^(−iθ) (θ a name for arg z) depends on direction: 1 along the real axis, 0 along the imaginary axis.
+
+**Step 1: Simplify.** With z = x + iy: Re(1 + z) − 1 = (1 + x) − 1 = x. So the expression is x/z = x/(x + iy).
+
+**Step 2: First path: the real axis.** z = x, y = 0: x/x = 1 → 1 as x → 0.
+
+**Step 3: Second path: the imaginary axis.** z = iy, x = 0: 0/(iy) = 0 → 0 as y → 0.
+
+**Step 4: Conclude.** The two paths give different limits, 1 ≠ 0. A limit must be the same along every path, so the limit does not exist.
+
+**Answer:** x/z -> 1 along the real axis and 0 along the imaginary axis, so the limit does not exist
+
+#### Test 1 review P6: Re z is not differentiable
+
+**Problem.** Show that f(z) = Re(z) is not differentiable.
+
+**The idea:** Same quotient as P5 at every point; or CR: u_x = 1 ≠ 0 = v_y; or: Re is a squash, not a spin-and-stretch.
+
+**Step 1: Write the difference quotient.** At any point z: (f(z + h) − f(z))/h = (Re(z + h) − Re z)/h = (Re h)/h.
+
+**Step 2: First path: real h.** h real: h/h = 1 → 1.
+
+**Step 3: Second path: imaginary h.** h = ik, k real: 0/(ik) = 0 → 0.
+
+**Step 4: Conclude.** The limit of the difference quotient does not exist, at any z. So f(z) = Re z is differentiable nowhere.
+
+**Answer:** (Re(z + h) - Re z)/h = Re(h)/h is 1 for real h and 0 for imaginary h, so f is differentiable nowhere
+
+**Note:** Second proof by the Cauchy-Riemann equations: u = x, v = 0, so u_x = 1 ≠ 0 = v_y at every point. A function that is differentiable at a point must satisfy the equations there.
+
+#### Test 1 review P7: entire with constant real part is constant
+
+**Problem.** Suppose f = u + iv is entire and u(x, y) = c (a real constant) everywhere. Use Cauchy–Riemann to prove f is constant.
+
+**The idea:** u_x = u_y = 0, so CR forces v_x = v_y = 0, so f′ = 0 and f is constant.
+
+**Step 1: Differentiate the hypothesis.** u(x, y) = c everywhere, so u_x = 0 and u_y = 0 everywhere.
+
+**Step 2: Apply the Cauchy-Riemann equations.** f is entire, so u_x = v_y and u_y = −v_x at every point. Hence v_y = 0 and v_x = 0 everywhere.
+
+**Step 3: Compute the derivative.** f′(z) = u_x + iv_x = 0 + i · 0 = 0 for every z.
+
+**Step 4: Conclude.** A function whose derivative is 0 throughout a domain is constant there. The plane is a domain, so f is constant.
+
+**Answer:** u = c gives u_x = u_y = 0; CR gives v_y = v_x = 0; so f' = 0 and f is constant
+
+**Note:** Directly: v_x = v_y = 0 everywhere means v is a real constant k, so f = c + ik.
+
+- **Trap:** Stopping at v_x = v_y = 0 without the last line that says why that makes f constant.
