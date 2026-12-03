@@ -678,5 +678,5 @@ export function mount(el, ctx) {
 }
 
 function setHash(ctx, route) {
-  try { history.replaceState(null, '', ctx.href(route)); } catch { /* sandboxed history */ }
+  try { history.replaceState(history.state, '', ctx.href(route)); } catch { /* sandboxed history */ }
 }

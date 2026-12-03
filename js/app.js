@@ -13,7 +13,7 @@ import { createStore } from './core/store.js';
 import { watchIds } from './core/ids.js';
 import { watchWideMath } from './core/fitmath.js';
 import { watchRangeFill } from './core/rangefill.js';
-import { captureAnchor, restoreAnchor, watchCompactHeader } from './core/anchor.js';
+import { captureAnchor, restoreAnchor, restoreScrollY, watchCompactHeader } from './core/anchor.js';
 
 export const SITE_TITLE = 'One Point, Two Addresses';
 
@@ -195,7 +195,7 @@ export function start() {
   if (!view || !nav) throw new Error('index.html must contain #view and #site-nav');
 
   const store = createStore('mv:');
-  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null };
+  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null, entry: null };
   const cleanups = [];
   const listen = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
@@ -207,6 +207,28 @@ export function start() {
   } catch {
     /* not available */
   }
+
+  // Back and Forward return to where the reader was. Every history entry gets a key in history.state; the scroll offset
+  // of the entry on screen is kept in memory under that key and put back when the browser returns to it.
+  const scrollMemo = new Map();
+  let entrySeq = 0;
+  function entryKey() {
+    try {
+      const s = history.state;
+      if (s && typeof s === 'object' && typeof s.mvEntry === 'string') return s.mvEntry;
+      const key = `${Date.now().toString(36)}-${++entrySeq}`;
+      history.replaceState({ ...(s && typeof s === 'object' ? s : {}), mvEntry: key }, '');
+      return key;
+    } catch {
+      return null;
+    }
+  }
+  // A scroll that arrives after the address changed but before the new page is drawn belongs to no entry: skip it.
+  listen(window, 'scroll', () => {
+    let s = null;
+    try { s = history.state; } catch { /* sandboxed history */ }
+    if (state.entry && s && s.mvEntry === state.entry) scrollMemo.set(state.entry, window.scrollY || 0);
+  }, { passive: true });
 
   // ------------------------------------------------------------ navigation list
 
@@ -474,9 +496,13 @@ export function start() {
     if (st) {
       const canon = joinHash(focusId, state.route);
       if (location.hash !== canon) {
-        try { history.replaceState(null, '', canon); } catch { /* sandboxed history */ }
+        try { history.replaceState(history.state, '', canon); } catch { /* sandboxed history */ }
       }
     }
+    // A different history entry that was on screen before (Back, Forward): remember where it was scrolled to.
+    const entry = entryKey();
+    const backTo = entry && entry !== state.entry && !anchor ? scrollMemo.get(entry) || 0 : 0;
+    state.entry = entry;
 
     setNavOpen(false);
     view.replaceChildren();
@@ -528,6 +554,8 @@ export function start() {
           if (seq !== state.seq) return;
         }
         if (handled !== true && anchor.dom) state.stopAnchor = restoreAnchor(view, anchor.dom);
+      } else if (backTo > 4) {
+        state.stopAnchor = restoreScrollY(backTo);
       }
     } catch (err) {
       // A superseded navigation must not touch the timer: it now belongs to the newer one.
