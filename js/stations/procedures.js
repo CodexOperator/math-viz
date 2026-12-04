@@ -110,7 +110,7 @@ export function mount(el, ctx) {
   }
   for (const g of groups) {
     const place = get('place', g.place);
-    chooser.append(titleEl('h3', { class: 'procs-group' }, place ? place.short || place.title : 'Other'));
+    chooser.append(titleEl('h2', { class: 'procs-group' }, place ? place.short || place.title : 'Other'));
     const ul = h('ul', { class: 'procs-list' });
     for (const p of g.rows) {
       const b = h('button', { type: 'button', class: 'procs-pick', id: `procedures-pick-${p.id}`, 'data-proc': p.id, 'aria-current': 'false' },
