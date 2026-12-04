@@ -1433,6 +1433,8 @@ const VIEW_CSS = `
   color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 .three-reset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (pointer: coarse) { .three-reset { min-height: 40px; } }
+/* The button keeps its size; an invisible ::after makes the area that takes a tap at least 44px tall. */
+.three-reset::after { content: ""; position: absolute; inset: -5px; }
 .three-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
   text-align: center; font: 14px/1.4 var(--font, system-ui, sans-serif); color: var(--text); background: var(--surface-2);
   box-sizing: border-box; }

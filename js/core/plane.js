@@ -46,6 +46,7 @@ const MSG_LAYER_FAILED = 'Part of this picture could not be drawn. The numbers b
 const MSG_AT_MIN = 'That is as far in as it goes.';
 const MSG_AT_MAX = 'That is as far out as it goes.';
 const MSG_HANDLE_HINT = 'Drag this point, or use the arrow keys. Shift moves 10 times as far, Alt a tenth as far.';
+const COMPACT_W = 380;                                        // a plane narrower than this puts its zoom buttons in one row
 const MSG_KEYS = 'Arrow keys pan, plus and minus zoom, zero resets the view.';
 
 // Tokens only: every colour below is var(--token, system-colour keyword).
@@ -98,6 +99,11 @@ const PLANE_CSS = `
   border-radius:var(--radius,8px);background:var(--surface,Canvas);color:var(--text,CanvasText);
   font:500 12px/1.3 var(--font,system-ui,sans-serif);z-index:2000}
 @media (pointer:coarse){.plane-handle{--hit-min:var(--tap,44px)}.plane-btn{min-width:40px;height:40px}}
+/* A small plane (under 380px wide, set in resize()): the three buttons sit in one short row in the corner, not a column down the side, so
+   the axis names and tick numbers keep their places. Each still takes a 44px tall touch. */
+.plane[data-compact] .plane-controls{flex-direction:row;gap:4px;top:6px;right:6px}
+.plane[data-compact] .plane-btn{position:relative;min-width:34px;height:34px;padding:0 6px}
+.plane[data-compact] .plane-btn::after{content:"";position:absolute;inset:-5px -2px}
 @media (prefers-reduced-motion:no-preference){.plane-handle-dot{transition:transform 80ms}}
 `;
 
@@ -1551,6 +1557,7 @@ export function createPlane(container, options) {
     w = cw; h = ch; dpr = ratio; measured = true;
     canvas.width = Math.round(cw * dpr);                     // resets the context state
     canvas.height = Math.round(ch * dpr);
+    el.toggleAttribute('data-compact', cw < COMPACT_W);
     measureControls();
     refreshTransform(); syncDataAttrs(); positionHandles(); requestDraw();
     stats.resizes++;

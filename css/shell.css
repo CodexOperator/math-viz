@@ -16,3 +16,19 @@
   outline-offset: 0;
   border-radius: 4px;
 }
+
+/* Inline maths that scrolls sideways fades out at its right edge, like display maths (.tex-block.is-scroll), so a
+   formula that runs on does not read as cut off. The fade is a mask, so it takes the colour of whatever is behind it
+   in either theme. It goes away at the end of the scroll (js/core/fitmath.js sets .at-end) and while the formula has
+   keyboard focus, so the focus ring is whole. */
+.rich-math.is-wide {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  scrollbar-width: thin;
+}
+
+.rich-math.is-wide.at-end,
+.rich-math.is-wide:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
