@@ -19,6 +19,7 @@ import { PROCEDURES } from './t2/procedures.js';
 import { PROBLEMS_T2 } from './t2/problems.js';
 import { T1_SOLUTIONS, PROOF_TYPES_T1 } from './t1/solutions.js';
 import { HW_CH1_PROBLEMS } from './t1/problems-hw-ch1.js';
+import { T1_HW_CH2 } from './t1/problems-hw-ch2.js';
 
 export const GUIDE_META = deepFreeze({
   title: 'Complex Analysis Study Guide',
@@ -35,7 +36,7 @@ export const GUIDE_META = deepFreeze({
     { id: 'pc', title: 'Part C. The 16 tricks', focus: ['t2'], sections: ['g15'] },
     { id: 'pe', title: 'Part D. Writing the proofs', focus: ['t2'], sections: ['g7', 'g5', 'g6', 'g16'] },
     { id: 'pf', title: 'Part E. Worked problems', focus: ['t2'], sections: ['g17', 'g21'] },
-    { id: 'pd', title: 'Part F. Test 1 for the Final: review, proof formats, worked problems', focus: ['t1'], sections: ['g-final', 'g18', 'g19', 'g20', 'g23', 'g22', 'g24'] },
+    { id: 'pd', title: 'Part F. Test 1 for the Final: review, proof formats, worked problems', focus: ['t1'], sections: ['g-final', 'g18', 'g19', 'g20', 'g23', 'g22', 'g24', 'g25'] },
   ],
 });
 
@@ -575,6 +576,14 @@ export const GUIDE = deepFreeze([
         { t: 'h', text: `HW${n}: ${where}` }, ...hwSet(HW_CH1_PROBLEMS, n, false),
         { t: 'h', text: `Like HW${n}: practice from the same exercises` }, ...hwSet(HW_CH1_PROBLEMS, n, true),
       ]),
+    ],
+  },
+  {
+    id: 'g25', n: 25, title: 'Chapter 2 homework (HW4, HW5) and practice like it, worked', focus: ['t1'], section: '2.1 to 2.5', place: null,
+    blocks: [
+      { t: 'p', text: T`The assigned problems of HW4 (Sections 2.1, 2.2) and HW5 (Sections 2.3 to 2.5), then practice problems taken from the same exercise sets of the book.` },
+      ...[['2.1', 'Functions and linear mappings (2.1)'], ['2.2', 'The mappings w = zⁿ and w = z^(1/n) (2.2)'], ['2.3', 'Limits and continuity (2.3)'], ['2.4', 'Branches of functions (2.4)'], ['2.5', 'The reciprocal transformation (2.5)']]
+        .flatMap(([sec, title]) => [{ t: 'h', text: title }, ...T1_HW_CH2.filter((p) => p.source.section === sec).map((p) => ({ t: 'problem', id: p.id }))]),
     ],
   },
 ]);

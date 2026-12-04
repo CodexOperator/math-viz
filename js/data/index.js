@@ -11,6 +11,7 @@ import { GUIDE, GUIDE_META } from './guide.js';
 import { PROBLEMS as PROBLEMS_T1, routeFor as t1RouteFor } from './problems.js';
 import { T1_SOLUTIONS, PROOF_TYPES_T1 } from './t1/solutions.js';
 import { HW_CH1_PROBLEMS } from './t1/problems-hw-ch1.js';
+import { T1_HW_CH2 } from './t1/problems-hw-ch2.js';
 import { TOPICS } from './topics.js';
 import { RH_TABLES, RH_LEVELS, RH_CONCEPTS, RH_STORY, RH_PARTS, RH_SPINE, RH_PLACES, RH_TRICKS, RH_PROBLEMS, RH_PROOF,
   RH_PROOF_TYPES, RH_STATUS, RH_SOURCES, RH_GUIDE, RH_GUIDE_META } from './rh/index.js';
@@ -54,9 +55,9 @@ function adaptT1(p) {
   return out;
 }
 export const PROBLEMS_T1_VIEW = PROBLEMS_T1.map(adaptT1);
-// Test 1 homework from the book (HW1 to HW3, Chapter 1) and the practice problems like them. They are already in the
-// unified problem shape and have no `t1` id, so PROBLEMS_T1_VIEW stays the professor's 29 review problems.
-export const PROBLEMS_T1_HW = [...HW_CH1_PROBLEMS];
+// Test 1 homework from the book (HW1 to HW5, Chapters 1 and 2) and the practice problems like them. They are
+// already in the unified problem shape and have no `t1` id, so PROBLEMS_T1_VIEW stays the professor's 29 review problems.
+export const PROBLEMS_T1_HW = [...HW_CH1_PROBLEMS, ...T1_HW_CH2];
 
 const TABLES = {
   concept: CONCEPTS, trick: TRICKS, proc: PROCEDURES, proof: [...PROOF_TYPES, ...PROOF_TYPES_T1], place: PLACES, guide: GUIDE,
