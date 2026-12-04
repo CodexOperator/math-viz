@@ -93,14 +93,15 @@ function record(id, type, ok, got, expect, note = '') {
   for (const pl of data.PLACES) {
     if (!data.problems({ place: pl.id }).length) problems.push(`place ${pl.id} has no problems`);
   }
-  for (const p of data.PROBLEMS_T2) {
+  for (const p of data.PROBLEMS_T1_HW) if (!T1_STATIONS().has(p.place)) problems.push(`problem ${p.id}: unknown Test 1 station ${p.place}`);
+  for (const p of [...data.PROBLEMS_T2, ...data.PROBLEMS_T1_HW]) {
     for (const f of ['statement', 'idea']) if (!p[f]) problems.push(`problem ${p.id}: empty ${f}`);
     if (!p.steps.length) problems.push(`problem ${p.id}: no steps`);
     for (const s of p.steps) if (!s.title || !s.text) problems.push(`problem ${p.id}: a step lacks title/text`);
     if (!p.answer || !p.answer.tex || !p.answer.text) problems.push(`problem ${p.id}: no answer`);
     if (/[^\x20-\x7e]/.test(p.answer.text)) problems.push(`problem ${p.id}: answer.text is not printable ASCII`);
     if (p.source.kind === 'review' && !p.check) problems.push(`review problem ${p.id} has no check`);
-    for (const pl of p.alsoAt) if (!data.get('place', pl)) problems.push(`problem ${p.id}: unknown alsoAt ${pl}`);
+    for (const pl of p.alsoAt) if (!(data.PROBLEMS_T1_HW.includes(p) ? T1_STATIONS().has(pl) : data.get('place', pl))) problems.push(`problem ${p.id}: unknown alsoAt ${pl}`);
   }
   const reviewCount = data.problems({ sourceKind: 'review', focus: 't2' }).length;
   if (reviewCount !== 23) problems.push(`expected 23 review problems, found ${reviewCount}`);
@@ -110,7 +111,7 @@ function record(id, type, ok, got, expect, note = '') {
     if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${path}[${i}]`)); return; }
     if (o && typeof o === 'object') for (const k of Object.keys(o)) if (!['tex', 'formula', 'check', 'viz'].includes(k)) walk(o[k], `${path}.${k}`);
   };
-  for (const kind of ['CONCEPTS', 'PLACES', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id}`));
+  for (const kind of ['CONCEPTS', 'PLACES', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'PROBLEMS_T1_HW', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id}`));
   record('structure', 'lint', problems.length === 0, `${problems.length} problems`, '0 problems');
   for (const p of problems) console.log('   ', p);
 }
@@ -133,7 +134,7 @@ function record(id, type, ok, got, expect, note = '') {
       if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${path}[${i}]`, key)); return; }
       if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k !== 'check') walk(o[k], `${path}.${k}`, k);
     };
-    for (const kind of ['CONCEPTS', 'PLACES', 'SPINE', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id || x.n}`));
+    for (const kind of ['CONCEPTS', 'PLACES', 'SPINE', 'TRICKS', 'PROCEDURES', 'PROOF_TYPES', 'PROBLEMS_T2', 'PROBLEMS_T1_HW', 'GUIDE']) data[kind].forEach((x) => walk(x, `${kind}:${x.id || x.n}`));
     record('TeX (KaTeX)', 'lint', bad.length === 0, `${n} fragments, ${bad.length} rejected`, '0 rejected');
     for (const b of bad) console.log('   ', b);
   } catch (e) {
@@ -620,6 +621,13 @@ let checked = 0; let unchecked = [];
 // Test 1 worked solutions: the same specs. They are reported under the view id (t1-1-4-2) and are not part of the
 // "n of N problems" count below, which is about Test 2.
 for (const x of data.T1_SOLUTIONS) {
+  if (!x.check) continue;
+  for (const s of Array.isArray(x.check) ? x.check : [x.check]) {
+    try { runSpec(x.id, s); } catch (err) { record(x.id, s.type, false, `threw: ${err.message}`, ''); }
+  }
+}
+// Test 1 homework and practice from the book (js/data/t1/problems-hw-*.js): the same specs, also outside the Test 2 count.
+for (const x of data.PROBLEMS_T1_HW) {
   if (!x.check) continue;
   for (const s of Array.isArray(x.check) ? x.check : [x.check]) {
     try { runSpec(x.id, s); } catch (err) { record(x.id, s.type, false, `threw: ${err.message}`, ''); }

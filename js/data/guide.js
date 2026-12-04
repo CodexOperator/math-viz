@@ -18,6 +18,7 @@ import { PROOF_TYPES } from './t2/proofs.js';
 import { PROCEDURES } from './t2/procedures.js';
 import { PROBLEMS_T2 } from './t2/problems.js';
 import { T1_SOLUTIONS, PROOF_TYPES_T1 } from './t1/solutions.js';
+import { HW_CH1_PROBLEMS } from './t1/problems-hw-ch1.js';
 
 export const GUIDE_META = deepFreeze({
   title: 'Complex Analysis Study Guide',
@@ -34,7 +35,7 @@ export const GUIDE_META = deepFreeze({
     { id: 'pc', title: 'Part C. The 16 tricks', focus: ['t2'], sections: ['g15'] },
     { id: 'pe', title: 'Part D. Writing the proofs', focus: ['t2'], sections: ['g7', 'g5', 'g6', 'g16'] },
     { id: 'pf', title: 'Part E. Worked problems', focus: ['t2'], sections: ['g17', 'g21'] },
-    { id: 'pd', title: 'Part F. Test 1 for the Final: review, proof formats, worked problems', focus: ['t1'], sections: ['g-final', 'g18', 'g19', 'g20', 'g23', 'g22'] },
+    { id: 'pd', title: 'Part F. Test 1 for the Final: review, proof formats, worked problems', focus: ['t1'], sections: ['g-final', 'g18', 'g19', 'g20', 'g23', 'g22', 'g24'] },
   ],
 });
 
@@ -52,6 +53,9 @@ const NIGHT_ALSO = PROOF_TYPES.filter((p) => !NIGHT_FIVE_IDS.includes(p.id)).map
 const T1_SECTIONS = [
   ['Chapter 1', (x) => /^1\./.test(x.t1)], ['Chapter 2', (x) => /^2\./.test(x.t1)], ['Chapter 3', (x) => /^3\./.test(x.t1)], ['Proof Examples', (x) => /^P/.test(x.t1)],
 ];
+// The Chapter 1 homework sets: the assigned problems of each set, then the practice problems like them.
+const HW_SETS_CH1 = [[1, 'Section 1.2'], [2, 'Sections 1.3 to 1.5'], [3, 'Section 1.6']];
+const hwSet = (rows, n, practice) => rows.filter((p) => p.hw === n && !!p.practice === practice).map((p) => ({ t: 'problem', id: p.id }));
 const reviewCat = (cat) => PROBLEMS_T2.filter((p) => p.source.kind === 'review' && p.source.cat === cat).map((p) => ({ t: 'problem', id: p.id }));
 
 export const GUIDE = deepFreeze([
@@ -561,6 +565,16 @@ export const GUIDE = deepFreeze([
     blocks: [
       { t: 'p', text: T`In the order of the Test 1 review sheet, in the same step style as the Test 2 solutions. The site's Test 1 map shows each problem a second way (Cartesian route and polar route).` },
       ...T1_SECTIONS.flatMap(([title, pick]) => [{ t: 'h', text: title }, ...T1_SOLUTIONS.filter(pick).map((x) => ({ t: 'problem', id: x.id }))]),
+    ],
+  },
+  {
+    id: 'g24', n: 24, title: 'Chapter 1 homework (HW1 to HW3), worked, with practice like it', focus: ['t1'], section: '1.2 to 1.6', place: 'addresses',
+    blocks: [
+      { t: 'p', text: T`The assigned problems from Howell and Mathews, Chapter 1, in the same step style, each with its traps. After each set come practice problems taken from the same exercise sets of the book ("Like HW"). Numbers are those of the book's HTML edition.` },
+      ...HW_SETS_CH1.flatMap(([n, where]) => [
+        { t: 'h', text: `HW${n}: ${where}` }, ...hwSet(HW_CH1_PROBLEMS, n, false),
+        { t: 'h', text: `Like HW${n}: practice from the same exercises` }, ...hwSet(HW_CH1_PROBLEMS, n, true),
+      ]),
     ],
   },
 ]);
