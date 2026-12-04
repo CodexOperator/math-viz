@@ -69,7 +69,7 @@ export const T1_HW_CH2 = deepFreeze([
     concepts: ['mapping', 'modulus', 'modulus-multiplicative', 'distance', 'onto'],
     idea: 'A linear map turns, stretches by |3 + 4i| = 5, and slides. A disk goes to a disk: the centre goes to f(centre), the radius is multiplied by 5.',
     steps: [
-      st('Read the map', T`$f(z) = az + b$ with $a = 3 + 4i$ and $b = -2 + i$. $|a| = \sqrt{9 + 16} = 5$ and $\operatorname{Arg} a = \arctan\dfrac43 \approx 0.927$ (about $53.1^\circ$). So $f$ rotates by $\arctan\frac43$, stretches by $5$, then slides by $-2 + i$.`, ['concept:modulus', 'concept:mapping']),
+      st('Read the map', T`$f(z) = az + b$ with $a = 3 + 4i$ and $b = -2 + i$. $|a| = \sqrt{9 + 16} = 5$ and $\operatorname{Arg} a = \arctan\dfrac43 \approx 0.927$ (about $53.1$ degrees). So $f$ rotates by $\arctan\frac43$, stretches by $5$, then slides by $-2 + i$.`, ['concept:modulus', 'concept:mapping']),
       st('Send the centre', T`$f(1) = (3 + 4i) - 2 + i = 1 + 5i$.`),
       st('Compare distances', T`$w - (1 + 5i) = f(z) - f(1) = (3 + 4i)(z - 1)$, so $|w - (1 + 5i)| = 5\,|z - 1|$.`, ['concept:modulus-multiplicative', 'concept:distance']),
       st('Conclude, both directions', T`If $|z - 1| < 1$ then $|w - (1 + 5i)| < 5$. Conversely, if $|w - (1 + 5i)| < 5$, then $z = \dfrac{w + 2 - i}{3 + 4i}$ has $|z - 1| = \dfrac{|w - (1 + 5i)|}{5} < 1$ and $f(z) = w$. So the image is exactly the disk $|w - (1 + 5i)| < 5$.`, ['concept:onto']),
@@ -187,7 +187,7 @@ export const T1_HW_CH2 = deepFreeze([
       st('Write z in polar form', T`For $z \ne 0$ let $z = re^{i\theta}$ with $\theta = \operatorname{Arg} z$, so $-\pi < \theta \le \pi$. Then $z^2 = r^2e^{i2\theta}$.`, ['concept:polar-form', 'concept:de-moivre']),
       st('Write the principal root', T`The principal square root is $w^{\frac12} = |w|^{\frac12}e^{i\operatorname{Arg}(w)/2}$. So $(z^2)^{\frac12} = r\,e^{i\operatorname{Arg}(z^2)/2}$.`, ['concept:arg-vs-arg']),
       st('Case 1: the doubled angle is still on the home step', T`If $-\pi < 2\theta \le \pi$, that is $-\dfrac{\pi}{2} < \theta \le \dfrac{\pi}{2}$, then $\operatorname{Arg}(z^2) = 2\theta$ and $(z^2)^{\frac12} = re^{i\theta} = z$.`),
-      st('Case 2: it is not', T`If $\theta > \dfrac{\pi}{2}$ then $\operatorname{Arg}(z^2) = 2\theta - 2\pi$, and if $\theta \le -\dfrac{\pi}{2}$ then $\operatorname{Arg}(z^2) = 2\theta + 2\pi$. Either way $(z^2)^{\frac12} = re^{i(\theta \mp \pi)} = -z \ne z$.`, ['concept:arg-vs-arg']),
+      st('Case 2: it is not', T`If $\theta > \dfrac{\pi}{2}$ then $\operatorname{Arg}(z^2) = 2\theta - 2\pi$, and if $\theta \le -\dfrac{\pi}{2}$ then $\operatorname{Arg}(z^2) = 2\theta + 2\pi$. Either way the halved angle is $\theta - \pi$ or $\theta + \pi$, and $e^{\pm i\pi} = -1$, so $(z^2)^{\frac12} = -re^{i\theta} = -z \ne z$.`, ['concept:arg-vs-arg']),
       st('Conclude', T`$(z^2)^{\frac12} = z$ exactly when $-\dfrac{\pi}{2} < \operatorname{Arg} z \le \dfrac{\pi}{2}$: the right half-plane $\operatorname{Re} z > 0$ together with the positive imaginary axis. (It also holds at $z = 0$ if we set $0^{\frac12} = 0$.)`),
     ],
     answer: { tex: T`-\frac{\pi}{2} < \operatorname{Arg} z \le \frac{\pi}{2}: \ \ \operatorname{Re} z > 0, \ \text{or } z = iy \text{ with } y > 0 \quad (\text{and } z = 0)`, text: '-pi/2 < Arg z <= pi/2: the right half-plane Re z > 0 together with the positive imaginary axis (and z = 0). Everywhere else the principal root of z^2 is -z.' },
@@ -212,7 +212,7 @@ export const T1_HW_CH2 = deepFreeze([
       st('Write the map in polar form', T`For $z = re^{i\theta}$ with $-\pi < \theta \le \pi$, $w = z^{\frac12} = r^{\frac12}e^{i\theta/2}$. So $w = \rho e^{i\phi}$ with $\rho = \sqrt r$ and $\phi = \dfrac{\theta}{2}$.`, ['concept:polar-form']),
       st('Check the angles are principal', T`$0 < \theta < \dfrac{2\pi}{3}$ lies inside $(-\pi, \pi]$, so these $\theta$ are the principal arguments and the formula applies as written.`, ['concept:arg-vs-arg']),
       st('Map the two conditions', T`$1 < r < 9 \iff 1 < \sqrt r < 3 \iff 1 < \rho < 3$. $0 < \theta < \dfrac{2\pi}{3} \iff 0 < \phi < \dfrac{\pi}{3}$.`),
-      st('Describe and sketch', T`The image is $\{\rho e^{i\phi} : 1 < \rho < 3,\ 0 < \phi < \frac{\pi}{3}\}$: the piece of the ring between the circles $|w| = 1$ and $|w| = 3$ that lies between the positive real axis and the ray at $60^\circ$. Every point of it is $w = (w^2)^{\frac12}$ with $w^2$ in the given set, so the map is onto it.`, ['concept:mapping']),
+      st('Describe and sketch', T`The image is $\{\rho e^{i\phi} : 1 < \rho < 3,\ 0 < \phi < \frac{\pi}{3}\}$: the piece of the ring between the circles $|w| = 1$ and $|w| = 3$ that lies between the positive real axis and the ray at angle $\dfrac{\pi}{3}$. Every point of it is $w = (w^2)^{\frac12}$ with $w^2$ in the given set, so the map is onto it.`, ['concept:mapping']),
     ],
     answer: { tex: T`\left\{\rho e^{i\phi} : 1 < \rho < 3 \ \text{and} \ 0 < \phi < \frac{\pi}{3}\right\}`, text: 'the set 1 < rho < 3, 0 < phi < pi/3: a piece of the ring between |w| = 1 and |w| = 3, from angle 0 to pi/3' },
     traps: [
@@ -373,7 +373,7 @@ export const T1_HW_CH2 = deepFreeze([
     steps: [
       st('Write the map in polar form', T`$w = \rho e^{i\phi}$ with $\rho = \sqrt r$ and $\phi = \dfrac{\theta}{2}$, for $-\pi < \theta \le \pi$. The given angles are in that range.`, ['concept:polar-form', 'concept:arg-vs-arg']),
       st('Map the two conditions', T`$r > 1 \iff \rho > 1$. $\dfrac{\pi}{3} < \theta < \dfrac{\pi}{2} \iff \dfrac{\pi}{6} < \phi < \dfrac{\pi}{4}$.`),
-      st('Describe and sketch', T`The part of the sector between the rays at $30^\circ$ and $45^\circ$ that lies outside the unit circle.`, ['concept:mapping']),
+      st('Describe and sketch', T`The part of the sector between the rays at angles $\dfrac{\pi}{6}$ and $\dfrac{\pi}{4}$ that lies outside the unit circle.`, ['concept:mapping']),
     ],
     answer: { tex: T`\left\{\rho e^{i\phi} : \rho > 1 \ \text{and} \ \frac{\pi}{6} < \phi < \frac{\pi}{4}\right\}`, text: 'the set rho > 1, pi/6 < phi < pi/4' },
     traps: [T`$\sqrt1 = 1$, so the inner circle stays the unit circle, but the sector becomes half as wide.`],
@@ -387,7 +387,7 @@ export const T1_HW_CH2 = deepFreeze([
     steps: [
       st('Write the map in polar form', T`$w = \rho e^{i\phi}$ with $\rho = \sqrt r$ and $\phi = \dfrac{\theta}{2}$, for $-\pi < \theta \le \pi$.`, ['concept:polar-form', 'concept:arg-vs-arg']),
       st('Map the two conditions', T`$0 < r < 4 \iff 0 < \rho < 2$. $-\pi < \theta < \dfrac{\pi}{2} \iff -\dfrac{\pi}{2} < \phi < \dfrac{\pi}{4}$.`),
-      st('Describe and sketch', T`The part of the disk $|w| < 2$ between the negative imaginary axis and the ray at $45^\circ$: a sector of opening $\dfrac{3\pi}{4}$ in the right half-plane.`, ['concept:mapping']),
+      st('Describe and sketch', T`The part of the disk $|w| < 2$ between the negative imaginary axis and the ray at angle $\dfrac{\pi}{4}$: a sector of opening $\dfrac{3\pi}{4}$ in the right half-plane.`, ['concept:mapping']),
     ],
     answer: { tex: T`\left\{\rho e^{i\phi} : 0 < \rho < 2 \ \text{and} \ -\frac{\pi}{2} < \phi < \frac{\pi}{4}\right\}`, text: 'the set 0 < rho < 2, -pi/2 < phi < pi/4' },
     note: T`The given set is three quarters of the disk of radius $4$ (quadrant II is missing). Its image is three eighths of the disk of radius $2$.`,
@@ -423,7 +423,7 @@ export const T1_HW_CH2 = deepFreeze([
     steps: [
       st('Write the map in polar form', T`$z = re^{i\theta}$ gives $w = z^3 = r^3e^{i3\theta}$. So $\rho = r^3$ and $\phi = 3\theta$.`, ['concept:polar-form', 'concept:de-moivre']),
       st('Map the two conditions', T`$r > 2 \iff \rho > 8$. $\dfrac{\pi}{4} < \theta < \dfrac{\pi}{3} \iff \dfrac{3\pi}{4} < \phi < \pi$.`),
-      st('Describe', T`The part of the sector between the ray at $135^\circ$ and the negative real axis that lies outside the circle $|w| = 8$. The tripled angles stay below $\pi$, so nothing overlaps.`, ['concept:mapping']),
+      st('Describe', T`The part of the sector between the ray at angle $\dfrac{3\pi}{4}$ and the negative real axis that lies outside the circle $|w| = 8$. The tripled angles stay below $\pi$, so nothing overlaps.`, ['concept:mapping']),
     ],
     answer: { tex: T`\left\{\rho e^{i\phi} : \rho > 8 \ \text{and} \ \frac{3\pi}{4} < \phi < \pi\right\}`, text: 'the set rho > 8, 3 pi/4 < phi < pi' },
     note: T`The web edition prints the set as "$\frac{\pi}{4} < 0 < \frac{\pi}{3}$"; the $0$ is a misprint for $\theta$. Parts (b) and (c): under $z^4$ the image is $\rho > 16$, $\pi < \phi < \dfrac{4\pi}{3}$; under $z^6$ it is $\rho > 64$, $\dfrac{3\pi}{2} < \phi < 2\pi$.`,
@@ -433,7 +433,7 @@ export const T1_HW_CH2 = deepFreeze([
   // ================================================================================================ HW5: section 2.3
   hw(5, '2.3', '7a', {
     kind: 'compute', place: 'limits', topic: 'z²/|z|² along the line y = x',
-    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim\limits_{z \to 0} f(z)$ as $z \to 0$ along the line $y = x$.`,
+    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim_{z \to 0} f(z)$ as $z \to 0$ along the line $y = x$.`,
     concepts: ['function-limit', 're-im'],
     idea: 'Substitute y = x. The x² cancels and the value does not depend on x at all.',
     steps: [
@@ -451,7 +451,7 @@ export const T1_HW_CH2 = deepFreeze([
   }),
   hw(5, '2.3', '7c', {
     kind: 'compute', place: 'limits', topic: 'z²/|z|² along the parabola y = x²',
-    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim\limits_{z \to 0} f(z)$ as $z \to 0$ along the parabola $y = x^2$.`,
+    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim_{z \to 0} f(z)$ as $z \to 0$ along the parabola $y = x^2$.`,
     concepts: ['function-limit', 're-im', 'real-limits'],
     idea: 'Substitute y = x², cancel x², then let x → 0.',
     steps: [
@@ -473,10 +473,10 @@ export const T1_HW_CH2 = deepFreeze([
     concepts: ['function-limit', 'polar-form'],
     idea: 'Two paths into 0 give two different values (i and 1). A limit has to be the same along every path, so there is none.',
     steps: [
-      st('State what a limit requires', T`If $\lim\limits_{z \to 0} f(z) = L$ existed, then $f(z) \to L$ along every path into $0$, with the same $L$.`, ['concept:function-limit']),
+      st('State what a limit requires', T`If $\lim_{z \to 0} f(z) = L$ existed, then $f(z) \to L$ along every path into $0$, with the same $L$.`, ['concept:function-limit']),
       st('Path 1', T`Along the line $y = x$: $f(z) = i$, so the limit along this path is $i$ (part a).`),
       st('Path 2', T`Along the parabola $y = x^2$: $f(z) \to 1$ (part c).`),
-      st('Compare and conclude', T`$i \ne 1$. Two paths give two different values, so $\lim\limits_{z \to 0} f(z)$ does not exist.`),
+      st('Compare and conclude', T`$i \ne 1$. Two paths give two different values, so $\lim_{z \to 0} f(z)$ does not exist.`),
     ],
     answer: { tex: T`\lim_{z \to 0} \frac{z^2}{|z|^2} \ \text{does not exist: along } y = x \text{ it is } i \text{, along } y = x^2 \text{ it is } 1.`, text: 'The limit does not exist: along y = x the value is i, along y = x^2 it tends to 1.' },
     note: T`The reason in one line: $f(re^{i\theta}) = e^{i2\theta}$ depends on the direction $\theta$ and not on $r$. (Along $y = 2x$, part (b), the value is $-\dfrac35 + \dfrac45i$.) So $f$ cannot be made continuous at $0$, whatever value $f(0)$ is given.`,
@@ -531,14 +531,14 @@ export const T1_HW_CH2 = deepFreeze([
   // ================================================================================================ HW5: section 2.5
   hw(5, '2.5', '3a', {
     kind: 'proof', place: 'reciprocal', topic: '1/z → 0 as z → ∞, from the definition',
-    statement: T`The function $f(z)$ is said to have the limit $L$ as $z$ approaches $\infty$, and we write $\lim\limits_{z \to \infty} f(z) = L$ iff for every $\varepsilon > 0$ there exists an $R > 0$ such that $f(z) \in D_{\varepsilon}(L)$ (i.e., $|f(z) - L| < \varepsilon$) whenever $|z| > R$. Use this definition to show that $\lim\limits_{z \to \infty} \dfrac{1}{z} = 0$.`,
+    statement: T`The function $f(z)$ is said to have the limit $L$ as $z$ approaches $\infty$, and we write $\lim_{z \to \infty} f(z) = L$ iff for every $\varepsilon > 0$ there exists an $R > 0$ such that $f(z) \in D_{\varepsilon}(L)$ (i.e., $|f(z) - L| < \varepsilon$) whenever $|z| > R$. Use this definition to show that $\lim_{z \to \infty} \dfrac{1}{z} = 0$.`,
     concepts: ['function-limit', 'modulus', 'modulus-multiplicative', 'inequality-rules'],
     idea: 'We need |1/z| < ε. Since |1/z| = 1/|z|, that happens as soon as |z| > 1/ε. So R = 1/ε.',
     steps: [
       st('Let ε be given', T`Let $\varepsilon > 0$ be given. We want an $R > 0$ such that $\left|\dfrac1z - 0\right| < \varepsilon$ whenever $|z| > R$.`, ['concept:function-limit']),
       st('Choose R', T`Choose $R = \dfrac{1}{\varepsilon}$. (Scratch work: $\dfrac{1}{|z|} < \varepsilon \iff |z| > \dfrac{1}{\varepsilon}$.)`),
       st('The chain', T`Suppose $|z| > R$. Then $\left|\dfrac1z - 0\right| = \dfrac{1}{|z|} < \dfrac1R = \varepsilon$.`, ['concept:modulus-multiplicative', 'concept:inequality-rules']),
-      st('Conclude', T`So $\dfrac1z \in D_{\varepsilon}(0)$ whenever $|z| > R$. By the definition, $\lim\limits_{z \to \infty} \dfrac1z = 0$.`),
+      st('Conclude', T`So $\dfrac1z \in D_{\varepsilon}(0)$ whenever $|z| > R$. By the definition, $\lim_{z \to \infty} \dfrac1z = 0$.`),
     ],
     answer: { tex: T`R = \frac{1}{\varepsilon}: \quad |z| > R \ \Longrightarrow \ \left|\frac1z - 0\right| = \frac{1}{|z|} < \frac1R = \varepsilon`, text: 'Choose R = 1/epsilon. If |z| > R then |1/z - 0| = 1/|z| < 1/R = epsilon.' },
     note: T`"$z \to \infty$" means $|z| \to \infty$ in any direction: $z$ leaves every disk. On the Riemann sphere it is one point, the north pole.`,
@@ -555,7 +555,7 @@ export const T1_HW_CH2 = deepFreeze([
   // ------------------------------------------------------------------------------------------------ practice like HW5
   pr(5, '2.3', '7b', {
     kind: 'compute', place: 'limits', topic: 'z²/|z|² along the line y = 2x',
-    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim\limits_{z \to 0} f(z)$ as $z \to 0$ along the line $y = 2x$.`,
+    statement: T`Let $f(z) = \dfrac{z^2}{|z|^2} = \dfrac{x^2-y^2+i2xy}{x^2+y^2}$. Find $\lim_{z \to 0} f(z)$ as $z \to 0$ along the line $y = 2x$.`,
     concepts: ['function-limit', 're-im'],
     idea: 'Substitute y = 2x. The x² cancels and a constant is left.',
     steps: [
@@ -576,7 +576,7 @@ export const T1_HW_CH2 = deepFreeze([
     steps: [
       st('Along the real axis', T`For $z = x$ real, $x \ne 0$: $\overline{z} = x$, so $f(z) = \dfrac xx = 1$. The limit along this path is $1$.`, ['concept:conjugate']),
       st('Along the imaginary axis', T`For $z = iy$, $y \ne 0$: $\overline{z} = -iy$, so $f(z) = \dfrac{-iy}{iy} = -1$. The limit along this path is $-1$.`),
-      st('Compare and conclude', T`$1 \ne -1$. Two paths into $0$ give different values, so $\lim\limits_{z \to 0} \dfrac{\overline{z}}{z}$ does not exist.`, ['concept:function-limit']),
+      st('Compare and conclude', T`$1 \ne -1$. Two paths into $0$ give different values, so $\lim_{z \to 0} \dfrac{\overline{z}}{z}$ does not exist.`, ['concept:function-limit']),
     ],
     answer: { tex: T`\text{No: along the real axis } \frac{\overline{z}}{z} = 1 \text{, along the imaginary axis } \frac{\overline{z}}{z} = -1.`, text: 'No. Along the real axis the value is 1, along the imaginary axis it is -1.' },
     note: T`In polar form $\dfrac{\overline{z}}{z} = e^{-i2\theta}$: it is the conjugate of the function of Exercise 7, and it too depends only on the direction.`,
@@ -588,7 +588,7 @@ export const T1_HW_CH2 = deepFreeze([
   }),
   pr(5, '2.3', '1e', {
     kind: 'compute', place: 'limits', topic: 'a 0/0 limit by factoring',
-    statement: T`Find the following limit: $\lim\limits_{z \to 1+i} \dfrac{z^2+z-1-3i}{z^2-2z+2}$ (by factoring).`,
+    statement: T`Find the following limit: $\lim_{z \to 1+i} \dfrac{z^2+z-1-3i}{z^2-2z+2}$ (by factoring).`,
     concepts: ['function-limit', 'continuity', 'conjugate'],
     idea: 'Top and bottom are both 0 at 1 + i, so z − (1 + i) is a factor of each. Cancel it, then plug in.',
     steps: [
@@ -647,7 +647,7 @@ export const T1_HW_CH2 = deepFreeze([
       st('Find the possible angles of w', T`$w = \rho e^{i\phi}$ with $\rho = \sqrt r > 0$ and $\phi = \dfrac{\theta}{2}$. As $\theta$ runs over $(0, 2\pi]$, $\phi$ runs over $(0, \pi]$, and $\rho$ takes every positive value.`, ['concept:polar-form']),
       st('Describe the range', T`$0 < \phi < \pi$ is the open upper half-plane, and $\phi = \pi$ is the negative real axis. So the range is $\{w : \operatorname{Im} w > 0\}$ together with the negative real axis. The positive real axis ($\phi = 0$) and $w = 0$ are not in it.`),
     ],
-    answer: { tex: T`\{w : \operatorname{Im} w > 0\} \ \cup \ \{w : w \text{ real}, \ w < 0\}`, text: 'the open upper half-plane Im w > 0 together with the negative real axis' },
+    answer: { tex: T`\{w : \operatorname{Im} w > 0\} \ \text{ together with } \ \{w : w \text{ real}, \ w < 0\}`, text: 'the open upper half-plane Im w > 0 together with the negative real axis' },
     note: T`Example: $f_0(1) = -1$, because $1 = e^{i2\pi}$ on this branch. The branch cut is the positive real axis. For $\alpha = 2\pi$ (Exercise 3) the same steps give $\pi < \phi \le 2\pi$: the open lower half-plane together with the positive real axis. (The book's printed answer to Exercise 3, "$\operatorname{Im}(z) \le 0$, $z \ne 0$", also lists the negative real axis; that would need $\theta = 2\pi$, which the branch excludes.)`,
     traps: [T`Which end is included: $\theta = 2\pi$ is allowed and $\theta = 0$ is not, so the negative real axis is in the range and the positive real axis is not.`],
     check: [
@@ -657,14 +657,14 @@ export const T1_HW_CH2 = deepFreeze([
   }),
   pr(5, '2.5', '3b', {
     kind: 'proof', place: 'reciprocal', topic: '1/z → ∞ as z → 0, from the definition',
-    statement: T`$\lim\limits_{z \to z_0} f(z) = \infty$ iff for every $R > 0$ there exists $\delta > 0$ such that $|f(z)| > R$ whenever $z \in D_{\delta}^*(z_0)$ (i.e., $0 < |z-z_0| < \delta$). Use this definition to show that $\lim\limits_{z \to 0} \dfrac{1}{z} = \infty$.`,
+    statement: T`$\lim_{z \to z_0} f(z) = \infty$ iff for every $R > 0$ there exists $\delta > 0$ such that $|f(z)| > R$ whenever $z \in D_{\delta}^*(z_0)$ (i.e., $0 < |z-z_0| < \delta$). Use this definition to show that $\lim_{z \to 0} \dfrac{1}{z} = \infty$.`,
     concepts: ['function-limit', 'modulus', 'inequality-rules'],
     idea: 'We need |1/z| > R. Since |1/z| = 1/|z|, that happens as soon as |z| < 1/R. So δ = 1/R.',
     steps: [
       st('Let R be given', T`Let $R > 0$ be given. We want a $\delta > 0$ such that $\left|\dfrac1z\right| > R$ whenever $0 < |z| < \delta$.`, ['concept:function-limit']),
       st('Choose δ', T`Choose $\delta = \dfrac1R$.`),
       st('The chain', T`Suppose $0 < |z - 0| < \delta$. Then $\left|\dfrac1z\right| = \dfrac{1}{|z|} > \dfrac{1}{\delta} = R$.`, ['concept:inequality-rules']),
-      st('Conclude', T`So $\left|\dfrac1z\right| > R$ whenever $z \in D_{\delta}^*(0)$. By the definition, $\lim\limits_{z \to 0} \dfrac1z = \infty$.`),
+      st('Conclude', T`So $\left|\dfrac1z\right| > R$ whenever $z \in D_{\delta}^*(0)$. By the definition, $\lim_{z \to 0} \dfrac1z = \infty$.`),
     ],
     answer: { tex: T`\delta = \frac1R: \quad 0 < |z| < \delta \ \Longrightarrow \ \left|\frac1z\right| = \frac{1}{|z|} > \frac{1}{\delta} = R`, text: 'Choose delta = 1/R. If 0 < |z| < delta then |1/z| = 1/|z| > 1/delta = R.' },
     note: T`Compare with part (a): there $\varepsilon$ is given and $R$ is chosen; here $R$ is given and $\delta$ is chosen. The roles follow the definition being used.`,
@@ -673,7 +673,7 @@ export const T1_HW_CH2 = deepFreeze([
   }),
   pr(5, '2.5', '13', {
     kind: 'proof', place: 'reciprocal', topic: '(z + 1)/(z − 1) → 1 as z → ∞, from the definition',
-    statement: T`Use the definition in Exercise 2.5.3 to prove that $\lim\limits_{z \to \infty} \dfrac{z+1}{z-1} = 1$.`,
+    statement: T`Use the definition in Exercise 2.5.3 to prove that $\lim_{z \to \infty} \dfrac{z+1}{z-1} = 1$.`,
     concepts: ['function-limit', 'reverse-triangle', 'modulus', 'inequality-rules'],
     idea: 'f(z) − 1 = 2/(z − 1). To make it small, bound |z − 1| from below by |z| − 1 (reverse triangle inequality).',
     steps: [
@@ -681,7 +681,7 @@ export const T1_HW_CH2 = deepFreeze([
       st('Simplify the distance', T`$\dfrac{z + 1}{z - 1} - 1 = \dfrac{z + 1 - (z - 1)}{z - 1} = \dfrac{2}{z - 1}$.`),
       st('Choose R', T`Choose $R = \dfrac{2}{\varepsilon} + 1$. (Scratch work: $\dfrac{2}{|z - 1|} < \varepsilon$ needs $|z - 1| > \dfrac{2}{\varepsilon}$, and $|z - 1| \ge |z| - 1$.)`),
       st('The chain', T`Suppose $|z| > R$. Then $|z - 1| \ge |z| - 1 > \dfrac{2}{\varepsilon}$, so $\left|\dfrac{z + 1}{z - 1} - 1\right| = \dfrac{2}{|z - 1|} < \varepsilon$.`, ['concept:reverse-triangle', 'concept:inequality-rules']),
-      st('Conclude', T`By the definition, $\lim\limits_{z \to \infty} \dfrac{z + 1}{z - 1} = 1$.`),
+      st('Conclude', T`By the definition, $\lim_{z \to \infty} \dfrac{z + 1}{z - 1} = 1$.`),
     ],
     answer: { tex: T`R = \frac{2}{\varepsilon} + 1: \quad |z| > R \ \Longrightarrow \ \left|\frac{z+1}{z-1} - 1\right| = \frac{2}{|z - 1|} \le \frac{2}{|z| - 1} < \varepsilon`, text: 'Choose R = 2/epsilon + 1. If |z| > R then |(z+1)/(z-1) - 1| = 2/|z - 1| <= 2/(|z| - 1) < epsilon.' },
     traps: [T`Using $|z - 1| \le |z| + 1$. To make a fraction small you need the bottom large: use $|z - 1| \ge |z| - 1$.`, T`$R = \dfrac{2}{\varepsilon}$ is not quite enough: the $+1$ pays for the shift from $|z|$ to $|z - 1|$.`],
