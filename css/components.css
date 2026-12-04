@@ -1110,3 +1110,12 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
   .stop-pager-link[data-dir="next"] { margin-left: auto; }
   .stop-pager-link[data-dir="next"]::after { content: "\2192"; flex: none; }
 }
+
+/* ---------- tap targets in the Test 1 focus on phones (UX pass) ----------
+   The Test 1 focus keeps its smaller chips and its one-line "Show the answer" rows. They look the same, but a thumb now
+   gets a 44px tall target: an invisible ::after stretches the hit area above and below each one. */
+@media (max-width: 47.99rem) {
+  :root[data-focus="t1"] main :is(a.chip, summary) { position: relative; }
+  :root[data-focus="t1"] main a.chip::after { content: ""; position: absolute; inset: -6px 0; }
+  :root[data-focus="t1"] main summary::after { content: ""; position: absolute; inset: -9px 0; }
+}
