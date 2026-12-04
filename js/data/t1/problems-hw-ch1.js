@@ -775,7 +775,311 @@ const LIKE2 = [
   }),
 ];
 
+// ============================================================================================ HW3: section 1.6
+const EX16_1 = T`In each of the following cases, find a parameterization of the line that`;
+const EX16_2 = T`Sketch the curve $z(t) = t^2 + 2t + i(t + 1)$ given the following bounds for $t$:`;
+const EX16_3 = T`Find a parameterization of the curve that is a portion of the parabola $y = x^2$ that`;
+const EX16_5 = T`Find a parameterization of the curve that is a portion of the circle $|z| = 1$ that joins the point $-i$ to $i$ if`;
+const EX16_7 = T`Find a parameterization of the curve that is a portion of the circle $C_1(0)$ that joins the point $1$ to $i$ if`;
+const EX16_9 = T`Consider the following sets: (i) $\{z : \operatorname{Re}(z) > 1\}$; (ii) $\{z : -1 < \operatorname{Im}(z) \le 2\}$; (iii) $\{z : |z - 2 - i| \le 2\}$; (iv) $\{z : |z + 3i| > 1\}$; (v) $\{re^{i\theta} : 0 < r < 1 \text{ and } -\frac{\pi}{2} < \theta < \frac{\pi}{2}\}$; (vi) $\{re^{i\theta} : r > 1 \text{ and } \frac{\pi}{4} < \theta < \frac{\pi}{3}\}$; (vii) $\{z : |z| < 1 \text{ or } |z - 4| < 1\}$.`;
+const CURVE2 = 't^2 + 2*t + i*(t + 1)';
+
+const HW3 = [
+  hw('hw-1-6-1a', 3, '1.6', '#1(a)', {
+    place: 'curves', concepts: ['parameterization'], topic: 'a segment from the origin',
+    statement: T`${EX16_1} (a) joins the origin to the point $1 + i$.`,
+    idea: 'Start point plus t times (end − start), for 0 ≤ t ≤ 1.',
+    steps: [
+      st('Write the segment formula', T`By Equation (1.6.2), the segment from $z_0$ to $z_1$ is $z(t) = z_0 + (z_1 - z_0)t$ for $0 \le t \le 1$.`, ['concept:parameterization']),
+      st('Plug in', T`$z_0 = 0$ and $z_1 = 1 + i$: $z(t) = 0 + (1 + i)t = t + it$.`),
+      st('Check the ends', T`$z(0) = 0$ and $z(1) = 1 + i$.`),
+    ],
+    answer: { tex: T`z(t) = (1 + i)t = t + it, \quad 0 \le t \le 1`, text: 'z(t) = (1 + i)t = t + it, 0 <= t <= 1' },
+    note: T`A parameterization is not unique, but every correct one starts at $0$ and ends at $1 + i$.`,
+    traps: [
+      T`Leaving out the interval $0 \le t \le 1$. Without it the formula describes the whole line $y = x$.`,
+      T`Running the wrong way. $z(t) = (1 + i)(1 - t)$ joins $1 + i$ to the origin; that is $-C$.`,
+    ],
+    check: [
+      { type: 'value', expr: '(1 + i)*t', vars: { t: 0 }, expect: zero },
+      { type: 'value', expr: '(1 + i)*t', vars: { t: 1 }, expect: c(1, 1) },
+    ],
+  }),
+  hw('hw-1-6-1b', 3, '1.6', '#1(b)', {
+    place: 'curves', concepts: ['parameterization'], topic: 'a vertical segment',
+    statement: T`${EX16_1} (b) joins the point 1 to the point $1 + i$.`,
+    idea: 'Start point plus t times (end − start). Here end − start = i, so only the imaginary part moves.',
+    steps: [
+      st('Write the segment formula', T`$z(t) = z_0 + (z_1 - z_0)t$ for $0 \le t \le 1$, by Equation (1.6.2).`, ['concept:parameterization']),
+      st('Plug in', T`$z_0 = 1$ and $z_1 = 1 + i$, so $z_1 - z_0 = i$ and $z(t) = 1 + it$.`),
+      st('Check the ends', T`$z(0) = 1$ and $z(1) = 1 + i$. The real part stays $1$: a vertical segment.`),
+    ],
+    answer: { tex: T`z(t) = 1 + it, \quad 0 \le t \le 1`, text: 'z(t) = 1 + it, 0 <= t <= 1' },
+    traps: [
+      T`Using the end point as the direction: $z(t) = 1 + (1 + i)t$ ends at $2 + i$. The direction is $z_1 - z_0 = i$.`,
+      T`Writing $z(t) = t + i$. That is the horizontal segment from $i$ to $1 + i$, part (c).`,
+    ],
+    check: [
+      { type: 'value', expr: '1 + i*t', vars: { t: 0 }, expect: c(1, 0) },
+      { type: 'value', expr: '1 + i*t', vars: { t: 1 }, expect: c(1, 1) },
+    ],
+  }),
+  hw('hw-1-6-2a', 3, '1.6', '#2(a)', {
+    kind: 'sketch', place: 'curves', concepts: ['parameterization'], topic: 'a parabola arc from its parameterization',
+    statement: T`${EX16_2} (a) $-1 \le t \le 0$.`,
+    idea: 'Read x(t) and y(t), eliminate t to see the curve, then use the bounds for t to find which piece and which direction.',
+    steps: [
+      st('Read the parts', T`$x = t^2 + 2t$ and $y = t + 1$.`),
+      st('Eliminate t', T`Complete the square: $x = (t + 1)^2 - 1 = y^2 - 1$. The curve lies on the parabola $x = y^2 - 1$, which opens to the right and has its vertex at $(-1, 0)$.`),
+      st('Find the ends', T`$z(-1) = 1 - 2 + i \cdot 0 = -1$ and $z(0) = 0 + i = i$. As $t$ goes from $-1$ to $0$, $y$ goes from $0$ to $1$.`),
+      st('Sketch', T`Draw the arc of $x = y^2 - 1$ from the vertex $-1$ up to $i$, with an arrow toward $i$. A point in between: $z\left(-\dfrac12\right) = -\dfrac34 + \dfrac12\,i$.`),
+    ],
+    answer: { tex: T`x = y^2 - 1,\ 0 \le y \le 1: \quad \text{the arc from } z(-1) = -1 \text{ to } z(0) = i`, text: 'the arc of the parabola x = y^2 - 1 with 0 <= y <= 1, from z(-1) = -1 to z(0) = i' },
+    traps: [
+      T`Drawing the whole parabola. The bounds on $t$ keep only $0 \le y \le 1$.`,
+      T`Drawing a parabola that opens upward. Here $x$ is the square: $x = y^2 - 1$ opens to the right.`,
+      T`No arrow. A parameterized curve has a direction: from $-1$ to $i$.`,
+    ],
+    check: [
+      { type: 'value', expr: `re(${CURVE2}) - (im(${CURVE2})^2 - 1)`, vars: { t: -0.4 }, expect: zero },
+      { type: 'value', expr: CURVE2, vars: { t: -1 }, expect: c(-1, 0) },
+      { type: 'value', expr: CURVE2, vars: { t: 0 }, expect: c(0, 1) },
+      { type: 'value', expr: CURVE2, vars: { t: -0.5 }, expect: c(-0.75, 0.5) },
+    ],
+  }),
+  hw('hw-1-6-5b', 3, '1.6', '#5(b)', {
+    place: 'curves', concepts: ['parameterization', 'euler'], topic: 'the left semicircle from −i to i',
+    statement: T`${EX16_5} (b) the curve is the left semicircle.`,
+    idea: 'The right semicircle is cos t + i sin t for −π/2 ≤ t ≤ π/2. Mirror it across the imaginary axis: change the sign of the real part.',
+    steps: [
+      st('Start from the right semicircle', T`Part (a): $z(t) = \cos t + i\sin t$ for $-\dfrac{\pi}{2} \le t \le \dfrac{\pi}{2}$ goes from $-i$ through $1$ to $i$.`, ['concept:parameterization']),
+      st('Mirror across the imaginary axis', T`Change the sign of the real part: $z(t) = -\cos t + i\sin t$ for $-\dfrac{\pi}{2} \le t \le \dfrac{\pi}{2}$.`),
+      st('Check the ends and the middle', T`$z\left(-\dfrac{\pi}{2}\right) = 0 - i = -i$, $z(0) = -1$ and $z\left(\dfrac{\pi}{2}\right) = 0 + i = i$. The curve passes through $-1$, so it is the left semicircle.`),
+      st('Check it stays on the circle', T`$|z(t)|^2 = \cos^2 t + \sin^2 t = 1$.`),
+    ],
+    answer: { tex: T`z(t) = -\cos t + i\sin t, \quad -\frac{\pi}{2} \le t \le \frac{\pi}{2}`, text: 'z(t) = -cos t + i sin t, -pi/2 <= t <= pi/2' },
+    note: T`The same curve: $z(t) = e^{-it}$ for $\dfrac{\pi}{2} \le t \le \dfrac{3\pi}{2}$. Going from $-i$ to $i$ through $-1$ is clockwise.`,
+    traps: [
+      T`Writing $z(t) = e^{it}$ for $-\dfrac{\pi}{2} \le t \le \dfrac{\pi}{2}$. That passes through $1$: the right semicircle.`,
+      T`Writing $z(t) = e^{it}$ for $t$ "from $\dfrac{3\pi}{2}$ down to $\dfrac{\pi}{2}$". The parameter must increase from $a$ to $b$; to reverse the direction, replace $t$ by $-t$.`,
+    ],
+    check: [
+      { type: 'value', expr: '-cos(t) + i*sin(t)', vars: { t: -PI / 2 }, expect: c(0, -1) },
+      { type: 'value', expr: '-cos(t) + i*sin(t)', vars: { t: 0 }, expect: c(-1, 0) },
+      { type: 'value', expr: '-cos(t) + i*sin(t)', vars: { t: PI / 2 }, expect: c(0, 1) },
+      { type: 'value', expr: 'abs(-cos(t) + i*sin(t))', vars: { t: 0.9 }, expect: c(1, 0) },
+      { type: 'value', expr: 'exp(-i*t)', vars: { t: 3 * PI / 2 }, expect: c(0, 1) },
+    ],
+  }),
+  hw('hw-1-6-9a', 3, '1.6', '#9(a)', {
+    kind: 'sketch', place: 'sets', concepts: ['disk-open', 'distance', 'polar-form'], topic: 'sketching seven sets',
+    statement: T`${EX16_9} (a) Sketch each set.`,
+    idea: 'Read each condition as a line, a circle or a ray. Strict inequalities leave the edge out (dashed); ≤ puts it in (solid).',
+    steps: [
+      st('(i) A half-plane', T`$\operatorname{Re}(z) > 1$ is $x > 1$: everything to the right of the vertical line $x = 1$. The line is dashed.`),
+      st('(ii) A strip', T`$-1 < \operatorname{Im}(z) \le 2$ is $-1 < y \le 2$: the horizontal strip between $y = -1$ (dashed, left out) and $y = 2$ (solid, included).`),
+      st('(iii) A closed disk', T`$|z - (2 + i)| \le 2$: the disk with centre $2 + i$ and radius $2$, circle included (solid). It touches the imaginary axis at $i$.`, ['concept:distance']),
+      st('(iv) The outside of a disk', T`$|z - (-3i)| > 1$: everything outside the circle with centre $-3i$ and radius $1$. The circle is dashed.`),
+      st('(v) An open half-disk', T`$0 < r < 1$ and $-\dfrac{\pi}{2} < \theta < \dfrac{\pi}{2}$: the right half of the unit disk, that is, $|z| < 1$ and $\operatorname{Re}(z) > 0$. The semicircle and the segment from $-i$ to $i$ are dashed.`, ['concept:polar-form']),
+      st('(vi) A wedge outside the unit circle', T`$r > 1$ and $\dfrac{\pi}{4} < \theta < \dfrac{\pi}{3}$: the part of the wedge between the rays at the angles $\dfrac{\pi}{4}$ and $\dfrac{\pi}{3}$ (45 and 60 degrees) that lies outside the unit circle. It runs off to infinity; the two rays and the arc are dashed.`),
+      st('(vii) Two disks', T`$|z| < 1$ or $|z - 4| < 1$: two open disks of radius $1$, centred at $0$ and at $4$. They do not touch: there is a gap from $1$ to $3$ on the real axis. Both circles are dashed.`),
+    ],
+    answer: { tex: T`\text{(i) half-plane } x > 1; \ \text{(ii) strip } -1 < y \le 2; \ \text{(iii) closed disk, centre } 2 + i, \text{ radius } 2; \ \text{(iv) outside of the disk, centre } -3i, \text{ radius } 1`, text: '(i) half-plane x > 1; (ii) strip -1 < y <= 2; (iii) closed disk centre 2 + i radius 2; (iv) outside of the disk centre -3i radius 1; (v) open right half of the unit disk; (vi) wedge between the rays at pi/4 and pi/3, outside the unit circle; (vii) two separate open disks of radius 1 centred at 0 and 4' },
+    note: T`And: (v) the open right half of the unit disk; (vi) the wedge between the rays at $\dfrac{\pi}{4}$ and $\dfrac{\pi}{3}$, outside the unit circle; (vii) two separate open disks of radius $1$, centred at $0$ and $4$.`,
+    traps: [
+      T`Drawing every edge solid. Which edges belong to the set decides open, closed and region in part (b).`,
+      T`In (iv), centre $3i$. $z + 3i = z - (-3i)$: the centre is $-3i$.`,
+      T`In (v), including the origin or the segment on the imaginary axis. $r > 0$ and the strict angle bounds leave them out.`,
+    ],
+    check: [
+      { type: 'value', expr: 'abs(i - 2 - i)', expect: c(2, 0) },
+      { type: 'value', expr: 'abs(4 - 0) - (1 + 1)', expect: c(2, 0) },
+      { type: 'value', expr: 're(0.5*exp(i*1.2))', expect: c(0.5 * Math.cos(1.2), 0) },
+    ],
+  }),
+  hw('hw-1-6-9b', 3, '1.6', '#9(b)', {
+    place: 'sets', concepts: ['domain', 'disk-open', 'bounded-set'], topic: 'open, connected, domain, region, closed region, bounded',
+    statement: T`${EX16_9} (b) State, with reasons, which of the following terms apply to the above sets: open; connected; domain; region; closed region; bounded.`,
+    idea: 'Go term by term with the definitions. Strict inequalities give open sets; "or" between far-apart pieces breaks connectedness; a domain is open and connected.',
+    steps: [
+      st('Open', T`A set is open if every one of its points is an interior point, so it contains none of its boundary points. (i), (iv), (v), (vi), (vii) are given by strict inequalities only: open. (ii) contains the boundary line $y = 2$ and (iii) contains its circle: not open.`, ['concept:disk-open']),
+      st('Connected', T`A set is connected if any two of its points can be joined by a curve inside the set. In (i), (ii), (iii), (v) the straight segment between two points stays in the set. In (iv) and (vi) move one point straight away from the centre ($-3i$, respectively $0$) until both are at the same distance, then follow the circular arc. So (i) to (vi) are connected. (vii) is not: on a curve from $0$ to $4$ the real part must pass through $2$, and a point with $x = 2$ has $|z| \ge 2$ and $|z - 4| \ge 2$, so it is not in the set.`),
+      st('Domain', T`A domain is an open connected set: (i), (iv), (v), (vi). (ii) and (iii) are not open; (vii) is not connected.`, ['concept:domain']),
+      st('Region', T`A region is a domain together with some, none or all of its boundary points. (i), (iv), (v), (vi) are domains with none added. (ii) is the domain $-1 < y < 2$ with part of its boundary (the line $y = 2$). (iii) is the open disk with all of its boundary. So (i) to (vi) are regions; (vii) is not.`),
+      st('Closed region', T`A closed region is a domain together with all of its boundary: only (iii).`),
+      st('Bounded', T`A set is bounded if it lies in some disk $|z| \le R$. (iii): $|z| \le |2 + i| + 2 = \sqrt5 + 2$. (v): $|z| < 1$. (vii): $|z| < 5$. So (iii), (v), (vii) are bounded; (i), (ii), (iv), (vi) contain points as far from $0$ as you like.`, ['concept:bounded-set']),
+    ],
+    answer: { tex: T`\text{open: i, iv, v, vi, vii;} \ \ \text{connected: i to vi;} \ \ \text{domain: i, iv, v, vi;} \ \ \text{region: i to vi;} \ \ \text{closed region: iii;} \ \ \text{bounded: iii, v, vii}`, text: 'open: (i), (iv), (v), (vi), (vii); connected: (i)-(vi); domains: (i), (iv), (v), (vi); regions: (i)-(vi); closed region: (iii); bounded: (iii), (v), (vii)' },
+    note: T`This agrees with the book's answer. Set by set: (i) open, connected, domain, region. (ii) connected, region. (iii) connected, region, closed region, bounded. (iv) open, connected, domain, region. (v) open, connected, domain, region, bounded. (vi) open, connected, domain, region. (vii) open, bounded.`,
+    traps: [
+      T`"Not open, so closed." (ii) is neither: it contains the line $y = 2$ but not the line $y = -1$.`,
+      T`Calling (vii) a domain because it is open. The "or" gives two separate pieces; a domain must also be connected.`,
+      T`Mixing up bounded and boundary. (i) has a boundary (the line $x = 1$) and is unbounded.`,
+      T`In (vi), joining two points by a straight segment. Near the unit circle the segment can dip inside it; use a radial piece and an arc.`,
+    ],
+    check: [
+      { type: 'value', expr: 'abs(2 + i) + 2', expect: c(Math.sqrt(5) + 2, 0) },
+      { type: 'value', expr: 'abs((1.001*exp(i*pi/4) + 1.001*exp(i*pi/3))/2)', expect: c(1.001 * Math.cos(PI / 24), 0) },
+      { type: 'value', expr: 'abs(2 + 0.3*i - 4)', expect: c(Math.hypot(2, 0.3), 0) },
+    ],
+  }),
+  hw('hw-1-6-10', 3, '1.6', '#10', {
+    kind: 'proof', place: 'sets', concepts: ['domain', 'triangle-inequality', 'parameterization'], topic: 'the open unit disk is connected',
+    statement: T`Show that $D_1(0)$ is connected.`,
+    idea: 'Join two points of the disk by the straight segment, and use the triangle inequality to show the segment never leaves the disk.',
+    steps: [
+      st('Say what must be shown', T`Connected means: any two points $z_1, z_2 \in D_1(0)$ can be joined by a curve that lies entirely in $D_1(0)$. So let $|z_1| < 1$ and $|z_2| < 1$.`, ['concept:domain']),
+      st('Choose the curve', T`Take the straight segment of Equation (1.6.2): $z(t) = z_1 + (z_2 - z_1)t = (1 - t)z_1 + tz_2$ for $0 \le t \le 1$. It is continuous, $z(0) = z_1$ and $z(1) = z_2$.`, ['concept:parameterization']),
+      st('Bound the modulus', T`For $0 \le t \le 1$ both $1 - t$ and $t$ are $\ge 0$. By the triangle inequality, $|z(t)| \le (1 - t)|z_1| + t|z_2|$. With $M = \max(|z_1|, |z_2|) < 1$: $(1 - t)|z_1| + t|z_2| \le (1 - t)M + tM = M < 1$.`, ['concept:triangle-inequality']),
+      st('Conclude', T`$|z(t)| < 1$ for every $t$ in $[0, 1]$, so the whole segment lies in $D_1(0)$. Any two points of $D_1(0)$ are joined by a curve in $D_1(0)$: the set is connected.`),
+    ],
+    answer: { tex: T`|(1 - t)z_1 + tz_2| \le (1 - t)|z_1| + t|z_2| \le \max(|z_1|, |z_2|) < 1 \quad \text{for } 0 \le t \le 1`, text: '|(1 - t) z1 + t z2| <= (1 - t)|z1| + t|z2| <= max(|z1|, |z2|) < 1 for 0 <= t <= 1' },
+    note: T`This is the book's hint: show that the straight-line segment joining $z_1$ and $z_2$ lies entirely in $D_1(0)$. Together with "open" (Example 1.6.9) it makes $D_1(0)$ a domain.`,
+    traps: [
+      T`"It is clearly one piece." The picture is not a proof; use the definition with a curve.`,
+      T`Pulling $1 - t$ and $t$ out of the modulus without saying they are $\ge 0$: $|(1 - t)z_1| = (1 - t)|z_1|$ needs $0 \le t \le 1$.`,
+      T`Ending with $\le 1$. The disk is open, so the bound must be strict: $< 1$.`,
+    ],
+    check: [
+      { type: 'value', expr: 'abs((1 - t)*z + t*k)', vars: { z: c(0.6, 0.7), k: c(-0.9, 0.3), t: 0.35 }, expect: c(Math.hypot(0.075, 0.56), 0) },
+      { type: 'value', expr: '(1 - t)*abs(z) + t*abs(k) - abs((1 - t)*z + t*k)', vars: { z: c(0.6, 0.7), k: c(-0.9, 0.3), t: 0.35 }, expect: c(0.65 * Math.hypot(0.6, 0.7) + 0.35 * Math.hypot(0.9, 0.3) - Math.hypot(0.075, 0.56), 0) },
+    ],
+  }),
+];
+
+// -------------------------------------------------------------------------------------------- Like HW3
+const LIKE3 = [
+  pr('pr-1-6-1d', 3, '1.6', '#1(d)', {
+    place: 'curves', concepts: ['parameterization'], topic: 'a slanted segment',
+    statement: T`${EX16_1} (d) joins the point 2 to the point $1 + i$.`,
+    idea: 'Start point plus t times (end − start), for 0 ≤ t ≤ 1.',
+    steps: [
+      st('Write the segment formula', T`$z(t) = z_0 + (z_1 - z_0)t$ for $0 \le t \le 1$.`, ['concept:parameterization']),
+      st('Plug in', T`$z_0 = 2$ and $z_1 = 1 + i$, so $z_1 - z_0 = -1 + i$ and $z(t) = 2 + (-1 + i)t = (2 - t) + it$.`),
+      st('Check the ends', T`$z(0) = 2$ and $z(1) = 1 + i$.`),
+    ],
+    answer: { tex: T`z(t) = 2 + (-1 + i)t = (2 - t) + it, \quad 0 \le t \le 1`, text: 'z(t) = 2 + (-1 + i)t = (2 - t) + it, 0 <= t <= 1' },
+    traps: [T`Subtracting the wrong way: $z_0 - z_1 = 1 - i$ sends the point away from $1 + i$.`],
+    check: [
+      { type: 'value', expr: '2 + (-1 + i)*t', vars: { t: 0 }, expect: c(2, 0) },
+      { type: 'value', expr: '2 + (-1 + i)*t', vars: { t: 1 }, expect: c(1, 1) },
+    ],
+  }),
+  pr('pr-1-6-2b', 3, '1.6', '#2(b)', {
+    kind: 'sketch', place: 'curves', concepts: ['parameterization'], topic: 'another arc of the same parabola',
+    statement: T`${EX16_2} (b) $1 \le t \le 2$.`,
+    idea: 'Same parabola x = y² − 1 as in part (a); the new bounds pick a different arc.',
+    steps: [
+      st('Eliminate t', T`$x = t^2 + 2t = (t + 1)^2 - 1$ and $y = t + 1$, so $x = y^2 - 1$.`),
+      st('Find the ends', T`$z(1) = 3 + 2i$ and $z(2) = 8 + 3i$. As $t$ goes from $1$ to $2$, $y$ goes from $2$ to $3$.`),
+      st('Sketch', T`The arc of the parabola $x = y^2 - 1$ from $3 + 2i$ to $8 + 3i$, with an arrow toward $8 + 3i$.`),
+    ],
+    answer: { tex: T`x = y^2 - 1,\ 2 \le y \le 3: \quad \text{the arc from } z(1) = 3 + 2i \text{ to } z(2) = 8 + 3i`, text: 'the arc of x = y^2 - 1 with 2 <= y <= 3, from z(1) = 3 + 2i to z(2) = 8 + 3i' },
+    traps: [T`Using the $t$ bounds as $y$ bounds. $y = t + 1$, so $1 \le t \le 2$ means $2 \le y \le 3$.`],
+    check: [
+      { type: 'value', expr: CURVE2, vars: { t: 1 }, expect: c(3, 2) },
+      { type: 'value', expr: CURVE2, vars: { t: 2 }, expect: c(8, 3) },
+      { type: 'value', expr: `re(${CURVE2}) - (im(${CURVE2})^2 - 1)`, vars: { t: 1.6 }, expect: zero },
+    ],
+  }),
+  pr('pr-1-6-3b', 3, '1.6', '#3(b)', {
+    place: 'curves', concepts: ['parameterization'], topic: 'an arc of y = x²',
+    statement: T`${EX16_3} (b) joins the point $-1 + i$ to the origin.`,
+    idea: 'On y = x² use x itself as the parameter: z(t) = t + it². Choose the t-interval from the x-coordinates of the ends.',
+    steps: [
+      st('Parameterize the parabola', T`With $x = t$, $y = x^2 = t^2$: $z(t) = t + it^2$.`, ['concept:parameterization']),
+      st('Choose the interval', T`The start $-1 + i$ has $x = -1$ and the origin has $x = 0$, so $-1 \le t \le 0$.`),
+      st('Check the ends', T`$z(-1) = -1 + i$ and $z(0) = 0$.`),
+    ],
+    answer: { tex: T`z(t) = t + it^2, \quad -1 \le t \le 0`, text: 'z(t) = t + i t^2, -1 <= t <= 0' },
+    note: T`With the interval $0 \le t \le 1$ instead: $z(t) = (t - 1) + i(t - 1)^2$.`,
+    traps: [T`Taking $0 \le t \le 1$ with $z(t) = t + it^2$. That is the arc from the origin to $1 + i$, on the other side.`],
+    check: [
+      { type: 'value', expr: 't + i*t^2', vars: { t: -1 }, expect: c(-1, 1) },
+      { type: 'value', expr: 't + i*t^2', vars: { t: 0 }, expect: zero },
+      { type: 'value', expr: '(t - 1) + i*(t - 1)^2', vars: { t: 0 }, expect: c(-1, 1) },
+    ],
+  }),
+  pr('pr-1-6-7b', 3, '1.6', '#7(b)', {
+    place: 'curves', concepts: ['parameterization', 'euler'], topic: 'clockwise from 1 to i',
+    statement: T`${EX16_7} (b) the parameterization is clockwise.`,
+    idea: 'e^(−it) runs clockwise from 1. Clockwise from 1 to i is the long way round: three quarters of the circle.',
+    steps: [
+      st('Run clockwise', T`$z(t) = e^{-it} = \cos t - i\sin t$ starts at $z(0) = 1$ and moves clockwise as $t$ grows.`, ['concept:euler']),
+      st('Find where to stop', T`Clockwise from $1$ the curve passes $-i$ (at $t = \dfrac{\pi}{2}$) and $-1$ (at $t = \pi$) and reaches $i$ at $t = \dfrac{3\pi}{2}$: $e^{-i3\pi/2} = \cos\dfrac{3\pi}{2} - i\sin\dfrac{3\pi}{2} = i$.`),
+      st('State the parameterization', T`$z(t) = \cos t - i\sin t$ for $0 \le t \le \dfrac{3\pi}{2}$.`, ['concept:parameterization']),
+    ],
+    answer: { tex: T`z(t) = e^{-it} = \cos t - i\sin t, \quad 0 \le t \le \frac{3\pi}{2}`, text: 'z(t) = e^(-it) = cos t - i sin t, 0 <= t <= 3 pi/2' },
+    traps: [
+      T`Stopping at $t = \dfrac{\pi}{2}$. Clockwise that lands on $-i$, not $i$.`,
+      T`Reversing the quarter circle of part (a). That joins $i$ to $1$, the wrong start and end.`,
+    ],
+    check: [
+      { type: 'value', expr: 'exp(-i*t)', vars: { t: 0 }, expect: c(1, 0) },
+      { type: 'value', expr: 'exp(-i*t)', vars: { t: PI / 2 }, expect: c(0, -1) },
+      { type: 'value', expr: 'exp(-i*t)', vars: { t: 3 * PI / 2 }, expect: c(0, 1) },
+    ],
+  }),
+  pr('pr-1-6-4', 3, '1.6', '#4', {
+    kind: 'proof', place: 'sets', concepts: ['leg-hyp', 'disk-open', 're-im'], topic: 'the right half-plane is open',
+    statement: T`This exercise completes Example 1.6.12: Suppose that $\operatorname{Re}(z_0) > 0$. Show that $\operatorname{Re}(z) > 0$ for all $z \in D_\varepsilon(z_0)$, where $\varepsilon = \operatorname{Re}(z_0)$.`,
+    idea: 'A point of the disk is closer to z₀ than ε, and a real part cannot change by more than the distance moved (leg ≤ hypotenuse).',
+    steps: [
+      st('Write the hypothesis', T`Let $z \in D_\varepsilon(z_0)$. Then $|z - z_0| < \varepsilon = \operatorname{Re}(z_0)$.`, ['concept:disk-open']),
+      st('Use leg ≤ hypotenuse', T`By (1.3.2), $\operatorname{Re}(z_0 - z) \le |\operatorname{Re}(z_0 - z)| \le |z_0 - z| < \operatorname{Re}(z_0)$.`, ['concept:leg-hyp']),
+      st('Split the real part', T`$\operatorname{Re}(z_0 - z) = \operatorname{Re}(z_0) - \operatorname{Re}(z)$, so $\operatorname{Re}(z_0) - \operatorname{Re}(z) < \operatorname{Re}(z_0)$.`, ['concept:re-im']),
+      st('Conclude', T`Subtract $\operatorname{Re}(z_0)$ from both sides: $-\operatorname{Re}(z) < 0$, so $\operatorname{Re}(z) > 0$.`),
+    ],
+    answer: { tex: T`\operatorname{Re}(z_0) - \operatorname{Re}(z) = \operatorname{Re}(z_0 - z) \le |z_0 - z| < \operatorname{Re}(z_0) \ \Rightarrow \ \operatorname{Re}(z) > 0`, text: 'Re(z0) - Re(z) = Re(z0 - z) <= |z0 - z| < Re(z0), so Re(z) > 0' },
+    note: T`So $D_\varepsilon(z_0)$ lies in the right half-plane $H$: every point of $H$ is an interior point, and $H$ is open.`,
+    traps: [T`Arguing from the picture only. The step that does the work is $\operatorname{Re}(w) \le |w|$.`],
+    check: [
+      { type: 'value', expr: 're((2 + i) + 1.9*exp(i*2.8))', expect: c(2 + 1.9 * Math.cos(2.8), 0) },
+      { type: 'value', expr: 're(z - k) - abs(z - k)', vars: { z: c(2, 1), k: c(0.4, 1) }, expect: zero },
+    ],
+  }),
+  pr('pr-1-6-6', 3, '1.6', '#6', {
+    kind: 'proof', place: 'sets', concepts: ['domain', 'disk-open', 'triangle-inequality'], topic: 'the open disk is a domain, the closed disk is not',
+    statement: T`Show that $D_1(0)$ is a domain and that $\overline{D}_1(0) = \{z : |z| \le 1\}$ is not a domain.`,
+    idea: 'A domain is an open connected set. The open disk is both. The closed disk fails to be open at every point of its circle.',
+    steps: [
+      st('Recall the definition', T`A domain is a connected open set.`, ['concept:domain']),
+      st('The open disk is open', T`Let $z_0 \in D_1(0)$ and $\varepsilon = 1 - |z_0| > 0$. If $|z - z_0| < \varepsilon$, then $|z| \le |z - z_0| + |z_0| < \varepsilon + |z_0| = 1$. So $D_\varepsilon(z_0) \subseteq D_1(0)$: every point is an interior point (Example 1.6.9).`, ['concept:triangle-inequality']),
+      st('The open disk is connected', T`For $z_1, z_2 \in D_1(0)$ the segment $(1 - t)z_1 + tz_2$, $0 \le t \le 1$, satisfies $|(1 - t)z_1 + tz_2| \le (1 - t)|z_1| + t|z_2| < 1$ (Exercise 10). So $D_1(0)$ is a domain.`),
+      st('The closed disk is not open', T`The point $1$ belongs to $\overline{D}_1(0)$. For every $\varepsilon > 0$ the point $1 + \dfrac{\varepsilon}{2}$ lies in $D_\varepsilon(1)$ but has modulus greater than $1$. So no neighborhood of $1$ lies in $\overline{D}_1(0)$: $1$ is not an interior point, the set is not open, and it is not a domain.`, ['concept:disk-open']),
+    ],
+    answer: { tex: T`D_1(0) \text{ is open and connected;} \quad \overline{D}_1(0) \text{ is not open: } 1 + \frac{\varepsilon}{2} \in D_\varepsilon(1) \text{ but } \left|1 + \frac{\varepsilon}{2}\right| > 1`, text: 'D_1(0) is open and connected; the closed disk is not open, because 1 + eps/2 is in D_eps(1) and has modulus > 1' },
+    traps: [T`Saying the closed disk is not connected. It is connected (and it is a closed region); it fails only because it is not open.`],
+    check: [
+      { type: 'value', expr: 'abs(1 + 0.01/2)', expect: c(1.005, 0) },
+      { type: 'value', expr: 'abs(z - k) + abs(k) - abs(z)', vars: { z: c(0.5, 0.6), k: c(0.3, 0.4) }, expect: c(Math.hypot(0.2, 0.2) + 0.5 - Math.hypot(0.5, 0.6), 0) },
+    ],
+  }),
+  pr('pr-1-6-13', 3, '1.6', '#13', {
+    kind: 'proof', place: 'sets', concepts: ['domain', 'disk-open'], topic: 'two separate disks are not connected',
+    statement: T`Let $S$ be the open set consisting of all points $z$ such that $|z + 2| < 1$ or $|z - 2| < 1$. Show that $S$ is not connected.`,
+    idea: 'Any curve from −2 to 2 must cross the imaginary axis, and no point of the imaginary axis is in S.',
+    steps: [
+      st('Pick two points', T`$-2$ and $2$ are in $S$. To show $S$ is not connected, show that no curve inside $S$ joins them.`, ['concept:domain']),
+      st('Take any curve joining them', T`Let $C: z(t) = x(t) + iy(t)$, $a \le t \le b$, be a curve with $z(a) = -2$ and $z(b) = 2$. Then $x(t)$ is continuous, $x(a) = -2$ and $x(b) = 2$.`),
+      st('Use the intermediate value theorem', T`There is a $t^*$ between $a$ and $b$ with $x(t^*) = 0$.`),
+      st('Show that point is not in S', T`$z(t^*) = iy^*$ with $y^* = y(t^*)$, and $|iy^* + 2| = \sqrt{4 + (y^*)^2} \ge 2$ and $|iy^* - 2| = \sqrt{4 + (y^*)^2} \ge 2$. Neither is less than $1$, so $z(t^*)$ is not in $S$.`),
+      st('Conclude', T`Every curve from $-2$ to $2$ leaves $S$. So $S$ is not connected.`),
+    ],
+    answer: { tex: T`x(t^*) = 0 \ \Rightarrow \ |z(t^*) + 2| = |z(t^*) - 2| = \sqrt{4 + (y^*)^2} \ge 2 \ \Rightarrow \ z(t^*) \notin S`, text: 'a curve from -2 to 2 has a point with x = 0, where |z + 2| = |z - 2| = sqrt(4 + y^2) >= 2, so that point is not in S' },
+    traps: [
+      T`Showing only that the straight segment from $-2$ to $2$ leaves $S$. The definition speaks of every curve.`,
+      T`"It is two pieces" without an argument. The intermediate value theorem is the argument.`,
+    ],
+    check: [
+      { type: 'value', expr: 'abs(i*t + 2)', vars: { t: 0.7 }, expect: c(Math.hypot(2, 0.7), 0) },
+      { type: 'value', expr: 'abs(i*t - 2)', vars: { t: 0.7 }, expect: c(Math.hypot(2, 0.7), 0) },
+    ],
+  }),
+];
+
 export const HW_CH1_PROBLEMS = deepFreeze([
   ...HW1, ...LIKE1,
   ...HW2, ...LIKE2,
+  ...HW3, ...LIKE3,
 ]);
