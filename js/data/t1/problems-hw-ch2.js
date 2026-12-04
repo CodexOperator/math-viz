@@ -14,7 +14,7 @@ const F = ['t1', 'all'];
 const st = (title, text, refs = []) => ({ title, text, refs });
 const polar = (r, th) => c(r * Math.cos(th), r * Math.sin(th));
 const key = (sec, num) => `${sec.replace('.', '-')}-${num}`;
-const base = (o) => ({ focus: F, alsoAt: [], tricks: [], procedure: null, proofType: null, concepts: [], note: null, traps: [], check: null, viz: null, route: `bank-${o.id}`, ...o });
+const base = (o) => ({ focus: F, alsoAt: [], tricks: [], procedure: null, proofType: null, concepts: [], note: null, traps: [], check: null, viz: null, route: o.place ? `${o.place}-${o.id}` : `bank-${o.id}`, ...o });
 // hw(4, '2.1', '3b', {...}): assigned homework. pr(4, '2.1', '3a', {...}): practice like that homework set.
 const hw = (set, sec, num, o) => base({ id: `hw-${key(sec, num)}`, source: { kind: 'hw', label: `HW ${sec} #${num}`, cat: null, n: null, section: sec, set: `HW${set}` }, ...o });
 const pr = (set, sec, num, o) => base({ id: `pr-${key(sec, num)}`, source: { kind: 'practice', label: `Like HW${set}: ${sec} #${num}`, cat: null, n: null, section: sec, set: `HW${set}` }, ...o });

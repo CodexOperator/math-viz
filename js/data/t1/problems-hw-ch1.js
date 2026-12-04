@@ -34,7 +34,7 @@ function entry(practice, id, n, sec, num, o) {
     id, kind: 'compute', focus: F,
     source: { kind: practice ? 'practice' : 'hw', label: `${practice ? 'Like ' : ''}HW${n} · ${sec} ${num}`, cat: null, n: null, section: sec },
     hw: n, practice, alsoAt: [], tricks: [], procedure: null, proofType: null, concepts: [], traps: [], check: null, viz: null,
-    route: o.place, ...o,
+    route: `${o.place}-${id}`, ...o,
   };
 }
 const hw = (id, n, sec, num, o) => entry(false, id, n, sec, num, o);
