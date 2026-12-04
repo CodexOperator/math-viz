@@ -1,0 +1,18 @@
+/* css/shell.css
+   Page-shell rules that belong to no station: things the shell (index.html, the router, js/core/) adds around
+   every page. Colours come from the tokens in css/theme.css, as everywhere else. */
+
+/* Maths that scrolls sideways is a tab stop (js/core/fitmath.js sets tabindex on it). Display maths fades at its
+   edge with a mask, which would also hide a focus ring drawn outside the box, so its ring goes inside. Inline maths
+   keeps the ring on its edge, clear of the symbols. */
+.tex-block.is-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+.rich-math.is-wide:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  border-radius: 4px;
+}

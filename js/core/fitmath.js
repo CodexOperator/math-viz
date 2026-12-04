@@ -39,6 +39,13 @@ export function splitTex(src) {
   const b = spacer ? s.slice(k.at + k.tok.length) : `{}${s.slice(k.at)}`;
   return `\\begin{gathered} ${a} \\\\ ${b} \\end{gathered}`;
 }
+// Maths that scrolls sideways must be reachable from the keyboard: it becomes a tab stop, and the arrow keys scroll it.
+// Not inside a link or a button, which is already a tab stop and must not hold another one.
+function setScrolls(el, on) {
+  if (on) {
+    if (!el.hasAttribute('tabindex') && !el.closest('a, button, summary, label, [role="button"], [role="tab"]')) { el.setAttribute('tabindex', '0'); el.dataset.fitTab = '1'; }
+  } else if (el.dataset.fitTab) { el.removeAttribute('tabindex'); delete el.dataset.fitTab; }
+}
 function naturalWidth(d) {
   let wide = 0;
   for (const b of d.querySelectorAll('.katex-display > .katex > .katex-html > .base, .katex-display > .katex > .katex-html > .tag')) wide += b.offsetWidth;
@@ -49,7 +56,7 @@ function fitBlocks(root, everything) {
   const jobs = [];
   for (const d of blocks) {
     if (everything) {
-      d.style.removeProperty('--fit'); d.classList.remove('is-scroll', 'at-end');
+      d.style.removeProperty('--fit'); d.classList.remove('is-scroll', 'at-end'); setScrolls(d, false);
       if (d.dataset.split && d.dataset.tex) { delete d.dataset.split; tex(d, d.dataset.tex, { display: true }); }
     }
     jobs.push(d);
@@ -70,7 +77,7 @@ function fitBlocks(root, everything) {
     }
     const ratio = avail / nat;
     if (ratio >= 0.74) d.style.setProperty('--fit', String(Math.floor(ratio * 98) / 100));
-    else { d.style.setProperty('--fit', '0.8'); d.classList.add('is-scroll'); }
+    else { d.style.setProperty('--fit', '0.8'); d.classList.add('is-scroll'); setScrolls(d, true); }
   }
   return again;
 }
@@ -94,7 +101,7 @@ export function watchWideMath(root) {
     const widths = new Map();
     const todo = [];
     for (const sp of spans) {
-      if (all) sp.classList.remove('is-wide');
+      if (all) { sp.classList.remove('is-wide'); setScrolls(sp, false); }
       const k = sp.firstElementChild;
       if (!k) continue;
       todo.push(sp);
@@ -111,7 +118,7 @@ export function watchWideMath(root) {
       sp.dataset.fit = '1';
       if (max > w) wide.push(sp);
     }
-    for (const sp of wide) sp.classList.add('is-wide');
+    for (const sp of wide) { sp.classList.add('is-wide'); setScrolls(sp, true); }
     let more = false;
     try { more = fitBlocks(root, all); } catch { /* a formula that cannot be measured keeps its scroll */ }
     all = false;
