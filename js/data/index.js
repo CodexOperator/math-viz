@@ -54,10 +54,12 @@ function adaptT1(p) {
   return out;
 }
 export const PROBLEMS_T1_VIEW = PROBLEMS_T1.map(adaptT1);
+// Test 1 homework and practice from the book. Kept out of PROBLEMS_T1_VIEW: that view is exactly the 29 review problems.
+export const PROBLEMS_T1_HW = [...T1_HW_CH2];
 
 const TABLES = {
   concept: CONCEPTS, trick: TRICKS, proc: PROCEDURES, proof: [...PROOF_TYPES, ...PROOF_TYPES_T1], place: PLACES, guide: GUIDE,
-  problem: [...PROBLEMS_T2, ...PROBLEMS_T1_VIEW, ...T1_HW_CH2],
+  problem: [...PROBLEMS_T2, ...PROBLEMS_T1_VIEW, ...PROBLEMS_T1_HW],
 };
 const BY_ID = Object.fromEntries(Object.entries(TABLES).map(([k, list]) => [k, new Map(list.map((x) => [x.id, x]))]));
 const RH_BY_ID = Object.fromEntries(Object.entries(RH_TABLES).map(([k, list]) => [k, new Map(list.map((x) => [x.id, x]))]));
