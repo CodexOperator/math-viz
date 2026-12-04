@@ -118,7 +118,7 @@ export function mount(host, { ctx, preset } = {}) {
   function update() {
     const w = cx.exp(z);
     const t = h('table', { class: 'data-table' },
-      h('thead', null, h('tr', null, h('th', null, ''), h('th', { scope: 'col' }, 'input (Cartesian)'), h('th', null, ''), h('th', { scope: 'col' }, 'output (polar)'))),
+      h('thead', null, h('tr', null, h('td', null, ''), h('th', { scope: 'col' }, 'input (Cartesian)'), h('td', null, ''), h('th', { scope: 'col' }, 'output (polar)'))),
       h('tbody', null,
         row('stretch', `x = ${fmtReal(z.re)}`, '→', `|w| = e^x = ${fmtReal(cx.abs(w))}`),
         row('turn', `y = ${fmtReal(z.im)} (${fmtPi(z.im)})`, '→', `arg w = y + 2kπ;  Arg w = ${fmtPi(cx.Arg(w))}`)));

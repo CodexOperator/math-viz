@@ -304,7 +304,7 @@ export function mount(el, ctx) {
 
 // Keep the address bar linkable without remounting the station (replaceState fires no hashchange).
 function setHash(ctx, route) {
-  try { history.replaceState(null, '', ctx.href(route)); } catch { /* sandboxed history */ }
+  try { history.replaceState(history.state, '', ctx.href(route)); } catch { /* sandboxed history */ }
 }
 
 // Shown when the focus has nothing for this station (Test 1): say why, and offer the focuses that do.

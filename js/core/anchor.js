@@ -89,6 +89,32 @@ export function restoreAnchor(root, anchor) {
   return stop;
 }
 
+// Back and Forward: the same page comes back, so the pixel offset is the right thing to restore. The page may still be
+// growing (lazy panels, maths), so we place it again for a second and a half and stop when the reader touches the page.
+export function restoreScrollY(y) {
+  if (!(y > 0)) return () => {};
+  let alive = true;
+  const timers = [];
+  const stop = () => {
+    if (!alive) return;
+    alive = false;
+    for (const t of timers) clearTimeout(t);
+    for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(ev, stop, true);
+  };
+  const place = () => {
+    if (!alive) return;
+    try {
+      if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+    } catch { /* leave the page where it is */ }
+  };
+  for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(ev, stop, { capture: true, passive: true });
+  place();
+  requestAnimationFrame(() => { place(); requestAnimationFrame(place); });
+  for (const ms of [120, 300, 600, 1000, 1500]) timers.push(setTimeout(place, ms));
+  timers.push(setTimeout(stop, 1600));
+  return stop;
+}
+
 // Phones only (the CSS decides what "compact" looks like; wide screens ignore the attribute).
 export function watchCompactHeader(header) {
   if (!header || typeof window === 'undefined') return () => {};

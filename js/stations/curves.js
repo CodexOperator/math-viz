@@ -640,7 +640,7 @@ export function mount(el, ctx) {
   const presetPanel = mk('section', 'panel', { 'aria-labelledby': 'curves-presets-title' });
   presetPanel.appendChild(mk('h2', 'panel-subtitle', { id: 'curves-presets-title' }, 'Choose a curve'));
   presetPanel.lastChild.style.marginTop = '0';
-  const presetList = mk('ul', 'chips', { id: 'curves-presets', role: 'group', 'aria-label': 'Choose a curve' });
+  const presetList = mk('ul', 'chips', { id: 'curves-presets', 'aria-label': 'Choose a curve' });
   const presetButtons = new Map();
   for (const id of PRESET_IDS) {
     const li = mk('li');
