@@ -1,11 +1,40 @@
 // js/data/t2/problems-hw.js — the homework problems worked in tutoring (Howell and Mathews exercises), with every
 // trap and remark recorded in those sessions. Pure data. Owner: CONTENT agent. Schema: ARCHITECTURE.md section 3.6.
+// HW6: 4.1 #3, 13; 4.2 #3, 4, 5; 4.3 #1b, 2. HW7: 4.4 #3a, 3b, 6; 5.1 #1, 4b, 5b, 14a (the list calls that section
+// "4.5"). HW8: 5.1 #4c, 5b, 10; 5.2 #1b, 3d, 12a; 6.1 #1b; 6.2 #7b, 13. The entries with a `topic` were added from the
+// book's web edition (https://complexanalysis.org/web/, CC BY 4.0); their statements are quoted from it.
 import { T, c } from '../util.js';
 
 const PI = Math.PI;
 const hw = (sec, num) => ({ kind: 'hw', label: `HW ${sec} #${num}`, cat: null, n: null, section: sec });
 
 export const HW_PROBLEMS = [
+  {
+    id: 'hw-4-1-3', kind: 'proof', focus: ['t2'], source: hw('4.1', '3'), topic: 'the conjugates of a convergent sequence converge',
+    place: 'sequences', alsoAt: [],
+    statement: T`Suppose that $\lim_{n \to \infty} z_n = z_0$. Show that $\lim_{n \to \infty} \overline{z_n} = \overline{z}_0$.`,
+    tricks: ['modulus-first'], procedure: null, proofType: 'eps-n',
+    concepts: ['seq-limit', 'conjugate', 'modulus'],
+    idea: 'Conjugation is a mirror: it does not change distances. |z̄ₙ − z̄₀| = |zₙ − z₀|, so the same N works.',
+    steps: [
+      { title: 'Let ε be given', text: T`Let $\varepsilon > 0$ be given. We want an $N$ such that $|\overline{z_n} - \overline{z}_0| < \varepsilon$ whenever $n > N$.`, refs: ['concept:seq-limit'] },
+      { title: 'Use the hypothesis', text: T`Since $\lim z_n = z_0$, there is a positive integer $N_\varepsilon$ such that $|z_n - z_0| < \varepsilon$ whenever $n > N_\varepsilon$.`, refs: ['concept:seq-limit'] },
+      { title: 'The chain', text: T`The conjugate of a difference is the difference of the conjugates, and $|\overline{w}| = |w|$. So for $n > N_\varepsilon$: $|\overline{z_n} - \overline{z}_0| = |\overline{z_n - z_0}| = |z_n - z_0| < \varepsilon$.`, refs: ['concept:conjugate', 'concept:modulus'] },
+      { title: 'Conclude', text: T`So $|\overline{z_n} - \overline{z}_0| < \varepsilon$ whenever $n > N_\varepsilon$. By Definition 4.1.1, $\lim_{n \to \infty} \overline{z_n} = \overline{z}_0$.`, refs: ['concept:seq-limit'] },
+    ],
+    answer: { tex: T`|\overline{z_n} - \overline{z}_0| = |\overline{z_n - z_0}| = |z_n - z_0| < \varepsilon \quad \text{for } n > N_\varepsilon`, text: '|conj(z_n) - conj(z_0)| = |conj(z_n - z_0)| = |z_n - z_0| < epsilon for n > N' },
+    note: T`Second way, by parts (Theorem 4.1.4): if $z_n = x_n + iy_n \to x_0 + iy_0$, then $x_n \to x_0$ and $y_n \to y_0$, so $-y_n \to -y_0$, and $\overline{z_n} = x_n - iy_n \to x_0 - iy_0$. Why $|\overline{w}| = |w|$: $\sqrt{a^2 + (-b)^2} = \sqrt{a^2 + b^2}$.`,
+    traps: [
+      T`Looking for a new $N$. The distances are equal, so the $N_\varepsilon$ of the hypothesis works as it is.`,
+      T`Using the two facts without naming them: $\overline{z - w} = \overline{z} - \overline{w}$ and $|\overline{w}| = |w|$.`,
+      T`Reversing hypothesis and conclusion: you are given $z_n \to z_0$.`,
+    ],
+    check: [
+      { type: 'sequence', term: 'conj((2 - 3*i) + (1 + i)/n)', expect: c(2, 3) },
+      { type: 'value', expr: 'abs(conj(1.3 - 0.4*i) - conj(0 - 2 + 5*i)) - abs((1.3 - 0.4*i) - (0 - 2 + 5*i))', expect: c(0, 0) },
+    ],
+    viz: null,
+  },
   {
     id: 'hw-4-1-13', kind: 'proof', focus: ['t2'], source: hw('4.1', '13'),
     place: 'sequences', alsoAt: [],
@@ -63,6 +92,132 @@ export const HW_PROBLEMS = [
     answer: { tex: T`|z_k| = |z_0|^{2^k}: \ \to 0 \ (|z_0| < 1), \quad \to \infty \ (|z_0| > 1), \quad = 1 \ (|z_0| = 1); \ \ z_k \to 1 \iff z_0^{2^n} = 1 \text{ for some } n.`, text: '|z_k| = |z_0|^(2^k); converges to 1 iff z_0 is a 2^n-th root of unity' },
     note: T`The only way to arrive at $1$ is to land on it exactly, and that happens exactly for the $2^n$-th roots of unity.`,
     check: { type: 'custom', name: 'iterated-squaring' },
+    viz: null,
+  },
+  {
+    id: 'hw-4-2-5', kind: 'proof', focus: ['t2'], source: hw('4.2', '5'), topic: 'the Julia set of z² − 2 is connected',
+    place: 'sequences', alsoAt: [],
+    statement: T`Show that the Julia set for $f_{-2}(z)$ is connected.`,
+    tricks: [], procedure: null, proofType: null,
+    concepts: ['bounded-seq'],
+    idea: 'Theorem 4.2.11: the Julia set for f_c is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …',
+    steps: [
+      { title: 'State the tool', text: T`Here $f_c(z) = z^2 + c$, so $f_{-2}(z) = z^2 - 2$. Theorem 4.2.11: the Julia set for $f_c$ is connected if and only if the orbit of $0$ is bounded (that is, $0 \in K_c$).`, refs: [] },
+      { title: 'Compute the orbit of 0', text: T`$z_0 = 0$. $z_1 = f_{-2}(0) = 0^2 - 2 = -2$. $z_2 = f_{-2}(-2) = 4 - 2 = 2$. $z_3 = f_{-2}(2) = 4 - 2 = 2$. Since $f_{-2}(2) = 2$, every later iterate is $2$.`, refs: [] },
+      { title: 'Check it is bounded', text: T`The orbit is $\{0, -2, 2, 2, 2, \ldots\}$. Every term has $|z_k| \le 2$, so the orbit is bounded.`, refs: ['concept:bounded-seq'] },
+      { title: 'Conclude', text: T`By Theorem 4.2.11, the Julia set for $f_{-2}$ is connected.`, refs: [] },
+    ],
+    answer: { tex: T`\text{The orbit of } 0 \text{ under } f_{-2}(z) = z^2 - 2 \text{ is } \{0, -2, 2, 2, 2, \ldots\}, \text{ bounded by } 2; \text{ so the Julia set is connected (Theorem 4.2.11).}`, text: 'The orbit of 0 under z^2 - 2 is 0, -2, 2, 2, 2, ...: bounded, so by Theorem 4.2.11 the Julia set is connected.' },
+    note: T`$2$ is a fixed point of $f_{-2}$: $2^2 - 2 = 2$. The same computation shows $c = -2$ is in the Mandelbrot set. (The book's printed solution says "under $f_2$"; it means $f_{-2}$.)`,
+    traps: [
+      T`Iterating $z^2 + 2$. The subscript is $c = -2$, so $f_{-2}(z) = z^2 - 2$.`,
+      T`Starting the orbit at some other point. The theorem is about the orbit of $0$.`,
+      T`Stopping after "$-2, 2$" without saying why it stays bounded: $2$ is a fixed point.`,
+    ],
+    check: [
+      { type: 'value', expr: '0^2 - 2', expect: c(-2, 0) },
+      { type: 'value', expr: '(0^2 - 2)^2 - 2', expect: c(2, 0) },
+      { type: 'value', expr: '((0^2 - 2)^2 - 2)^2 - 2', expect: c(2, 0) },
+    ],
+    viz: null,
+  },
+  {
+    id: 'hw-4-3-1b', kind: 'compute', focus: ['t2'], source: hw('4.3', '1b'), topic: 'the geometric series Σ (1/(2 + i))ⁿ',
+    place: 'series', alsoAt: [],
+    statement: T`Evaluate $\sum_{n=0}^{\infty} \left(\dfrac{1}{2+i}\right)^n$.`,
+    tricks: ['modulus-first'], procedure: 'series-test', proofType: null,
+    concepts: ['geometric-series', 'modulus', 'conjugate'],
+    idea: 'A geometric series with ratio 1/(2 + i). Check that the modulus of the ratio is below 1, then use 1/(1 − z).',
+    steps: [
+      { title: 'Recognize the series', text: T`It is $\sum_{n=0}^{\infty} z^n$ with $z = \dfrac{1}{2 + i}$.`, refs: ['concept:geometric-series'] },
+      { title: 'Check the modulus of the ratio', text: T`$|z| = \dfrac{1}{|2 + i|} = \dfrac{1}{\sqrt5} < 1$. So the series converges, by Theorem 4.3.1.`, refs: ['concept:modulus'] },
+      { title: 'Apply the formula', text: T`$\sum_{n=0}^{\infty} z^n = \dfrac{1}{1 - z} = \dfrac{1}{1 - \frac{1}{2 + i}} = \dfrac{2 + i}{(2 + i) - 1} = \dfrac{2 + i}{1 + i}$.`, refs: ['concept:geometric-series'] },
+      { title: 'Write as x + iy', text: T`$\dfrac{2 + i}{1 + i} = \dfrac{(2 + i)(1 - i)}{(1 + i)(1 - i)} = \dfrac{2 - 2i + i - i^2}{2} = \dfrac{3 - i}{2}$.`, refs: ['concept:conjugate'] },
+    ],
+    answer: { tex: T`\frac{2 + i}{1 + i} = \frac32 - \frac12\,i`, text: '(2 + i)/(1 + i) = 3/2 - (1/2) i' },
+    traps: [
+      T`Skipping the check $|z| < 1$. The formula $\dfrac{1}{1 - z}$ is false outside the unit disk.`,
+      T`$|2 + i| = \sqrt5$, not $3$.`,
+      T`Leaving $\dfrac{1}{1 - \frac{1}{2 + i}}$ unsimplified: multiply top and bottom by $2 + i$ first.`,
+    ],
+    check: { type: 'series', term: '(1/(2 + i))^n', from: 0, expect: c(1.5, -0.5) },
+    viz: null,
+  },
+  {
+    id: 'hw-4-3-2', kind: 'proof', focus: ['t2'], source: hw('4.3', '2'), topic: 'Σ (z + i)ⁿ/2ⁿ converges exactly in the disk |z + i| < 2',
+    place: 'series', alsoAt: ['disk'],
+    statement: T`Show that $\sum_{n=0}^{\infty} \dfrac{(z+i)^n}{2^n}$ converges for all values of $z$ in the disk $D_2(-i) = \{z : |z+i| < 2\}$ and diverges if $|z+i| > 2$.`,
+    tricks: ['rename', 'modulus-first'], procedure: 'series-test', proofType: null,
+    concepts: ['geometric-series', 'modulus-multiplicative', 'radius'],
+    idea: 'Rename w = (z + i)/2. The series is the geometric series Σ wⁿ, which converges for |w| < 1 and diverges for |w| ≥ 1.',
+    steps: [
+      { title: 'Rename', text: T`$\dfrac{(z + i)^n}{2^n} = \left(\dfrac{z + i}{2}\right)^n$. Let $w = \dfrac{z + i}{2}$. The series is $\sum_{n=0}^{\infty} w^n$.`, refs: [] },
+      { title: 'Quote the geometric series theorem', text: T`Theorem 4.3.1: $\sum_{n=0}^{\infty} w^n$ converges (to $\dfrac{1}{1 - w}$) if $|w| < 1$, and diverges if $|w| \ge 1$.`, refs: ['concept:geometric-series'] },
+      { title: 'Translate the condition', text: T`$|w| = \dfrac{|z + i|}{2}$. So $|w| < 1 \iff |z + i| < 2$, and $|w| > 1 \iff |z + i| > 2$.`, refs: ['concept:modulus-multiplicative'] },
+      { title: 'Conclude', text: T`If $|z + i| < 2$ the series converges; if $|z + i| > 2$ it diverges. Inside the disk its sum is $\dfrac{1}{1 - \frac{z + i}{2}} = \dfrac{2}{2 - i - z}$.`, refs: ['concept:radius'] },
+    ],
+    answer: { tex: T`\sum_{n=0}^{\infty}\left(\frac{z+i}{2}\right)^{\!n}: \ \text{geometric with } |w| = \frac{|z+i|}{2}; \ \text{converges} \iff |z + i| < 2, \ \text{to } \frac{2}{2 - i - z}.`, text: 'Geometric series in w = (z + i)/2: converges iff |z + i| < 2 (sum 2/(2 - i - z)), diverges if |z + i| > 2' },
+    note: T`Second way, the ratio test (Theorem 4.3.7): $\left|\dfrac{\zeta_{n+1}}{\zeta_n}\right| = \dfrac{|z + i|}{2} = L$; $L < 1$ converges, $L > 1$ diverges. The disk is centred at $-i$ because $z + i = z - (-i)$, and the radius of convergence is $2$. On the circle $|z + i| = 2$ the series also diverges: every term has modulus $1$, so the terms do not tend to $0$.`,
+    traps: [
+      T`Centre $+i$. The series is in powers of $z - (-i)$.`,
+      T`Proving only the convergence half. The problem also asks for divergence outside.`,
+    ],
+    check: [
+      { type: 'series', term: '((0.3 + 0.5*i + i)/2)^n', from: 0, expect: c(3.4 / 5.14, 3 / 5.14) },
+      { type: 'series', term: '((1.5 + i + i)/2)^n', from: 0, expect: 'diverges' },
+      { type: 'radius', coeff: '1/2^n', expect: 2 },
+    ],
+    viz: null,
+  },
+  {
+    id: 'hw-4-4-3a', kind: 'compute', focus: ['t2'], source: hw('4.4', '3a'), topic: 'radius of Σ (−1)ⁿ zⁿ/(2n)!',
+    place: 'disk', alsoAt: [],
+    statement: T`Find the radius of convergence of $g(z) = \sum_{n=0}^{\infty} (-1)^n \dfrac{z^n}{(2n)!}$.`,
+    tricks: ['ratio-radius'], procedure: 'radius', proofType: null,
+    concepts: ['radius', 'ratio-test', 'factorial-cancel'],
+    idea: 'Ratio test. The factorials cancel down to 1/((2n + 2)(2n + 1)), which goes to 0: the series converges for every z.',
+    steps: [
+      { title: 'Name the coefficients', text: T`$c_n = \dfrac{(-1)^n}{(2n)!}$ and the centre is $\alpha = 0$.`, refs: ['concept:power-series'] },
+      { title: 'Form the ratio', text: T`$\left|\dfrac{c_{n+1}}{c_n}\right| = \dfrac{(2n)!}{(2n + 2)!} = \dfrac{1}{(2n + 2)(2n + 1)}$, because $(2n + 2)! = (2n + 2)(2n + 1)(2n)!$.`, refs: ['concept:factorial-cancel'] },
+      { title: 'Take the limit', text: T`$\lim_{n \to \infty} \dfrac{1}{(2n + 2)(2n + 1)} = 0$.`, refs: ['concept:real-limits'] },
+      { title: 'Read the radius', text: T`By d'Alembert's ratio test (Theorem 4.4.3), $\rho = \dfrac{1}{\lim |c_{n+1}/c_n|}$, and $\rho = \infty$ when the limit is $0$. Equivalently, for every $z$: $L = |z| \cdot 0 = 0 < 1$. The series converges for all $z$.`, refs: ['concept:radius', 'concept:ratio-test'] },
+    ],
+    answer: { tex: T`\rho = \infty`, text: 'rho = infinity (the series converges for every z)' },
+    note: T`This series is $\cos w$ with $w^2 = z$: $\cos w = \sum (-1)^n \dfrac{w^{2n}}{(2n)!}$. So $g(z) = \cos\sqrt z$, an entire function.`,
+    traps: [
+      T`$(2(n + 1))! = (2n + 2)!$, which is two factors beyond $(2n)!$, not one.`,
+      T`Answering $\rho = 0$ because "the limit is 0". The radius is the reciprocal of the limit.`,
+    ],
+    check: [
+      { type: 'value', expr: 'fact(2*50)/fact(2*50 + 2)', expect: c(1 / (102 * 101), 0) },
+      { type: 'series', term: '(0 - 1)^n*16^n/fact(2*n)', from: 0, expect: c(Math.cos(4), 0) },
+      { type: 'series', term: '(0 - 1)^n*(0 - 9)^n/fact(2*n)', from: 0, expect: c(Math.cosh(3), 0) },
+    ],
+    viz: null,
+  },
+  {
+    id: 'hw-4-4-3b', kind: 'compute', focus: ['t2'], source: hw('4.4', '3b'), topic: 'radius of Σ n! zⁿ',
+    place: 'disk', alsoAt: [],
+    statement: T`Find the radius of convergence of $h(z) = \sum_{n=0}^{\infty} n!\,z^n$.`,
+    tricks: ['ratio-radius'], procedure: 'radius', proofType: null,
+    concepts: ['radius', 'ratio-test', 'factorial-cancel', 'divergence-test'],
+    idea: 'Ratio test. (n + 1)!/n! = n + 1, which goes to infinity: the series converges only at its centre z = 0.',
+    steps: [
+      { title: 'Name the coefficients', text: T`$c_n = n!$ and the centre is $\alpha = 0$.`, refs: ['concept:power-series'] },
+      { title: 'Form the ratio', text: T`$\left|\dfrac{c_{n+1}}{c_n}\right| = \dfrac{(n + 1)!}{n!} = n + 1$.`, refs: ['concept:factorial-cancel'] },
+      { title: 'Take the limit', text: T`$\lim_{n \to \infty} (n + 1) = \infty$.`, refs: ['concept:real-limits'] },
+      { title: 'Read the radius', text: T`By d'Alembert's ratio test (Theorem 4.4.3), $\rho = 0$ when the limit is $\infty$. Directly: for $z \ne 0$, $\left|\dfrac{(n + 1)!\,z^{n+1}}{n!\,z^n}\right| = (n + 1)|z| \to \infty > 1$, so the series diverges. It converges only at $z = 0$, where it is $1 + 0 + 0 + \dots = 1$.`, refs: ['concept:radius', 'concept:ratio-test'] },
+    ],
+    answer: { tex: T`\rho = 0`, text: 'rho = 0 (the series converges only at z = 0)' },
+    note: T`This is case (i) of Theorem 4.4.1: the set of convergence is the single point $z = \alpha$. Parts (a) and (b) are the two extremes: $\dfrac{1}{(2n)!}$ shrinks fast enough to beat every $z^n$, and $n!$ grows fast enough to beat every nonzero $z^n$.`,
+    traps: [
+      T`Answering $\rho = \infty$ because "the limit is infinity". The radius is the reciprocal of the limit.`,
+      T`Saying the series converges nowhere. Every power series converges at its centre.`,
+    ],
+    check: [
+      { type: 'value', expr: 'fact(51)/fact(50)', expect: c(51, 0) },
+      { type: 'series', term: 'fact(n)*0.1^n', from: 0, expect: 'diverges' },
+    ],
     viz: null,
   },
   {

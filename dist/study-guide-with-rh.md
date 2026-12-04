@@ -682,7 +682,7 @@ Cue, move, reason.
 
 **Cleanest example:** zₙ = 1 + 2⁻ⁿ + i/n: the real part 1 + 2⁻ⁿ → 1, the imaginary part 1/n → 0, so zₙ → 1.
 
-**Used in:** Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; Practice: a contour made of two pieces.
+**Used in:** Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Like HW6: 4.1 #1c; Like HW8: 6.1 #1a; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; and 1 more in Part E.
 
 - **Trap:** It is the wrong tool for e^z = w: there you match modulus and angle.
 - **Trap:** Im z is the real number y, not iy. Put the i back only when you glue.
@@ -697,7 +697,7 @@ Cue, move, reason.
 
 **Cleanest example:** Does zⁿ → 0 when |z| < 1? |zⁿ| = |z|ⁿ → 0 because |z| is a real number below 1. So zⁿ → 0.
 
-**Used in:** Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.2 #4; HW 4.4 #6; HW 5.1 #10; Lecture proof; Practice; Lecture proof: the ML inequality; and 6 more in Part E.
+**Used in:** Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.1 #3; HW 4.2 #4; HW 4.3 #1b; HW 4.3 #2; HW 4.4 #6; HW 5.1 #10; and 13 more in Part E.
 
 - **Trap:** |z + w| = |z| + |w| is false. Bars split products, not sums.
 - **Trap:** |zₙ| → 1 does not make zₙ converge: (−1)ⁿ has modulus 1 and diverges. Only |zₙ| → 0 settles the limit.
@@ -713,7 +713,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^z = 2 + 2i: left side e^x e^(iy), right side 2√2 e^(iπ/4). So e^x = 2√2 and y = π/4 + 2kπ: z = (3/2) ln 2 + i(π/4 + 2kπ).
 
-**Used in:** Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Practice: the solution in the fundamental period strip; Practice: another branch of the logarithm, log_α; Practice: proof of Theorem 5.2.6 (when Log of a product splits).
+**Used in:** Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Like HW7: 5.1 #5c; Like HW8: 5.1 #5a; Like HW8: 5.2 #1c; and 5 more in Part E.
 
 - **Trap:** Matching real and imaginary parts instead of modulus and angle.
 - **Trap:** Writing x = |w| instead of x = ln|w|.
@@ -730,7 +730,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^(2 − iπ/3) = e² e^(−iπ/3) = e²(cos π/3 − i sin π/3) = e²/2 − i e²√3/2.
 
-**Used in:** Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice.
+**Used in:** Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice; Like HW7: 5.1 #4e; Like HW7: 5.1 #14b; Like HW8: 5.2 #3a.
 
 - **Trap:** Forgetting the factor e^x and writing only cos y + i sin y.
 - **Trap:** The sign of sin for a negative angle: e^(−iπ/4) = cos π/4 − i sin π/4.
@@ -778,7 +778,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^(z+1) = i: let w = z + 1. e^w = i gives w = i(π/2 + 2kπ), so z = −1 + i(π/2 + 2kπ).
 
-**Used in:** Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 5.2 #3d; Lecture example; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 4.3 #2; HW 5.2 #3d; Lecture example; Like HW7: 4.4 #12; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.
 
 - **Trap:** Forgetting to translate back: the answer must be in z, not w.
 - **Trap:** Translating the condition wrongly: |z²| < R means |z| < √R, not |z| < R².
@@ -793,7 +793,7 @@ Cue, move, reason.
 
 **Cleanest example:** 1/(z − i) about −i: z − i = (z + i) − 2i, so 1/(z − i) = (−1)/(2i) · 1/(1 − (z+i)/(2i)) = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹ for |z + i| < 2.
 
-**Used in:** Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).
+**Used in:** Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Like HW7: 4.4 #12; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).
 
 - **Trap:** Factoring out the wrong constant. Check by setting z = α: both sides must give 1/(α − a).
 - **Trap:** Losing the minus sign: 1/(z − a) = −1/(a − z).
@@ -809,7 +809,7 @@ Cue, move, reason.
 
 **Cleanest example:** Σ (z − 2i)ⁿ/n!: |(z − 2i)ⁿ⁺¹/((n+1)!) · n!/(z − 2i)ⁿ| = |z − 2i|/(n + 1) → 0 < 1 for every z. So ρ = ∞.
 
-**Used in:** Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; Lecture example; Practice: read derivatives off a series (Theorem 4.4.7).
+**Used in:** Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; HW 4.4 #3a; HW 4.4 #3b; Lecture example; Like HW6: 4.3 #5c; Like HW7: 4.4 #3d; Like HW7: 4.4 #3g; Like HW7: 4.4 #3j; and 1 more in Part E.
 
 - **Trap:** Flipping the ratio. It is next over this: ζₙ₊₁/ζₙ.
 - **Trap:** Reporting L as the radius. The radius is where L = 1: ρ = 1/lim|cₙ₊₁/cₙ|.
@@ -845,7 +845,7 @@ Cue, move, reason.
 
 **Cleanest example:** ∮[|z|=4] z̄ dz: z(t) = 4e^(it), z′(t) = 4ie^(it), z̄ = 4e^(−it). The integrand is 4e^(−it) · 4ie^(it) = 16i, so the integral is ∫[0 to 2π] 16i dt = 32πi.
 
-**Used in:** Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.
+**Used in:** Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Like HW8: 6.2 #7c; Like HW8: 6.2 #11; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.
 
 - **Trap:** Forgetting the factor z′(t).
 - **Trap:** Clockwise versus counterclockwise: e^(−it), or reversed limits, flips the sign.
@@ -861,7 +861,7 @@ Cue, move, reason.
 
 **Cleanest example:** ∫_C e^z dz from 1 to 1 + iπ: F(z) = e^z, so the answer is e^(1 + iπ) − e¹ = −e − e = −2e.
 
-**Used in:** Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Lecture example: an antiderivative with a branch cut.
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Like HW8: 6.1 #1a; Like HW8: 6.2 #11; Lecture example: an antiderivative with a branch cut.
 
 - **Trap:** Using it for z̄, |z| or Re z. They are not analytic and have no antiderivative: parameterize.
 - **Trap:** Start minus end instead of end minus start.
@@ -1699,6 +1699,28 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Sequences (4.1, 4.2)
 
+#### HW 4.1 #3: the conjugates of a convergent sequence converge
+
+**Problem.** Suppose that lim(n→∞) zₙ = z₀. Show that lim(n→∞) conj(zₙ) = z̄₀.
+
+**The idea:** Conjugation is a mirror: it does not change distances. |z̄ₙ − z̄₀| = |zₙ − z₀|, so the same N works.
+
+**Step 1: Let ε be given.** Let ε > 0 be given. We want an N such that |conj(zₙ) − z̄₀| < ε whenever n > N.
+
+**Step 2: Use the hypothesis.** Since lim zₙ = z₀, there is a positive integer N_ε such that |zₙ − z₀| < ε whenever n > N_ε.
+
+**Step 3: The chain.** The conjugate of a difference is the difference of the conjugates, and |w̄| = |w|. So for n > N_ε: |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε.
+
+**Step 4: Conclude.** So |conj(zₙ) − z̄₀| < ε whenever n > N_ε. By Definition 4.1.1, lim(n→∞) conj(zₙ) = z̄₀.
+
+**Answer:** |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε for n > N_ε
+
+**Note:** Second way, by parts (Theorem 4.1.4): if zₙ = xₙ + iyₙ → x₀ + iy₀, then xₙ → x₀ and yₙ → y₀, so −yₙ → −y₀, and conj(zₙ) = xₙ − iyₙ → x₀ − iy₀. Why |w̄| = |w|: √(a² + (−b)²) = √(a² + b²).
+
+- **Trap:** Looking for a new N. The distances are equal, so the N_ε of the hypothesis works as it is.
+- **Trap:** Using the two facts without naming them: conj(z − w) = z̄ − w̄ and |w̄| = |w|.
+- **Trap:** Reversing hypothesis and conclusion: you are given zₙ → z₀.
+
 #### HW 4.1 #13: proof of Theorem 4.1.4, whole ⇒ parts
 
 **Problem.** Complete the proof of Theorem 4.1.4 (book: Theorem 4.1). In other words, suppose that lim(n→∞) zₙ = ζ, where zₙ = xₙ + iyₙ and ζ = u + iv. Prove that lim(n→∞) yₙ = v.
@@ -1757,6 +1779,28 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Note:** The only way to arrive at 1 is to land on it exactly, and that happens exactly for the 2ⁿ-th roots of unity.
 
+#### HW 4.2 #5: the Julia set of z² − 2 is connected
+
+**Problem.** Show that the Julia set for f₋₂(z) is connected.
+
+**The idea:** Theorem 4.2.11: the Julia set for f_c is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …
+
+**Step 1: State the tool.** Here f_c(z) = z² + c, so f₋₂(z) = z² − 2. Theorem 4.2.11: the Julia set for f_c is connected if and only if the orbit of 0 is bounded (that is, 0 ∈ K_c).
+
+**Step 2: Compute the orbit of 0.** z₀ = 0. z₁ = f₋₂(0) = 0² − 2 = −2. z₂ = f₋₂(−2) = 4 − 2 = 2. z₃ = f₋₂(2) = 4 − 2 = 2. Since f₋₂(2) = 2, every later iterate is 2.
+
+**Step 3: Check it is bounded.** The orbit is {0, −2, 2, 2, 2, …}. Every term has |zₖ| ≤ 2, so the orbit is bounded.
+
+**Step 4: Conclude.** By Theorem 4.2.11, the Julia set for f₋₂ is connected.
+
+**Answer:** The orbit of 0 under f₋₂(z) = z² − 2 is {0, −2, 2, 2, 2, …}, bounded by 2; so the Julia set is connected (Theorem 4.2.11).
+
+**Note:** 2 is a fixed point of f₋₂: 2² − 2 = 2. The same computation shows c = −2 is in the Mandelbrot set. (The book's printed solution says "under f₂"; it means f₋₂.)
+
+- **Trap:** Iterating z² + 2. The subscript is c = −2, so f₋₂(z) = z² − 2.
+- **Trap:** Starting the orbit at some other point. The theorem is about the orbit of 0.
+- **Trap:** Stopping after "−2, 2" without saying why it stays bounded: 2 is a fixed point.
+
 #### Lecture example: limit of (√n + i(n + 1))/n
 
 **Problem.** Find lim(n→∞) (√n + i(n + 1))/n.
@@ -1802,6 +1846,36 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 - **Trap:** Using one of N₁, N₂ instead of the larger. Past the larger, both estimates hold.
 - **Trap:** |i(yₙ − v)| = |i||yₙ − v| = |yₙ − v|: say it.
 
+#### Like HW6: 4.1 #1c: limit of (n² + i2ⁿ)/2ⁿ
+
+**Problem.** Find the following limit: lim(n→∞) (n² + i2ⁿ)/(2ⁿ).
+
+**The idea:** Split the fraction: n²/2ⁿ + i. The real part goes to 0 (an exponential beats a power), the imaginary part is exactly 1.
+
+**Steps in outline:** (1) Split into real and imaginary parts; (2) Limit of the real part; (3) Limit of the imaginary part; (4) Glue. Full steps: the site's problem bank.
+
+**Answer:** i
+
+#### Like HW6: 4.1 #7: ((1 + i)/√2)ⁿ has no limit
+
+**Problem.** Does lim(n→∞) ((1+i)/√2)ⁿ exist? Why or why not?
+
+**The idea:** The base is e^(iπ/4): modulus 1, angle π/4. Its powers walk around the unit circle in eight steps for ever.
+
+**Steps in outline:** (1) Write the base in polar form; (2) Take the power; (3) Find two subsequences; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** No: zₙ = e^(inπ/4) cycles through the eight 8th roots of unity; z₈ₖ = 1, z₈ₖ₊₄ = −1.
+
+#### Like HW6: 4.2 #9: c in the Mandelbrot set with −c outside
+
+**Problem.** Find a value for c that is in the Mandelbrot set such that its negative, −c, is not in the Mandelbrot set.
+
+**The idea:** c is in the Mandelbrot set when the orbit of 0 under z² + c is bounded. Try c = −2 (orbit 0, −2, 2, 2, …) and −c = 2 (orbit 0, 2, 6, 38, …).
+
+**Steps in outline:** (1) Write the definition; (2) c = −2 is in M; (3) −c = 2 is not in M; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** c = −2: orbit 0, −2, 2, 2, … (bounded); −c = 2: orbit 0, 2, 6, 38, 1446, … (unbounded)
+
 #### Practice: an ε-N proof for one sequence
 
 **Problem.** Use Definition 4.1.1 to prove that lim(n→∞) (n + i)/n = 1.
@@ -1837,6 +1911,47 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Series (4.3)
 
+#### HW 4.3 #1b: the geometric series Σ (1/(2 + i))ⁿ
+
+**Problem.** Evaluate Σ(n=0 to ∞) (1/(2+i))ⁿ.
+
+**The idea:** A geometric series with ratio 1/(2 + i). Check that the modulus of the ratio is below 1, then use 1/(1 − z).
+
+**Step 1: Recognize the series.** It is Σ(n=0 to ∞) zⁿ with z = 1/(2 + i).
+
+**Step 2: Check the modulus of the ratio.** |z| = 1/|2 + i| = 1/√5 < 1. So the series converges, by Theorem 4.3.1.
+
+**Step 3: Apply the formula.** Σ(n=0 to ∞) zⁿ = 1/(1 − z) = 1/(1 − 1/(2 + i)) = (2 + i)/((2 + i) − 1) = (2 + i)/(1 + i).
+
+**Step 4: Write as x + iy.** (2 + i)/(1 + i) = ((2 + i)(1 − i))/((1 + i)(1 − i)) = (2 − 2i + i − i²)/2 = (3 − i)/2.
+
+**Answer:** (2 + i)/(1 + i) = 3/2 − (1/2) i
+
+- **Trap:** Skipping the check |z| < 1. The formula 1/(1 − z) is false outside the unit disk.
+- **Trap:** |2 + i| = √5, not 3.
+- **Trap:** Leaving 1/(1 − 1/(2 + i)) unsimplified: multiply top and bottom by 2 + i first.
+
+#### HW 4.3 #2: Σ (z + i)ⁿ/2ⁿ converges exactly in the disk |z + i| < 2
+
+**Problem.** Show that Σ(n=0 to ∞) (z+i)ⁿ/(2ⁿ) converges for all values of z in the disk D₂(−i) = {z: |z+i| < 2} and diverges if |z+i| > 2.
+
+**The idea:** Rename w = (z + i)/2. The series is the geometric series Σ wⁿ, which converges for |w| < 1 and diverges for |w| ≥ 1.
+
+**Step 1: Rename.** (z + i)ⁿ/(2ⁿ) = ((z + i)/2)ⁿ. Let w = (z + i)/2. The series is Σ(n=0 to ∞) wⁿ.
+
+**Step 2: Quote the geometric series theorem.** Theorem 4.3.1: Σ(n=0 to ∞) wⁿ converges (to 1/(1 − w)) if |w| < 1, and diverges if |w| ≥ 1.
+
+**Step 3: Translate the condition.** |w| = |z + i|/2. So |w| < 1 ⟺ |z + i| < 2, and |w| > 1 ⟺ |z + i| > 2.
+
+**Step 4: Conclude.** If |z + i| < 2 the series converges; if |z + i| > 2 it diverges. Inside the disk its sum is 1/(1 − (z + i)/2) = 2/(2 − i − z).
+
+**Answer:** Σ(n=0 to ∞) ((z+i)/2)ⁿ: geometric with |w| = |z+i|/2; converges ⟺ |z + i| < 2, to 2/(2 − i − z).
+
+**Note:** Second way, the ratio test (Theorem 4.3.7): |ζₙ₊₁/ζₙ| = |z + i|/2 = L; L < 1 converges, L > 1 diverges. The disk is centred at −i because z + i = z − (−i), and the radius of convergence is 2. On the circle |z + i| = 2 the series also diverges: every term has modulus 1, so the terms do not tend to 0.
+
+- **Trap:** Centre +i. The series is in powers of z − (−i).
+- **Trap:** Proving only the convergence half. The problem also asks for divergence outside.
+
 #### Lecture proof: the geometric series Σ zⁿ = 1/(1 − z)
 
 **Problem.** Prove that Σ(n=0 to ∞) zⁿ converges to 1/(1 − z) when |z| < 1, and diverges when |z| ≥ 1.
@@ -1855,6 +1970,56 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 - **Trap:** Dividing by 1 − z without noting z ≠ 1.
 - **Trap:** Not justifying zⁿ → 0.
+
+#### Like HW6: 4.1 #5: a telescoping series with sum i
+
+**Problem.** Show that Σ(n=0 to ∞) (1/(n+1+i) − 1/(n+i)) = i.
+
+**The idea:** Write the partial sum. Everything cancels in pairs except the first −1/i and the last 1/(N + 1 + i). And −1/i = i.
+
+**Steps in outline:** (1) Write the definition; (2) Telescope; (3) Simplify; (4) Take the limit; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** S_N = 1/(N + 1 + i) − 1/i = i + 1/(N + 1 + i) ⟶ i
+
+#### Like HW6: 4.1 #6: the conjugate of a sum of a series
+
+**Problem.** Suppose that Σ(n=1 to ∞) zₙ = S. Show that Σ(n=1 to ∞) conj(zₙ) = S̄.
+
+**The idea:** A series is the sequence of its partial sums. The partial sums of the new series are the conjugates of the old ones, and Exercise 3 handles conjugates of a convergent sequence.
+
+**Steps in outline:** (1) Write the definition; (2) Partial sums of the new series; (3) Use Exercise 3; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** T_N = z̄₁ + … + conj(z_N) = conj(S_N) ⟶ S̄
+
+#### Like HW6: 4.3 #1a: the geometric series Σ (1 + i)ⁿ/2ⁿ
+
+**Problem.** Evaluate Σ(n=0 to ∞) (1+i)ⁿ/(2ⁿ).
+
+**The idea:** A geometric series with ratio (1 + i)/2, of modulus √2/2 < 1. Its sum is 1/(1 − z).
+
+**Steps in outline:** (1) Recognize the series; (2) Check the modulus of the ratio; (3) Apply the formula; (4) Write as x + iy. Full steps: the site's problem bank.
+
+**Answer:** 2/(1 − i) = 1 + i
+
+#### Like HW6: 4.3 #3: Σ (4i)ⁿ/n! converges, ratio test
+
+**Problem.** Is the series Σ(n=0 to ∞) (4i)ⁿ/n! convergent? Why or why not?
+
+**The idea:** A factorial: use the ratio test. The ratio of moduli is 4/(n + 1), which goes to 0.
+
+**Steps in outline:** (1) Name the terms; (2) Form the ratio; (3) Take the limit; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Yes: |ζₙ₊₁|/|ζₙ| = 4/(n + 1) → 0 < 1, so it converges absolutely.
+
+#### Like HW6: 4.3 #5c: the disk where Σ (z − i)ⁿ/(3 + 4i)ⁿ converges
+
+**Problem.** Use the ratio test to find a disk in which the following series converges: Σ(n=0 to ∞) (z−i)ⁿ/(3+4i)ⁿ.
+
+**The idea:** Ratio of consecutive terms: |z − i|/|3 + 4i| = |z − i|/5. It is below 1 exactly in the disk of radius 5 about i.
+
+**Steps in outline:** (1) Name the terms; (2) Form the ratio; (3) Solve L < 1; (4) Name the disk. Full steps: the site's problem bank.
+
+**Answer:** D₅(i) = {z: |z − i| < 5}
 
 #### Practice: proof of Theorem 4.1.17 (terms tend to 0)
 
@@ -1898,6 +2063,48 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Power series (4.4)
 
+#### HW 4.4 #3a: radius of Σ (−1)ⁿ zⁿ/(2n)!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) (−1)ⁿ zⁿ/((2n)!).
+
+**The idea:** Ratio test. The factorials cancel down to 1/((2n + 2)(2n + 1)), which goes to 0: the series converges for every z.
+
+**Step 1: Name the coefficients.** cₙ = (−1)ⁿ/((2n)!) and the centre is α = 0.
+
+**Step 2: Form the ratio.** |cₙ₊₁/cₙ| = (2n)!/((2n + 2)!) = 1/((2n + 2)(2n + 1)), because (2n + 2)! = (2n + 2)(2n + 1)(2n)!.
+
+**Step 3: Take the limit.** lim(n→∞) 1/((2n + 2)(2n + 1)) = 0.
+
+**Step 4: Read the radius.** By d'Alembert's ratio test (Theorem 4.4.3), ρ = 1/(lim |cₙ₊₁/cₙ|), and ρ = ∞ when the limit is 0. Equivalently, for every z: L = |z| · 0 = 0 < 1. The series converges for all z.
+
+**Answer:** ρ = ∞
+
+**Note:** This series is cos w with w² = z: cos w = Σ (−1)ⁿ w²ⁿ/((2n)!). So g(z) = cos √z, an entire function.
+
+- **Trap:** (2(n + 1))! = (2n + 2)!, which is two factors beyond (2n)!, not one.
+- **Trap:** Answering ρ = 0 because "the limit is 0". The radius is the reciprocal of the limit.
+
+#### HW 4.4 #3b: radius of Σ n! zⁿ
+
+**Problem.** Find the radius of convergence of h(z) = Σ(n=0 to ∞) n! zⁿ.
+
+**The idea:** Ratio test. (n + 1)!/n! = n + 1, which goes to infinity: the series converges only at its centre z = 0.
+
+**Step 1: Name the coefficients.** cₙ = n! and the centre is α = 0.
+
+**Step 2: Form the ratio.** |cₙ₊₁/cₙ| = ((n + 1)!)/n! = n + 1.
+
+**Step 3: Take the limit.** lim(n→∞) (n + 1) = ∞.
+
+**Step 4: Read the radius.** By d'Alembert's ratio test (Theorem 4.4.3), ρ = 0 when the limit is ∞. Directly: for z ≠ 0, |((n + 1)! zⁿ⁺¹)/(n! zⁿ)| = (n + 1)|z| → ∞ > 1, so the series diverges. It converges only at z = 0, where it is 1 + 0 + 0 + … = 1.
+
+**Answer:** ρ = 0
+
+**Note:** This is case (i) of Theorem 4.4.1: the set of convergence is the single point z = α. Parts (a) and (b) are the two extremes: 1/((2n)!) shrinks fast enough to beat every zⁿ, and n! grows fast enough to beat every nonzero zⁿ.
+
+- **Trap:** Answering ρ = ∞ because "the limit is infinity". The radius is the reciprocal of the limit.
+- **Trap:** Saying the series converges nowhere. Every power series converges at its centre.
+
 #### HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?
 
 **Problem.** Does there exist a power series Σ(n=0 to ∞) cₙ zⁿ that converges at z₁ = 4 − i and diverges at z₂ = 2 + 3i? Why or why not?
@@ -1927,6 +2134,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Ratio test; (2) Read off the radius; (3) Use c_k = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.
 
 **Answer:** ρ = 1, f⁽³⁾(0) = 3 · 3! = 18
+
+#### Like HW7: 4.4 #3d: radius of Σ (n!)² zⁿ/(2n)!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((n!)²/((2n)!)) zⁿ.
+
+**The idea:** Ratio test. The factorials cancel to (n + 1)²/((2n + 2)(2n + 1)), which tends to 1/4. So ρ = 4.
+
+**Steps in outline:** (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 4
+
+#### Like HW7: 4.4 #3g: radius of Σ ((3n + 7)/(4n + 2))ⁿ zⁿ
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((3n+7)/(4n+2))ⁿ zⁿ.
+
+**The idea:** The coefficient is an n-th power, so use the root test: the n-th root is (3n + 7)/(4n + 2), which tends to 3/4.
+
+**Steps in outline:** (1) Name the coefficients; (2) Take the n-th root; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 4/3
+
+#### Like HW7: 4.4 #3j: radius of Σ nⁿ zⁿ/n!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) (nⁿ/n!) zⁿ. (Hint: lim(n→∞) (1+1/n)ⁿ = e.)
+
+**The idea:** Ratio test. After cancelling, the ratio is ((n + 1)/n)ⁿ = (1 + 1/n)ⁿ, which tends to e. So ρ = 1/e.
+
+**Steps in outline:** (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 1/e
+
+#### Like HW7: 4.4 #12: the series of 1/(1 − z) about i
+
+**Problem.** Show that, for |z−i| < √2, 1/(1−z) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹.
+
+**The idea:** Force the centre i into the denominator: 1 − z = (1 − i) − (z − i). Factor out 1 − i and use the geometric series.
+
+**Steps in outline:** (1) Make z − i appear; (2) Factor out 1 − i; (3) Check the condition; (4) Use the geometric series; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** 1/(1−z) = 1/(1−i) · 1/(1 − (z−i)/(1−i)) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹, |(z−i)/(1−i)| < 1 ⟺ |z − i| < √2
 
 #### Practice: read derivatives off a series (Theorem 4.4.7)
 
@@ -2083,6 +2330,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Answer:** (cos θ + i sin θ)ᵏ⁺¹ = e^(ikθ)e^(iθ) = e^(i(k+1)θ) = cos(k+1)θ + i sin(k+1)θ
 
+#### Like HW7: 5.1 #4e: e^(1 + i5π/4) in the form u + iv
+
+**Problem.** Express e^z in the form u + iv for z = 1 + i5π/4.
+
+**The idea:** Modulus e¹ = e, angle 5π/4 (quadrant III, both parts negative).
+
+**Steps in outline:** (1) Split the exponent; (2) Use Euler; (3) Multiply. Full steps: the site's problem bank.
+
+**Answer:** e(cos 5π/4 + i sin 5π/4) = −e√2/2 − i e√2/2
+
+#### Like HW7: 5.1 #5c: all solutions of e^z = √3 − i
+
+**Problem.** Find all values of z for which e^z = √3 − i.
+
+**The idea:** Both sides in polar form. √3 − i has modulus 2 and sits in quadrant IV at angle −π/6.
+
+**Steps in outline:** (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.
+
+**Answer:** z = ln 2 + i(−π/6 + 2nπ), n ∈ ℤ
+
+#### Like HW7: 5.1 #14b: 1/(exp z)ⁿ = exp(−nz)
+
+**Problem.** Let n be a positive integer. Show that 1/(exp z)ⁿ = exp(−nz).
+
+**The idea:** By part (a), (exp z)ⁿ = exp(nz). And exp(nz)·exp(−nz) = exp(0) = 1, so exp(−nz) is the reciprocal.
+
+**Steps in outline:** (1) Use part (a); (2) Multiply the two exponentials; (3) Divide; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** exp(nz) exp(−nz) = exp(0) = 1 ⟹ 1/(exp z)ⁿ = 1/(exp(nz)) = exp(−nz)
+
+#### Like HW8: 5.1 #5a: all solutions of e^z = −4
+
+**Problem.** Find all values of z for which e^z = −4.
+
+**The idea:** A negative real number has modulus 4 and angle π. Match modulus and angle.
+
+**Steps in outline:** (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.
+
+**Answer:** z = ln 4 + i(2n + 1)π, n ∈ ℤ
+
 #### Practice: the solution in the fundamental period strip
 
 **Problem.** Find all solutions of e^z = −2. Which one lies in the fundamental period strip −π < Im z ≤ π?
@@ -2188,6 +2475,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Note:** Log extends the real ln: for x > 0, Log(x + 0i) = ln x + i · 0 = ln x.
 
+#### Like HW8: 5.2 #1c: Log(i√2 − √2)
+
+**Problem.** Find all values for Log(i√2 − √2).
+
+**The idea:** Capital Log has one value. The point is −√2 + i√2: modulus 2, quadrant II, angle 3π/4.
+
+**Steps in outline:** (1) Write the point as x + iy; (2) Modulus; (3) Reference angle and quadrant; (4) Write Log. Full steps: the site's problem bank.
+
+**Answer:** ln 2 + i 3π/4
+
+#### Like HW8: 5.2 #1e: all values of log(−3)
+
+**Problem.** Find all values for log(−3).
+
+**The idea:** Lower-case log is every solution of e^w = −3: ln of the modulus, plus i times every angle of −3.
+
+**Steps in outline:** (1) Modulus; (2) All the angles; (3) Write log. Full steps: the site's problem bank.
+
+**Answer:** ln 3 + i(1 + 2n)π, n ∈ ℤ
+
+#### Like HW8: 5.2 #3a: solve Log(z) = 1 − iπ/4
+
+**Problem.** Find all the values of z for which the equation holds: Log(z) = 1 − iπ/4.
+
+**The idea:** Apply exp to both sides: z = e^(1 − iπ/4). Then check that the imaginary part −π/4 is in (−π, π], so Log really returns it.
+
+**Steps in outline:** (1) Apply exp to both sides; (2) Compute it; (3) Check the candidate. Full steps: the site's problem bank.
+
+**Answer:** z = e^(1 − iπ/4) = (e√2/2) (1 − i)
+
+#### Like HW8: 5.2 #12b: Log maps a semicircle onto a vertical segment
+
+**Problem.** Show that the function w = Log(z) maps the semicircle {z = 2e^(iθ): −π/2 ≤ θ ≤ π/2} one-to-one and onto the vertical line segment {(ln 2, v): −π/2 ≤ v ≤ π/2}.
+
+**The idea:** One shared computation: Log(2e^(iθ)) = ln 2 + iθ, because these θ are principal. Then into, one-to-one, onto.
+
+**Steps in outline:** (1) Name the sets; shared computation; (2) Into; (3) One-to-one; (4) Onto; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Log(2e^(iθ)) = ln 2 + iθ: into (u = ln 2, v = θ), one−to−one (θ₁ = θ₂), onto (z = 2e^(iv)).
+
 #### Practice: another branch of the logarithm, log_α
 
 **Problem.** Let log₀ be the branch of the logarithm with α = 0: log₀ z = ln r + iθ where z = re^(iθ) and 0 < θ ≤ 2π. Compute log₀(−i) and compare it with Log(−i). Where is the branch cut of log₀?
@@ -2247,6 +2574,16 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Split with Euler; (2) Integrate each part; (3) Glue; (4) Check with an antiderivative. Full steps: the site's problem bank.
 
 **Answer:** 2i
+
+#### Like HW8: 6.1 #1a: ∫₀¹ (3t − i)² dt
+
+**Problem.** Use Equations (6.1.1) and (6.1.2) to evaluate the following integral: ∫₀¹ (3t − i)² dt.
+
+**The idea:** Expand and split into u + iv, integrate each part. Check with the power rule.
+
+**Steps in outline:** (1) Expand and split; (2) Integrate each part; (3) Glue; (4) Check with the power rule. Full steps: the site's problem bank.
+
+**Answer:** 2 − 3i
 
 ### More worked problems: Contour integrals (6.2)
 
@@ -2345,6 +2682,26 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Parameterize −C; (2) Apply the parameterization formula; (3) Substitute s = a + b − t; (4) Conclude. Full steps: the site's problem bank.
 
 **Answer:** ∫[−C] f(z) dz = ∫[b to a] f(z(s)) z′(s) ds = −∫_C f(z) dz
+
+#### Like HW8: 6.2 #7c: ∫ dz/z on a clockwise circle
+
+**Problem.** Recall C_r⁺(a) is the circle of radius r that is centered at a and oriented counter-clockwise. Evaluate ∫[C₂⁻(0)] 1/z dz. (The minus sign means clockwise orientation.)
+
+**The idea:** Parameterize the circle clockwise, z = 2e^(−it). The integrand collapses to the constant −i.
+
+**Steps in outline:** (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate. Full steps: the site's problem bank.
+
+**Answer:** −2πi
+
+#### Like HW8: 6.2 #11: ∫ z² dz on the segment from 1 to 1 + i
+
+**Problem.** Evaluate ∫_C z² dz, where C is the line segment from 1 to 1 + i.
+
+**The idea:** Parameterize the vertical segment, z = 1 + it. Or use the antiderivative z³/3 at the two endpoints.
+
+**Steps in outline:** (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate; (5) Shortcut check. Full steps: the site's problem bank.
+
+**Answer:** −1 + (2/3) i
 
 #### Lecture “refresh”: three parameterizations
 
@@ -3333,6 +3690,1414 @@ In the order of the Test 1 review sheet, in the same step style as the Test 2 so
 **Note:** Directly: v_x = v_y = 0 everywhere means v is a real constant k, so f = c + ik.
 
 - **Trap:** Stopping at v_x = v_y = 0 without the last line that says why that makes f constant.
+
+## Chapter 1 homework (HW1 to HW3), worked, with practice like it (Howell 1.2 to 1.6)
+
+The assigned problems from Howell and Mathews, Chapter 1, in the same step style, each with its traps. After each set come practice problems taken from the same exercise sets of the book ("Like HW"). Numbers are those of the book's HTML edition.
+
+### HW1: Section 1.2
+
+#### HW1 · 1.2 #4(a): the conjugate of the conjugate
+
+**Problem.** Verify Identity (1.2.4): conj(z̄) = z.
+
+**The idea:** The conjugate is the mirror across the real axis. Mirror twice and you are back where you started.
+
+**Step 1: Write z in parts.** Let z = x + iy be an arbitrary complex number, with x and y real.
+
+**Step 2: Conjugate once.** By Definition 1.2.10 the conjugate changes the sign of the imaginary part: z̄ = x − iy.
+
+**Step 3: Conjugate again.** z̄ = x + i(−y) has imaginary part −y. Changing its sign: conj(z̄) = x − i(−y) = x + iy.
+
+**Step 4: Conclude.** x + iy = z, so conj(z̄) = z for every complex number z.
+
+**Answer:** conj(z̄) = conj(x − iy) = x + iy = z
+
+**Note:** The HTML edition prints Exercise 4 as one line, "Verify Identities (1.2.4)–(1.2.9)". Part (a) is taken as the first of the six numbered identities of Theorem 1.2.12.
+
+- **Trap:** Checking one number, such as z = 2 + 3i. A proof needs an arbitrary z = x + iy.
+- **Trap:** Changing the sign of the real part. The mirror is across the real axis, so only y changes sign.
+
+#### HW1 · 1.2 #4(c) and (1.2.6): the conjugate of a product
+
+**Problem.** Verify Identity (1.2.6): conj(z₁z₂) = z̄₁ z̄₂.
+
+**The idea:** Write both numbers in parts, compute the left side, compute the right side, and see the same two parts.
+
+**Step 1: Write both numbers in parts.** Let z₁ = x₁ + iy₁ and z₂ = x₂ + iy₂, with x₁, y₁, x₂, y₂ real.
+
+**Step 2: Compute the left side.** z₁z₂ = (x₁x₂ − y₁y₂) + i(x₁y₂ + x₂y₁), so conj(z₁z₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).
+
+**Step 3: Compute the right side.** z̄₁ z̄₂ = (x₁ − iy₁)(x₂ − iy₂) = x₁x₂ − ix₁y₂ − ix₂y₁ + i²y₁y₂ = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁).
+
+**Step 4: Compare.** The two sides have the same real part and the same imaginary part, so conj(z₁z₂) = z̄₁ z̄₂.
+
+**Answer:** conj(z₁z₂) = (x₁x₂ − y₁y₂) − i(x₁y₂ + x₂y₁) = z̄₁ z̄₂
+
+**Note:** This is Exercise 4(c), the third identity of Theorem 1.2.12, and it is also the "(1.2.6)" that the assignment lists next to property (P5). If your sheet meant property (P6) there, (P6) is worked under "Like HW1".
+
+- **Trap:** The sign of the last term: (−iy₁)(−iy₂) = i²y₁y₂ = −y₁y₂, not +y₁y₂.
+- **Trap:** Starting from the equation you want and changing both sides until you reach 0 = 0. Compute each side on its own, then compare.
+
+#### HW1 · 1.2 #4(e): Im z from z and its conjugate
+
+**Problem.** Verify Identity (1.2.8): Im(z) = (z − z̄)/(2i).
+
+**The idea:** Subtracting the mirror image cancels the real part and doubles the imaginary part.
+
+**Step 1: Write z in parts.** Let z = x + iy with x and y real. Then z̄ = x − iy and Im(z) = y.
+
+**Step 2: Subtract.** z − z̄ = (x + iy) − (x − iy) = 2iy.
+
+**Step 3: Divide by 2i.** (z − z̄)/(2i) = 2iy/(2i) = y.
+
+**Step 4: Conclude.** y = Im(z), so Im(z) = (z − z̄)/(2i).
+
+**Answer:** (z − z̄)/(2i) = 2iy/(2i) = y = Im(z)
+
+**Note:** Part (e) is taken as the fifth numbered identity, (1.2.8). If your sheet counts the two unnumbered lines of the theorem as well, the fifth line is (1.2.7), Re(z) = (z + z̄)/2, which is worked under "Like HW1".
+
+- **Trap:** Dividing by 2 only. (z − z̄)/2 = iy, and Im(z) is the real number y, not iy.
+- **Trap:** Writing z − z̄ = 2y. The i stays: iy − (−iy) = 2iy.
+
+#### HW1 · 1.2 #5(a): roots of a real polynomial come in conjugate pairs
+
+**Problem.** Let P(z) = aₙzⁿ + aₙ₋₁zⁿ⁻¹ + ⋯ + a₁z + a₀ be a polynomial of degree n. (a) Suppose that aₙ, aₙ₋₁, …, a₁, a₀ are all real. Show that, if z₁ is a root of P, then z̄₁ is also a root. In other words, the roots must be complex conjugates, something you likely learned without proof in high school.
+
+**The idea:** Conjugate the whole equation P(z₁) = 0. The bar passes through sums and products, and it does nothing to a real coefficient.
+
+**Step 1: Write the hypothesis.** z₁ is a root: P(z₁) = aₙz₁ⁿ + aₙ₋₁z₁ⁿ⁻¹ + ⋯ + a₁z₁ + a₀ = 0.
+
+**Step 2: Conjugate both sides.** conj(P(z₁)) = conj(0) = 0.
+
+**Step 3: Move the bar inside.** By (1.2.5) the conjugate of a sum is the sum of the conjugates, and by (1.2.6) the conjugate of a product is the product of the conjugates. Using (1.2.6) k − 1 times gives conj(z₁ᵏ) = (z̄₁)ᵏ. So conj(P(z₁)) = conj(aₙ) (z̄₁)ⁿ + conj(aₙ₋₁) (z̄₁)ⁿ⁻¹ + ⋯ + ā₁ z̄₁ + ā₀.
+
+**Step 4: Use that the coefficients are real.** A real number is its own conjugate: conj(aₖ) = aₖ for every k. So conj(P(z₁)) = aₙ(z̄₁)ⁿ + aₙ₋₁(z̄₁)ⁿ⁻¹ + ⋯ + a₁z̄₁ + a₀ = P(z̄₁).
+
+**Step 5: Conclude.** P(z̄₁) = conj(P(z₁)) = 0, so z̄₁ is a root of P.
+
+**Answer:** P(z̄₁) = conj(P(z₁)) = conj(0) = 0
+
+**Note:** Example: P(z) = z³ − 2z + 4 = (z + 2)(z² − 2z + 2) has the roots −2, 1 + i and 1 − i.
+
+- **Trap:** Not saying where "real" is used. It is used exactly once, in conj(aₖ) = aₖ. With a non-real coefficient the claim is false: z − i has the root i and not −i.
+- **Trap:** Reading the result as "there are always two roots". If z₁ is real, then z̄₁ = z₁ and the statement gives nothing new.
+
+#### HW1 · 1.2 #5(b): a polynomial with an unpaired root
+
+**Problem.** Let P(z) = aₙzⁿ + aₙ₋₁zⁿ⁻¹ + ⋯ + a₁z + a₀ be a polynomial of degree n. (b) Find an example of a polynomial that has some roots occurring as complex conjugates, and some not.
+
+**The idea:** By part (a) the coefficients cannot all be real. Take a factor with a conjugate pair and multiply it by z − c with c not real.
+
+**Step 1: Build a conjugate pair.** (z − i)(z + i) = z² + 1 has the roots i and −i, which are conjugates of each other.
+
+**Step 2: Add a root without its conjugate.** Multiply by z − (1 + i): let P(z) = (z² + 1)(z − 1 − i). Its roots are i, −i and 1 + i.
+
+**Step 3: Multiply out.** P(z) = z³ − (1 + i)z² + z − (1 + i).
+
+**Step 4: Check that the conjugate of 1 + i is not a root.** P(1 − i) = ((1 − i)² + 1)((1 − i) − 1 − i) = (1 − 2i)(−2i) = −4 − 2i ≠ 0.
+
+**Answer:** P(z) = (z² + 1)(z − 1 − i) = z³ − (1 + i)z² + z − (1 + i): roots i, −i (a pair) and 1 + i (alone)
+
+**Note:** Many answers are right. Every one of them has at least one coefficient that is not real, as part (a) demands. This is the book's hint: multiply two well-chosen polynomials together.
+
+- **Trap:** Choosing a real extra root, such as the factor z − 2. A real root is its own conjugate, so every root would still occur with its conjugate.
+- **Trap:** Stopping at the factored form without checking that 1 − i is not a root.
+
+#### HW1 · 1.2 #6(c): Im of a sum
+
+**Problem.** Let z₁ = (x₁, y₁) and z₂ = (x₂, y₂) be arbitrary complex numbers. Prove or disprove the following. (c) Im(z₁ + z₂) = Im(z₁) + Im(z₂).
+
+**The idea:** True. Addition adds the two addresses part by part, so the imaginary parts add.
+
+**Step 1: Add by the definition.** By Definition 1.2.1, z₁ + z₂ = (x₁, y₁) + (x₂, y₂) = (x₁ + x₂, y₁ + y₂).
+
+**Step 2: Read the left side.** The imaginary part is the second entry: Im(z₁ + z₂) = y₁ + y₂.
+
+**Step 3: Read the right side.** Im(z₁) = y₁ and Im(z₂) = y₂, so Im(z₁) + Im(z₂) = y₁ + y₂.
+
+**Step 4: Conclude.** Both sides equal y₁ + y₂. The statement is true for all z₁ and z₂.
+
+**Answer:** True: Im(z₁ + z₂) = y₁ + y₂ = Im(z₁) + Im(z₂)
+
+- **Trap:** "Proving" it with one pair of numbers. An example can only disprove; a true statement needs arbitrary z₁ and z₂.
+- **Trap:** Writing Im(z₁) = iy₁. The imaginary part is the real number y₁.
+
+#### HW1 · 1.2 #6(d): Im of a product (false)
+
+**Problem.** Let z₁ = (x₁, y₁) and z₂ = (x₂, y₂) be arbitrary complex numbers. Prove or disprove the following. (d) Im(z₁z₂) = Im(z₁) Im(z₂).
+
+**The idea:** False. Multiplication mixes the parts: Im(z₁z₂) = x₁y₂ + x₂y₁. One counterexample settles it: z₁ = z₂ = i.
+
+**Step 1: Compute the left side in general.** By Definition 1.2.4, z₁z₂ = (x₁x₂ − y₁y₂, x₁y₂ + x₂y₁), so Im(z₁z₂) = x₁y₂ + x₂y₁.
+
+**Step 2: Compute the right side.** Im(z₁) Im(z₂) = y₁y₂. The two expressions look different, so look for numbers where they differ.
+
+**Step 3: Give a counterexample.** Take z₁ = z₂ = i = (0, 1). Then z₁z₂ = i² = −1, so Im(z₁z₂) = 0. But Im(z₁) Im(z₂) = 1 · 1 = 1.
+
+**Step 4: Conclude.** 0 ≠ 1, so the statement is false.
+
+**Answer:** False: for z₁ = z₂ = i, Im(i · i) = Im(−1) = 0 ≠ 1 = Im(i) Im(i)
+
+- **Trap:** Stopping at "the formulas look different". Two different-looking formulas can still be equal; a disproof needs one explicit counterexample.
+- **Trap:** Testing with real numbers, or with z₁ = z₂ = 1. Then both sides are 0 and nothing is shown.
+
+#### HW1 · 1.2 (P5): the commutative law for multiplication
+
+**Problem.** Prove property (P5), the commutative law for multiplication: z₁z₂ = z₂z₁.
+
+**The idea:** Follow the book’s proof of (P1): write the ordered pairs, use the definition, use the commutative laws for real numbers, use the definition backwards.
+
+**Step 1: Name the numbers.** Let z₁ = (x₁, y₁) and z₂ = (x₂, y₂) be arbitrary complex numbers.
+
+**Step 2: Use the definition of multiplication.** z₁z₂ = (x₁, y₁)(x₂, y₂) = (x₁x₂ − y₁y₂, x₁y₂ + x₂y₁), by Definition 1.2.4, Equation (1.2.2).
+
+**Step 3: Use the commutative laws for real numbers.** x₁x₂ = x₂x₁, y₁y₂ = y₂y₁ and x₁y₂ + x₂y₁ = x₂y₁ + x₁y₂. So z₁z₂ = (x₂x₁ − y₂y₁, x₂y₁ + x₁y₂).
+
+**Step 4: Read the definition backwards.** By Definition 1.2.4 again, (x₂x₁ − y₂y₁, x₂y₁ + x₁y₂) = (x₂, y₂)(x₁, y₁) = z₂z₁.
+
+**Step 5: Conclude.** z₁z₂ = z₂z₁ for all complex numbers z₁ and z₂.
+
+**Answer:** z₁z₂ = (x₁x₂ − y₁y₂, x₁y₂ + x₂y₁) = (x₂x₁ − y₂y₁, x₂y₁ + x₁y₂) = z₂z₁
+
+**Note:** (P5) is the fifth of the nine field properties (P1) to (P9) listed in Section 1.2.
+
+- **Trap:** Citing "multiplication is commutative" for the complex numbers. That is the statement being proved; only the laws for real numbers may be cited.
+- **Trap:** Leaving a line without a reason. Each equals sign is either "by definition of multiplication" or "by the commutative law for real numbers".
+
+### Like HW1: practice from the same exercises
+
+#### Like HW1 · 1.2 #4(b): the conjugate of a sum
+
+**Problem.** Verify Identity (1.2.5): conj(z₁ + z₂) = z̄₁ + z̄₂.
+
+**The idea:** Write both numbers in parts and compute each side.
+
+**Steps in outline:** (1) Write both numbers in parts; (2) Compute the left side; (3) Compute the right side; (4) Compare. Full steps: the site's problem bank.
+
+**Answer:** conj(z₁ + z₂) = (x₁ + x₂) − i(y₁ + y₂) = z̄₁ + z̄₂
+
+#### Like HW1 · 1.2 #4, the quotient line: the conjugate of a quotient
+
+**Problem.** Verify the unnumbered identity of Theorem 1.2.12: conj((z₁/z₂)) = z̄₁/(z̄₂) (if z₂ ≠ 0).
+
+**The idea:** Do not divide in parts. Write z₁ = (z₁/z₂)·z₂ and use the product identity (1.2.6).
+
+**Steps in outline:** (1) Write z₁ as a product; (2) Conjugate and use (1.2.6); (3) Divide by the conjugate of z₂. Full steps: the site's problem bank.
+
+**Answer:** z̄₁ = conj((z₁/z₂)) · z̄₂ ⇒ conj((z₁/z₂)) = z̄₁/(z̄₂)
+
+#### Like HW1 · 1.2 #4(d): Re z from z and its conjugate
+
+**Problem.** Verify Identity (1.2.7): Re(z) = (z + z̄)/2.
+
+**The idea:** Adding the mirror image cancels the imaginary part and doubles the real part.
+
+**Steps in outline:** (1) Write z in parts; (2) Add; (3) Divide by 2. Full steps: the site's problem bank.
+
+**Answer:** (z + z̄)/2 = 2x/2 = x = Re(z)
+
+#### Like HW1 · 1.2 #4(f): Re and Im of iz
+
+**Problem.** Verify Identity (1.2.9), Im(iz) = Re(z), and the unnumbered line above it, Re(iz) = −Im(z).
+
+**The idea:** Multiplying by i is a quarter turn: (x, y) goes to (−y, x). Read the two parts.
+
+**Steps in outline:** (1) Write z in parts; (2) Multiply by i; (3) Read the parts. Full steps: the site's problem bank.
+
+**Answer:** iz = −y + ix: Re(iz) = −y = −Im(z), Im(iz) = x = Re(z)
+
+#### Like HW1 · 1.2 #6(a): Re of a sum
+
+**Problem.** Let z₁ = (x₁, y₁) and z₂ = (x₂, y₂) be arbitrary complex numbers. Prove or disprove the following. (a) Re(z₁ + z₂) = Re(z₁) + Re(z₂).
+
+**The idea:** True. Addition works part by part, so the real parts add.
+
+**Steps in outline:** (1) Add by the definition; (2) Read both sides; (3) Conclude. Full steps: the site's problem bank.
+
+**Answer:** True: Re(z₁ + z₂) = x₁ + x₂ = Re(z₁) + Re(z₂)
+
+#### Like HW1 · 1.2 #6(b): Re of a product (false)
+
+**Problem.** Let z₁ = (x₁, y₁) and z₂ = (x₂, y₂) be arbitrary complex numbers. Prove or disprove the following. (b) Re(z₁z₂) = Re(z₁) Re(z₂).
+
+**The idea:** False. Re(z₁z₂) = x₁x₂ − y₁y₂: the imaginary parts leak into the real part through i² = −1.
+
+**Steps in outline:** (1) Compute the left side in general; (2) Give a counterexample; (3) Conclude. Full steps: the site's problem bank.
+
+**Answer:** False: for z₁ = z₂ = i, Re(i · i) = −1 ≠ 0 = Re(i) Re(i)
+
+#### Like HW1 · 1.2 (P6): the associative law for multiplication
+
+**Problem.** Prove property (P6), the associative law for multiplication: z₁(z₂z₃) = (z₁z₂)z₃.
+
+**The idea:** Compute both sides with the ordered-pair definition. Each side has the same eight real products.
+
+**Steps in outline:** (1) Name the numbers; (2) Compute the left side; (3) Compute the right side; (4) Expand and compare; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** z₁(z₂z₃) = (x₁x₂x₃ − x₁y₂y₃ − y₁x₂y₃ − y₁y₂x₃, x₁x₂y₃ + x₁y₂x₃ + y₁x₂x₃ − y₁y₂y₃) = (z₁z₂)z₃
+
+#### Like HW1 · 1.2 #3: z times its conjugate is real
+
+**Problem.** Show that zz̄ is always a real number.
+
+**The idea:** Multiply out (x + iy)(x − iy): the cross terms cancel.
+
+**Steps in outline:** (1) Write z in parts; (2) Multiply; (3) Conclude. Full steps: the site's problem bank.
+
+**Answer:** zz̄ = (x + iy)(x − iy) = x² + y²
+
+#### Like HW1 · 1.2 #7: (1, 0) is the multiplicative identity
+
+**Problem.** Prove that the complex number (1, 0) (which we identify with the real number 1) is the multiplicative identity for complex numbers.
+
+**The idea:** Property (P7) asks for a number ζ with zζ = z for all z. Put (1, 0) into the definition of multiplication.
+
+**Steps in outline:** (1) Name the number; (2) Use the definition of multiplication; (3) Conclude. Full steps: the site's problem bank.
+
+**Answer:** (x, y)(1, 0) = (x · 1 − y · 0, x · 0 + 1 · y) = (x, y)
+
+### HW2: Sections 1.3 to 1.5
+
+#### HW2 · 1.3 #1(a): the modulus of a product
+
+**Problem.** Evaluate the following quantities. Put your answer in the form a + ib and show your work. (a) |(1 + i)(2 + i)|.
+
+**The idea:** The modulus of a product is the product of the moduli. No need to multiply out first.
+
+**Step 1: Split the modulus.** By Identity (1.3.6), |(1 + i)(2 + i)| = |1 + i| |2 + i|.
+
+**Step 2: Take each modulus.** |1 + i| = √(1² + 1²) = √2 and |2 + i| = √(2² + 1²) = √5.
+
+**Step 3: Multiply.** √2 · √5 = √10 ≈ 3.162.
+
+**Step 4: Check the other way.** (1 + i)(2 + i) = 2 + i + 2i + i² = 1 + 3i, and |1 + 3i| = √(1 + 9) = √10.
+
+**Answer:** |(1 + i)(2 + i)| = √2 · √5 = √10 ≈ 3.162
+
+**Note:** A modulus is a real number, so in the form a + ib the answer is √10 + 0i.
+
+- **Trap:** Squaring i inside the root: |1 + i| = √(1² + i²) = 0. The modulus squares the real numbers x and y: √(1² + 1²).
+- **Trap:** Adding the moduli. |z₁z₂| = |z₁| |z₂|; the sum |z₁| + |z₂| belongs to the triangle inequality.
+
+#### HW2 · 1.3 #2(c): adding and subtracting vectors
+
+**Problem.** Plot z₁ and z₂ as vectors, then find and plot z₁ + z₂ and z₁ − z₂ when (c) z₁ = 1 + i√3 and z₂ = −1 + i√3.
+
+**The idea:** Add and subtract part by part. The sum is the diagonal of the parallelogram; the difference is the arrow from z₂ to z₁.
+
+**Step 1: Plot the two vectors.** z₁ = (1, √3) ≈ (1, 1.73) is in quadrant I and z₂ = (−1, √3) ≈ (−1, 1.73) is in quadrant II. Both have length √(1 + 3) = 2; they are mirror images across the imaginary axis, at the angles π/3 and 2π/3.
+
+**Step 2: Add part by part.** z₁ + z₂ = (1 − 1) + i(√3 + √3) = 2√3 i ≈ 3.46i. Plot it straight up the imaginary axis: it is the diagonal of the parallelogram (here a rhombus) with sides z₁ and z₂.
+
+**Step 3: Subtract part by part.** z₁ − z₂ = (1 − (−1)) + i(√3 − √3) = 2. Plot it along the positive real axis: it is the arrow from the tip of z₂ to the tip of z₁, moved so that it starts at the origin.
+
+**Step 4: Check the picture.** The arrow from z₂ = (−1, √3) to z₁ = (1, √3) is horizontal, points right and has length 2. That agrees with z₁ − z₂ = 2.
+
+**Answer:** z₁ + z₂ = 2√3 i, z₁ − z₂ = 2
+
+- **Trap:** Drawing z₁ − z₂ from z₁ to z₂. It points from z₂ to z₁ (add it to z₂ and you must land on z₁).
+- **Trap:** i√3 + i√3 = 2√3 i, not i√6.
+
+#### HW2 · 1.3 #3(b): inside, on or outside a circle
+
+**Problem.** Which of the following points lie inside the circle |z − i| = 2? Explain. (b) √2 + i(√2 + 1).
+
+**The idea:** |z − i| is the distance from z to the centre i. Inside means that distance is less than 2. Here it is exactly 2.
+
+**Step 1: Read the circle.** |z − i| = 2 is the circle with centre i and radius 2. A point is inside when |z − i| < 2.
+
+**Step 2: Subtract the centre.** z − i = √2 + i(√2 + 1) − i = √2 + i√2.
+
+**Step 3: Take the modulus.** |z − i| = √((√2)² + (√2)²) = √4 = 2.
+
+**Step 4: Compare with the radius.** The distance equals the radius, so the point lies on the circle. It is not inside (and not outside).
+
+**Answer:** |z − i| = |√2 + i√2| = 2: on the circle, so not inside
+
+- **Trap:** Only two cases. There are three: < 2 inside, = 2 on the circle, > 2 outside.
+- **Trap:** Using the centre −i. The form is |z − a| with a = i.
+
+#### HW2 · 1.3 #4(a): a leg is no longer than the hypotenuse
+
+**Problem.** Prove the following Identities for z = x + iy: (a) Identity (1.3.2): |x| = |Re(z)| ≤ |z| and |y| = |Im(z)| ≤ |z|.
+
+**The idea:** |x|, |y| and |z| are the two legs and the hypotenuse of a right triangle. Compare the squares, then take square roots.
+
+**Step 1: Write the definitions.** For z = x + iy: Re(z) = x, so |x| = |Re(z)|, and |z| = √(x² + y²).
+
+**Step 2: Compare the squares.** y² ≥ 0, so x² ≤ x² + y².
+
+**Step 3: Take square roots.** The square root is increasing on [0, ∞), so √(x²) ≤ √(x² + y²). Since √(x²) = |x|, this says |x| ≤ |z|.
+
+**Step 4: Repeat for y.** Im(z) = y, so |y| = |Im(z)|. And x² ≥ 0 gives y² ≤ x² + y², so |y| = √(y²) ≤ √(x² + y²) = |z|.
+
+**Answer:** |x| = √(x²) ≤ √(x² + y²) = |z|, |y| = √(y²) ≤ √(x² + y²) = |z|
+
+**Note:** Equality |x| = |z| holds exactly when y = 0. This inequality comes back in Test 2 as "leg ≤ hypotenuse" in the limit proofs.
+
+- **Trap:** Writing √(x²) = x. It is |x|; x may be negative.
+- **Trap:** Calling this the triangle inequality. The triangle inequality is |z₁ + z₂| ≤ |z₁| + |z₂|.
+- **Trap:** Taking square roots without saying that the square root is increasing (that is why the inequality keeps its direction).
+
+#### HW2 · 1.3 #6(a): a circle from a modulus equation
+
+**Problem.** Sketch the sets of points determined by the following relations. (a) |z + 1 − 2i| = 2.
+
+**The idea:** Write it as |z − a| = r. It is the circle of points at distance r from a.
+
+**Step 1: Write it as a distance.** |z + 1 − 2i| = |z − (−1 + 2i)| is the distance from z to the point −1 + 2i.
+
+**Step 2: Name the set.** The points at distance 2 from −1 + 2i form the circle with centre −1 + 2i and radius 2.
+
+**Step 3: Cartesian equation.** With z = x + iy: (x + 1)² + (y − 2)² = 4.
+
+**Step 4: Sketch.** Centre (−1, 2). The circle passes through (1, 2), (−3, 2), (−1, 4) and (−1, 0); it touches the real axis at −1. Draw only the curve; the inside is not part of the set.
+
+**Answer:** the circle with centre −1 + 2i and radius 2: (x + 1)² + (y − 2)² = 4
+
+- **Trap:** Centre 1 − 2i. Read the signs from |z − a|: here a = −1 + 2i.
+- **Trap:** Shading the disk. With = the set is the curve only; ≤ would add the inside.
+
+#### HW2 · 1.3 #6(b): a vertical line from Re
+
+**Problem.** Sketch the sets of points determined by the following relations. (b) Re(z + 1) = 0.
+
+**The idea:** Write z = x + iy and read the real part. One equation in x alone is a vertical line.
+
+**Step 1: Write z in parts.** z + 1 = (x + 1) + iy, so Re(z + 1) = x + 1.
+
+**Step 2: Solve.** x + 1 = 0 gives x = −1. There is no condition on y.
+
+**Step 3: Sketch.** The vertical line x = −1: all points −1 + iy with y real. It passes through −1 on the real axis and is parallel to the imaginary axis.
+
+**Answer:** the vertical line x = −1: {−1 + iy: y real}
+
+- **Trap:** Answering with the single point z = −1. Nothing restricts y, so the set is a whole line.
+- **Trap:** Drawing the horizontal line y = −1. Re fixes x, so the line is vertical.
+
+#### HW2 · 1.4 #1(b): Arg in quadrant II
+
+**Problem.** Find Arg z for the following values of z: (b) −√3 + i.
+
+**The idea:** Find the quadrant first, then the reference angle. Quadrant II: θ = π − reference angle.
+
+**Step 1: Find the quadrant.** x = −√3 < 0 and y = 1 > 0: quadrant II.
+
+**Step 2: Find the reference angle.** tan θ_ref = |y|/|x| = 1/√3, so θ_ref = π/6.
+
+**Step 3: Place the angle.** In quadrant II, θ = π − π/6 = 5π/6.
+
+**Step 4: State Arg.** 5π/6 lies in (−π, π], so Arg(−√3 + i) = 5π/6. (Also |z| = 2, so z = 2e^(i5π/6).)
+
+**Answer:** Arg(−√3 + i) = 5π/6
+
+- **Trap:** Typing arctan y/x = arctan(−1/√3) = −π/6. That angle is in quadrant IV and belongs to the opposite point √3 − i.
+- **Trap:** Giving the set arg z when the capital Arg asks for one number in (−π, π].
+
+#### HW2 · 1.4 #1(d): Arg of a power
+
+**Problem.** Find Arg z for the following values of z: (d) (1 − i)³.
+
+**The idea:** A power multiplies the angle. Triple Arg(1 − i), then make sure the result is still in (−π, π].
+
+**Step 1: Find Arg of the base.** 1 − i is in quadrant IV with reference angle π/4, so Arg(1 − i) = −π/4 and 1 − i = √2 e^(−iπ/4).
+
+**Step 2: Cube.** (1 − i)³ = (√2)³ e^(−i3π/4), so −3π/4 is one argument of (1 − i)³.
+
+**Step 3: Bring it to the principal range.** −3π/4 already lies in (−π, π], so Arg((1 − i)³) = −3π/4.
+
+**Step 4: Check in Cartesian form.** (1 − i)² = −2i and (1 − i)³ = −2i(1 − i) = −2 − 2i: quadrant III, reference angle π/4, so Arg = −π + π/4 = −3π/4.
+
+**Answer:** (1 − i)³ = −2 − 2i, Arg((1 − i)³) = −3π/4
+
+- **Trap:** Believing Arg(zⁿ) = n Arg z always. It worked here only because −3π/4 is still in (−π, π]. In part (c) the doubled angle is −4π/3 and you must add 2π.
+- **Trap:** Answering 5π/4. It is an argument of −2 − 2i but not the principal one.
+
+#### HW2 · 1.4 #4: arg z₁ + arg z₂ is inside arg(z₁z₂)
+
+**Problem.** Show that arg z₁ + arg z₂ ⊆ arg z₁z₂, thus completing the proof of Theorem 1.4.14.
+
+**The idea:** To show a set is inside another, take an arbitrary element of the first and show it is in the second. Multiply the two exponential forms.
+
+**Step 1: Take an arbitrary element.** Let θ ∈ arg z₁ + arg z₂. By the definition of the sum of two sets, θ = φ₁ + φ₂ for some φ₁ ∈ arg z₁ and some φ₂ ∈ arg z₂.
+
+**Step 2: Write the exponential forms.** By (1.4.11), φ₁ ∈ arg z₁ means z₁ = r₁e^(iφ₁) with r₁ = |z₁|, and φ₂ ∈ arg z₂ means z₂ = r₂e^(iφ₂) with r₂ = |z₂|.
+
+**Step 3: Multiply.** z₁z₂ = r₁e^(iφ₁) r₂e^(iφ₂) = r₁r₂ e^(i(φ₁ + φ₂)) = r₁r₂ e^(iθ), and r₁r₂ = |z₁z₂| > 0.
+
+**Step 4: Read off the membership.** By (1.4.11) again, z₁z₂ = |z₁z₂| e^(iθ) says θ ∈ arg(z₁z₂).
+
+**Step 5: Conclude.** θ was an arbitrary element of arg z₁ + arg z₂, so arg z₁ + arg z₂ ⊆ arg(z₁z₂).
+
+**Answer:** θ = φ₁ + φ₂ ⇒ z₁z₂ = r₁r₂ e^(i(φ₁ + φ₂)) = |z₁z₂| e^(iθ) ⇒ θ ∈ arg(z₁z₂)
+
+**Note:** Theorem 1.4.14 (HTML numbering): if z₁ ≠ 0 and z₂ ≠ 0, then arg(z₁z₂) = arg z₁ + arg z₂ as sets. The book proves arg(z₁z₂) ⊆ arg z₁ + arg z₂; this exercise is the other inclusion.
+
+- **Trap:** Taking the theorem's own θ₁ and θ₂ as the element. An arbitrary element of the sum is φ₁ + φ₂ with any φ₁ ∈ arg z₁ and any φ₂ ∈ arg z₂, so use new letters.
+- **Trap:** Writing = between an angle and a set. θ ∈ arg z; the angle belongs to the set.
+- **Trap:** Carrying the result over to Arg. For principal values it can fail (Exercise 7 of this section).
+
+#### HW2 · 1.4 #5(b): exponential form to a + ib
+
+**Problem.** Express the following in a + ib form: (b) 4e^(−iπ/2).
+
+**The idea:** Euler’s formula: re^(iθ) = r(cos θ + i sin θ). The angle −π/2 points straight down.
+
+**Step 1: Use Euler’s formula.** 4e^(−iπ/2) = 4(cos(−π/2) + i sin(−π/2)).
+
+**Step 2: Evaluate.** cos(−π/2) = 0 and sin(−π/2) = −1.
+
+**Step 3: Write a + ib.** 4(0 − i) = −4i, that is, 0 − 4i.
+
+**Answer:** 4e^(−iπ/2) = 4(0 − i) = −4i
+
+- **Trap:** A sign slip: sin(−π/2) = −1, so the point is on the negative imaginary axis, not at 4i.
+- **Trap:** Treating e^(−iπ/2) as a real exponential and reaching for a calculator. Its modulus is 1; it is the point at angle −π/2 on the unit circle.
+
+#### HW2 · 1.5 #1(a): a product of powers in polar form
+
+**Problem.** Calculate the following: (a) (1 − i√3)³(√3 + i)².
+
+**The idea:** Go to polar form. A power raises the modulus to the power and multiplies the angle; a product multiplies moduli and adds angles.
+
+**Step 1: Write both bases in polar form.** 1 − i√3: r = √(1 + 3) = 2, quadrant IV, reference angle π/3, so 1 − i√3 = 2e^(−iπ/3). And √3 + i: r = 2, quadrant I, angle π/6, so √3 + i = 2e^(iπ/6).
+
+**Step 2: Take the powers.** (2e^(−iπ/3))³ = 8e^(−iπ) = −8 and (2e^(iπ/6))² = 4e^(iπ/3).
+
+**Step 3: Multiply.** 8e^(−iπ) · 4e^(iπ/3) = 32e^(−i2π/3).
+
+**Step 4: Convert to a + ib.** 32(cos 2π/3 − i sin 2π/3) = 32(−1/2 − i√3/2) = −16 − 16√3 i.
+
+**Answer:** (1 − i√3)³(√3 + i)² = 32e^(−i2π/3) = −16 − 16√3 i
+
+**Note:** Check: (√3 + i)² = 2 + 2√3 i, and −8(2 + 2√3 i) = −16 − 16√3 i.
+
+- **Trap:** The angle of 1 − i√3 is −π/3 (quadrant IV), not π/3 or 2π/3.
+- **Trap:** Multiplying the modulus by the exponent. 2³ = 8 and 2² = 4; it is the angle that gets multiplied.
+
+#### HW2 · 1.5 #9: solving a fractional-power equation
+
+**Problem.** Find the three solutions to z^(3/2) = 4√2 + i4√2.
+
+**The idea:** Square both sides to clear the fraction: z³ = (right side)². Then take the three cube roots.
+
+**Step 1: Write the right side in polar form.** w = 4√2 + i4√2: r = √(32 + 32) = 8, quadrant I, angle π/4. So w = 8e^(iπ/4).
+
+**Step 2: Clear the fraction.** Raise both sides of z^(3/2) = w to the power 2: z³ = w² = 64e^(iπ/2) = 64i.
+
+**Step 3: Take the cube roots.** Write z = ρe^(iφ). Then ρ³ = 64 and 3φ = π/2 + 2πk, so ρ = 4 and φ = π/6 + 2πk/3 for k = 0, 1, 2: the angles π/6, 5π/6, 3π/2.
+
+**Step 4: Convert to a + ib.** 4e^(iπ/6) = 2√3 + 2i, 4e^(i5π/6) = −2√3 + 2i, 4e^(i3π/2) = −4i.
+
+**Step 5: Check.** Each has modulus 4, so its cube has modulus 64. The cubed angles are π/2, 5π/2 = π/2 + 2π and 9π/2 = π/2 + 4π: each cube is 64i = w².
+
+**Answer:** z = 4e^(i(π/6 + 2πk/3)), k = 0, 1, 2: 2√3 + 2i, −2√3 + 2i, −4i
+
+**Note:** z^(3/2) has two values, (z^(1/2))³ for the two square roots of z, and they differ by a sign. "Solution" means that one of the two values is w, and that is the same as z³ = w². With the principal square root only 2√3 + 2i gives w; the other two give −w.
+
+- **Trap:** Finding one solution only, from (8e^(iπ/4))^(2/3) = 4e^(iπ/6). Add 2πk to the angle before dividing by 3.
+- **Trap:** Spacing the solutions by π or by π/3. Three cube roots are 2π/3 apart.
+- **Trap:** Using k = 3 as a fourth solution. It gives the angle π/6 + 2π, the same point as k = 0.
+
+### Like HW2: practice from the same exercises
+
+#### Like HW2 · 1.3 #1(c): the modulus of a high power
+
+**Problem.** Evaluate the following quantities. Put your answer in the form a + ib and show your work. (c) |(1 + i)⁵⁰|.
+
+**The idea:** Never expand a 50th power. The modulus of a power is the power of the modulus.
+
+**Steps in outline:** (1) Move the power outside; (2) Take the modulus; (3) Simplify. Full steps: the site's problem bank.
+
+**Answer:** |(1 + i)⁵⁰| = (√2)⁵⁰ = 2²⁵
+
+#### Like HW2 · 1.3 #2(a): adding and subtracting vectors
+
+**Problem.** Plot z₁ and z₂ as vectors, then find and plot z₁ + z₂ and z₁ − z₂ when (a) z₁ = 2 + 3i and z₂ = 4 + i.
+
+**The idea:** Add and subtract part by part; the sum is the diagonal of the parallelogram, the difference points from z₂ to z₁.
+
+**Steps in outline:** (1) Plot the two vectors; (2) Add part by part; (3) Subtract part by part. Full steps: the site's problem bank.
+
+**Answer:** z₁ + z₂ = 6 + 4i, z₁ − z₂ = −2 + 2i
+
+#### Like HW2 · 1.3 #3(d): inside, on or outside a circle
+
+**Problem.** Which of the following points lie inside the circle |z − i| = 2? Explain. (d) (−1)/2 + i√3.
+
+**The idea:** Compute the distance to the centre i and compare with the radius 2.
+
+**Steps in outline:** (1) Subtract the centre; (2) Take the modulus; (3) Compare with the radius. Full steps: the site's problem bank.
+
+**Answer:** |z − i| = √(17/4 − 2√3) ≈ 0.886 < 2: inside
+
+#### Like HW2 · 1.3 #4(c): the modulus of a quotient
+
+**Problem.** Prove the following Identities for z = x + iy: (c) Identity (1.3.7): |z₁/z₂| = |z₁|/|z₂|, provided z₂ ≠ 0.
+
+**The idea:** Write z₁ = (z₁/z₂)·z₂ and use the product identity (1.3.6).
+
+**Steps in outline:** (1) Write z₁ as a product; (2) Take the modulus and use (1.3.6); (3) Divide by |z₂|. Full steps: the site's problem bank.
+
+**Answer:** |z₁| = |z₁/z₂| |z₂| ⇒ |z₁/z₂| = |z₁|/|z₂|
+
+#### Like HW2 · 1.3 #6(c): a closed disk
+
+**Problem.** Sketch the sets of points determined by the following relations. (c) |z + 2i| ≤ 1.
+
+**The idea:** |z − a| ≤ r is the circle of radius r about a together with everything inside it.
+
+**Steps in outline:** (1) Write it as a distance; (2) Name the set; (3) Sketch. Full steps: the site's problem bank.
+
+**Answer:** the closed disk with centre −2i and radius 1: x² + (y + 2)² ≤ 1
+
+#### Like HW2 · 1.3 #6(d): a half-plane from Im
+
+**Problem.** Sketch the sets of points determined by the following relations. (d) Im(z − 2i) > 6.
+
+**The idea:** Write z = x + iy and read the imaginary part. One inequality in y alone is a half-plane.
+
+**Steps in outline:** (1) Write z in parts; (2) Solve; (3) Sketch. Full steps: the site's problem bank.
+
+**Answer:** y > 8: the open half−plane above the line y = 8
+
+#### Like HW2 · 1.4 #1(c): Arg of a square: back to the home step
+
+**Problem.** Find Arg z for the following values of z: (c) (−1 − i√3)².
+
+**The idea:** Double Arg of the base. The result leaves (−π, π], so add 2π to come back.
+
+**Steps in outline:** (1) Find Arg of the base; (2) Square; (3) Bring it to the principal range; (4) Check in Cartesian form. Full steps: the site's problem bank.
+
+**Answer:** (−1 − i√3)² = −2 + 2√3 i, Arg = 2π/3
+
+#### Like HW2 · 1.4 #1(f): Arg of a quotient
+
+**Problem.** Find Arg z for the following values of z: (f) 2/(i − 1).
+
+**The idea:** Put the quotient in the form a + ib first, then read the quadrant.
+
+**Steps in outline:** (1) Divide; (2) Find the quadrant; (3) State Arg. Full steps: the site's problem bank.
+
+**Answer:** 2/(i − 1) = −1 − i, Arg = −3π/4
+
+#### Like HW2 · 1.4 #5(d): exponential form with a negative front factor
+
+**Problem.** Express the following in a + ib form: (d) −2e^(i5π/6).
+
+**The idea:** Use Euler’s formula, then multiply by −2.
+
+**Steps in outline:** (1) Use Euler’s formula; (2) Multiply by −2. Full steps: the site's problem bank.
+
+**Answer:** −2e^(i5π/6) = √3 − i
+
+#### Like HW2 · 1.4 #7: Arg of a product is not always the sum
+
+**Problem.** Let z₁ = −1 + i√3 and z₂ = −√3 + i. Show that the equation Arg(z₁z₂) = Arg z₁ + Arg z₂ does not hold for the specific choice of z₁ and z₂. Why not?
+
+**The idea:** Compute the three principal arguments. The sum of two of them leaves (−π, π], and Arg has to come back down one full turn.
+
+**Steps in outline:** (1) Find the two principal arguments; (2) Multiply; (3) Find Arg of the product; (4) Compare and explain. Full steps: the site's problem bank.
+
+**Answer:** Arg(z₁z₂) = Arg(−4i) = −π/2, Arg z₁ + Arg z₂ = 2π/3 + 5π/6 = 3π/2
+
+#### Like HW2 · 1.5 #1(b): a quotient of powers in polar form
+
+**Problem.** Calculate the following: (b) (1 + i)³/(1 − i)⁵.
+
+**The idea:** Polar form: a quotient divides the moduli and subtracts the angles.
+
+**Steps in outline:** (1) Write both bases in polar form; (2) Take the powers; (3) Divide. Full steps: the site's problem bank.
+
+**Answer:** (1 + i)³/(1 − i)⁵ = (1/2) e^(i2π) = 1/2
+
+#### Like HW2 · 1.5 #5(c): the four fourth roots of −64
+
+**Problem.** Find all the roots in both polar and Cartesian form for each expression: (c) (−64)^(1/4).
+
+**The idea:** Write −64 in polar form with every angle, π + 2πk. Take the fourth root of the modulus and divide the angles by 4.
+
+**Steps in outline:** (1) Write −64 in polar form; (2) Take the fourth roots; (3) Convert to a + ib; (4) Check one. Full steps: the site's problem bank.
+
+**Answer:** 2√2 e^(i(π/4 + πk/2)), k = 0, 1, 2, 3: 2 + 2i, −2 + 2i, −2 − 2i, 2 − 2i
+
+### HW3: Section 1.6
+
+#### HW3 · 1.6 #1(a): a segment from the origin
+
+**Problem.** In each of the following cases, find a parameterization of the line that (a) joins the origin to the point 1 + i.
+
+**The idea:** Start point plus t times (end − start), for 0 ≤ t ≤ 1.
+
+**Step 1: Write the segment formula.** By Equation (1.6.2), the segment from z₀ to z₁ is z(t) = z₀ + (z₁ − z₀)t for 0 ≤ t ≤ 1.
+
+**Step 2: Plug in.** z₀ = 0 and z₁ = 1 + i: z(t) = 0 + (1 + i)t = t + it.
+
+**Step 3: Check the ends.** z(0) = 0 and z(1) = 1 + i.
+
+**Answer:** z(t) = (1 + i)t = t + it, 0 ≤ t ≤ 1
+
+**Note:** A parameterization is not unique, but every correct one starts at 0 and ends at 1 + i.
+
+- **Trap:** Leaving out the interval 0 ≤ t ≤ 1. Without it the formula describes the whole line y = x.
+- **Trap:** Running the wrong way. z(t) = (1 + i)(1 − t) joins 1 + i to the origin; that is −C.
+
+#### HW3 · 1.6 #1(b): a vertical segment
+
+**Problem.** In each of the following cases, find a parameterization of the line that (b) joins the point 1 to the point 1 + i.
+
+**The idea:** Start point plus t times (end − start). Here end − start = i, so only the imaginary part moves.
+
+**Step 1: Write the segment formula.** z(t) = z₀ + (z₁ − z₀)t for 0 ≤ t ≤ 1, by Equation (1.6.2).
+
+**Step 2: Plug in.** z₀ = 1 and z₁ = 1 + i, so z₁ − z₀ = i and z(t) = 1 + it.
+
+**Step 3: Check the ends.** z(0) = 1 and z(1) = 1 + i. The real part stays 1: a vertical segment.
+
+**Answer:** z(t) = 1 + it, 0 ≤ t ≤ 1
+
+- **Trap:** Using the end point as the direction: z(t) = 1 + (1 + i)t ends at 2 + i. The direction is z₁ − z₀ = i.
+- **Trap:** Writing z(t) = t + i. That is the horizontal segment from i to 1 + i, part (c).
+
+#### HW3 · 1.6 #2(a): a parabola arc from its parameterization
+
+**Problem.** Sketch the curve z(t) = t² + 2t + i(t + 1) given the following bounds for t: (a) −1 ≤ t ≤ 0.
+
+**The idea:** Read x(t) and y(t), eliminate t to see the curve, then use the bounds for t to find which piece and which direction.
+
+**Step 1: Read the parts.** x = t² + 2t and y = t + 1.
+
+**Step 2: Eliminate t.** Complete the square: x = (t + 1)² − 1 = y² − 1. The curve lies on the parabola x = y² − 1, which opens to the right and has its vertex at (−1, 0).
+
+**Step 3: Find the ends.** z(−1) = 1 − 2 + i · 0 = −1 and z(0) = 0 + i = i. As t goes from −1 to 0, y goes from 0 to 1.
+
+**Step 4: Sketch.** Draw the arc of x = y² − 1 from the vertex −1 up to i, with an arrow toward i. A point in between: z(−1/2) = −3/4 + (1/2) i.
+
+**Answer:** x = y² − 1, 0 ≤ y ≤ 1: the arc from z(−1) = −1 to z(0) = i
+
+- **Trap:** Drawing the whole parabola. The bounds on t keep only 0 ≤ y ≤ 1.
+- **Trap:** Drawing a parabola that opens upward. Here x is the square: x = y² − 1 opens to the right.
+- **Trap:** No arrow. A parameterized curve has a direction: from −1 to i.
+
+#### HW3 · 1.6 #5(b): the left semicircle from −i to i
+
+**Problem.** Find a parameterization of the curve that is a portion of the circle |z| = 1 that joins the point −i to i if (b) the curve is the left semicircle.
+
+**The idea:** The right semicircle is cos t + i sin t for −π/2 ≤ t ≤ π/2. Mirror it across the imaginary axis: change the sign of the real part.
+
+**Step 1: Start from the right semicircle.** Part (a): z(t) = cos t + i sin t for −π/2 ≤ t ≤ π/2 goes from −i through 1 to i.
+
+**Step 2: Mirror across the imaginary axis.** Change the sign of the real part: z(t) = −cos t + i sin t for −π/2 ≤ t ≤ π/2.
+
+**Step 3: Check the ends and the middle.** z(−π/2) = 0 − i = −i, z(0) = −1 and z(π/2) = 0 + i = i. The curve passes through −1, so it is the left semicircle.
+
+**Step 4: Check it stays on the circle.** |z(t)|² = cos² t + sin² t = 1.
+
+**Answer:** z(t) = −cos t + i sin t, −π/2 ≤ t ≤ π/2
+
+**Note:** The same curve: z(t) = e^(−it) for π/2 ≤ t ≤ 3π/2. Going from −i to i through −1 is clockwise.
+
+- **Trap:** Writing z(t) = e^(it) for −π/2 ≤ t ≤ π/2. That passes through 1: the right semicircle.
+- **Trap:** Writing z(t) = e^(it) for t "from 3π/2 down to π/2". The parameter must increase from a to b; to reverse the direction, replace t by −t.
+
+#### HW3 · 1.6 #9(a): sketching seven sets
+
+**Problem.** Consider the following sets: (i) {z: Re(z) > 1}; (ii) {z: −1 < Im(z) ≤ 2}; (iii) {z: |z − 2 − i| ≤ 2}; (iv) {z: |z + 3i| > 1}; (v) {re^(iθ): 0 < r < 1 and −π/2 < θ < π/2}; (vi) {re^(iθ): r > 1 and π/4 < θ < π/3}; (vii) {z: |z| < 1 or |z − 4| < 1}. (a) Sketch each set.
+
+**The idea:** Read each condition as a line, a circle or a ray. Strict inequalities leave the edge out (dashed); ≤ puts it in (solid).
+
+**Step 1: (i) A half-plane.** Re(z) > 1 is x > 1: everything to the right of the vertical line x = 1. The line is dashed.
+
+**Step 2: (ii) A strip.** −1 < Im(z) ≤ 2 is −1 < y ≤ 2: the horizontal strip between y = −1 (dashed, left out) and y = 2 (solid, included).
+
+**Step 3: (iii) A closed disk.** |z − (2 + i)| ≤ 2: the disk with centre 2 + i and radius 2, circle included (solid). It touches the imaginary axis at i.
+
+**Step 4: (iv) The outside of a disk.** |z − (−3i)| > 1: everything outside the circle with centre −3i and radius 1. The circle is dashed.
+
+**Step 5: (v) An open half-disk.** 0 < r < 1 and −π/2 < θ < π/2: the right half of the unit disk, that is, |z| < 1 and Re(z) > 0. The semicircle and the segment from −i to i are dashed.
+
+**Step 6: (vi) A wedge outside the unit circle.** r > 1 and π/4 < θ < π/3: the part of the wedge between the rays at the angles π/4 and π/3 (45 and 60 degrees) that lies outside the unit circle. It runs off to infinity; the two rays and the arc are dashed.
+
+**Step 7: (vii) Two disks.** |z| < 1 or |z − 4| < 1: two open disks of radius 1, centred at 0 and at 4. They do not touch: there is a gap from 1 to 3 on the real axis. Both circles are dashed.
+
+**Answer:** (i) half−plane x > 1; (ii) strip −1 < y ≤ 2; (iii) closed disk, centre 2 + i, radius 2; (iv) outside of the disk, centre −3i, radius 1
+
+**Note:** And: (v) the open right half of the unit disk; (vi) the wedge between the rays at π/4 and π/3, outside the unit circle; (vii) two separate open disks of radius 1, centred at 0 and 4.
+
+- **Trap:** Drawing every edge solid. Which edges belong to the set decides open, closed and region in part (b).
+- **Trap:** In (iv), centre 3i. z + 3i = z − (−3i): the centre is −3i.
+- **Trap:** In (v), including the origin or the segment on the imaginary axis. r > 0 and the strict angle bounds leave them out.
+
+#### HW3 · 1.6 #9(b): open, connected, domain, region, closed region, bounded
+
+**Problem.** Consider the following sets: (i) {z: Re(z) > 1}; (ii) {z: −1 < Im(z) ≤ 2}; (iii) {z: |z − 2 − i| ≤ 2}; (iv) {z: |z + 3i| > 1}; (v) {re^(iθ): 0 < r < 1 and −π/2 < θ < π/2}; (vi) {re^(iθ): r > 1 and π/4 < θ < π/3}; (vii) {z: |z| < 1 or |z − 4| < 1}. (b) State, with reasons, which of the following terms apply to the above sets: open; connected; domain; region; closed region; bounded.
+
+**The idea:** Go term by term with the definitions. Strict inequalities give open sets; "or" between far-apart pieces breaks connectedness; a domain is open and connected.
+
+**Step 1: Open.** A set is open if every one of its points is an interior point, so it contains none of its boundary points. (i), (iv), (v), (vi), (vii) are given by strict inequalities only: open. (ii) contains the boundary line y = 2 and (iii) contains its circle: not open.
+
+**Step 2: Connected.** A set is connected if any two of its points can be joined by a curve inside the set. In (i), (ii), (iii), (v) the straight segment between two points stays in the set. In (iv) and (vi) move one point straight away from the centre (−3i, respectively 0) until both are at the same distance, then follow the circular arc. So (i) to (vi) are connected. (vii) is not: on a curve from 0 to 4 the real part must pass through 2, and a point with x = 2 has |z| ≥ 2 and |z − 4| ≥ 2, so it is not in the set.
+
+**Step 3: Domain.** A domain is an open connected set: (i), (iv), (v), (vi). (ii) and (iii) are not open; (vii) is not connected.
+
+**Step 4: Region.** A region is a domain together with some, none or all of its boundary points. (i), (iv), (v), (vi) are domains with none added. (ii) is the domain −1 < y < 2 with part of its boundary (the line y = 2). (iii) is the open disk with all of its boundary. So (i) to (vi) are regions; (vii) is not.
+
+**Step 5: Closed region.** A closed region is a domain together with all of its boundary: only (iii).
+
+**Step 6: Bounded.** A set is bounded if it lies in some disk |z| ≤ R. (iii): |z| ≤ |2 + i| + 2 = √5 + 2. (v): |z| < 1. (vii): |z| < 5. So (iii), (v), (vii) are bounded; (i), (ii), (iv), (vi) contain points as far from 0 as you like.
+
+**Answer:** open: i, iv, v, vi, vii; connected: i to vi; domain: i, iv, v, vi; region: i to vi; closed region: iii; bounded: iii, v, vii
+
+**Note:** This agrees with the book's answer. Set by set: (i) open, connected, domain, region. (ii) connected, region. (iii) connected, region, closed region, bounded. (iv) open, connected, domain, region. (v) open, connected, domain, region, bounded. (vi) open, connected, domain, region. (vii) open, bounded.
+
+- **Trap:** "Not open, so closed." (ii) is neither: it contains the line y = 2 but not the line y = −1.
+- **Trap:** Calling (vii) a domain because it is open. The "or" gives two separate pieces; a domain must also be connected.
+- **Trap:** Mixing up bounded and boundary. (i) has a boundary (the line x = 1) and is unbounded.
+- **Trap:** In (vi), joining two points by a straight segment. Near the unit circle the segment can dip inside it; use a radial piece and an arc.
+
+#### HW3 · 1.6 #10: the open unit disk is connected
+
+**Problem.** Show that D₁(0) is connected.
+
+**The idea:** Join two points of the disk by the straight segment, and use the triangle inequality to show the segment never leaves the disk.
+
+**Step 1: Say what must be shown.** Connected means: any two points z₁, z₂ ∈ D₁(0) can be joined by a curve that lies entirely in D₁(0). So let |z₁| < 1 and |z₂| < 1.
+
+**Step 2: Choose the curve.** Take the straight segment of Equation (1.6.2): z(t) = z₁ + (z₂ − z₁)t = (1 − t)z₁ + tz₂ for 0 ≤ t ≤ 1. It is continuous, z(0) = z₁ and z(1) = z₂.
+
+**Step 3: Bound the modulus.** For 0 ≤ t ≤ 1 both 1 − t and t are ≥ 0. By the triangle inequality, |z(t)| ≤ (1 − t)|z₁| + t|z₂|. With M = max(|z₁|, |z₂|) < 1: (1 − t)|z₁| + t|z₂| ≤ (1 − t)M + tM = M < 1.
+
+**Step 4: Conclude.** |z(t)| < 1 for every t in [0, 1], so the whole segment lies in D₁(0). Any two points of D₁(0) are joined by a curve in D₁(0): the set is connected.
+
+**Answer:** |(1 − t)z₁ + tz₂| ≤ (1 − t)|z₁| + t|z₂| ≤ max(|z₁|, |z₂|) < 1 for 0 ≤ t ≤ 1
+
+**Note:** This is the book's hint: show that the straight-line segment joining z₁ and z₂ lies entirely in D₁(0). Together with "open" (Example 1.6.9) it makes D₁(0) a domain.
+
+- **Trap:** "It is clearly one piece." The picture is not a proof; use the definition with a curve.
+- **Trap:** Pulling 1 − t and t out of the modulus without saying they are ≥ 0: |(1 − t)z₁| = (1 − t)|z₁| needs 0 ≤ t ≤ 1.
+- **Trap:** Ending with ≤ 1. The disk is open, so the bound must be strict: < 1.
+
+### Like HW3: practice from the same exercises
+
+#### Like HW3 · 1.6 #1(d): a slanted segment
+
+**Problem.** In each of the following cases, find a parameterization of the line that (d) joins the point 2 to the point 1 + i.
+
+**The idea:** Start point plus t times (end − start), for 0 ≤ t ≤ 1.
+
+**Steps in outline:** (1) Write the segment formula; (2) Plug in; (3) Check the ends. Full steps: the site's problem bank.
+
+**Answer:** z(t) = 2 + (−1 + i)t = (2 − t) + it, 0 ≤ t ≤ 1
+
+#### Like HW3 · 1.6 #2(b): another arc of the same parabola
+
+**Problem.** Sketch the curve z(t) = t² + 2t + i(t + 1) given the following bounds for t: (b) 1 ≤ t ≤ 2.
+
+**The idea:** Same parabola x = y² − 1 as in part (a); the new bounds pick a different arc.
+
+**Steps in outline:** (1) Eliminate t; (2) Find the ends; (3) Sketch. Full steps: the site's problem bank.
+
+**Answer:** x = y² − 1, 2 ≤ y ≤ 3: the arc from z(1) = 3 + 2i to z(2) = 8 + 3i
+
+#### Like HW3 · 1.6 #3(b): an arc of y = x²
+
+**Problem.** Find a parameterization of the curve that is a portion of the parabola y = x² that (b) joins the point −1 + i to the origin.
+
+**The idea:** On y = x² use x itself as the parameter: z(t) = t + it². Choose the t-interval from the x-coordinates of the ends.
+
+**Steps in outline:** (1) Parameterize the parabola; (2) Choose the interval; (3) Check the ends. Full steps: the site's problem bank.
+
+**Answer:** z(t) = t + it², −1 ≤ t ≤ 0
+
+#### Like HW3 · 1.6 #7(b): clockwise from 1 to i
+
+**Problem.** Find a parameterization of the curve that is a portion of the circle C₁(0) that joins the point 1 to i if (b) the parameterization is clockwise.
+
+**The idea:** e^(−it) runs clockwise from 1. Clockwise from 1 to i is the long way round: three quarters of the circle.
+
+**Steps in outline:** (1) Run clockwise; (2) Find where to stop; (3) State the parameterization. Full steps: the site's problem bank.
+
+**Answer:** z(t) = e^(−it) = cos t − i sin t, 0 ≤ t ≤ 3π/2
+
+#### Like HW3 · 1.6 #4: the right half-plane is open
+
+**Problem.** This exercise completes Example 1.6.12: Suppose that Re(z₀) > 0. Show that Re(z) > 0 for all z ∈ D_ε(z₀), where ε = Re(z₀).
+
+**The idea:** A point of the disk is closer to z₀ than ε, and a real part cannot change by more than the distance moved (leg ≤ hypotenuse).
+
+**Steps in outline:** (1) Write the hypothesis; (2) Use leg ≤ hypotenuse; (3) Split the real part; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Re(z₀) − Re(z) = Re(z₀ − z) ≤ |z₀ − z| < Re(z₀) ⇒ Re(z) > 0
+
+#### Like HW3 · 1.6 #6: the open disk is a domain, the closed disk is not
+
+**Problem.** Show that D₁(0) is a domain and that D̄₁(0) = {z: |z| ≤ 1} is not a domain.
+
+**The idea:** A domain is an open connected set. The open disk is both. The closed disk fails to be open at every point of its circle.
+
+**Steps in outline:** (1) Recall the definition; (2) The open disk is open; (3) The open disk is connected; (4) The closed disk is not open. Full steps: the site's problem bank.
+
+**Answer:** D₁(0) is open and connected; D̄₁(0) is not open: 1 + ε/2 ∈ D_ε(1) but |1 + ε/2| > 1
+
+#### Like HW3 · 1.6 #13: two separate disks are not connected
+
+**Problem.** Let S be the open set consisting of all points z such that |z + 2| < 1 or |z − 2| < 1. Show that S is not connected.
+
+**The idea:** Any curve from −2 to 2 must cross the imaginary axis, and no point of the imaginary axis is in S.
+
+**Steps in outline:** (1) Pick two points; (2) Take any curve joining them; (3) Use the intermediate value theorem; (4) Show that point is not in S; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** x(t^*) = 0 ⇒ |z(t^*) + 2| = |z(t^*) − 2| = √(4 + (y^*)²) ≥ 2 ⇒ z(t^*) ∉ S
+
+## Chapter 2 homework (HW4, HW5) and practice like it, worked (Howell 2.1 to 2.5)
+
+The assigned problems of HW4 (Sections 2.1, 2.2) and HW5 (Sections 2.3 to 2.5), then practice problems taken from the same exercise sets of the book.
+
+### Functions and linear mappings (2.1)
+
+#### HW 2.1 #3b: z̄² + (2 − 3i)z as u + iv
+
+**Problem.** Express the following function in the form u(x,y) + iv(x,y): f(z) = z̄² + (2−3i)z.
+
+**The idea:** Put z = x + iy and z̄ = x − iy, multiply out, and collect the terms without i and the terms with i.
+
+**Step 1: Write z and its conjugate.** Let z = x + iy. Then z̄ = x − iy.
+
+**Step 2: Square the conjugate.** z̄² = (x − iy)² = x² − 2ixy + i²y² = (x² − y²) − 2xy i.
+
+**Step 3: Multiply the second term.** (2 − 3i)(x + iy) = 2x + 2iy − 3ix − 3i²y = (2x + 3y) + (2y − 3x) i.
+
+**Step 4: Collect real and imaginary parts.** f(z) = (x² − y² + 2x + 3y) + i(−2xy − 3x + 2y). So u(x,y) = x² − y² + 2x + 3y and v(x,y) = −2xy − 3x + 2y.
+
+**Answer:** u(x,y) = x² − y² + 2x + 3y, v(x,y) = −2xy − 3x + 2y
+
+**Note:** Quick test at z = 1: f(1) = 1 + 2 − 3i = 3 − 3i, and the formulas give u(1,0) = 3, v(1,0) = −3.
+
+- **Trap:** The sign of the cross term: z̄² has −2xy i, while z² has +2xy i.
+- **Trap:** −3i · iy = −3i²y = +3y: it lands in the real part.
+- **Trap:** v is a real function. Write v = −2xy − 3x + 2y, without the i.
+
+#### HW 2.1 #4b: z⁵ + z̄³ in polar form
+
+**Problem.** Express the following function in the polar coordinate form u(r, θ) + iv(r, θ): f(z) = z⁵ + z̄³.
+
+**The idea:** In polar form a power multiplies the angle, and the conjugate flips the sign of the angle.
+
+**Step 1: Write z and its conjugate in polar form.** Let z = re^(iθ). Then z̄ = re^(−iθ).
+
+**Step 2: Take the powers.** z⁵ = r⁵e^(i5θ) and z̄³ = r³e^(−i3θ).
+
+**Step 3: Use Euler.** z⁵ = r⁵(cos 5θ + i sin 5θ) and z̄³ = r³(cos 3θ − i sin 3θ), because cos(−3θ) = cos 3θ and sin(−3θ) = −sin 3θ.
+
+**Step 4: Collect real and imaginary parts.** f(z) = (r⁵ cos 5θ + r³ cos 3θ) + i(r⁵ sin 5θ − r³ sin 3θ).
+
+**Answer:** u(r,θ) = r⁵ cos 5θ + r³ cos 3θ, v(r,θ) = r⁵ sin 5θ − r³ sin 3θ
+
+**Note:** Part (c) of the exercise asks where this is valid: for every z. At z = 0 take r = 0; then u = v = 0 for any θ.
+
+- **Trap:** The minus sign in v: the conjugate turns the other way, so its sine comes with a minus.
+- **Trap:** Expanding (x + iy)⁵. The polar address does it in one line.
+
+#### HW 2.1 #12a: the disk |z − 1| < 1 under (3 + 4i)z − 2 + i
+
+**Problem.** Let w = f(z) = (3+4i)z − 2 + i. Find the image of the disk |z−1| < 1.
+
+**The idea:** A linear map turns, stretches by |3 + 4i| = 5, and slides. A disk goes to a disk: the centre goes to f(centre), the radius is multiplied by 5.
+
+**Step 1: Read the map.** f(z) = az + b with a = 3 + 4i and b = −2 + i. |a| = √(9 + 16) = 5 and Arg a = arctan 4/3 ≈ 0.927 (about 53.1 degrees). So f rotates by arctan 4/3, stretches by 5, then slides by −2 + i.
+
+**Step 2: Send the centre.** f(1) = (3 + 4i) − 2 + i = 1 + 5i.
+
+**Step 3: Compare distances.** w − (1 + 5i) = f(z) − f(1) = (3 + 4i)(z − 1), so |w − (1 + 5i)| = 5 |z − 1|.
+
+**Step 4: Conclude, both directions.** If |z − 1| < 1 then |w − (1 + 5i)| < 5. Conversely, if |w − (1 + 5i)| < 5, then z = (w + 2 − i)/(3 + 4i) has |z − 1| = |w − (1 + 5i)|/5 < 1 and f(z) = w. So the image is exactly the disk |w − (1 + 5i)| < 5.
+
+**Answer:** {w: |w − (1 + 5i)| < 5}: the open disk with centre 1 + 5i and radius 5
+
+**Note:** For the sketch (part d): z₁ = 0 ↦ −2 + i, z₂ = 1 − i ↦ 5 + 2i and z₃ = 2 ↦ 4 + 9i. All three lie on the circle |z − 1| = 1, and their images lie on the circle |w − (1 + 5i)| = 5.
+
+- **Trap:** Using f(0) or b as the new centre. The centre of the image is f(centre) = f(1).
+- **Trap:** Radius 3 + 4i, or 7. The radius is multiplied by the modulus |3 + 4i| = 5.
+- **Trap:** The disk is open (<), so the image is open too.
+
+#### HW 2.1 #12c: the half-plane Im z > 1 under (3 + 4i)z − 2 + i
+
+**Problem.** Let w = f(z) = (3+4i)z − 2 + i. Find the image of the half-plane Im(z) > 1.
+
+**The idea:** Solve w = f(z) for z, take the imaginary part, and turn Im z > 1 into an inequality in u and v. A half-plane goes to a half-plane.
+
+**Step 1: Solve for z.** w = (3 + 4i)z − 2 + i gives z = (w + 2 − i)/(3 + 4i) = ((w + 2 − i)(3 − 4i))/25.
+
+**Step 2: Take the imaginary part.** With w = u + iv: (u + 2 + i(v − 1))(3 − 4i) = (3(u + 2) + 4(v − 1)) + i(3(v − 1) − 4(u + 2)). So Im z = (3(v − 1) − 4(u + 2))/25 = (3v − 4u − 11)/25.
+
+**Step 3: Translate the condition.** Im z > 1 ⟺ 3v − 4u − 11 > 25 ⟺ 3v − 4u > 36 ⟺ v > (4/3) u + 12.
+
+**Step 4: Describe the image.** The image is the open half-plane above the line v = (4/3) u + 12. Every step is an "if and only if", so the image is exactly this half-plane. The boundary line y = 1 goes to the line 3v − 4u = 36, which passes through f(i) = −6 + 4i in the direction of 3 + 4i.
+
+**Answer:** {u + iv: 3v − 4u > 36} = {u + iv: v > (4/3) u + 12}
+
+**Note:** Check the side with one point: z = 2i has Im z > 1, and f(2i) = −10 + 7i has 3(7) − 4(−10) = 61 > 36.
+
+- **Trap:** Finding the boundary line and then guessing the side. Test one point, or keep the inequality as in Step 3.
+- **Trap:** Forgetting the slide −2 + i: the line does not pass through 0.
+- **Trap:** Dividing by 3 + 4i without multiplying by the conjugate 3 − 4i (and |3 + 4i|² = 25).
+
+#### HW 2.1 #17: a composition of linear maps is linear
+
+**Problem.** Prove that the composition of two linear transformations is a linear transformation.
+
+**The idea:** Name the two maps, plug one into the other, and read off the new A and B.
+
+**Step 1: Name the maps.** A linear transformation has the form w = Az + B with A ≠ 0. Let f(z) = Az + B and g(z) = Cz + E, with A ≠ 0 and C ≠ 0.
+
+**Step 2: Compose.** h(z) = f(g(z)) = f(Cz + E) = A(Cz + E) + B = (AC)z + (AE + B).
+
+**Step 3: Check the form.** This is A′z + B′ with A′ = AC and B′ = AE + B, and A′ ≠ 0 because A ≠ 0 and C ≠ 0.
+
+**Step 4: Conclude.** Therefore the composition of two linear transformations is a linear transformation.
+
+**Answer:** f(g(z)) = A(Cz + E) + B = (AC)z + (AE + B), AC ≠ 0
+
+**Note:** This is the professor's review problem P3. The book's printed solution ends with "ACz + (E + B)": the A in front of E is missing there. The constant term is AE + B.
+
+- **Trap:** Writing the constant as E + B. The A multiplies both terms of Cz + E.
+
+#### Like HW4: 2.1 #3a: z³ as u + iv
+
+**Problem.** Express the following function in the form u(x,y) + iv(x,y): f(z) = z³.
+
+**The idea:** Expand (x + iy)³ with the binomial pattern 1, 3, 3, 1 and use i² = −1, i³ = −i.
+
+**Steps in outline:** (1) Expand; (2) Use the powers of i; (3) Collect real and imaginary parts. Full steps: the site's problem bank.
+
+**Answer:** u(x,y) = x³ − 3xy², v(x,y) = 3x²y − y³
+
+#### Like HW4: 2.1 #3c: 1/z² as u + iv
+
+**Problem.** Express the following function in the form u(x,y) + iv(x,y): f(z) = 1/z².
+
+**The idea:** Clear the denominator with the conjugate: 1/z² = z̄²/|z|⁴.
+
+**Steps in outline:** (1) Multiply by the conjugate; (2) Write top and bottom in x and y; (3) Collect real and imaginary parts. Full steps: the site's problem bank.
+
+**Answer:** u(x,y) = (x² − y²)/(x² + y²)², v(x,y) = ((−2xy)/(x² + y²)²) (z ≠ 0)
+
+#### Like HW4: 2.1 #4a: z⁵ + z̄⁵ in polar form
+
+**Problem.** Express the following function in the polar coordinate form u(r, θ) + iv(r, θ): f(z) = z⁵ + z̄⁵.
+
+**The idea:** z⁵ and z̄⁵ are conjugates of each other, so the imaginary parts cancel.
+
+**Steps in outline:** (1) Write z and its conjugate in polar form; (2) Take the powers; (3) Add. Full steps: the site's problem bank.
+
+**Answer:** u(r,θ) = 2r⁵ cos 5θ, v(r,θ) = 0
+
+#### Like HW4: 2.1 #12b: a line under (3 + 4i)z − 2 + i
+
+**Problem.** Let w = f(z) = (3+4i)z − 2 + i. Find the image of the line x = t, y = 1 − 2t for −∞ < t < ∞.
+
+**The idea:** Plug z(t) = t + i(1 − 2t) into the map, read u(t) and v(t), and eliminate t. A line goes to a line.
+
+**Steps in outline:** (1) Write the line as z(t); (2) Apply the map; (3) Eliminate the parameter; (4) Describe. Full steps: the site's problem bank.
+
+**Answer:** u = 11t − 6, v = 4 − 2t (−∞ < t < ∞): the line 2u + 11v = 32
+
+#### Like HW4: 2.1 #13: a triangle under (2 + i)z − 2i
+
+**Problem.** Let w = (2+i)z − 2i. Find the triangle onto which the triangle with vertices z₁ = −2+i, z₂ = −2+2i, and z₃ = 2+i is mapped.
+
+**The idea:** A linear map sends segments to segments, so a triangle goes to the triangle on the images of the three vertices.
+
+**Steps in outline:** (1) Say why vertices are enough; (2) Map z₁; (3) Map z₂; (4) Map z₃. Full steps: the site's problem bank.
+
+**Answer:** the triangle with vertices −5 − 2i, −6, 3 + 2i
+
+#### Like HW4: 2.1 #15a: the linear map through two given points
+
+**Problem.** Find the linear transformation w = f(z) that satisfies the following condition: the points z₁ = 2 and z₂ = −3i map onto w₁ = 1+i and w₂ = 1.
+
+**The idea:** Write f(z) = Az + B. Two points give two equations; subtract them to get A, then plug back for B.
+
+**Steps in outline:** (1) Write the two equations; (2) Subtract to find A; (3) Find B; (4) Check the other point. Full steps: the site's problem bank.
+
+**Answer:** w = f(z) = ((3 + 2i)/13) z + (7 + 9i)/13
+
+### The mappings w = zⁿ and w = z^(1/n) (2.2)
+
+#### HW 2.2 #1b: the line x = 2 under z²
+
+**Problem.** Find the image of the mapping w = z², and sketch the mapping: the vertical line {(x, y): x = 2}.
+
+**The idea:** Put z = 2 + iy into z², read u and v, and eliminate y. A vertical line becomes a parabola that opens to the left.
+
+**Step 1: Parameterize the line.** Points of the line are z = 2 + iy, with y any real number.
+
+**Step 2: Apply the map.** w = (2 + iy)² = 4 + 4iy + i²y² = (4 − y²) + 4y i. So u = 4 − y² and v = 4y.
+
+**Step 3: Eliminate the parameter.** y = v/4, so u = 4 − v²/16. As y runs over all real numbers so does v, so the whole curve is covered.
+
+**Step 4: Describe and sketch.** A parabola in the w plane: vertex at w = 4, opening to the left, crossing the v axis at v = ±8 (the images of 2 ±2i), with focus at w = 0. As y increases the image point moves upward along it.
+
+**Answer:** u = 4 − v²/16: a parabola with vertex 4, opening left
+
+**Note:** This is the professor's review problem 2.1.2. In general the line x = a goes to u = a² − v²/(4a²) (Equations (2.2.4) of the book).
+
+- **Trap:** (iy)² = −y²: the real part is 4 − y², not 4 + y².
+- **Trap:** Stopping at u = 4 − y², v = 4y. Eliminate y to name the curve.
+
+#### HW 2.2 #1c: the rectangle 0 < x < 2, 0 < y < 1 under z²
+
+**Problem.** Find the image of the mapping w = z², and sketch the mapping: the rectangle {(x, y): 0 < x < 2, 0 < y < 1}.
+
+**The idea:** Map the four sides. The sides x = 2 and y = 1 become two parabolas, the sides on the axes land on the real axis, and the inside goes between them.
+
+**Step 1: Write the map in u and v.** w = (x + iy)² = (x² − y²) + 2xy i, so u = x² − y² and v = 2xy. Inside the rectangle x > 0 and y > 0, so v > 0: the image lies in the upper half-plane.
+
+**Step 2: Map the four sides.** Bottom (y = 0, 0 < x < 2): w = x², the segment from 0 to 4. Left (x = 0, 0 < y < 1): w = −y², the segment from 0 to −1. Right (x = 2, 0 < y < 1): u = 4 − y², v = 4y, the arc of u = 4 − v²/16 from 4 to 3 + 4i. Top (y = 1, 0 < x < 2): u = x² − 1, v = 2x, the arc of u = v²/4 − 1 from −1 to 3 + 4i.
+
+**Step 3: Decide which side is the inside.** The four image curves enclose one region. The point z = 1 + (1/2) i of the rectangle goes to w = 3/4 + i, which is inside it: 1/4 − 1 < 3/4 < 4 − 1/16.
+
+**Step 4: Show it is exactly that region.** Take w = u + iv with v > 0. It has exactly one square root z = x + iy in the first quadrant, with x² = (|w| + u)/2 and y² = (|w| − u)/2. Then x < 2 ⟺ |w| < 8 − u ⟺ u < 4 − v²/16, and y < 1 ⟺ |w| < u + 2 ⟺ u > v²/4 − 1. So w is in the image exactly when it lies between the two parabolas.
+
+**Answer:** {u + iv: v > 0, v²/4 − 1 < u < 4 − v²/16}
+
+**Note:** The two parabolas meet at 3 + 4i = (2 + i)², the image of the corner 2 + i. The right angle at the corner z = 0 opens to the straight angle at w = 0, because squaring doubles angles at 0. In the book this answer is printed at the end of the solution to part (a).
+
+- **Trap:** Answering "a rectangle". Squaring bends the straight sides x = 2 and y = 1 into parabolas.
+- **Trap:** Mapping only the corners and joining them with straight lines.
+- **Trap:** Forgetting v > 0: without it the region between the full parabolas also has a lower half.
+
+#### HW 2.2 #2: when (z²)^(1/2) = z
+
+**Problem.** For what values of z does (z²)^(1/2) = z hold if the principal value of the square root is to be used?
+
+**The idea:** The principal root halves Arg(z²). That gives back Arg z only when doubling the angle did not leave the home step (−π, π].
+
+**Step 1: Write z in polar form.** For z ≠ 0 let z = re^(iθ) with θ = Arg z, so −π < θ ≤ π. Then z² = r²e^(i2θ).
+
+**Step 2: Write the principal root.** The principal square root is w^(1/2) = |w|^(1/2)e^(i Arg(w)/2). So (z²)^(1/2) = r e^(i Arg(z²)/2).
+
+**Step 3: Case 1: the doubled angle is still on the home step.** If −π < 2θ ≤ π, that is −π/2 < θ ≤ π/2, then Arg(z²) = 2θ and (z²)^(1/2) = re^(iθ) = z.
+
+**Step 4: Case 2: it is not.** If θ > π/2 then Arg(z²) = 2θ − 2π, and if θ ≤ −π/2 then Arg(z²) = 2θ + 2π. Either way the halved angle is θ − π or θ + π, and e^(±iπ) = −1, so (z²)^(1/2) = −re^(iθ) = −z ≠ z.
+
+**Step 5: Conclude.** (z²)^(1/2) = z exactly when −π/2 < Arg z ≤ π/2: the right half-plane Re z > 0 together with the positive imaginary axis. (It also holds at z = 0 if we set 0^(1/2) = 0.)
+
+**Answer:** −π/2 < Arg z ≤ π/2: Re z > 0, or z = iy with y > 0 (and z = 0)
+
+**Note:** Examples: z = i works, since (i²)^(1/2) = (−1)^(1/2) = i. z = −i fails: ((−i)²)^(1/2) = (−1)^(1/2) = i = −z. The real version is √(x²) = |x|, which equals x only for x ≥ 0.
+
+- **Trap:** Answering "all z". The principal root always lands in −π/2 < Arg ≤ π/2, so it cannot return a z outside that set.
+- **Trap:** The two ends are different: Arg z = π/2 is included, Arg z = −π/2 is not.
+
+#### HW 2.2 #4b: a sector piece under the principal square root
+
+**Problem.** Find and illustrate the image of the following set under the mapping w = z^(1/2): {re^(iθ): 1 < r < 9 and 0 < θ < 2π/3}.
+
+**The idea:** The principal square root takes the square root of the modulus and halves the angle.
+
+**Step 1: Write the map in polar form.** For z = re^(iθ) with −π < θ ≤ π, w = z^(1/2) = r^(1/2)e^(iθ/2). So w = ρe^(iφ) with ρ = √r and φ = θ/2.
+
+**Step 2: Check the angles are principal.** 0 < θ < 2π/3 lies inside (−π, π], so these θ are the principal arguments and the formula applies as written.
+
+**Step 3: Map the two conditions.** 1 < r < 9 ⟺ 1 < √r < 3 ⟺ 1 < ρ < 3. 0 < θ < 2π/3 ⟺ 0 < φ < π/3.
+
+**Step 4: Describe and sketch.** The image is {ρe^(iφ): 1 < ρ < 3, 0 < φ < π/3}: the piece of the ring between the circles |w| = 1 and |w| = 3 that lies between the positive real axis and the ray at angle π/3. Every point of it is w = (w²)^(1/2) with w² in the given set, so the map is onto it.
+
+**Answer:** {ρe^(iφ): 1 < ρ < 3 and 0 < φ < π/3}
+
+- **Trap:** Halving the radius. The modulus gets a square root: 9 ↦ 3, not 4.5.
+- **Trap:** Squaring instead of taking the root (that would be the image under w = z²).
+
+#### HW 2.2 #9: the fallacy 1 = −1
+
+**Problem.** Use your knowledge of the principal square root function to explain the fallacy in the following logic: 1 = √1 = √((−1)(−1)) = √((−1))√((−1)) = (i)(i) = i² = −1.
+
+**The idea:** The third equals sign uses √(z₁z₂) = √z₁ √z₂. For the principal root that needs Arg(z₁z₂) = Arg z₁ + Arg z₂, and for z₁ = z₂ = −1 the sum is 2π.
+
+**Step 1: Find the false step.** 1 = √1, √1 = √((−1)(−1)), √(−1) = i and i · i = i² = −1 are all true. The false step is √((−1)(−1)) = √((−1))√((−1)): the left side is √1 = 1 and the right side is i · i = −1.
+
+**Step 2: Write both sides with the principal root.** √(z₁z₂) = |z₁z₂|^(1/2)e^(i Arg(z₁z₂)/2), and √(z₁)√(z₂) = |z₁|^(1/2)|z₂|^(1/2)e^(i(Arg z₁ + Arg z₂)/2). The moduli agree.
+
+**Step 3: Compare the angles.** Arg(z₁z₂) = Arg z₁ + Arg z₂ + 2πk with k = 0, 1 or −1 (whatever brings the sum back into (−π, π]). Halving gives angles that differ by πk. So √(z₁z₂) = √(z₁)√(z₂) when k = 0, and √(z₁z₂) = −√(z₁)√(z₂) when k = ±1.
+
+**Step 4: Apply to −1 and −1.** Arg(−1) + Arg(−1) = π + π = 2π, which is not in (−π, π], while Arg((−1)(−1)) = Arg(1) = 0. Here k = −1, so √((−1)(−1)) = −√(−1)√(−1).
+
+**Step 5: Conclude.** The rule √(z₁z₂) = √(z₁)√(z₂) holds exactly when −π < Arg z₁ + Arg z₂ ≤ π. It was used where it does not hold.
+
+**Answer:** √(z₁z₂) = √(z₁)√(z₂) ⟺ −π < Arg z₁ + Arg z₂ ≤ π; for z₁ = z₂ = −1 the sum is 2π.
+
+**Note:** Same idea as Exercise 2.2.2: (z²)^(1/2) = z only when −π/2 < Arg z ≤ π/2, and z = −1 is outside that set.
+
+- **Trap:** Blaming √(−1) = i or i² = −1. Both are correct.
+- **Trap:** Saying only "you cannot split square roots of negative numbers". Say when the rule holds: the two principal arguments must add up to an angle in (−π, π].
+
+#### Like HW4: 2.2 #1a: the line y = 1 under z²
+
+**Problem.** Find the image of the mapping w = z², and sketch the mapping: the horizontal line {(x, y): y = 1}.
+
+**The idea:** Put z = x + i into z² and eliminate x. A horizontal line becomes a parabola that opens to the right.
+
+**Steps in outline:** (1) Parameterize the line; (2) Apply the map; (3) Eliminate the parameter; (4) Describe and sketch. Full steps: the site's problem bank.
+
+**Answer:** u = v²/4 − 1: a parabola with vertex −1, opening right
+
+#### Like HW4: 2.2 #4a: an unbounded sector under the principal square root
+
+**Problem.** Find and illustrate the image of the following set under the mapping w = z^(1/2): {re^(iθ): r > 1 and π/3 < θ < π/2}.
+
+**The idea:** Square root of the modulus, half of the angle.
+
+**Steps in outline:** (1) Write the map in polar form; (2) Map the two conditions; (3) Describe and sketch. Full steps: the site's problem bank.
+
+**Answer:** {ρe^(iφ): ρ > 1 and π/6 < φ < π/4}
+
+#### Like HW4: 2.2 #4c: three quarters of a disk under the principal square root
+
+**Problem.** Find and illustrate the image of the following set under the mapping w = z^(1/2): {re^(iθ): r < 4 and −π < θ < π/2}.
+
+**The idea:** Square root of the modulus, half of the angle. The angles from −π to π/2 are all principal, so nothing wraps.
+
+**Steps in outline:** (1) Write the map in polar form; (2) Map the two conditions; (3) Describe and sketch. Full steps: the site's problem bank.
+
+**Answer:** {ρe^(iφ): 0 < ρ < 2 and −π/2 < φ < π/4}
+
+#### Like HW4: 2.2 #5: Re z > 1 under z² + 2z + 1
+
+**Problem.** Find the image of the right half-plane Re(z) > 1 under the mapping w = z²+2z+1.
+
+**The idea:** z² + 2z + 1 = (z + 1)². First slide by 1, then square: the half-plane Re Z > 2 goes to the right of the parabola that the line X = 2 becomes.
+
+**Steps in outline:** (1) Complete the square; (2) Map the boundary line; (3) Find the side; (4) Show it is exactly that region. Full steps: the site's problem bank.
+
+**Answer:** {u + iv: u > 4 − v²/16}: the region to the right of the parabola u = 4 − v²/16
+
+#### Like HW4: 2.2 #7a: an unbounded sector under z³
+
+**Problem.** Find the image of {re^(iθ): r > 2 and π/4 < θ < π/3} under the mapping w = z³.
+
+**The idea:** Cubing cubes the modulus and triples the angle.
+
+**Steps in outline:** (1) Write the map in polar form; (2) Map the two conditions; (3) Describe. Full steps: the site's problem bank.
+
+**Answer:** {ρe^(iφ): ρ > 8 and 3π/4 < φ < π}
+
+### Limits and continuity (2.3)
+
+#### HW 2.3 #7a: z²/|z|² along the line y = x
+
+**Problem.** Let f(z) = z²/(|z|²) = (x²−y²+i2xy)/(x²+y²). Find lim(z→0) f(z) as z → 0 along the line y = x.
+
+**The idea:** Substitute y = x. The x² cancels and the value does not depend on x at all.
+
+**Step 1: Substitute the path.** On y = x (with x ≠ 0): f = (x² − x² + i2x · x)/(x² + x²) = 2ix²/(2x²).
+
+**Step 2: Cancel.** For x ≠ 0 this is i.
+
+**Step 3: Take the limit.** f is the constant i on the line (away from 0), so the limit along y = x is i.
+
+**Answer:** i
+
+**Note:** In polar form f(z) = r²e^(i2θ)/r² = e^(i2θ): the value depends only on the direction. On y = x, θ = π/4 or −3π/4, and e^(i2θ) = i for both.
+
+- **Trap:** Plugging in x = 0, y = 0 directly: that gives 0/0. Substitute the path first, then cancel.
+
+#### HW 2.3 #7c: z²/|z|² along the parabola y = x²
+
+**Problem.** Let f(z) = z²/(|z|²) = (x²−y²+i2xy)/(x²+y²). Find lim(z→0) f(z) as z → 0 along the parabola y = x².
+
+**The idea:** Substitute y = x², cancel x², then let x → 0.
+
+**Step 1: Substitute the path.** On y = x²: f = (x² − x⁴ + i2x³)/(x² + x⁴).
+
+**Step 2: Cancel x².** For x ≠ 0: f = (1 − x² + 2ix)/(1 + x²).
+
+**Step 3: Take the limit.** As x → 0: (1 − 0 + 0)/(1 + 0) = 1.
+
+**Answer:** 1
+
+**Note:** This is the professor's review problem 2.3.1. The parabola is tangent to the x axis at 0, so it gives the same value as the x axis (y = 0): x²/x² = 1.
+
+- **Trap:** Stopping at 0/0. Cancel the common factor x² first.
+- **Trap:** Here the value does depend on x, so a limit as x → 0 is really needed (unlike part (a)).
+
+#### HW 2.3 #7d: z²/|z|² has no limit at 0
+
+**Problem.** Let f(z) = z²/(|z|²) = (x²−y²+i2xy)/(x²+y²). What can you conclude about the limit of f(z) as z → 0? Why?
+
+**The idea:** Two paths into 0 give two different values (i and 1). A limit has to be the same along every path, so there is none.
+
+**Step 1: State what a limit requires.** If lim(z→0) f(z) = L existed, then f(z) → L along every path into 0, with the same L.
+
+**Step 2: Path 1.** Along the line y = x: f(z) = i, so the limit along this path is i (part a).
+
+**Step 3: Path 2.** Along the parabola y = x²: f(z) → 1 (part c).
+
+**Step 4: Compare and conclude.** i ≠ 1. Two paths give two different values, so lim(z→0) f(z) does not exist.
+
+**Answer:** lim(z→0) z²/(|z|²) does not exist: along y = x it is i, along y = x² it is 1.
+
+**Note:** The reason in one line: f(re^(iθ)) = e^(i2θ) depends on the direction θ and not on r. (Along y = 2x, part (b), the value is −3/5 + (4/5) i.) So f cannot be made continuous at 0, whatever value f(0) is given.
+
+- **Trap:** Concluding the limit exists because each path has a limit. The path limits must all agree.
+- **Trap:** Concluding from one path. One path can show a limit fails only together with a second path that disagrees.
+
+#### Like HW5: 2.3 #7b: z²/|z|² along the line y = 2x
+
+**Problem.** Let f(z) = z²/(|z|²) = (x²−y²+i2xy)/(x²+y²). Find lim(z→0) f(z) as z → 0 along the line y = 2x.
+
+**The idea:** Substitute y = 2x. The x² cancels and a constant is left.
+
+**Steps in outline:** (1) Substitute the path; (2) Cancel; (3) Take the limit. Full steps: the site's problem bank.
+
+**Answer:** −3/5 + (4/5) i
+
+#### Like HW5: 2.3 #9: z̄/z has no limit at 0
+
+**Problem.** For z ≠ 0, let f(z) = z̄/z. Does f(z) have a limit as z → 0?
+
+**The idea:** No. Come in along the real axis and along the imaginary axis: the values are 1 and −1.
+
+**Steps in outline:** (1) Along the real axis; (2) Along the imaginary axis; (3) Compare and conclude. Full steps: the site's problem bank.
+
+**Answer:** No: along the real axis z̄/z = 1, along the imaginary axis z̄/z = −1.
+
+#### Like HW5: 2.3 #1e: a 0/0 limit by factoring
+
+**Problem.** Find the following limit: lim(z→1+i) (z²+z−1−3i)/(z²−2z+2) (by factoring).
+
+**The idea:** Top and bottom are both 0 at 1 + i, so z − (1 + i) is a factor of each. Cancel it, then plug in.
+
+**Steps in outline:** (1) See the 0/0; (2) Factor the bottom; (3) Factor the top; (4) Cancel and plug in. Full steps: the site's problem bank.
+
+**Answer:** 1 − (3/2) i
+
+### Branches of functions (2.4)
+
+#### HW 2.4 #1a: quadrant II under the principal square root f₁
+
+**Problem.** Let f₁(z) and f₂(z) be the two branches of the square root function given by Equations (2.4.1) and (2.4.2), respectively. Use the polar coordinate formulas in Section 2.2 to find the image of the following region: Quadrant II, x < 0 and y > 0, under the mapping w = f₁(z).
+
+**The idea:** f₁ is the principal square root: ρ = √r and φ = θ/2 with θ = Arg z. Quadrant II is π/2 < θ < π.
+
+**Step 1: Write the branch.** Equation (2.4.1): f₁(z) = r^(1/2)e^(iθ/2), where r = |z| and θ = Arg z, −π < θ ≤ π. So w = ρe^(iφ) with ρ = √r and φ = θ/2.
+
+**Step 2: Describe the region in polar form.** Quadrant II is r > 0, π/2 < θ < π.
+
+**Step 3: Map the two conditions.** r > 0 ⟺ ρ > 0. π/2 < θ < π ⟺ π/4 < φ < π/2.
+
+**Step 4: Describe.** The image is the sector ρ > 0, π/4 < φ < π/2: the upper half of quadrant I, between the line v = u and the positive imaginary axis.
+
+**Answer:** {ρe^(iφ): ρ > 0, π/4 < φ < π/2}
+
+- **Trap:** Using θ between π/2 and π is right for f₁ because these are principal arguments. For another branch the same region has other angles.
+- **Trap:** A quarter-plane goes to an eighth-plane: the opening is halved.
+
+#### HW 2.4 #1b: quadrant II under the other branch f₂
+
+**Problem.** Let f₁(z) and f₂(z) be the two branches of the square root function given by Equations (2.4.1) and (2.4.2), respectively. Use the polar coordinate formulas in Section 2.2 to find the image of the following region: Quadrant II, x < 0 and y > 0, under the mapping w = f₂(z).
+
+**The idea:** f₂ = −f₁: the same root pushed half a turn. Add π to the angles of part (a).
+
+**Step 1: Write the branch.** Equation (2.4.2): f₂(z) = r^(1/2)e^(i(θ + 2π)/2), with θ = Arg z. So ρ = √r and φ = θ/2 + π. Since e^(iπ) = −1, f₂(z) = −f₁(z).
+
+**Step 2: Describe the region in polar form.** Quadrant II is r > 0, π/2 < θ < π.
+
+**Step 3: Map the two conditions.** ρ > 0, and π/2 < θ < π ⟺ π/4 + π < φ < π/2 + π, that is 5π/4 < φ < 3π/2.
+
+**Step 4: Describe.** The image is the sector ρ > 0, 5π/4 < φ < 3π/2: the lower half of quadrant III, between the line v = u and the negative imaginary axis. It is the image of part (a) reflected through the origin.
+
+**Answer:** {ρe^(iφ): ρ > 0, 5π/4 < φ < 3π/2}
+
+**Note:** The same sector written with principal angles is −3π/4 < φ < −π/2.
+
+- **Trap:** Adding 2π to φ. The 2π is added to θ before halving, so φ moves by π.
+- **Trap:** Giving the answer of part (a) again. The two branches have different ranges.
+
+#### Like HW5: 2.4 #1c: the right half-plane under f₁
+
+**Problem.** Let f₁(z) and f₂(z) be the two branches of the square root function given by Equations (2.4.1) and (2.4.2), respectively. Use the polar coordinate formulas in Section 2.2 to find the image of the following region: the right half-plane Re(z) > 0 under the mapping w = f₁(z).
+
+**The idea:** The right half-plane is −π/2 < θ < π/2 in principal angles. f₁ halves them.
+
+**Steps in outline:** (1) Write the branch; (2) Describe the region in polar form; (3) Map the two conditions. Full steps: the site's problem bank.
+
+**Answer:** {ρe^(iφ): ρ > 0, −π/4 < φ < π/4}
+
+#### Like HW5: 2.4 #1d: the right half-plane under f₂
+
+**Problem.** Let f₁(z) and f₂(z) be the two branches of the square root function given by Equations (2.4.1) and (2.4.2), respectively. Use the polar coordinate formulas in Section 2.2 to find the image of the following region: the right half-plane Re(z) > 0 under the mapping w = f₂(z).
+
+**The idea:** f₂ = −f₁, so take the answer for f₁ and add π to the angles.
+
+**Steps in outline:** (1) Write the branch; (2) Describe the region in polar form; (3) Map the two conditions. Full steps: the site's problem bank.
+
+**Answer:** {ρe^(iφ): ρ > 0, 3π/4 < φ < 5π/4}
+
+#### Like HW5: 2.4 #2: the range of the branch with α = 0
+
+**Problem.** Let α = 0 in Equation (2.4.3). Find the range of the function w = f_α(z).
+
+**The idea:** With α = 0 the angle of z is taken in (0, 2π]. Halving gives (0, π]: the upper half-plane and the negative real axis.
+
+**Steps in outline:** (1) Write the branch; (2) Find the possible angles of w; (3) Describe the range. Full steps: the site's problem bank.
+
+**Answer:** {w: Im w > 0} together with {w: w real, w < 0}
+
+### The reciprocal transformation (2.5)
+
+#### HW 2.5 #3a: 1/z → 0 as z → ∞, from the definition
+
+**Problem.** The function f(z) is said to have the limit L as z approaches ∞, and we write lim(z→∞) f(z) = L iff for every ε > 0 there exists an R > 0 such that f(z) ∈ D_ε(L) (i.e., |f(z) − L| < ε) whenever |z| > R. Use this definition to show that lim(z→∞) 1/z = 0.
+
+**The idea:** We need |1/z| < ε. Since |1/z| = 1/|z|, that happens as soon as |z| > 1/ε. So R = 1/ε.
+
+**Step 1: Let ε be given.** Let ε > 0 be given. We want an R > 0 such that |1/z − 0| < ε whenever |z| > R.
+
+**Step 2: Choose R.** Choose R = 1/ε. (Scratch work: 1/|z| < ε ⟺ |z| > 1/ε.)
+
+**Step 3: The chain.** Suppose |z| > R. Then |1/z − 0| = 1/|z| < 1/R = ε.
+
+**Step 4: Conclude.** So 1/z ∈ D_ε(0) whenever |z| > R. By the definition, lim(z→∞) 1/z = 0.
+
+**Answer:** R = 1/ε: |z| > R ⟹ |1/z − 0| = 1/|z| < 1/R = ε
+
+**Note:** "z → ∞" means |z| → ∞ in any direction: z leaves every disk. On the Riemann sphere it is one point, the north pole.
+
+- **Trap:** Choosing a δ. For a limit at ∞ the definition asks for an R, and the condition is |z| > R.
+- **Trap:** Flipping the inequality the wrong way: |z| > R gives 1/|z| < 1/R.
+- **Trap:** Writing the proof backwards (starting from |1/z| < ε). The scratch work finds R; the proof starts from |z| > R.
+
+#### Like HW5: 2.5 #3b: 1/z → ∞ as z → 0, from the definition
+
+**Problem.** lim(z→z₀) f(z) = ∞ iff for every R > 0 there exists δ > 0 such that |f(z)| > R whenever z ∈ D_δ^*(z₀) (i.e., 0 < |z−z₀| < δ). Use this definition to show that lim(z→0) 1/z = ∞.
+
+**The idea:** We need |1/z| > R. Since |1/z| = 1/|z|, that happens as soon as |z| < 1/R. So δ = 1/R.
+
+**Steps in outline:** (1) Let R be given; (2) Choose δ; (3) The chain; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** δ = 1/R: 0 < |z| < δ ⟹ |1/z| = 1/|z| > 1/δ = R
+
+#### Like HW5: 2.5 #13: (z + 1)/(z − 1) → 1 as z → ∞, from the definition
+
+**Problem.** Use the definition in Exercise 2.5.3 to prove that lim(z→∞) (z+1)/(z−1) = 1.
+
+**The idea:** f(z) − 1 = 2/(z − 1). To make it small, bound |z − 1| from below by |z| − 1 (reverse triangle inequality).
+
+**Steps in outline:** (1) Let ε be given; (2) Simplify the distance; (3) Choose R; (4) The chain; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** R = 2/ε + 1: |z| > R ⟹ |(z+1)/(z−1) − 1| = 2/|z − 1| ≤ 2/(|z| − 1) < ε
+
+#### Like HW5: 2.5 #1a: the line Im z = 1/5 under 1/z
+
+**Problem.** Find the image of the given circle or line under the reciprocal transformation w = 1/z: the horizontal line Im(z) = 1/5.
+
+**The idea:** Write z = 1/w in terms of u and v, put it into Im z = 1/5, and complete the square. A line that misses 0 becomes a circle through 0.
+
+**Steps in outline:** (1) Write z in terms of w; (2) Put it into the equation of the line; (3) Complete the square; (4) Describe. Full steps: the site's problem bank.
+
+**Answer:** {w: |w + (5/2) i| = 5/2} = C[5/2](−(5/2) i) (the point w = 0 corresponds to z = ∞)
 
 # Part R. Experimental: Riemann Hypothesis map
 

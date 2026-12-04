@@ -682,7 +682,7 @@ Cue, move, reason.
 
 **Cleanest example:** zₙ = 1 + 2⁻ⁿ + i/n: the real part 1 + 2⁻ⁿ → 1, the imaginary part 1/n → 0, so zₙ → 1.
 
-**Used in:** Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; Practice: a contour made of two pieces.
+**Used in:** Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Like HW6: 4.1 #1c; Like HW8: 6.1 #1a; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; and 1 more in Part E.
 
 - **Trap:** It is the wrong tool for e^z = w: there you match modulus and angle.
 - **Trap:** Im z is the real number y, not iy. Put the i back only when you glue.
@@ -697,7 +697,7 @@ Cue, move, reason.
 
 **Cleanest example:** Does zⁿ → 0 when |z| < 1? |zⁿ| = |z|ⁿ → 0 because |z| is a real number below 1. So zⁿ → 0.
 
-**Used in:** Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.2 #4; HW 4.4 #6; HW 5.1 #10; Lecture proof; Practice; Lecture proof: the ML inequality; and 6 more in Part E.
+**Used in:** Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.1 #3; HW 4.2 #4; HW 4.3 #1b; HW 4.3 #2; HW 4.4 #6; HW 5.1 #10; and 13 more in Part E.
 
 - **Trap:** |z + w| = |z| + |w| is false. Bars split products, not sums.
 - **Trap:** |zₙ| → 1 does not make zₙ converge: (−1)ⁿ has modulus 1 and diverges. Only |zₙ| → 0 settles the limit.
@@ -713,7 +713,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^z = 2 + 2i: left side e^x e^(iy), right side 2√2 e^(iπ/4). So e^x = 2√2 and y = π/4 + 2kπ: z = (3/2) ln 2 + i(π/4 + 2kπ).
 
-**Used in:** Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Practice: the solution in the fundamental period strip; Practice: another branch of the logarithm, log_α; Practice: proof of Theorem 5.2.6 (when Log of a product splits).
+**Used in:** Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Like HW7: 5.1 #5c; Like HW8: 5.1 #5a; Like HW8: 5.2 #1c; and 5 more in Part E.
 
 - **Trap:** Matching real and imaginary parts instead of modulus and angle.
 - **Trap:** Writing x = |w| instead of x = ln|w|.
@@ -730,7 +730,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^(2 − iπ/3) = e² e^(−iπ/3) = e²(cos π/3 − i sin π/3) = e²/2 − i e²√3/2.
 
-**Used in:** Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice.
+**Used in:** Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice; Like HW7: 5.1 #4e; Like HW7: 5.1 #14b; Like HW8: 5.2 #3a.
 
 - **Trap:** Forgetting the factor e^x and writing only cos y + i sin y.
 - **Trap:** The sign of sin for a negative angle: e^(−iπ/4) = cos π/4 − i sin π/4.
@@ -778,7 +778,7 @@ Cue, move, reason.
 
 **Cleanest example:** e^(z+1) = i: let w = z + 1. e^w = i gives w = i(π/2 + 2kπ), so z = −1 + i(π/2 + 2kπ).
 
-**Used in:** Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 5.2 #3d; Lecture example; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 4.3 #2; HW 5.2 #3d; Lecture example; Like HW7: 4.4 #12; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.
 
 - **Trap:** Forgetting to translate back: the answer must be in z, not w.
 - **Trap:** Translating the condition wrongly: |z²| < R means |z| < √R, not |z| < R².
@@ -793,7 +793,7 @@ Cue, move, reason.
 
 **Cleanest example:** 1/(z − i) about −i: z − i = (z + i) − 2i, so 1/(z − i) = (−1)/(2i) · 1/(1 − (z+i)/(2i)) = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹ for |z + i| < 2.
 
-**Used in:** Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).
+**Used in:** Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Like HW7: 4.4 #12; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).
 
 - **Trap:** Factoring out the wrong constant. Check by setting z = α: both sides must give 1/(α − a).
 - **Trap:** Losing the minus sign: 1/(z − a) = −1/(a − z).
@@ -809,7 +809,7 @@ Cue, move, reason.
 
 **Cleanest example:** Σ (z − 2i)ⁿ/n!: |(z − 2i)ⁿ⁺¹/((n+1)!) · n!/(z − 2i)ⁿ| = |z − 2i|/(n + 1) → 0 < 1 for every z. So ρ = ∞.
 
-**Used in:** Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; Lecture example; Practice: read derivatives off a series (Theorem 4.4.7).
+**Used in:** Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; HW 4.4 #3a; HW 4.4 #3b; Lecture example; Like HW6: 4.3 #5c; Like HW7: 4.4 #3d; Like HW7: 4.4 #3g; Like HW7: 4.4 #3j; and 1 more in Part E.
 
 - **Trap:** Flipping the ratio. It is next over this: ζₙ₊₁/ζₙ.
 - **Trap:** Reporting L as the radius. The radius is where L = 1: ρ = 1/lim|cₙ₊₁/cₙ|.
@@ -845,7 +845,7 @@ Cue, move, reason.
 
 **Cleanest example:** ∮[|z|=4] z̄ dz: z(t) = 4e^(it), z′(t) = 4ie^(it), z̄ = 4e^(−it). The integrand is 4e^(−it) · 4ie^(it) = 16i, so the integral is ∫[0 to 2π] 16i dt = 32πi.
 
-**Used in:** Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.
+**Used in:** Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Like HW8: 6.2 #7c; Like HW8: 6.2 #11; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.
 
 - **Trap:** Forgetting the factor z′(t).
 - **Trap:** Clockwise versus counterclockwise: e^(−it), or reversed limits, flips the sign.
@@ -861,7 +861,7 @@ Cue, move, reason.
 
 **Cleanest example:** ∫_C e^z dz from 1 to 1 + iπ: F(z) = e^z, so the answer is e^(1 + iπ) − e¹ = −e − e = −2e.
 
-**Used in:** Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Lecture example: an antiderivative with a branch cut.
+**Used in:** Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Like HW8: 6.1 #1a; Like HW8: 6.2 #11; Lecture example: an antiderivative with a branch cut.
 
 - **Trap:** Using it for z̄, |z| or Re z. They are not analytic and have no antiderivative: parameterize.
 - **Trap:** Start minus end instead of end minus start.
@@ -1699,6 +1699,28 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Sequences (4.1, 4.2)
 
+#### HW 4.1 #3: the conjugates of a convergent sequence converge
+
+**Problem.** Suppose that lim(n→∞) zₙ = z₀. Show that lim(n→∞) conj(zₙ) = z̄₀.
+
+**The idea:** Conjugation is a mirror: it does not change distances. |z̄ₙ − z̄₀| = |zₙ − z₀|, so the same N works.
+
+**Step 1: Let ε be given.** Let ε > 0 be given. We want an N such that |conj(zₙ) − z̄₀| < ε whenever n > N.
+
+**Step 2: Use the hypothesis.** Since lim zₙ = z₀, there is a positive integer N_ε such that |zₙ − z₀| < ε whenever n > N_ε.
+
+**Step 3: The chain.** The conjugate of a difference is the difference of the conjugates, and |w̄| = |w|. So for n > N_ε: |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε.
+
+**Step 4: Conclude.** So |conj(zₙ) − z̄₀| < ε whenever n > N_ε. By Definition 4.1.1, lim(n→∞) conj(zₙ) = z̄₀.
+
+**Answer:** |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε for n > N_ε
+
+**Note:** Second way, by parts (Theorem 4.1.4): if zₙ = xₙ + iyₙ → x₀ + iy₀, then xₙ → x₀ and yₙ → y₀, so −yₙ → −y₀, and conj(zₙ) = xₙ − iyₙ → x₀ − iy₀. Why |w̄| = |w|: √(a² + (−b)²) = √(a² + b²).
+
+- **Trap:** Looking for a new N. The distances are equal, so the N_ε of the hypothesis works as it is.
+- **Trap:** Using the two facts without naming them: conj(z − w) = z̄ − w̄ and |w̄| = |w|.
+- **Trap:** Reversing hypothesis and conclusion: you are given zₙ → z₀.
+
 #### HW 4.1 #13: proof of Theorem 4.1.4, whole ⇒ parts
 
 **Problem.** Complete the proof of Theorem 4.1.4 (book: Theorem 4.1). In other words, suppose that lim(n→∞) zₙ = ζ, where zₙ = xₙ + iyₙ and ζ = u + iv. Prove that lim(n→∞) yₙ = v.
@@ -1757,6 +1779,28 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Note:** The only way to arrive at 1 is to land on it exactly, and that happens exactly for the 2ⁿ-th roots of unity.
 
+#### HW 4.2 #5: the Julia set of z² − 2 is connected
+
+**Problem.** Show that the Julia set for f₋₂(z) is connected.
+
+**The idea:** Theorem 4.2.11: the Julia set for f_c is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …
+
+**Step 1: State the tool.** Here f_c(z) = z² + c, so f₋₂(z) = z² − 2. Theorem 4.2.11: the Julia set for f_c is connected if and only if the orbit of 0 is bounded (that is, 0 ∈ K_c).
+
+**Step 2: Compute the orbit of 0.** z₀ = 0. z₁ = f₋₂(0) = 0² − 2 = −2. z₂ = f₋₂(−2) = 4 − 2 = 2. z₃ = f₋₂(2) = 4 − 2 = 2. Since f₋₂(2) = 2, every later iterate is 2.
+
+**Step 3: Check it is bounded.** The orbit is {0, −2, 2, 2, 2, …}. Every term has |zₖ| ≤ 2, so the orbit is bounded.
+
+**Step 4: Conclude.** By Theorem 4.2.11, the Julia set for f₋₂ is connected.
+
+**Answer:** The orbit of 0 under f₋₂(z) = z² − 2 is {0, −2, 2, 2, 2, …}, bounded by 2; so the Julia set is connected (Theorem 4.2.11).
+
+**Note:** 2 is a fixed point of f₋₂: 2² − 2 = 2. The same computation shows c = −2 is in the Mandelbrot set. (The book's printed solution says "under f₂"; it means f₋₂.)
+
+- **Trap:** Iterating z² + 2. The subscript is c = −2, so f₋₂(z) = z² − 2.
+- **Trap:** Starting the orbit at some other point. The theorem is about the orbit of 0.
+- **Trap:** Stopping after "−2, 2" without saying why it stays bounded: 2 is a fixed point.
+
 #### Lecture example: limit of (√n + i(n + 1))/n
 
 **Problem.** Find lim(n→∞) (√n + i(n + 1))/n.
@@ -1802,6 +1846,36 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 - **Trap:** Using one of N₁, N₂ instead of the larger. Past the larger, both estimates hold.
 - **Trap:** |i(yₙ − v)| = |i||yₙ − v| = |yₙ − v|: say it.
 
+#### Like HW6: 4.1 #1c: limit of (n² + i2ⁿ)/2ⁿ
+
+**Problem.** Find the following limit: lim(n→∞) (n² + i2ⁿ)/(2ⁿ).
+
+**The idea:** Split the fraction: n²/2ⁿ + i. The real part goes to 0 (an exponential beats a power), the imaginary part is exactly 1.
+
+**Steps in outline:** (1) Split into real and imaginary parts; (2) Limit of the real part; (3) Limit of the imaginary part; (4) Glue. Full steps: the site's problem bank.
+
+**Answer:** i
+
+#### Like HW6: 4.1 #7: ((1 + i)/√2)ⁿ has no limit
+
+**Problem.** Does lim(n→∞) ((1+i)/√2)ⁿ exist? Why or why not?
+
+**The idea:** The base is e^(iπ/4): modulus 1, angle π/4. Its powers walk around the unit circle in eight steps for ever.
+
+**Steps in outline:** (1) Write the base in polar form; (2) Take the power; (3) Find two subsequences; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** No: zₙ = e^(inπ/4) cycles through the eight 8th roots of unity; z₈ₖ = 1, z₈ₖ₊₄ = −1.
+
+#### Like HW6: 4.2 #9: c in the Mandelbrot set with −c outside
+
+**Problem.** Find a value for c that is in the Mandelbrot set such that its negative, −c, is not in the Mandelbrot set.
+
+**The idea:** c is in the Mandelbrot set when the orbit of 0 under z² + c is bounded. Try c = −2 (orbit 0, −2, 2, 2, …) and −c = 2 (orbit 0, 2, 6, 38, …).
+
+**Steps in outline:** (1) Write the definition; (2) c = −2 is in M; (3) −c = 2 is not in M; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** c = −2: orbit 0, −2, 2, 2, … (bounded); −c = 2: orbit 0, 2, 6, 38, 1446, … (unbounded)
+
 #### Practice: an ε-N proof for one sequence
 
 **Problem.** Use Definition 4.1.1 to prove that lim(n→∞) (n + i)/n = 1.
@@ -1837,6 +1911,47 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Series (4.3)
 
+#### HW 4.3 #1b: the geometric series Σ (1/(2 + i))ⁿ
+
+**Problem.** Evaluate Σ(n=0 to ∞) (1/(2+i))ⁿ.
+
+**The idea:** A geometric series with ratio 1/(2 + i). Check that the modulus of the ratio is below 1, then use 1/(1 − z).
+
+**Step 1: Recognize the series.** It is Σ(n=0 to ∞) zⁿ with z = 1/(2 + i).
+
+**Step 2: Check the modulus of the ratio.** |z| = 1/|2 + i| = 1/√5 < 1. So the series converges, by Theorem 4.3.1.
+
+**Step 3: Apply the formula.** Σ(n=0 to ∞) zⁿ = 1/(1 − z) = 1/(1 − 1/(2 + i)) = (2 + i)/((2 + i) − 1) = (2 + i)/(1 + i).
+
+**Step 4: Write as x + iy.** (2 + i)/(1 + i) = ((2 + i)(1 − i))/((1 + i)(1 − i)) = (2 − 2i + i − i²)/2 = (3 − i)/2.
+
+**Answer:** (2 + i)/(1 + i) = 3/2 − (1/2) i
+
+- **Trap:** Skipping the check |z| < 1. The formula 1/(1 − z) is false outside the unit disk.
+- **Trap:** |2 + i| = √5, not 3.
+- **Trap:** Leaving 1/(1 − 1/(2 + i)) unsimplified: multiply top and bottom by 2 + i first.
+
+#### HW 4.3 #2: Σ (z + i)ⁿ/2ⁿ converges exactly in the disk |z + i| < 2
+
+**Problem.** Show that Σ(n=0 to ∞) (z+i)ⁿ/(2ⁿ) converges for all values of z in the disk D₂(−i) = {z: |z+i| < 2} and diverges if |z+i| > 2.
+
+**The idea:** Rename w = (z + i)/2. The series is the geometric series Σ wⁿ, which converges for |w| < 1 and diverges for |w| ≥ 1.
+
+**Step 1: Rename.** (z + i)ⁿ/(2ⁿ) = ((z + i)/2)ⁿ. Let w = (z + i)/2. The series is Σ(n=0 to ∞) wⁿ.
+
+**Step 2: Quote the geometric series theorem.** Theorem 4.3.1: Σ(n=0 to ∞) wⁿ converges (to 1/(1 − w)) if |w| < 1, and diverges if |w| ≥ 1.
+
+**Step 3: Translate the condition.** |w| = |z + i|/2. So |w| < 1 ⟺ |z + i| < 2, and |w| > 1 ⟺ |z + i| > 2.
+
+**Step 4: Conclude.** If |z + i| < 2 the series converges; if |z + i| > 2 it diverges. Inside the disk its sum is 1/(1 − (z + i)/2) = 2/(2 − i − z).
+
+**Answer:** Σ(n=0 to ∞) ((z+i)/2)ⁿ: geometric with |w| = |z+i|/2; converges ⟺ |z + i| < 2, to 2/(2 − i − z).
+
+**Note:** Second way, the ratio test (Theorem 4.3.7): |ζₙ₊₁/ζₙ| = |z + i|/2 = L; L < 1 converges, L > 1 diverges. The disk is centred at −i because z + i = z − (−i), and the radius of convergence is 2. On the circle |z + i| = 2 the series also diverges: every term has modulus 1, so the terms do not tend to 0.
+
+- **Trap:** Centre +i. The series is in powers of z − (−i).
+- **Trap:** Proving only the convergence half. The problem also asks for divergence outside.
+
 #### Lecture proof: the geometric series Σ zⁿ = 1/(1 − z)
 
 **Problem.** Prove that Σ(n=0 to ∞) zⁿ converges to 1/(1 − z) when |z| < 1, and diverges when |z| ≥ 1.
@@ -1855,6 +1970,56 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 - **Trap:** Dividing by 1 − z without noting z ≠ 1.
 - **Trap:** Not justifying zⁿ → 0.
+
+#### Like HW6: 4.1 #5: a telescoping series with sum i
+
+**Problem.** Show that Σ(n=0 to ∞) (1/(n+1+i) − 1/(n+i)) = i.
+
+**The idea:** Write the partial sum. Everything cancels in pairs except the first −1/i and the last 1/(N + 1 + i). And −1/i = i.
+
+**Steps in outline:** (1) Write the definition; (2) Telescope; (3) Simplify; (4) Take the limit; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** S_N = 1/(N + 1 + i) − 1/i = i + 1/(N + 1 + i) ⟶ i
+
+#### Like HW6: 4.1 #6: the conjugate of a sum of a series
+
+**Problem.** Suppose that Σ(n=1 to ∞) zₙ = S. Show that Σ(n=1 to ∞) conj(zₙ) = S̄.
+
+**The idea:** A series is the sequence of its partial sums. The partial sums of the new series are the conjugates of the old ones, and Exercise 3 handles conjugates of a convergent sequence.
+
+**Steps in outline:** (1) Write the definition; (2) Partial sums of the new series; (3) Use Exercise 3; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** T_N = z̄₁ + … + conj(z_N) = conj(S_N) ⟶ S̄
+
+#### Like HW6: 4.3 #1a: the geometric series Σ (1 + i)ⁿ/2ⁿ
+
+**Problem.** Evaluate Σ(n=0 to ∞) (1+i)ⁿ/(2ⁿ).
+
+**The idea:** A geometric series with ratio (1 + i)/2, of modulus √2/2 < 1. Its sum is 1/(1 − z).
+
+**Steps in outline:** (1) Recognize the series; (2) Check the modulus of the ratio; (3) Apply the formula; (4) Write as x + iy. Full steps: the site's problem bank.
+
+**Answer:** 2/(1 − i) = 1 + i
+
+#### Like HW6: 4.3 #3: Σ (4i)ⁿ/n! converges, ratio test
+
+**Problem.** Is the series Σ(n=0 to ∞) (4i)ⁿ/n! convergent? Why or why not?
+
+**The idea:** A factorial: use the ratio test. The ratio of moduli is 4/(n + 1), which goes to 0.
+
+**Steps in outline:** (1) Name the terms; (2) Form the ratio; (3) Take the limit; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Yes: |ζₙ₊₁|/|ζₙ| = 4/(n + 1) → 0 < 1, so it converges absolutely.
+
+#### Like HW6: 4.3 #5c: the disk where Σ (z − i)ⁿ/(3 + 4i)ⁿ converges
+
+**Problem.** Use the ratio test to find a disk in which the following series converges: Σ(n=0 to ∞) (z−i)ⁿ/(3+4i)ⁿ.
+
+**The idea:** Ratio of consecutive terms: |z − i|/|3 + 4i| = |z − i|/5. It is below 1 exactly in the disk of radius 5 about i.
+
+**Steps in outline:** (1) Name the terms; (2) Form the ratio; (3) Solve L < 1; (4) Name the disk. Full steps: the site's problem bank.
+
+**Answer:** D₅(i) = {z: |z − i| < 5}
 
 #### Practice: proof of Theorem 4.1.17 (terms tend to 0)
 
@@ -1898,6 +2063,48 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 ### More worked problems: Power series (4.4)
 
+#### HW 4.4 #3a: radius of Σ (−1)ⁿ zⁿ/(2n)!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) (−1)ⁿ zⁿ/((2n)!).
+
+**The idea:** Ratio test. The factorials cancel down to 1/((2n + 2)(2n + 1)), which goes to 0: the series converges for every z.
+
+**Step 1: Name the coefficients.** cₙ = (−1)ⁿ/((2n)!) and the centre is α = 0.
+
+**Step 2: Form the ratio.** |cₙ₊₁/cₙ| = (2n)!/((2n + 2)!) = 1/((2n + 2)(2n + 1)), because (2n + 2)! = (2n + 2)(2n + 1)(2n)!.
+
+**Step 3: Take the limit.** lim(n→∞) 1/((2n + 2)(2n + 1)) = 0.
+
+**Step 4: Read the radius.** By d'Alembert's ratio test (Theorem 4.4.3), ρ = 1/(lim |cₙ₊₁/cₙ|), and ρ = ∞ when the limit is 0. Equivalently, for every z: L = |z| · 0 = 0 < 1. The series converges for all z.
+
+**Answer:** ρ = ∞
+
+**Note:** This series is cos w with w² = z: cos w = Σ (−1)ⁿ w²ⁿ/((2n)!). So g(z) = cos √z, an entire function.
+
+- **Trap:** (2(n + 1))! = (2n + 2)!, which is two factors beyond (2n)!, not one.
+- **Trap:** Answering ρ = 0 because "the limit is 0". The radius is the reciprocal of the limit.
+
+#### HW 4.4 #3b: radius of Σ n! zⁿ
+
+**Problem.** Find the radius of convergence of h(z) = Σ(n=0 to ∞) n! zⁿ.
+
+**The idea:** Ratio test. (n + 1)!/n! = n + 1, which goes to infinity: the series converges only at its centre z = 0.
+
+**Step 1: Name the coefficients.** cₙ = n! and the centre is α = 0.
+
+**Step 2: Form the ratio.** |cₙ₊₁/cₙ| = ((n + 1)!)/n! = n + 1.
+
+**Step 3: Take the limit.** lim(n→∞) (n + 1) = ∞.
+
+**Step 4: Read the radius.** By d'Alembert's ratio test (Theorem 4.4.3), ρ = 0 when the limit is ∞. Directly: for z ≠ 0, |((n + 1)! zⁿ⁺¹)/(n! zⁿ)| = (n + 1)|z| → ∞ > 1, so the series diverges. It converges only at z = 0, where it is 1 + 0 + 0 + … = 1.
+
+**Answer:** ρ = 0
+
+**Note:** This is case (i) of Theorem 4.4.1: the set of convergence is the single point z = α. Parts (a) and (b) are the two extremes: 1/((2n)!) shrinks fast enough to beat every zⁿ, and n! grows fast enough to beat every nonzero zⁿ.
+
+- **Trap:** Answering ρ = ∞ because "the limit is infinity". The radius is the reciprocal of the limit.
+- **Trap:** Saying the series converges nowhere. Every power series converges at its centre.
+
 #### HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?
 
 **Problem.** Does there exist a power series Σ(n=0 to ∞) cₙ zⁿ that converges at z₁ = 4 − i and diverges at z₂ = 2 + 3i? Why or why not?
@@ -1927,6 +2134,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Ratio test; (2) Read off the radius; (3) Use c_k = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.
 
 **Answer:** ρ = 1, f⁽³⁾(0) = 3 · 3! = 18
+
+#### Like HW7: 4.4 #3d: radius of Σ (n!)² zⁿ/(2n)!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((n!)²/((2n)!)) zⁿ.
+
+**The idea:** Ratio test. The factorials cancel to (n + 1)²/((2n + 2)(2n + 1)), which tends to 1/4. So ρ = 4.
+
+**Steps in outline:** (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 4
+
+#### Like HW7: 4.4 #3g: radius of Σ ((3n + 7)/(4n + 2))ⁿ zⁿ
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((3n+7)/(4n+2))ⁿ zⁿ.
+
+**The idea:** The coefficient is an n-th power, so use the root test: the n-th root is (3n + 7)/(4n + 2), which tends to 3/4.
+
+**Steps in outline:** (1) Name the coefficients; (2) Take the n-th root; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 4/3
+
+#### Like HW7: 4.4 #3j: radius of Σ nⁿ zⁿ/n!
+
+**Problem.** Find the radius of convergence of g(z) = Σ(n=0 to ∞) (nⁿ/n!) zⁿ. (Hint: lim(n→∞) (1+1/n)ⁿ = e.)
+
+**The idea:** Ratio test. After cancelling, the ratio is ((n + 1)/n)ⁿ = (1 + 1/n)ⁿ, which tends to e. So ρ = 1/e.
+
+**Steps in outline:** (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.
+
+**Answer:** ρ = 1/e
+
+#### Like HW7: 4.4 #12: the series of 1/(1 − z) about i
+
+**Problem.** Show that, for |z−i| < √2, 1/(1−z) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹.
+
+**The idea:** Force the centre i into the denominator: 1 − z = (1 − i) − (z − i). Factor out 1 − i and use the geometric series.
+
+**Steps in outline:** (1) Make z − i appear; (2) Factor out 1 − i; (3) Check the condition; (4) Use the geometric series; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** 1/(1−z) = 1/(1−i) · 1/(1 − (z−i)/(1−i)) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹, |(z−i)/(1−i)| < 1 ⟺ |z − i| < √2
 
 #### Practice: read derivatives off a series (Theorem 4.4.7)
 
@@ -2083,6 +2330,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Answer:** (cos θ + i sin θ)ᵏ⁺¹ = e^(ikθ)e^(iθ) = e^(i(k+1)θ) = cos(k+1)θ + i sin(k+1)θ
 
+#### Like HW7: 5.1 #4e: e^(1 + i5π/4) in the form u + iv
+
+**Problem.** Express e^z in the form u + iv for z = 1 + i5π/4.
+
+**The idea:** Modulus e¹ = e, angle 5π/4 (quadrant III, both parts negative).
+
+**Steps in outline:** (1) Split the exponent; (2) Use Euler; (3) Multiply. Full steps: the site's problem bank.
+
+**Answer:** e(cos 5π/4 + i sin 5π/4) = −e√2/2 − i e√2/2
+
+#### Like HW7: 5.1 #5c: all solutions of e^z = √3 − i
+
+**Problem.** Find all values of z for which e^z = √3 − i.
+
+**The idea:** Both sides in polar form. √3 − i has modulus 2 and sits in quadrant IV at angle −π/6.
+
+**Steps in outline:** (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.
+
+**Answer:** z = ln 2 + i(−π/6 + 2nπ), n ∈ ℤ
+
+#### Like HW7: 5.1 #14b: 1/(exp z)ⁿ = exp(−nz)
+
+**Problem.** Let n be a positive integer. Show that 1/(exp z)ⁿ = exp(−nz).
+
+**The idea:** By part (a), (exp z)ⁿ = exp(nz). And exp(nz)·exp(−nz) = exp(0) = 1, so exp(−nz) is the reciprocal.
+
+**Steps in outline:** (1) Use part (a); (2) Multiply the two exponentials; (3) Divide; (4) Conclude. Full steps: the site's problem bank.
+
+**Answer:** exp(nz) exp(−nz) = exp(0) = 1 ⟹ 1/(exp z)ⁿ = 1/(exp(nz)) = exp(−nz)
+
+#### Like HW8: 5.1 #5a: all solutions of e^z = −4
+
+**Problem.** Find all values of z for which e^z = −4.
+
+**The idea:** A negative real number has modulus 4 and angle π. Match modulus and angle.
+
+**Steps in outline:** (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.
+
+**Answer:** z = ln 4 + i(2n + 1)π, n ∈ ℤ
+
 #### Practice: the solution in the fundamental period strip
 
 **Problem.** Find all solutions of e^z = −2. Which one lies in the fundamental period strip −π < Im z ≤ π?
@@ -2188,6 +2475,46 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **Note:** Log extends the real ln: for x > 0, Log(x + 0i) = ln x + i · 0 = ln x.
 
+#### Like HW8: 5.2 #1c: Log(i√2 − √2)
+
+**Problem.** Find all values for Log(i√2 − √2).
+
+**The idea:** Capital Log has one value. The point is −√2 + i√2: modulus 2, quadrant II, angle 3π/4.
+
+**Steps in outline:** (1) Write the point as x + iy; (2) Modulus; (3) Reference angle and quadrant; (4) Write Log. Full steps: the site's problem bank.
+
+**Answer:** ln 2 + i 3π/4
+
+#### Like HW8: 5.2 #1e: all values of log(−3)
+
+**Problem.** Find all values for log(−3).
+
+**The idea:** Lower-case log is every solution of e^w = −3: ln of the modulus, plus i times every angle of −3.
+
+**Steps in outline:** (1) Modulus; (2) All the angles; (3) Write log. Full steps: the site's problem bank.
+
+**Answer:** ln 3 + i(1 + 2n)π, n ∈ ℤ
+
+#### Like HW8: 5.2 #3a: solve Log(z) = 1 − iπ/4
+
+**Problem.** Find all the values of z for which the equation holds: Log(z) = 1 − iπ/4.
+
+**The idea:** Apply exp to both sides: z = e^(1 − iπ/4). Then check that the imaginary part −π/4 is in (−π, π], so Log really returns it.
+
+**Steps in outline:** (1) Apply exp to both sides; (2) Compute it; (3) Check the candidate. Full steps: the site's problem bank.
+
+**Answer:** z = e^(1 − iπ/4) = (e√2/2) (1 − i)
+
+#### Like HW8: 5.2 #12b: Log maps a semicircle onto a vertical segment
+
+**Problem.** Show that the function w = Log(z) maps the semicircle {z = 2e^(iθ): −π/2 ≤ θ ≤ π/2} one-to-one and onto the vertical line segment {(ln 2, v): −π/2 ≤ v ≤ π/2}.
+
+**The idea:** One shared computation: Log(2e^(iθ)) = ln 2 + iθ, because these θ are principal. Then into, one-to-one, onto.
+
+**Steps in outline:** (1) Name the sets; shared computation; (2) Into; (3) One-to-one; (4) Onto; (5) Conclude. Full steps: the site's problem bank.
+
+**Answer:** Log(2e^(iθ)) = ln 2 + iθ: into (u = ln 2, v = θ), one−to−one (θ₁ = θ₂), onto (z = 2e^(iv)).
+
 #### Practice: another branch of the logarithm, log_α
 
 **Problem.** Let log₀ be the branch of the logarithm with α = 0: log₀ z = ln r + iθ where z = re^(iθ) and 0 < θ ≤ 2π. Compute log₀(−i) and compare it with Log(−i). Where is the branch cut of log₀?
@@ -2247,6 +2574,16 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Split with Euler; (2) Integrate each part; (3) Glue; (4) Check with an antiderivative. Full steps: the site's problem bank.
 
 **Answer:** 2i
+
+#### Like HW8: 6.1 #1a: ∫₀¹ (3t − i)² dt
+
+**Problem.** Use Equations (6.1.1) and (6.1.2) to evaluate the following integral: ∫₀¹ (3t − i)² dt.
+
+**The idea:** Expand and split into u + iv, integrate each part. Check with the power rule.
+
+**Steps in outline:** (1) Expand and split; (2) Integrate each part; (3) Glue; (4) Check with the power rule. Full steps: the site's problem bank.
+
+**Answer:** 2 − 3i
 
 ### More worked problems: Contour integrals (6.2)
 
@@ -2345,6 +2682,26 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 **Steps in outline:** (1) Parameterize −C; (2) Apply the parameterization formula; (3) Substitute s = a + b − t; (4) Conclude. Full steps: the site's problem bank.
 
 **Answer:** ∫[−C] f(z) dz = ∫[b to a] f(z(s)) z′(s) ds = −∫_C f(z) dz
+
+#### Like HW8: 6.2 #7c: ∫ dz/z on a clockwise circle
+
+**Problem.** Recall C_r⁺(a) is the circle of radius r that is centered at a and oriented counter-clockwise. Evaluate ∫[C₂⁻(0)] 1/z dz. (The minus sign means clockwise orientation.)
+
+**The idea:** Parameterize the circle clockwise, z = 2e^(−it). The integrand collapses to the constant −i.
+
+**Steps in outline:** (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate. Full steps: the site's problem bank.
+
+**Answer:** −2πi
+
+#### Like HW8: 6.2 #11: ∫ z² dz on the segment from 1 to 1 + i
+
+**Problem.** Evaluate ∫_C z² dz, where C is the line segment from 1 to 1 + i.
+
+**The idea:** Parameterize the vertical segment, z = 1 + it. Or use the antiderivative z³/3 at the two endpoints.
+
+**Steps in outline:** (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate; (5) Shortcut check. Full steps: the site's problem bank.
+
+**Answer:** −1 + (2/3) i
 
 #### Lecture “refresh”: three parameterizations
 

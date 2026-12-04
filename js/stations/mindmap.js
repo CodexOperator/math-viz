@@ -435,7 +435,7 @@ export function mount(el, ctx) {
   }
   function setHash(route) {
     const want = joinHash(focus, route);
-    try { if (location.hash !== want) history.replaceState(null, '', want); } catch { /* sandboxed history */ }
+    try { if (location.hash !== want) history.replaceState(history.state, '', want); } catch { /* sandboxed history */ }
   }
   function openPanel(open) {
     const was = !panel.hidden;

@@ -1,0 +1,34 @@
+/* css/shell.css
+   Page-shell rules that belong to no station: things the shell (index.html, the router, js/core/) adds around
+   every page. Colours come from the tokens in css/theme.css, as everywhere else. */
+
+/* Maths that scrolls sideways is a tab stop (js/core/fitmath.js sets tabindex on it). Display maths fades at its
+   edge with a mask, which would also hide a focus ring drawn outside the box, so its ring goes inside. Inline maths
+   keeps the ring on its edge, clear of the symbols. */
+.tex-block.is-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+.rich-math.is-wide:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  border-radius: 4px;
+}
+
+/* Inline maths that scrolls sideways fades out at its right edge, like display maths (.tex-block.is-scroll), so a
+   formula that runs on does not read as cut off. The fade is a mask, so it takes the colour of whatever is behind it
+   in either theme. It goes away at the end of the scroll (js/core/fitmath.js sets .at-end) and while the formula has
+   keyboard focus, so the focus ring is whole. */
+.rich-math.is-wide {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  scrollbar-width: thin;
+}
+
+.rich-math.is-wide.at-end,
+.rich-math.is-wide:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+}

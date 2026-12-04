@@ -13,7 +13,7 @@ import { createStore } from './core/store.js';
 import { watchIds } from './core/ids.js';
 import { watchWideMath } from './core/fitmath.js';
 import { watchRangeFill } from './core/rangefill.js';
-import { captureAnchor, restoreAnchor, watchCompactHeader } from './core/anchor.js';
+import { captureAnchor, restoreAnchor, restoreScrollY, watchCompactHeader } from './core/anchor.js';
 
 export const SITE_TITLE = 'One Point, Two Addresses';
 
@@ -195,7 +195,7 @@ export function start() {
   if (!view || !nav) throw new Error('index.html must contain #view and #site-nav');
 
   const store = createStore('mv:');
-  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null };
+  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null, entry: null };
   const cleanups = [];
   const listen = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
@@ -207,6 +207,28 @@ export function start() {
   } catch {
     /* not available */
   }
+
+  // Back and Forward return to where the reader was. Every history entry gets a key in history.state; the scroll offset
+  // of the entry on screen is kept in memory under that key and put back when the browser returns to it.
+  const scrollMemo = new Map();
+  let entrySeq = 0;
+  function entryKey() {
+    try {
+      const s = history.state;
+      if (s && typeof s === 'object' && typeof s.mvEntry === 'string') return s.mvEntry;
+      const key = `${Date.now().toString(36)}-${++entrySeq}`;
+      history.replaceState({ ...(s && typeof s === 'object' ? s : {}), mvEntry: key }, '');
+      return key;
+    } catch {
+      return null;
+    }
+  }
+  // A scroll that arrives after the address changed but before the new page is drawn belongs to no entry: skip it.
+  listen(window, 'scroll', () => {
+    let s = null;
+    try { s = history.state; } catch { /* sandboxed history */ }
+    if (state.entry && s && s.mvEntry === state.entry) scrollMemo.set(state.entry, window.scrollY || 0);
+  }, { passive: true });
 
   // ------------------------------------------------------------ navigation list
 
@@ -275,6 +297,33 @@ export function start() {
       for (const item of focus.colourKey || []) keyList.append(el('li', {}, [keySwatch(item.key, focus), el('span', {}, keyText(item, focus))]));
     }
     if (focusSwitch) focusSwitch.sync(focus.id);
+  }
+
+  // The places before and after this one in the current focus, in menu order.
+  function neighbours(focus, id) {
+    const ids = focusStations(focus.id);
+    const i = ids.indexOf(id);
+    return i < 0 ? { prev: null, next: null } : { prev: stationById(ids[i - 1]) || null, next: stationById(ids[i + 1]) || null };
+  }
+  function pagerLink(focus, st, dir, cls, id) {
+    return el('a', { class: cls, id, href: joinHash(focus.id, st.id), 'data-dir': dir }, el('span', {}, titleNodes(st.title)));
+  }
+  // A station that ends without its own "where next" links (the toolkit pages) gets the previous and the next place.
+  function addPager(section, st, focus) {
+    if (st.id === 'home') return;
+    const { prev, next } = neighbours(focus, st.id);
+    if (!prev && !next) return;
+    // Phones have no sidebar and the pages are long: the same two links also sit above the page (hidden on wide screens).
+    const top = el('nav', { class: 'stop-pager no-print', id: 'pager-top', 'aria-label': 'Previous and next place' });
+    if (prev) top.append(pagerLink(focus, prev, 'prev', 'stop-pager-link', 'pager-top-prev'));
+    if (next) top.append(pagerLink(focus, next, 'next', 'stop-pager-link', 'pager-top-next'));
+    view.insertBefore(top, section);
+    if (!section.querySelector('.station-links')) {
+      const end = el('nav', { class: 'station-links', id: 'pager-end', 'aria-label': 'Neighbouring places' });
+      if (prev) end.append(pagerLink(focus, prev, 'prev', 'station-link', 'pager-end-prev'));
+      if (next) end.append(pagerLink(focus, next, 'next', 'station-link', 'pager-end-next'));
+      section.append(end);
+    }
   }
 
   function revealActive() {
@@ -463,6 +512,17 @@ export function start() {
 
     const split = splitHash(location.hash);
     const route = parseRoute(split.route);
+    // '#problem-hw-1-2-4a': a homework problem from the book. Its station is in the homework data, which this file
+    // does not load, so look it up and go to '<station>-<id>' in the focus the reader is in.
+    const hw = route.station ? null : /^problem-((?:hw|pr)-[a-z0-9-]+)$/i.exec(split.route);
+    if (hw) {
+      const to = await import('./core/homework.js').then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
+      if (seq !== state.seq) return;
+      if (to) {
+        try { history.replaceState(history.state, '', joinHash(split.focus, to)); } catch { /* sandboxed history */ }
+        if (splitHash(location.hash).route === to) { state.first = first; return render(); }
+      }
+    }
     const st = route.station ? stationById(route.station) : null;
     const before = getFocus();
     const focusId = setCurrentFocus(resolveFocus({ hashFocus: split.focus, stored: storedFocus(store), stationId: st ? st.id : null }), store);
@@ -474,9 +534,13 @@ export function start() {
     if (st) {
       const canon = joinHash(focusId, state.route);
       if (location.hash !== canon) {
-        try { history.replaceState(null, '', canon); } catch { /* sandboxed history */ }
+        try { history.replaceState(history.state, '', canon); } catch { /* sandboxed history */ }
       }
     }
+    // A different history entry that was on screen before (Back, Forward): remember where it was scrolled to.
+    const entry = entryKey();
+    const backTo = entry && entry !== state.entry && !anchor ? scrollMemo.get(entry) || 0 : 0;
+    state.entry = entry;
 
     setNavOpen(false);
     view.replaceChildren();
@@ -512,13 +576,22 @@ export function start() {
       clearTimeout(state.loadingTimer);
       if (placeholder) placeholder.remove();
       section.replaceChildren();
-      const unmount = await mod.mount(section, makeCtx(route, st, focus));
+      const ctx = makeCtx(route, st, focus);
+      const unmount = await mod.mount(section, ctx);
       if (seq !== state.seq) {
         runUnmount(st.id, unmount);
         return;
       }
       state.current = { id: st.id, unmount: typeof unmount === 'function' ? unmount : null };
+      // The Watch panels (a video or a short film, on the places that have one). Loaded after the station is up;
+      // the panel removes itself when this section leaves the page (js/core/media.js).
+      import('./core/media.js').then((m) => m.mountMedia(section, st.id)).catch((err) => console.warn('[mv] media panel skipped', err));
       view.dataset.state = 'ready';
+      addPager(section, st, focus);
+      // The homework from the book that lives at a Test 1 place, as one fold above its closing links (js/core/homework.js).
+      if (T1_IDS.has(st.id) && st.id !== 'home' && st.id !== 'problems') {
+        import('./core/homework.js').then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
+      }
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {
         const hook = state.anchorHook;
@@ -528,6 +601,8 @@ export function start() {
           if (seq !== state.seq) return;
         }
         if (handled !== true && anchor.dom) state.stopAnchor = restoreAnchor(view, anchor.dom);
+      } else if (backTo > 4) {
+        state.stopAnchor = restoreScrollY(backTo);
       }
     } catch (err) {
       // A superseded navigation must not touch the timer: it now belongs to the newer one.

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Not on the map · One Point, Two Addresses</title>
+  <!-- This page can be served for a path at any depth, so it links nothing by relative path:
+       the styles are inline (the colours are the tokens of css/theme.css) and the links are fixed up below. -->
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f3ec; --surface: #ffffff; --surface-2: #ece8de; --text: #1a2230; --text-muted: #515b6c; --border: #d8d2c4;
+      --accent: #2f3e5c; --on-accent: #ffffff; --focus: #1a2230; --cart: #0b63ad; --polar: #a84300;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0d121c; --surface: #151c2b; --surface-2: #1e2739; --text: #e9edf5; --text-muted: #a6b0c3; --border: #2b3650;
+        --accent: #cfd8ea; --on-accent: #0d121c; --focus: #e9edf5; --cart: #62adf2; --polar: #ff9d5c;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d121c; --surface: #151c2b; --surface-2: #1e2739; --text: #e9edf5; --text-muted: #a6b0c3; --border: #2b3650;
+      --accent: #cfd8ea; --on-accent: #0d121c; --focus: #e9edf5; --cart: #62adf2; --polar: #ff9d5c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem;
+      background: var(--bg); color: var(--text);
+      font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    main {
+      width: 100%; max-width: 34rem; padding: 2rem 1.5rem;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    }
+    .mark { display: block; width: 3rem; height: 3rem; margin-bottom: 1rem; }
+    .mark path { fill: none; stroke-linecap: round; }
+    h1 {
+      margin: 0 0 0.5rem;
+      font: 600 clamp(1.6rem, 1.25rem + 1.5vw, 2.25rem)/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+      text-wrap: balance;
+    }
+    p { margin: 0 0 1rem; }
+    .muted { color: var(--text-muted); }
+    code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--surface-2); font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; }
+    a.btn {
+      display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1rem;
+      border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-weight: 600; text-decoration: none;
+    }
+    a.btn.primary { background: var(--accent); color: var(--on-accent); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mv:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <main>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M6 26H30M6 26V3" stroke="var(--text-muted)" stroke-width="1.4"/>
+      <path d="M24 10V26M24 10H6" stroke="var(--cart)" stroke-width="1.7" stroke-dasharray="2 2.4"/>
+      <path d="M6 26L24 10" stroke="var(--polar)" stroke-width="2.2"/>
+      <path d="M16 26A10 10 0 0 0 13.47 19.36" stroke="var(--polar)" stroke-width="2.2"/>
+      <circle cx="24" cy="10" r="3" fill="var(--text)"/>
+    </svg>
+    <h1>That address is not on the map.</h1>
+    <p>Nothing lives at this path. Every place on the map sits on one page, so the way back is short.</p>
+    <p class="muted" id="guess-line" hidden>Places are named after a <code>#</code>, so this may be the one you were after.</p>
+    <p class="actions">
+      <a class="btn primary" id="home-link" href="/">Back to the map</a>
+      <a class="btn" id="guess-link" href="/" hidden>Try this place</a>
+    </p>
+  </main>
+  <script>
+    /* The site root is "/" on its own domain and "/<repo>/" on github.io. A path such as /roots was
+       probably meant as the place #roots, so offer that too; the map says so itself if there is no such place. */
+    (function () {
+      try {
+        var parts = location.pathname.split('/').filter(Boolean);
+        var root = '/';
+        if (/\.github\.io$/.test(location.hostname) && parts.length) root = '/' + parts.shift() + '/';
+        document.getElementById('home-link').setAttribute('href', root);
+        var last = (parts.pop() || '').replace(/\.html?$/i, '').toLowerCase();
+        if (/^[a-z0-9][a-z0-9-]{0,40}$/.test(last) && last !== '404' && last !== 'index') {
+          var g = document.getElementById('guess-link');
+          g.setAttribute('href', root + '#' + last);
+          g.textContent = 'Try #' + last;
+          g.hidden = false;
+          document.getElementById('guess-line').hidden = false;
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
