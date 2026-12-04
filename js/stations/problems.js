@@ -160,7 +160,8 @@ export function appendStatement(host, parts, mathClass = '') {
 // ---------------------------------------------------------------- station CSS (tokens only; every rule prefixed)
 
 const CSS = `
-.problems-group h2 { margin: var(--space-4) 0 var(--space-2); }
+.problems-group h2, .problems-homework h2 { margin: var(--space-4) 0 var(--space-2); }
+#problems-homework-jump { margin-top: var(--space-2); }
 .problems-deck .card-grid { align-items: start; }
 .problems-tools { display: grid; gap: var(--space-3); }
 .problems-progress-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -630,6 +631,29 @@ export function mount(el, ctx) {
     h('p', { class: 'muted' }, 'Tick a topic when you could explain it to a friend without looking.'),
     topicGrid);
 
+  // ---- homework from the book (HW1 to HW5 and the practice like them); the data loads after the page is up
+  const hwSection = h('section', { class: 'problems-homework', id: 'problems-homework', 'aria-labelledby': 'problems-homework-title', hidden: true },
+    h('h2', { id: 'problems-homework-title' }, 'Homework from the book'));
+  const hwJump = h('button', { type: 'button', class: 'chip', id: 'problems-homework-jump', hidden: true }, 'Homework from the book');
+  hwJump.addEventListener('click', () => {
+    hwSection.scrollIntoView({ block: 'start' });
+  });
+  header.append(hwJump);
+  let alive = true;
+  import('../core/homework.js').then((m) => {
+    const body = alive ? m.homeworkIndex(ctx) : null;
+    if (!body) return;
+    hwSection.append(body);
+    hwSection.hidden = false;
+    hwJump.hidden = false;
+    hwJump.textContent = `Homework from the book: ${body.querySelectorAll('.hw-row').length} problems`;
+    if (ctx.preset && ctx.preset.kind === 'token' && /^hw\d*$/i.test(ctx.preset.token)) {
+      const fold = body.querySelector(`#problems-${ctx.preset.token.toLowerCase()}`);
+      if (fold) fold.open = true;
+      (fold || hwSection).scrollIntoView({ block: 'start' });
+    }
+  }).catch((err) => console.warn('[problems] the homework list was skipped', err));
+
   // ---- station links
   const links = h('nav', { class: 'station-links', 'aria-label': 'More places' });
   {
@@ -653,7 +677,7 @@ export function mount(el, ctx) {
   }
 
   // ---- assemble
-  el.append(header, tools, balancePanel, deck, topicsSection, links);
+  el.append(header, tools, balancePanel, deck, hwSection, topicsSection, links);
   applyFilters();
   renderBalance();
   renderProgress();
@@ -680,6 +704,7 @@ export function mount(el, ctx) {
   relayoutHooked = true;
 
   return function unmount() {
+    alive = false;
     if (relayoutHooked) window.removeEventListener('resize', onResize);
     relayoutHooked = false;
     if (resizeRaf) cancelAnimationFrame(resizeRaf);
