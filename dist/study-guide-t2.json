@@ -2951,7 +2951,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; Practice: a contour made of two pieces.",
+  "text": "Used in: Review Complex Sequences #1; Review Complex Sequences #2; Review Complex Sequences #3; Review Complex Series #1; Review Proofs #5; HW 6.1 #1b; Lecture example; Lecture proof: Cauchy-Goursat; Like HW6: 4.1 #1c; Like HW8: 6.1 #1a; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: converges, or converges absolutely?; and 1 more in Part E.",
   "bold": [
    "Used in:"
   ]
@@ -3005,7 +3005,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.2 #4; HW 4.4 #6; HW 5.1 #10; Lecture proof; Practice; Lecture proof: the ML inequality; and 6 more in Part E.",
+  "text": "Used in: Review Complex Sequences #2; Review Complex Series #1; Review Complex Series #2; Review Power Series #1; Review Complex Mappings #1; Review Proofs #4; HW 4.1 #3; HW 4.2 #4; HW 4.3 #1b; HW 4.3 #2; HW 4.4 #6; HW 5.1 #10; and 13 more in Part E.",
   "bold": [
    "Used in:"
   ]
@@ -3066,7 +3066,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Practice: the solution in the fundamental period strip; Practice: another branch of the logarithm, log_α; Practice: proof of Theorem 5.2.6 (when Log of a product splits).",
+  "text": "Used in: Review Complex Exponential & Logarithm #2; Review Complex Mappings #2; HW 5.1 #5b; HW 5.2 #1b; HW 5.2 #3d; HW 5.2 #12a; Study guide example: the tan method; Howell Example 5.5; Lecture example; Like HW7: 5.1 #5c; Like HW8: 5.1 #5a; Like HW8: 5.2 #1c; and 5 more in Part E.",
   "bold": [
    "Used in:"
   ]
@@ -3134,7 +3134,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice.",
+  "text": "Used in: Review Complex Exponential & Logarithm #1; Review Complex Exponential & Logarithm #3; Review Complex Mappings #1; HW 5.1 #4b; HW 5.1 #4c; HW 5.1 #10; HW 5.1 #14a; Practice; Like HW7: 5.1 #4e; Like HW7: 5.1 #14b; Like HW8: 5.2 #3a.",
   "bold": [
    "Used in:"
   ]
@@ -3319,7 +3319,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 5.2 #3d; Lecture example; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.",
+  "text": "Used in: Review Fundamental Theorem of Calculus #1; Review Cauchy’s Integral Formula #2; Review Power Series #3; Review Proofs #3; HW 4.3 #2; HW 5.2 #3d; Lecture example; Like HW7: 4.4 #12; Practice: negative powers (Corollary 4.3.2); Practice: factor, and move the outside factor into f.",
   "bold": [
    "Used in:"
   ]
@@ -3373,7 +3373,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).",
+  "text": "Used in: Review Power Series #2; Review Power Series #3; Review Proofs #4; Lecture proof; Like HW7: 4.4 #12; Practice: a series by real and imaginary parts (Theorem 4.1.16); Practice: negative powers (Corollary 4.3.2); Practice: read derivatives off a series (Theorem 4.4.7).",
   "bold": [
    "Used in:"
   ]
@@ -3434,7 +3434,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; Lecture example; Practice: read derivatives off a series (Theorem 4.4.7).",
+  "text": "Used in: Review Complex Series #2; Review Power Series #1; Review Power Series #2; Review Power Series #3; Review Proofs #3; HW 4.4 #3a; HW 4.4 #3b; Lecture example; Like HW6: 4.3 #5c; Like HW7: 4.4 #3d; Like HW7: 4.4 #3g; Like HW7: 4.4 #3j; and 1 more in Part E.",
   "bold": [
    "Used in:"
   ]
@@ -3584,7 +3584,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.",
+  "text": "Used in: Review Proofs #5; HW 6.2 #7b; HW 6.2 #13; Lecture example; Practice; Lecture proof: the ML inequality; Lecture proof: Corollary 6.3.15; Like HW8: 6.2 #7c; Like HW8: 6.2 #11; Lecture “refresh”: three parameterizations; Practice: arc length from the integral; Practice: a contour made of two pieces.",
   "bold": [
    "Used in:"
   ]
@@ -3645,7 +3645,7 @@
  },
  {
   "type": "p",
-  "text": "Used in: Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Lecture example: an antiderivative with a branch cut.",
+  "text": "Used in: Review Fundamental Theorem of Calculus #1; Review Proofs #5; HW 6.1 #1b; HW 6.2 #13; Lecture example; Practice; Lecture proof: Corollary 6.3.15; Like HW8: 6.1 #1a; Like HW8: 6.2 #11; Lecture example: an antiderivative with a branch cut.",
   "bold": [
    "Used in:"
   ]
@@ -6674,6 +6674,88 @@
  },
  {
   "type": "h4",
+  "text": "HW 4.1 #3: the conjugates of a convergent sequence converge",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Suppose that lim(n→∞) zₙ = z₀. Show that lim(n→∞) conj(zₙ) = z̄₀.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Conjugation is a mirror: it does not change distances. |z̄ₙ − z̄₀| = |zₙ − z₀|, so the same N works.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: Let ε be given. Let ε > 0 be given. We want an N such that |conj(zₙ) − z̄₀| < ε whenever n > N.",
+  "bold": [
+   "Step 1: Let ε be given."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Use the hypothesis. Since lim zₙ = z₀, there is a positive integer N_ε such that |zₙ − z₀| < ε whenever n > N_ε.",
+  "bold": [
+   "Step 2: Use the hypothesis."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: The chain. The conjugate of a difference is the difference of the conjugates, and |w̄| = |w|. So for n > N_ε: |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε.",
+  "bold": [
+   "Step 3: The chain."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Conclude. So |conj(zₙ) − z̄₀| < ε whenever n > N_ε. By Definition 4.1.1, lim(n→∞) conj(zₙ) = z̄₀.",
+  "bold": [
+   "Step 4: Conclude."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: |conj(zₙ) − z̄₀| = |conj(zₙ − z₀)| = |zₙ − z₀| < ε for n > N_ε",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Note: Second way, by parts (Theorem 4.1.4): if zₙ = xₙ + iyₙ → x₀ + iy₀, then xₙ → x₀ and yₙ → y₀, so −yₙ → −y₀, and conj(zₙ) = xₙ − iyₙ → x₀ − iy₀. Why |w̄| = |w|: √(a² + (−b)²) = √(a² + b²).",
+  "bold": [
+   "Note:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Looking for a new N. The distances are equal, so the N_ε of the hypothesis works as it is.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Using the two facts without naming them: conj(z − w) = z̄ − w̄ and |w̄| = |w|.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Reversing hypothesis and conclusion: you are given zₙ → z₀.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "HW 4.1 #13: proof of Theorem 4.1.4, whole ⇒ parts",
   "bold": []
  },
@@ -6878,6 +6960,88 @@
  },
  {
   "type": "h4",
+  "text": "HW 4.2 #5: the Julia set of z² − 2 is connected",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Show that the Julia set for f₋₂(z) is connected.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Theorem 4.2.11: the Julia set for f_c is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: State the tool. Here f_c(z) = z² + c, so f₋₂(z) = z² − 2. Theorem 4.2.11: the Julia set for f_c is connected if and only if the orbit of 0 is bounded (that is, 0 ∈ K_c).",
+  "bold": [
+   "Step 1: State the tool."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Compute the orbit of 0. z₀ = 0. z₁ = f₋₂(0) = 0² − 2 = −2. z₂ = f₋₂(−2) = 4 − 2 = 2. z₃ = f₋₂(2) = 4 − 2 = 2. Since f₋₂(2) = 2, every later iterate is 2.",
+  "bold": [
+   "Step 2: Compute the orbit of 0."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: Check it is bounded. The orbit is {0, −2, 2, 2, 2, …}. Every term has |zₖ| ≤ 2, so the orbit is bounded.",
+  "bold": [
+   "Step 3: Check it is bounded."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Conclude. By Theorem 4.2.11, the Julia set for f₋₂ is connected.",
+  "bold": [
+   "Step 4: Conclude."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: The orbit of 0 under f₋₂(z) = z² − 2 is {0, −2, 2, 2, 2, …}, bounded by 2; so the Julia set is connected (Theorem 4.2.11).",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Note: 2 is a fixed point of f₋₂: 2² − 2 = 2. The same computation shows c = −2 is in the Mandelbrot set. (The book's printed solution says \"under f₂\"; it means f₋₂.)",
+  "bold": [
+   "Note:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Iterating z² + 2. The subscript is c = −2, so f₋₂(z) = z² − 2.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Starting the orbit at some other point. The theorem is about the orbit of 0.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Stopping after \"−2, 2\" without saying why it stays bounded: 2 is a fixed point.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "Lecture example: limit of (√n + i(n + 1))/n",
   "bold": []
  },
@@ -7033,6 +7197,105 @@
  },
  {
   "type": "h4",
+  "text": "Like HW6: 4.1 #1c: limit of (n² + i2ⁿ)/2ⁿ",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the following limit: lim(n→∞) (n² + i2ⁿ)/(2ⁿ).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Split the fraction: n²/2ⁿ + i. The real part goes to 0 (an exponential beats a power), the imaginary part is exactly 1.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Split into real and imaginary parts; (2) Limit of the real part; (3) Limit of the imaginary part; (4) Glue. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: i",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.1 #7: ((1 + i)/√2)ⁿ has no limit",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Does lim(n→∞) ((1+i)/√2)ⁿ exist? Why or why not?",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: The base is e^(iπ/4): modulus 1, angle π/4. Its powers walk around the unit circle in eight steps for ever.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the base in polar form; (2) Take the power; (3) Find two subsequences; (4) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: No: zₙ = e^(inπ/4) cycles through the eight 8th roots of unity; z₈ₖ = 1, z₈ₖ₊₄ = −1.",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.2 #9: c in the Mandelbrot set with −c outside",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find a value for c that is in the Mandelbrot set such that its negative, −c, is not in the Mandelbrot set.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: c is in the Mandelbrot set when the orbit of 0 under z² + c is bounded. Try c = −2 (orbit 0, −2, 2, 2, …) and −c = 2 (orbit 0, 2, 6, 38, …).",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the definition; (2) c = −2 is in M; (3) −c = 2 is not in M; (4) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: c = −2: orbit 0, −2, 2, 2, … (bounded); −c = 2: orbit 0, 2, 6, 38, 1446, … (unbounded)",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "Practice: an ε-N proof for one sequence",
   "bold": []
  },
@@ -7153,6 +7416,156 @@
  },
  {
   "type": "h4",
+  "text": "HW 4.3 #1b: the geometric series Σ (1/(2 + i))ⁿ",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Evaluate Σ(n=0 to ∞) (1/(2+i))ⁿ.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: A geometric series with ratio 1/(2 + i). Check that the modulus of the ratio is below 1, then use 1/(1 − z).",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: Recognize the series. It is Σ(n=0 to ∞) zⁿ with z = 1/(2 + i).",
+  "bold": [
+   "Step 1: Recognize the series."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Check the modulus of the ratio. |z| = 1/|2 + i| = 1/√5 < 1. So the series converges, by Theorem 4.3.1.",
+  "bold": [
+   "Step 2: Check the modulus of the ratio."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: Apply the formula. Σ(n=0 to ∞) zⁿ = 1/(1 − z) = 1/(1 − 1/(2 + i)) = (2 + i)/((2 + i) − 1) = (2 + i)/(1 + i).",
+  "bold": [
+   "Step 3: Apply the formula."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Write as x + iy. (2 + i)/(1 + i) = ((2 + i)(1 − i))/((1 + i)(1 − i)) = (2 − 2i + i − i²)/2 = (3 − i)/2.",
+  "bold": [
+   "Step 4: Write as x + iy."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: (2 + i)/(1 + i) = 3/2 − (1/2) i",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Skipping the check |z| < 1. The formula 1/(1 − z) is false outside the unit disk.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: |2 + i| = √5, not 3.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Leaving 1/(1 − 1/(2 + i)) unsimplified: multiply top and bottom by 2 + i first.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "HW 4.3 #2: Σ (z + i)ⁿ/2ⁿ converges exactly in the disk |z + i| < 2",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Show that Σ(n=0 to ∞) (z+i)ⁿ/(2ⁿ) converges for all values of z in the disk D₂(−i) = {z: |z+i| < 2} and diverges if |z+i| > 2.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Rename w = (z + i)/2. The series is the geometric series Σ wⁿ, which converges for |w| < 1 and diverges for |w| ≥ 1.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: Rename. (z + i)ⁿ/(2ⁿ) = ((z + i)/2)ⁿ. Let w = (z + i)/2. The series is Σ(n=0 to ∞) wⁿ.",
+  "bold": [
+   "Step 1: Rename."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Quote the geometric series theorem. Theorem 4.3.1: Σ(n=0 to ∞) wⁿ converges (to 1/(1 − w)) if |w| < 1, and diverges if |w| ≥ 1.",
+  "bold": [
+   "Step 2: Quote the geometric series theorem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: Translate the condition. |w| = |z + i|/2. So |w| < 1 ⟺ |z + i| < 2, and |w| > 1 ⟺ |z + i| > 2.",
+  "bold": [
+   "Step 3: Translate the condition."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Conclude. If |z + i| < 2 the series converges; if |z + i| > 2 it diverges. Inside the disk its sum is 1/(1 − (z + i)/2) = 2/(2 − i − z).",
+  "bold": [
+   "Step 4: Conclude."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: Σ(n=0 to ∞) ((z+i)/2)ⁿ: geometric with |w| = |z+i|/2; converges ⟺ |z + i| < 2, to 2/(2 − i − z).",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Note: Second way, the ratio test (Theorem 4.3.7): |ζₙ₊₁/ζₙ| = |z + i|/2 = L; L < 1 converges, L > 1 diverges. The disk is centred at −i because z + i = z − (−i), and the radius of convergence is 2. On the circle |z + i| = 2 the series also diverges: every term has modulus 1, so the terms do not tend to 0.",
+  "bold": [
+   "Note:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Centre +i. The series is in powers of z − (−i).",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Proving only the convergence half. The problem also asks for divergence outside.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "Lecture proof: the geometric series Σ zⁿ = 1/(1 − z)",
   "bold": []
  },
@@ -7217,6 +7630,171 @@
   "text": "Trap: Not justifying zⁿ → 0.",
   "bold": [
    "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.1 #5: a telescoping series with sum i",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Show that Σ(n=0 to ∞) (1/(n+1+i) − 1/(n+i)) = i.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Write the partial sum. Everything cancels in pairs except the first −1/i and the last 1/(N + 1 + i). And −1/i = i.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the definition; (2) Telescope; (3) Simplify; (4) Take the limit; (5) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: S_N = 1/(N + 1 + i) − 1/i = i + 1/(N + 1 + i) ⟶ i",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.1 #6: the conjugate of a sum of a series",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Suppose that Σ(n=1 to ∞) zₙ = S. Show that Σ(n=1 to ∞) conj(zₙ) = S̄.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: A series is the sequence of its partial sums. The partial sums of the new series are the conjugates of the old ones, and Exercise 3 handles conjugates of a convergent sequence.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the definition; (2) Partial sums of the new series; (3) Use Exercise 3; (4) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: T_N = z̄₁ + … + conj(z_N) = conj(S_N) ⟶ S̄",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.3 #1a: the geometric series Σ (1 + i)ⁿ/2ⁿ",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Evaluate Σ(n=0 to ∞) (1+i)ⁿ/(2ⁿ).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: A geometric series with ratio (1 + i)/2, of modulus √2/2 < 1. Its sum is 1/(1 − z).",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Recognize the series; (2) Check the modulus of the ratio; (3) Apply the formula; (4) Write as x + iy. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: 2/(1 − i) = 1 + i",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.3 #3: Σ (4i)ⁿ/n! converges, ratio test",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Is the series Σ(n=0 to ∞) (4i)ⁿ/n! convergent? Why or why not?",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: A factorial: use the ratio test. The ratio of moduli is 4/(n + 1), which goes to 0.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the terms; (2) Form the ratio; (3) Take the limit; (4) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: Yes: |ζₙ₊₁|/|ζₙ| = 4/(n + 1) → 0 < 1, so it converges absolutely.",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW6: 4.3 #5c: the disk where Σ (z − i)ⁿ/(3 + 4i)ⁿ converges",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Use the ratio test to find a disk in which the following series converges: Σ(n=0 to ∞) (z−i)ⁿ/(3+4i)ⁿ.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Ratio of consecutive terms: |z − i|/|3 + 4i| = |z − i|/5. It is below 1 exactly in the disk of radius 5 about i.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the terms; (2) Form the ratio; (3) Solve L < 1; (4) Name the disk. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: D₅(i) = {z: |z − i| < 5}",
+  "bold": [
+   "Answer:"
   ]
  },
  {
@@ -7358,6 +7936,156 @@
  },
  {
   "type": "h4",
+  "text": "HW 4.4 #3a: radius of Σ (−1)ⁿ zⁿ/(2n)!",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the radius of convergence of g(z) = Σ(n=0 to ∞) (−1)ⁿ zⁿ/((2n)!).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Ratio test. The factorials cancel down to 1/((2n + 2)(2n + 1)), which goes to 0: the series converges for every z.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: Name the coefficients. cₙ = (−1)ⁿ/((2n)!) and the centre is α = 0.",
+  "bold": [
+   "Step 1: Name the coefficients."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Form the ratio. |cₙ₊₁/cₙ| = (2n)!/((2n + 2)!) = 1/((2n + 2)(2n + 1)), because (2n + 2)! = (2n + 2)(2n + 1)(2n)!.",
+  "bold": [
+   "Step 2: Form the ratio."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: Take the limit. lim(n→∞) 1/((2n + 2)(2n + 1)) = 0.",
+  "bold": [
+   "Step 3: Take the limit."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Read the radius. By d'Alembert's ratio test (Theorem 4.4.3), ρ = 1/(lim |cₙ₊₁/cₙ|), and ρ = ∞ when the limit is 0. Equivalently, for every z: L = |z| · 0 = 0 < 1. The series converges for all z.",
+  "bold": [
+   "Step 4: Read the radius."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ρ = ∞",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Note: This series is cos w with w² = z: cos w = Σ (−1)ⁿ w²ⁿ/((2n)!). So g(z) = cos √z, an entire function.",
+  "bold": [
+   "Note:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: (2(n + 1))! = (2n + 2)!, which is two factors beyond (2n)!, not one.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Answering ρ = 0 because \"the limit is 0\". The radius is the reciprocal of the limit.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "HW 4.4 #3b: radius of Σ n! zⁿ",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the radius of convergence of h(z) = Σ(n=0 to ∞) n! zⁿ.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Ratio test. (n + 1)!/n! = n + 1, which goes to infinity: the series converges only at its centre z = 0.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 1: Name the coefficients. cₙ = n! and the centre is α = 0.",
+  "bold": [
+   "Step 1: Name the coefficients."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 2: Form the ratio. |cₙ₊₁/cₙ| = ((n + 1)!)/n! = n + 1.",
+  "bold": [
+   "Step 2: Form the ratio."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 3: Take the limit. lim(n→∞) (n + 1) = ∞.",
+  "bold": [
+   "Step 3: Take the limit."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Step 4: Read the radius. By d'Alembert's ratio test (Theorem 4.4.3), ρ = 0 when the limit is ∞. Directly: for z ≠ 0, |((n + 1)! zⁿ⁺¹)/(n! zⁿ)| = (n + 1)|z| → ∞ > 1, so the series diverges. It converges only at z = 0, where it is 1 + 0 + 0 + … = 1.",
+  "bold": [
+   "Step 4: Read the radius."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ρ = 0",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Note: This is case (i) of Theorem 4.4.1: the set of convergence is the single point z = α. Parts (a) and (b) are the two extremes: 1/((2n)!) shrinks fast enough to beat every zⁿ, and n! grows fast enough to beat every nonzero zⁿ.",
+  "bold": [
+   "Note:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Answering ρ = ∞ because \"the limit is infinity\". The radius is the reciprocal of the limit.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "ul",
+  "text": "Trap: Saying the series converges nowhere. Every power series converges at its centre.",
+  "bold": [
+   "Trap:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "HW 4.4 #6: converges at 4 − i, diverges at 2 + 3i?",
   "bold": []
  },
@@ -7460,6 +8188,138 @@
  {
   "type": "p",
   "text": "Answer: ρ = 1, f⁽³⁾(0) = 3 · 3! = 18",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 4.4 #3d: radius of Σ (n!)² zⁿ/(2n)!",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((n!)²/((2n)!)) zⁿ.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Ratio test. The factorials cancel to (n + 1)²/((2n + 2)(2n + 1)), which tends to 1/4. So ρ = 4.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ρ = 4",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 4.4 #3g: radius of Σ ((3n + 7)/(4n + 2))ⁿ zⁿ",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the radius of convergence of g(z) = Σ(n=0 to ∞) ((3n+7)/(4n+2))ⁿ zⁿ.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: The coefficient is an n-th power, so use the root test: the n-th root is (3n + 7)/(4n + 2), which tends to 3/4.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the coefficients; (2) Take the n-th root; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ρ = 4/3",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 4.4 #3j: radius of Σ nⁿ zⁿ/n!",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find the radius of convergence of g(z) = Σ(n=0 to ∞) (nⁿ/n!) zⁿ. (Hint: lim(n→∞) (1+1/n)ⁿ = e.)",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Ratio test. After cancelling, the ratio is ((n + 1)/n)ⁿ = (1 + 1/n)ⁿ, which tends to e. So ρ = 1/e.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the coefficients; (2) Form the ratio; (3) Take the limit; (4) Read the radius. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ρ = 1/e",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 4.4 #12: the series of 1/(1 − z) about i",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Show that, for |z−i| < √2, 1/(1−z) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Force the centre i into the denominator: 1 − z = (1 − i) − (z − i). Factor out 1 − i and use the geometric series.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Make z − i appear; (2) Factor out 1 − i; (3) Check the condition; (4) Use the geometric series; (5) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: 1/(1−z) = 1/(1−i) · 1/(1 − (z−i)/(1−i)) = Σ(n=0 to ∞) (z−i)ⁿ/(1−i)ⁿ⁺¹, |(z−i)/(1−i)| < 1 ⟺ |z − i| < √2",
   "bold": [
    "Answer:"
   ]
@@ -8004,6 +8864,138 @@
  },
  {
   "type": "h4",
+  "text": "Like HW7: 5.1 #4e: e^(1 + i5π/4) in the form u + iv",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Express e^z in the form u + iv for z = 1 + i5π/4.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Modulus e¹ = e, angle 5π/4 (quadrant III, both parts negative).",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Split the exponent; (2) Use Euler; (3) Multiply. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: e(cos 5π/4 + i sin 5π/4) = −e√2/2 − i e√2/2",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 5.1 #5c: all solutions of e^z = √3 − i",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find all values of z for which e^z = √3 − i.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Both sides in polar form. √3 − i has modulus 2 and sits in quadrant IV at angle −π/6.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: z = ln 2 + i(−π/6 + 2nπ), n ∈ ℤ",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW7: 5.1 #14b: 1/(exp z)ⁿ = exp(−nz)",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Let n be a positive integer. Show that 1/(exp z)ⁿ = exp(−nz).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: By part (a), (exp z)ⁿ = exp(nz). And exp(nz)·exp(−nz) = exp(0) = 1, so exp(−nz) is the reciprocal.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Use part (a); (2) Multiply the two exponentials; (3) Divide; (4) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: exp(nz) exp(−nz) = exp(0) = 1 ⟹ 1/(exp z)ⁿ = 1/(exp(nz)) = exp(−nz)",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 5.1 #5a: all solutions of e^z = −4",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find all values of z for which e^z = −4.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: A negative real number has modulus 4 and angle π. Match modulus and angle.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the left side in polar form; (2) Write the right side in polar form; (3) Match moduli; (4) Match angles. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: z = ln 4 + i(2n + 1)π, n ∈ ℤ",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "Practice: the solution in the fundamental period strip",
   "bold": []
  },
@@ -8359,6 +9351,138 @@
  },
  {
   "type": "h4",
+  "text": "Like HW8: 5.2 #1c: Log(i√2 − √2)",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find all values for Log(i√2 − √2).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Capital Log has one value. The point is −√2 + i√2: modulus 2, quadrant II, angle 3π/4.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Write the point as x + iy; (2) Modulus; (3) Reference angle and quadrant; (4) Write Log. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ln 2 + i 3π/4",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 5.2 #1e: all values of log(−3)",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find all values for log(−3).",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Lower-case log is every solution of e^w = −3: ln of the modulus, plus i times every angle of −3.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Modulus; (2) All the angles; (3) Write log. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: ln 3 + i(1 + 2n)π, n ∈ ℤ",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 5.2 #3a: solve Log(z) = 1 − iπ/4",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Find all the values of z for which the equation holds: Log(z) = 1 − iπ/4.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Apply exp to both sides: z = e^(1 − iπ/4). Then check that the imaginary part −π/4 is in (−π, π], so Log really returns it.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Apply exp to both sides; (2) Compute it; (3) Check the candidate. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: z = e^(1 − iπ/4) = (e√2/2) (1 − i)",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 5.2 #12b: Log maps a semicircle onto a vertical segment",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Show that the function w = Log(z) maps the semicircle {z = 2e^(iθ): −π/2 ≤ θ ≤ π/2} one-to-one and onto the vertical line segment {(ln 2, v): −π/2 ≤ v ≤ π/2}.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: One shared computation: Log(2e^(iθ)) = ln 2 + iθ, because these θ are principal. Then into, one-to-one, onto.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Name the sets; shared computation; (2) Into; (3) One-to-one; (4) Onto; (5) Conclude. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: Log(2e^(iθ)) = ln 2 + iθ: into (u = ln 2, v = θ), one−to−one (θ₁ = θ₂), onto (z = 2e^(iv)).",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
   "text": "Practice: another branch of the logarithm, log_α",
   "bold": []
  },
@@ -8551,6 +9675,39 @@
  {
   "type": "p",
   "text": "Answer: 2i",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 6.1 #1a: ∫₀¹ (3t − i)² dt",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Use Equations (6.1.1) and (6.1.2) to evaluate the following integral: ∫₀¹ (3t − i)² dt.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Expand and split into u + iv, integrate each part. Check with the power rule.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Expand and split; (2) Integrate each part; (3) Glue; (4) Check with the power rule. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: 2 − 3i",
   "bold": [
    "Answer:"
   ]
@@ -8878,6 +10035,72 @@
  {
   "type": "p",
   "text": "Answer: ∫[−C] f(z) dz = ∫[b to a] f(z(s)) z′(s) ds = −∫_C f(z) dz",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 6.2 #7c: ∫ dz/z on a clockwise circle",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Recall C_r⁺(a) is the circle of radius r that is centered at a and oriented counter-clockwise. Evaluate ∫[C₂⁻(0)] 1/z dz. (The minus sign means clockwise orientation.)",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Parameterize the circle clockwise, z = 2e^(−it). The integrand collapses to the constant −i.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: −2πi",
+  "bold": [
+   "Answer:"
+  ]
+ },
+ {
+  "type": "h4",
+  "text": "Like HW8: 6.2 #11: ∫ z² dz on the segment from 1 to 1 + i",
+  "bold": []
+ },
+ {
+  "type": "p",
+  "text": "Problem. Evaluate ∫_C z² dz, where C is the line segment from 1 to 1 + i.",
+  "bold": [
+   "Problem."
+  ]
+ },
+ {
+  "type": "p",
+  "text": "The idea: Parameterize the vertical segment, z = 1 + it. Or use the antiderivative z³/3 at the two endpoints.",
+  "bold": [
+   "The idea:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Steps in outline: (1) Parameterize; (2) Differentiate; (3) Substitute; (4) Integrate; (5) Shortcut check. Full steps: the site's problem bank.",
+  "bold": [
+   "Steps in outline:"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Answer: −1 + (2/3) i",
   "bold": [
    "Answer:"
   ]

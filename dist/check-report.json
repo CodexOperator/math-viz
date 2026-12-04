@@ -19,7 +19,7 @@
   "id": "TeX (KaTeX)",
   "type": "lint",
   "ok": true,
-  "got": "5285 fragments, 0 rejected",
+  "got": "7710 fragments, 0 rejected",
   "expect": "0 rejected",
   "note": ""
  },
@@ -256,6 +256,1454 @@
   "note": "t1-two-paths"
  },
  {
+  "id": "hw-1-2-4a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "conj(conj(z)) - z"
+ },
+ {
+  "id": "hw-1-2-4c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "conj(z*k) - conj(z)*conj(k)"
+ },
+ {
+  "id": "hw-1-2-4e",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(z) - (z - conj(z))/(2*i)"
+ },
+ {
+  "id": "hw-1-2-5a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z^3 - 2*z + 4"
+ },
+ {
+  "id": "hw-1-2-5a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z^3 - 2*z + 4"
+ },
+ {
+  "id": "hw-1-2-5a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "conj(z^3 - 2*z + 4) - (conj(z)^3 - 2*conj(z) + 4)"
+ },
+ {
+  "id": "hw-1-2-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z^3 - (1 + i)*z^2 + z - (1 + i)"
+ },
+ {
+  "id": "hw-1-2-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z^3 - (1 + i)*z^2 + z - (1 + i)"
+ },
+ {
+  "id": "hw-1-2-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z^3 - (1 + i)*z^2 + z - (1 + i)"
+ },
+ {
+  "id": "hw-1-2-5b",
+  "type": "value",
+  "ok": true,
+  "got": "-4 - 2i",
+  "expect": "-4 - 2i",
+  "note": "z^3 - (1 + i)*z^2 + z - (1 + i)"
+ },
+ {
+  "id": "hw-1-2-6c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(z + k) - (im(z) + im(k))"
+ },
+ {
+  "id": "hw-1-2-6d",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(i*i)"
+ },
+ {
+  "id": "hw-1-2-6d",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "im(i)*im(i)"
+ },
+ {
+  "id": "hw-1-2-6d",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(z*k) - (re(z)*im(k) + re(k)*im(z))"
+ },
+ {
+  "id": "hw-1-2-p5",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z*k - k*z"
+ },
+ {
+  "id": "pr-1-2-4b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "conj(z + k) - (conj(z) + conj(k))"
+ },
+ {
+  "id": "pr-1-2-4q",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "conj(z/k) - conj(z)/conj(k)"
+ },
+ {
+  "id": "pr-1-2-4d",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z) - (z + conj(z))/2"
+ },
+ {
+  "id": "pr-1-2-4f",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(i*z) - re(z)"
+ },
+ {
+  "id": "pr-1-2-4f",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(i*z) + im(z)"
+ },
+ {
+  "id": "pr-1-2-6a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z + k) - (re(z) + re(k))"
+ },
+ {
+  "id": "pr-1-2-6b",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "re(i*i)"
+ },
+ {
+  "id": "pr-1-2-6b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(i)*re(i)"
+ },
+ {
+  "id": "pr-1-2-p6",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z*(k*n) - (z*k)*n"
+ },
+ {
+  "id": "pr-1-2-3",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "im(z*conj(z))"
+ },
+ {
+  "id": "pr-1-2-7",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "z*1 - z"
+ },
+ {
+  "id": "pr-1-2-7",
+  "type": "value",
+  "ok": true,
+  "got": "-3 + 7i",
+  "expect": "-3 + 7i",
+  "note": "(2 + 5*i)*(1 + i)"
+ },
+ {
+  "id": "hw-1-3-1a",
+  "type": "value",
+  "ok": true,
+  "got": "3.1622777 + 0i",
+  "expect": "3.1622777 + 0i",
+  "note": "abs((1 + i)*(2 + i))"
+ },
+ {
+  "id": "hw-1-3-2c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 3.4641016i",
+  "expect": "0 + 3.4641016i",
+  "note": "(1 + i*sqrt(3)) + (-1 + i*sqrt(3))"
+ },
+ {
+  "id": "hw-1-3-2c",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "(1 + i*sqrt(3)) - (-1 + i*sqrt(3))"
+ },
+ {
+  "id": "hw-1-3-3b",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(sqrt(2) + i*(sqrt(2) + 1) - i)"
+ },
+ {
+  "id": "hw-1-3-4a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(z) - abs(re(z))"
+ },
+ {
+  "id": "hw-1-3-4a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "abs(z) - abs(im(z))"
+ },
+ {
+  "id": "hw-1-3-6a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(z + 1 - 2*i)"
+ },
+ {
+  "id": "hw-1-3-6a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(z + 1 - 2*i)"
+ },
+ {
+  "id": "hw-1-3-6a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(z + 1 - 2*i)"
+ },
+ {
+  "id": "hw-1-3-6b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z + 1)"
+ },
+ {
+  "id": "hw-1-3-6b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z + 1)"
+ },
+ {
+  "id": "hw-1-4-1b",
+  "type": "value",
+  "ok": true,
+  "got": "2.6179939 + 0i",
+  "expect": "2.6179939 + 0i",
+  "note": "Arg(-sqrt(3) + i)"
+ },
+ {
+  "id": "hw-1-4-1d",
+  "type": "value",
+  "ok": true,
+  "got": "-2.3561945 + 0i",
+  "expect": "-2.3561945 + 0i",
+  "note": "Arg((1 - i)^3)"
+ },
+ {
+  "id": "hw-1-4-1d",
+  "type": "value",
+  "ok": true,
+  "got": "-2 - 2i",
+  "expect": "-2 - 2i",
+  "note": "(1 - i)^3"
+ },
+ {
+  "id": "hw-1-4-4",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "abs(z*k)*exp(i*((Arg(z) + 6*pi) + (Arg(k) - 2*pi))) - z*k"
+ },
+ {
+  "id": "hw-1-4-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 4i",
+  "expect": "0 - 4i",
+  "note": "4*exp(-i*pi/2)"
+ },
+ {
+  "id": "hw-1-5-1a",
+  "type": "value",
+  "ok": true,
+  "got": "-16 - 27.712813i",
+  "expect": "-16 - 27.712813i",
+  "note": "(1 - i*sqrt(3))^3*(sqrt(3) + i)^2"
+ },
+ {
+  "id": "hw-1-5-9",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 64i",
+  "expect": "0 + 64i",
+  "note": "(4*sqrt(2) + i*4*sqrt(2))^2"
+ },
+ {
+  "id": "hw-1-5-9",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 64i",
+  "expect": "0 + 64i",
+  "note": "(2*sqrt(3) + 2*i)^3"
+ },
+ {
+  "id": "hw-1-5-9",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 64i",
+  "expect": "0 + 64i",
+  "note": "(-2*sqrt(3) + 2*i)^3"
+ },
+ {
+  "id": "hw-1-5-9",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 64i",
+  "expect": "0 + 64i",
+  "note": "(-4*i)^3"
+ },
+ {
+  "id": "hw-1-5-9",
+  "type": "value",
+  "ok": true,
+  "got": "5.6568542 + 5.6568542i",
+  "expect": "5.6568542 + 5.6568542i",
+  "note": "sqrt(2*sqrt(3) + 2*i)^3"
+ },
+ {
+  "id": "pr-1-3-1c",
+  "type": "value",
+  "ok": true,
+  "got": "33554432 + 0i",
+  "expect": "33554432 + 0i",
+  "note": "abs((1 + i)^50)"
+ },
+ {
+  "id": "pr-1-3-2a",
+  "type": "value",
+  "ok": true,
+  "got": "6 + 4i",
+  "expect": "6 + 4i",
+  "note": "(2 + 3*i) + (4 + i)"
+ },
+ {
+  "id": "pr-1-3-2a",
+  "type": "value",
+  "ok": true,
+  "got": "-2 + 2i",
+  "expect": "-2 + 2i",
+  "note": "(2 + 3*i) - (4 + i)"
+ },
+ {
+  "id": "pr-1-3-3d",
+  "type": "value",
+  "ok": true,
+  "got": "0.8865091 + 0i",
+  "expect": "0.8865091 + 0i",
+  "note": "abs(-1/2 + i*sqrt(3) - i)"
+ },
+ {
+  "id": "pr-1-3-4c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "abs(z/k) - abs(z)/abs(k)"
+ },
+ {
+  "id": "pr-1-3-6c",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "abs(z + 2*i)"
+ },
+ {
+  "id": "pr-1-3-6c",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "abs(z + 2*i)"
+ },
+ {
+  "id": "pr-1-3-6d",
+  "type": "value",
+  "ok": true,
+  "got": "6 + 0i",
+  "expect": "6 + 0i",
+  "note": "im(z - 2*i)"
+ },
+ {
+  "id": "pr-1-4-1c",
+  "type": "value",
+  "ok": true,
+  "got": "2.0943951 + 0i",
+  "expect": "2.0943951 + 0i",
+  "note": "Arg((-1 - i*sqrt(3))^2)"
+ },
+ {
+  "id": "pr-1-4-1c",
+  "type": "value",
+  "ok": true,
+  "got": "-2 + 3.4641016i",
+  "expect": "-2 + 3.4641016i",
+  "note": "(-1 - i*sqrt(3))^2"
+ },
+ {
+  "id": "pr-1-4-1f",
+  "type": "value",
+  "ok": true,
+  "got": "-1 - 1i",
+  "expect": "-1 - 1i",
+  "note": "2/(i - 1)"
+ },
+ {
+  "id": "pr-1-4-1f",
+  "type": "value",
+  "ok": true,
+  "got": "-2.3561945 + 0i",
+  "expect": "-2.3561945 + 0i",
+  "note": "Arg(2/(i - 1))"
+ },
+ {
+  "id": "pr-1-4-5d",
+  "type": "value",
+  "ok": true,
+  "got": "1.7320508 - 1i",
+  "expect": "1.7320508 - 1i",
+  "note": "-2*exp(i*5*pi/6)"
+ },
+ {
+  "id": "pr-1-4-7",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 4i",
+  "expect": "0 - 4i",
+  "note": "(-1 + i*sqrt(3))*(-sqrt(3) + i)"
+ },
+ {
+  "id": "pr-1-4-7",
+  "type": "value",
+  "ok": true,
+  "got": "-1.5707963 + 0i",
+  "expect": "-1.5707963 + 0i",
+  "note": "Arg((-1 + i*sqrt(3))*(-sqrt(3) + i))"
+ },
+ {
+  "id": "pr-1-4-7",
+  "type": "value",
+  "ok": true,
+  "got": "4.712389 + 0i",
+  "expect": "4.712389 + 0i",
+  "note": "Arg(-1 + i*sqrt(3)) + Arg(-sqrt(3) + i)"
+ },
+ {
+  "id": "pr-1-5-1b",
+  "type": "value",
+  "ok": true,
+  "got": "0.5 + 0i",
+  "expect": "0.5 + 0i",
+  "note": "(1 + i)^3/(1 - i)^5"
+ },
+ {
+  "id": "pr-1-5-5c",
+  "type": "value",
+  "ok": true,
+  "got": "-64 + 0i",
+  "expect": "-64 + 0i",
+  "note": "(2 + 2*i)^4"
+ },
+ {
+  "id": "pr-1-5-5c",
+  "type": "value",
+  "ok": true,
+  "got": "-64 + 0i",
+  "expect": "-64 + 0i",
+  "note": "(-2 + 2*i)^4"
+ },
+ {
+  "id": "pr-1-5-5c",
+  "type": "value",
+  "ok": true,
+  "got": "-64 + 0i",
+  "expect": "-64 + 0i",
+  "note": "(-2 - 2*i)^4"
+ },
+ {
+  "id": "pr-1-5-5c",
+  "type": "value",
+  "ok": true,
+  "got": "-64 + 0i",
+  "expect": "-64 + 0i",
+  "note": "(2 - 2*i)^4"
+ },
+ {
+  "id": "pr-1-5-5c",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 2i",
+  "expect": "2 + 2i",
+  "note": "2*sqrt(2)*exp(i*pi/4)"
+ },
+ {
+  "id": "hw-1-6-1a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "(1 + i)*t"
+ },
+ {
+  "id": "hw-1-6-1a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": "(1 + i)*t"
+ },
+ {
+  "id": "hw-1-6-1b",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "1 + i*t"
+ },
+ {
+  "id": "hw-1-6-1b",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": "1 + i*t"
+ },
+ {
+  "id": "hw-1-6-2a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(t^2 + 2*t + i*(t + 1)) - (im(t^2 + 2*t + i*(t + 1))^2 - 1)"
+ },
+ {
+  "id": "hw-1-6-2a",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "t^2 + 2*t + i*(t + 1)"
+ },
+ {
+  "id": "hw-1-6-2a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "t^2 + 2*t + i*(t + 1)"
+ },
+ {
+  "id": "hw-1-6-2a",
+  "type": "value",
+  "ok": true,
+  "got": "-0.75 + 0.5i",
+  "expect": "-0.75 + 0.5i",
+  "note": "t^2 + 2*t + i*(t + 1)"
+ },
+ {
+  "id": "hw-1-6-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 1i",
+  "expect": "0 - 1i",
+  "note": "-cos(t) + i*sin(t)"
+ },
+ {
+  "id": "hw-1-6-5b",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "-cos(t) + i*sin(t)"
+ },
+ {
+  "id": "hw-1-6-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "-cos(t) + i*sin(t)"
+ },
+ {
+  "id": "hw-1-6-5b",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "abs(-cos(t) + i*sin(t))"
+ },
+ {
+  "id": "hw-1-6-5b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "exp(-i*t)"
+ },
+ {
+  "id": "hw-1-6-9a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(i - 2 - i)"
+ },
+ {
+  "id": "hw-1-6-9a",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "abs(4 - 0) - (1 + 1)"
+ },
+ {
+  "id": "hw-1-6-9a",
+  "type": "value",
+  "ok": true,
+  "got": "0.18117888 + 0i",
+  "expect": "0.18117888 + 0i",
+  "note": "re(0.5*exp(i*1.2))"
+ },
+ {
+  "id": "hw-1-6-9b",
+  "type": "value",
+  "ok": true,
+  "got": "4.236068 + 0i",
+  "expect": "4.236068 + 0i",
+  "note": "abs(2 + i) + 2"
+ },
+ {
+  "id": "hw-1-6-9b",
+  "type": "value",
+  "ok": true,
+  "got": "0.99243631 + 0i",
+  "expect": "0.99243631 + 0i",
+  "note": "abs((1.001*exp(i*pi/4) + 1.001*exp(i*pi/3))/2)"
+ },
+ {
+  "id": "hw-1-6-9b",
+  "type": "value",
+  "ok": true,
+  "got": "2.0223748 + 0i",
+  "expect": "2.0223748 + 0i",
+  "note": "abs(2 + 0.3*i - 4)"
+ },
+ {
+  "id": "hw-1-6-10",
+  "type": "value",
+  "ok": true,
+  "got": "0.565 + 0i",
+  "expect": "0.565 + 0i",
+  "note": "abs((1 - t)*z + t*k)"
+ },
+ {
+  "id": "hw-1-6-10",
+  "type": "value",
+  "ok": true,
+  "got": "0.36630954 + 0i",
+  "expect": "0.36630954 + 0i",
+  "note": "(1 - t)*abs(z) + t*abs(k) - abs((1 - t)*z + t*k)"
+ },
+ {
+  "id": "pr-1-6-1d",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "2 + (-1 + i)*t"
+ },
+ {
+  "id": "pr-1-6-1d",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": "2 + (-1 + i)*t"
+ },
+ {
+  "id": "pr-1-6-2b",
+  "type": "value",
+  "ok": true,
+  "got": "3 + 2i",
+  "expect": "3 + 2i",
+  "note": "t^2 + 2*t + i*(t + 1)"
+ },
+ {
+  "id": "pr-1-6-2b",
+  "type": "value",
+  "ok": true,
+  "got": "8 + 3i",
+  "expect": "8 + 3i",
+  "note": "t^2 + 2*t + i*(t + 1)"
+ },
+ {
+  "id": "pr-1-6-2b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(t^2 + 2*t + i*(t + 1)) - (im(t^2 + 2*t + i*(t + 1))^2 - 1)"
+ },
+ {
+  "id": "pr-1-6-3b",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 1i",
+  "expect": "-1 + 1i",
+  "note": "t + i*t^2"
+ },
+ {
+  "id": "pr-1-6-3b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "t + i*t^2"
+ },
+ {
+  "id": "pr-1-6-3b",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 1i",
+  "expect": "-1 + 1i",
+  "note": "(t - 1) + i*(t - 1)^2"
+ },
+ {
+  "id": "pr-1-6-7b",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "exp(-i*t)"
+ },
+ {
+  "id": "pr-1-6-7b",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 1i",
+  "expect": "0 - 1i",
+  "note": "exp(-i*t)"
+ },
+ {
+  "id": "pr-1-6-7b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "exp(-i*t)"
+ },
+ {
+  "id": "pr-1-6-4",
+  "type": "value",
+  "ok": true,
+  "got": "0.20977755 + 0i",
+  "expect": "0.20977755 + 0i",
+  "note": "re((2 + i) + 1.9*exp(i*2.8))"
+ },
+ {
+  "id": "pr-1-6-4",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z - k) - abs(z - k)"
+ },
+ {
+  "id": "pr-1-6-6",
+  "type": "value",
+  "ok": true,
+  "got": "1.005 + 0i",
+  "expect": "1.005 + 0i",
+  "note": "abs(1 + 0.01/2)"
+ },
+ {
+  "id": "pr-1-6-6",
+  "type": "value",
+  "ok": true,
+  "got": "0.0018177449 + 0i",
+  "expect": "0.0018177449 + 0i",
+  "note": "abs(z - k) + abs(k) - abs(z)"
+ },
+ {
+  "id": "pr-1-6-13",
+  "type": "value",
+  "ok": true,
+  "got": "2.118962 + 0i",
+  "expect": "2.118962 + 0i",
+  "note": "abs(i*t + 2)"
+ },
+ {
+  "id": "pr-1-6-13",
+  "type": "value",
+  "ok": true,
+  "got": "2.118962 + 0i",
+  "expect": "2.118962 + 0i",
+  "note": "abs(i*t - 2)"
+ },
+ {
+  "id": "hw-2-1-3b",
+  "type": "value",
+  "ok": true,
+  "got": "1.7 - 3.48i",
+  "expect": "1.7 - 3.48i",
+  "note": "conj(z)^2 + (2 - 3*i)*z"
+ },
+ {
+  "id": "hw-2-1-3b",
+  "type": "value",
+  "ok": true,
+  "got": "1.25 + 9i",
+  "expect": "1.25 + 9i",
+  "note": "conj(z)^2 + (2 - 3*i)*z"
+ },
+ {
+  "id": "hw-2-1-4b",
+  "type": "value",
+  "ok": true,
+  "got": "-3.202578 - 2.3644867i",
+  "expect": "-3.202578 - 2.3644867i",
+  "note": "z^5 + conj(z)^3"
+ },
+ {
+  "id": "hw-2-1-12a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 5i",
+  "expect": "1 + 5i",
+  "note": "(3 + 4*i)*1 - 2 + i"
+ },
+ {
+  "id": "hw-2-1-12a",
+  "type": "value",
+  "ok": true,
+  "got": "3 + 0i",
+  "expect": "3 + 0i",
+  "note": "abs((3 + 4*i)*z - 2 + i - (1 + 5*i))"
+ },
+ {
+  "id": "hw-2-1-12a",
+  "type": "value",
+  "ok": true,
+  "got": "5 + 0i",
+  "expect": "5 + 0i",
+  "note": "abs((3 + 4*i)*(1 - i) - 2 + i - (1 + 5*i))"
+ },
+ {
+  "id": "hw-2-1-12c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "3*im((3 + 4*i)*z - 2 + i) - 4*re((3 + 4*i)*z - 2 + i) - 36 - 25*(im(z) - 1)"
+ },
+ {
+  "id": "hw-2-1-12c",
+  "type": "value",
+  "ok": true,
+  "got": "-6 + 4i",
+  "expect": "-6 + 4i",
+  "note": "(3 + 4*i)*i - 2 + i"
+ },
+ {
+  "id": "hw-2-1-12c",
+  "type": "value",
+  "ok": true,
+  "got": "-10 + 7i",
+  "expect": "-10 + 7i",
+  "note": "(3 + 4*i)*2*i - 2 + i"
+ },
+ {
+  "id": "hw-2-1-17",
+  "type": "custom",
+  "ok": true,
+  "got": "200 random maps: true",
+  "expect": "a(cz + d) + b = (ac)z + (ad + b)",
+  "note": "t1-compose-linear"
+ },
+ {
+  "id": "hw-2-2-1b",
+  "type": "value",
+  "ok": true,
+  "got": "1.11 + 6.8i",
+  "expect": "1.11 + 6.8i",
+  "note": "(2 + i*t)^2"
+ },
+ {
+  "id": "hw-2-2-1b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re((2 + i*t)^2) - (4 - im((2 + i*t)^2)^2/16)"
+ },
+ {
+  "id": "hw-2-2-1c",
+  "type": "value",
+  "ok": true,
+  "got": "3 + 4i",
+  "expect": "3 + 4i",
+  "note": "(2 + i)^2"
+ },
+ {
+  "id": "hw-2-2-1c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z*z) - (im(z*z)^2/4 - 1)"
+ },
+ {
+  "id": "hw-2-2-1c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z*z) - (4 - im(z*z)^2/16)"
+ },
+ {
+  "id": "hw-2-2-1c",
+  "type": "value",
+  "ok": true,
+  "got": "0.75 + 1i",
+  "expect": "0.75 + 1i",
+  "note": "(1 + i/2)^2"
+ },
+ {
+  "id": "hw-2-2-2",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(z*z) - z"
+ },
+ {
+  "id": "hw-2-2-2",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(z*z) - z"
+ },
+ {
+  "id": "hw-2-2-2",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(z*z) + z"
+ },
+ {
+  "id": "hw-2-2-2",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(z*z) + z"
+ },
+ {
+  "id": "hw-2-2-4b",
+  "type": "value",
+  "ok": true,
+  "got": "1.4142136 + 1.4142136i",
+  "expect": "1.4142136 + 1.4142136i",
+  "note": "sqrt(4*exp(i*pi/2))"
+ },
+ {
+  "id": "hw-2-2-4b",
+  "type": "value",
+  "ok": true,
+  "got": "1.5 + 2.5980762i",
+  "expect": "1.5 + 2.5980762i",
+  "note": "sqrt(9*exp(2*pi*i/3))"
+ },
+ {
+  "id": "hw-2-2-9",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "sqrt((0 - 1)*(0 - 1))"
+ },
+ {
+  "id": "hw-2-2-9",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "sqrt(0 - 1)*sqrt(0 - 1)"
+ },
+ {
+  "id": "hw-2-2-9",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(i*(1 + i)) - sqrt(i)*sqrt(1 + i)"
+ },
+ {
+  "id": "pr-2-1-3a",
+  "type": "value",
+  "ok": true,
+  "got": "0.143 - 1.962i",
+  "expect": "0.143 - 1.962i",
+  "note": "z^3"
+ },
+ {
+  "id": "pr-2-1-3c",
+  "type": "value",
+  "ok": true,
+  "got": "-0.19276589 - 0.28735288i",
+  "expect": "-0.19276589 - 0.28735288i",
+  "note": "1/z^2"
+ },
+ {
+  "id": "pr-2-1-4a",
+  "type": "value",
+  "ok": true,
+  "got": "-1.3404173 + 0i",
+  "expect": "-1.3404173 + 0i",
+  "note": "z^5 + conj(z)^5"
+ },
+ {
+  "id": "pr-2-1-12b",
+  "type": "value",
+  "ok": true,
+  "got": "1.7 + 2.6i",
+  "expect": "1.7 + 2.6i",
+  "note": "(3 + 4*i)*(t + i*(1 - 2*t)) - 2 + i"
+ },
+ {
+  "id": "pr-2-1-12b",
+  "type": "value",
+  "ok": true,
+  "got": "32 + 0i",
+  "expect": "32 + 0i",
+  "note": "2*re((3 + 4*i)*(t + i*(1 - 2*t)) - 2 + i) + 11*im((3 + 4*i)*(t + i*(1 - 2*t)) - 2 + i)"
+ },
+ {
+  "id": "pr-2-1-13",
+  "type": "value",
+  "ok": true,
+  "got": "-5 - 2i",
+  "expect": "-5 - 2i",
+  "note": "(2 + i)*(0 - 2 + i) - 2*i"
+ },
+ {
+  "id": "pr-2-1-13",
+  "type": "value",
+  "ok": true,
+  "got": "-6 + 0i",
+  "expect": "-6 + 0i",
+  "note": "(2 + i)*(0 - 2 + 2*i) - 2*i"
+ },
+ {
+  "id": "pr-2-1-13",
+  "type": "value",
+  "ok": true,
+  "got": "3 + 2i",
+  "expect": "3 + 2i",
+  "note": "(2 + i)*(2 + i) - 2*i"
+ },
+ {
+  "id": "pr-2-1-15a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": "(3 + 2*i)/13*2 + (7 + 9*i)/13"
+ },
+ {
+  "id": "pr-2-1-15a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "(3 + 2*i)/13*(0 - 3*i) + (7 + 9*i)/13"
+ },
+ {
+  "id": "pr-2-2-1a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re((t + i)^2) - (im((t + i)^2)^2/4 - 1)"
+ },
+ {
+  "id": "pr-2-2-4a",
+  "type": "value",
+  "ok": true,
+  "got": "1.5867067 + 1.2175229i",
+  "expect": "1.5867067 + 1.2175229i",
+  "note": "sqrt(4*exp(5*pi*i/12))"
+ },
+ {
+  "id": "pr-2-2-4c",
+  "type": "value",
+  "ok": true,
+  "got": "0.57402515 - 1.3858193i",
+  "expect": "0.57402515 - 1.3858193i",
+  "note": "sqrt(2.25*exp(0 - 3*pi*i/4))"
+ },
+ {
+  "id": "pr-2-2-4c",
+  "type": "value",
+  "ok": true,
+  "got": "1.4142136 + 1.4142136i",
+  "expect": "1.4142136 + 1.4142136i",
+  "note": "sqrt(4*exp(i*pi/2))"
+ },
+ {
+  "id": "pr-2-2-5",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "re(z^2 + 2*z + 1) - (4 - im(z^2 + 2*z + 1)^2/16)"
+ },
+ {
+  "id": "pr-2-2-5",
+  "type": "value",
+  "ok": true,
+  "got": "9 + 0i",
+  "expect": "9 + 0i",
+  "note": "2^2 + 2*2 + 1"
+ },
+ {
+  "id": "pr-2-2-7a",
+  "type": "value",
+  "ok": true,
+  "got": "-24.944747 + 10.332453i",
+  "expect": "-24.944747 + 10.332453i",
+  "note": "(3*exp(7*pi*i/24))^3"
+ },
+ {
+  "id": "hw-2-3-7a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "hw-2-3-7a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "hw-2-3-7c",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 2.0e-3, 2.0e-5, 2.0e-7",
+  "expect": "limit 1 + 0i",
+  "note": ""
+ },
+ {
+  "id": "hw-2-3-7c",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "(t^2 - t^4 + 2*i*t^3)/(t^2 + t^4) - (1 - t^2 + 2*i*t)/(1 + t^2)"
+ },
+ {
+  "id": "hw-2-3-7d",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 1i",
+  "expect": "0 + 1i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "hw-2-3-7d",
+  "type": "value",
+  "ok": true,
+  "got": "0.99999998 + 0.0002i",
+  "expect": "1 + 0i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "hw-2-3-7d",
+  "type": "value",
+  "ok": true,
+  "got": "-0.6 + 0.8i",
+  "expect": "-0.6 + 0.8i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "hw-2-4-1a",
+  "type": "value",
+  "ok": true,
+  "got": "0.76536686 + 1.8477591i",
+  "expect": "0.76536686 + 1.8477591i",
+  "note": "sqrt(4*exp(3*pi*i/4))"
+ },
+ {
+  "id": "hw-2-4-1a",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 2i",
+  "expect": "1 + 2i",
+  "note": "sqrt(0 - 3 + 4*i)"
+ },
+ {
+  "id": "hw-2-4-1b",
+  "type": "value",
+  "ok": true,
+  "got": "-0.76536686 - 1.8477591i",
+  "expect": "-0.76536686 - 1.8477591i",
+  "note": "sqrt(4)*exp(i*(3*pi/4 + 2*pi)/2)"
+ },
+ {
+  "id": "hw-2-4-1b",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "sqrt(4)*exp(i*(3*pi/4 + 2*pi)/2) + sqrt(4*exp(3*pi*i/4))"
+ },
+ {
+  "id": "hw-2-5-3a",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 1.0e-3, 1.0e-5, 1.0e-7",
+  "expect": "limit 0 + 0i",
+  "note": ""
+ },
+ {
+  "id": "hw-2-5-3a",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "abs(1/z) - 1/abs(z)"
+ },
+ {
+  "id": "pr-2-3-7b",
+  "type": "value",
+  "ok": true,
+  "got": "-0.6 + 0.8i",
+  "expect": "-0.6 + 0.8i",
+  "note": "(z*z)/(abs(z)^2)"
+ },
+ {
+  "id": "pr-2-3-9",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "conj(z)/z"
+ },
+ {
+  "id": "pr-2-3-9",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "conj(z)/z"
+ },
+ {
+  "id": "pr-2-3-1e",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 7.5e-4, 7.5e-6, 7.5e-8",
+  "expect": "limit 1 - 1.5i",
+  "note": ""
+ },
+ {
+  "id": "pr-2-3-1e",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "(z - 1 - i)*(z + 2 + i) - (z^2 + z - 1 - 3*i)"
+ },
+ {
+  "id": "pr-2-3-1e",
+  "type": "value",
+  "ok": true,
+  "got": "1 - 1.5i",
+  "expect": "1 - 1.5i",
+  "note": "(3 + 2*i)/(2*i)"
+ },
+ {
+  "id": "pr-2-4-1c",
+  "type": "value",
+  "ok": true,
+  "got": "2.427051 - 1.7633558i",
+  "expect": "2.427051 - 1.7633558i",
+  "note": "sqrt(9*exp(0 - 2*pi*i/5))"
+ },
+ {
+  "id": "pr-2-4-1c",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": "sqrt(2*i)"
+ },
+ {
+  "id": "pr-2-4-1d",
+  "type": "value",
+  "ok": true,
+  "got": "-2.427051 + 1.7633558i",
+  "expect": "-2.427051 + 1.7633558i",
+  "note": "sqrt(9)*exp(i*(0 - 2*pi/5 + 2*pi)/2)"
+ },
+ {
+  "id": "pr-2-4-2",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "sqrt(1)*exp(i*(2*pi)/2)"
+ },
+ {
+  "id": "pr-2-4-2",
+  "type": "value",
+  "ok": true,
+  "got": "-1.4142136 + 1.4142136i",
+  "expect": "-1.4142136 + 1.4142136i",
+  "note": "sqrt(4)*exp(i*(3*pi/2)/2)"
+ },
+ {
+  "id": "pr-2-5-3b",
+  "type": "value",
+  "ok": true,
+  "got": "200 + 0i",
+  "expect": "200 + 0i",
+  "note": "abs(1/z)"
+ },
+ {
+  "id": "pr-2-5-13",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 2.0e-3, 2.0e-5, 2.0e-7",
+  "expect": "limit 1 + 0i",
+  "note": ""
+ },
+ {
+  "id": "pr-2-5-13",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "(z + 1)/(z - 1) - 1 - 2/(z - 1)"
+ },
+ {
+  "id": "pr-2-5-1a",
+  "type": "value",
+  "ok": true,
+  "got": "2.5 + 0i",
+  "expect": "2.5 + 0i",
+  "note": "abs(1/(t + i/5) + 5*i/2)"
+ },
+ {
+  "id": "pr-2-5-1a",
+  "type": "value",
+  "ok": true,
+  "got": "2.5 + 0i",
+  "expect": "2.5 + 0i",
+  "note": "abs(1/(t + i/5) + 5*i/2)"
+ },
+ {
+  "id": "pr-2-5-1a",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 5i",
+  "expect": "0 - 5i",
+  "note": "1/(i/5)"
+ },
+ {
   "id": "rev-ct-1",
   "type": "contour",
   "ok": true,
@@ -488,6 +1936,22 @@
   "note": "pf5-int-one"
  },
  {
+  "id": "hw-4-1-3",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 1.4e-3, 1.4e-5, 1.4e-7",
+  "expect": "limit 2 + 3i",
+  "note": ""
+ },
+ {
+  "id": "hw-4-1-3",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "abs(conj(1.3 - 0.4*i) - conj(0 - 2 + 5*i)) - abs((1.3 - 0.4*i) - (0 - 2 + 5*i))"
+ },
+ {
   "id": "hw-4-1-13",
   "type": "custom",
   "ok": true,
@@ -510,6 +1974,102 @@
   "got": "|z0| < 1 -> 0: true; |z0| > 1 unbounded: true; 16th root of unity reaches 1: true; cube root of unity cycles: true",
   "expect": "z_k = z0^(2^k); converges to 1 iff z0 is a 2^n-th root of unity",
   "note": "iterated-squaring"
+ },
+ {
+  "id": "hw-4-2-5",
+  "type": "value",
+  "ok": true,
+  "got": "-2 + 0i",
+  "expect": "-2 + 0i",
+  "note": "0^2 - 2"
+ },
+ {
+  "id": "hw-4-2-5",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "(0^2 - 2)^2 - 2"
+ },
+ {
+  "id": "hw-4-2-5",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "((0^2 - 2)^2 - 2)^2 - 2"
+ },
+ {
+  "id": "hw-4-3-1b",
+  "type": "series",
+  "ok": true,
+  "got": "1.5 - 0.5i",
+  "expect": "1.5 - 0.5i",
+  "note": ""
+ },
+ {
+  "id": "hw-4-3-2",
+  "type": "series",
+  "ok": true,
+  "got": "0.6614786 + 0.58365759i",
+  "expect": "0.6614786 + 0.58365759i",
+  "note": ""
+ },
+ {
+  "id": "hw-4-3-2",
+  "type": "series",
+  "ok": true,
+  "got": "|term| = Infinity far out, partial sums still moving by 7.0428874e+38",
+  "expect": "diverges",
+  "note": ""
+ },
+ {
+  "id": "hw-4-3-2",
+  "type": "radius",
+  "ok": true,
+  "got": "2",
+  "expect": "2",
+  "note": "c_n = 1/2^n"
+ },
+ {
+  "id": "hw-4-4-3a",
+  "type": "value",
+  "ok": true,
+  "got": "0.00009706853 + 0i",
+  "expect": "0.00009706853 + 0i",
+  "note": "fact(2*50)/fact(2*50 + 2)"
+ },
+ {
+  "id": "hw-4-4-3a",
+  "type": "series",
+  "ok": true,
+  "got": "-0.65364362 + 0i",
+  "expect": "-0.65364362 + 0i",
+  "note": ""
+ },
+ {
+  "id": "hw-4-4-3a",
+  "type": "series",
+  "ok": true,
+  "got": "10.067662 + 0i",
+  "expect": "10.067662 + 0i",
+  "note": ""
+ },
+ {
+  "id": "hw-4-4-3b",
+  "type": "value",
+  "ok": true,
+  "got": "51 + 0i",
+  "expect": "51 + 0i",
+  "note": "fact(51)/fact(50)"
+ },
+ {
+  "id": "hw-4-4-3b",
+  "type": "series",
+  "ok": true,
+  "got": "|term| = 9.3326215e+57 far out, partial sums still moving by 7.7111826e+136",
+  "expect": "diverges",
+  "note": ""
  },
  {
   "id": "hw-4-4-6",
@@ -974,6 +2534,286 @@
   "got": "f = e^z: f'(0) from the loop integral = 1 <= M/R for R = 0.5, 1, 2, 3; for sin z, M/R grows (14.840642 at R = 5, 12129130 at R = 20)",
   "expect": "|f'(z0)| <= M/R",
   "note": "cauchy-inequality"
+ },
+ {
+  "id": "pr-4-1-1c",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 9.3e-296, 0.0e+0, 0.0e+0",
+  "expect": "limit 0 + 1i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-1-1c",
+  "type": "value",
+  "ok": true,
+  "got": "8.3819032e-7 + 1i",
+  "expect": "8.3819032e-7 + 1i",
+  "note": "(n^2 + i*2^n)/2^n"
+ },
+ {
+  "id": "pr-4-1-5",
+  "type": "value",
+  "ok": true,
+  "got": "0 + 0i",
+  "expect": "0 + 0i",
+  "note": "(1/(1 + i) - 1/i) + (1/(2 + i) - 1/(1 + i)) + (1/(3 + i) - 1/(2 + i)) - (i + 1/(3 + i))"
+ },
+ {
+  "id": "pr-4-1-5",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 1.0e-3, 1.0e-5, 1.0e-7",
+  "expect": "limit 0 + 1i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-1-6",
+  "type": "series",
+  "ok": true,
+  "got": "0.2195122 - 0.97560976i",
+  "expect": "0.2195122 - 0.97560976i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-1-7",
+  "type": "sequence",
+  "ok": true,
+  "got": "tail spread 2",
+  "expect": "diverges (tail does not settle)",
+  "note": ""
+ },
+ {
+  "id": "pr-4-1-7",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "((1 + i)/sqrt(2))^8"
+ },
+ {
+  "id": "pr-4-1-7",
+  "type": "value",
+  "ok": true,
+  "got": "-1 + 0i",
+  "expect": "-1 + 0i",
+  "note": "((1 + i)/sqrt(2))^4"
+ },
+ {
+  "id": "pr-4-2-9",
+  "type": "value",
+  "ok": true,
+  "got": "2 + 0i",
+  "expect": "2 + 0i",
+  "note": "((0 - 2)^2 - 2)^2 - 2"
+ },
+ {
+  "id": "pr-4-2-9",
+  "type": "value",
+  "ok": true,
+  "got": "1446 + 0i",
+  "expect": "1446 + 0i",
+  "note": "((2^2 + 2)^2 + 2)^2 + 2"
+ },
+ {
+  "id": "pr-4-3-1a",
+  "type": "series",
+  "ok": true,
+  "got": "1 + 1i",
+  "expect": "1 + 1i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-3-3",
+  "type": "series",
+  "ok": true,
+  "got": "-0.65364362 - 0.7568025i",
+  "expect": "-0.65364362 - 0.7568025i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-3-5c",
+  "type": "radius",
+  "ok": true,
+  "got": "5",
+  "expect": "5",
+  "note": "c_n = 1/(3 + 4*i)^n"
+ },
+ {
+  "id": "pr-4-3-5c",
+  "type": "series",
+  "ok": true,
+  "got": "2.2 - 0.4i",
+  "expect": "2.2 - 0.4i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-4-3d",
+  "type": "value",
+  "ok": true,
+  "got": "3.9672131 + 0i",
+  "expect": "3.9672131 + 0i",
+  "note": "fact(60)^2/fact(120)/(fact(61)^2/fact(122))"
+ },
+ {
+  "id": "pr-4-4-3d",
+  "type": "sequence",
+  "ok": true,
+  "got": "|z_n - L| = 2.0e-3, 2.0e-5, 2.0e-7",
+  "expect": "limit 4 + 0i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-4-3g",
+  "type": "radius",
+  "ok": true,
+  "got": "1.3337664",
+  "expect": "1.3333333",
+  "note": "c_n = ((3*n + 7)/(4*n + 2))^n"
+ },
+ {
+  "id": "pr-4-4-3j",
+  "type": "radius",
+  "ok": true,
+  "got": "0.36788995",
+  "expect": "0.36787944",
+  "note": "c_n = n^n/fact(n)"
+ },
+ {
+  "id": "pr-4-4-12",
+  "type": "series",
+  "ok": true,
+  "got": "1.7241379 + 0.68965517i",
+  "expect": "1.7241379 + 0.68965517i",
+  "note": ""
+ },
+ {
+  "id": "pr-4-4-12",
+  "type": "radius",
+  "ok": true,
+  "got": "1.4142136",
+  "expect": "1.4142136",
+  "note": "c_n = 1/(1 - i)^(n + 1)"
+ },
+ {
+  "id": "pr-5-1-4e",
+  "type": "value",
+  "ok": true,
+  "got": "-1.9221155 - 1.9221155i",
+  "expect": "-1.9221155 - 1.9221155i",
+  "note": "exp(1 + i*5*pi/4)"
+ },
+ {
+  "id": "pr-5-1-5c",
+  "type": "custom",
+  "ok": true,
+  "got": "k = -3..3 all satisfy exp(z) = sqrt(3) - i; z(0) = 0.69314718 - 0.52359878i",
+  "expect": "solutions ln(2) + i*(0 - pi/6 + 2*k*pi)",
+  "note": "exp-solutions"
+ },
+ {
+  "id": "pr-5-1-14b",
+  "type": "value",
+  "ok": true,
+  "got": "0 - 0i",
+  "expect": "0 + 0i",
+  "note": "1/exp(z)^5 - exp(0 - 5*z)"
+ },
+ {
+  "id": "pr-5-1-14b",
+  "type": "value",
+  "ok": true,
+  "got": "1 + 0i",
+  "expect": "1 + 0i",
+  "note": "exp(3*z)*exp(0 - 3*z)"
+ },
+ {
+  "id": "pr-5-1-5a",
+  "type": "custom",
+  "ok": true,
+  "got": "k = -3..3 all satisfy exp(z) = 0 - 4; z(0) = 1.3862944 + 3.1415927i",
+  "expect": "solutions ln(4) + i*(2*k + 1)*pi",
+  "note": "exp-solutions"
+ },
+ {
+  "id": "pr-5-2-1c",
+  "type": "value",
+  "ok": true,
+  "got": "0.69314718 + 2.3561945i",
+  "expect": "0.69314718 + 2.3561945i",
+  "note": "Log(i*sqrt(2) - sqrt(2))"
+ },
+ {
+  "id": "pr-5-2-1e",
+  "type": "custom",
+  "ok": true,
+  "got": "k = -3..3 all satisfy exp(z) = 0 - 3; z(0) = 1.0986123 + 3.1415927i",
+  "expect": "solutions ln(3) + i*(1 + 2*k)*pi",
+  "note": "exp-solutions"
+ },
+ {
+  "id": "pr-5-2-3a",
+  "type": "value",
+  "ok": true,
+  "got": "1 - 0.78539816i",
+  "expect": "1 - 0.78539816i",
+  "note": "Log(e*sqrt(2)/2*(1 - i))"
+ },
+ {
+  "id": "pr-5-2-3a",
+  "type": "value",
+  "ok": true,
+  "got": "1.9221155 - 1.9221155i",
+  "expect": "1.9221155 - 1.9221155i",
+  "note": "exp(1 - i*pi/4)"
+ },
+ {
+  "id": "pr-5-2-12b",
+  "type": "value",
+  "ok": true,
+  "got": "0.69314718 + 0.62831853i",
+  "expect": "0.69314718 + 0.62831853i",
+  "note": "Log(2*exp(i*pi/5))"
+ },
+ {
+  "id": "pr-5-2-12b",
+  "type": "value",
+  "ok": true,
+  "got": "0.69314718 - 1.5707963i",
+  "expect": "0.69314718 - 1.5707963i",
+  "note": "Log(0 - 2*i)"
+ },
+ {
+  "id": "pr-5-2-12b",
+  "type": "value",
+  "ok": true,
+  "got": "0.69314718 + 1.5707963i",
+  "expect": "0.69314718 + 1.5707963i",
+  "note": "Log(2*i)"
+ },
+ {
+  "id": "pr-6-1-1a",
+  "type": "custom",
+  "ok": true,
+  "got": "2 - 3i",
+  "expect": "2 - 3i  (integral of (3*t - i)^2 from 0 to 1)",
+  "note": "tintegral"
+ },
+ {
+  "id": "pr-6-2-7c",
+  "type": "contour",
+  "ok": true,
+  "got": "0 - 6.2831853i",
+  "expect": "0 - 6.2831853i",
+  "note": "f = 1/z"
+ },
+ {
+  "id": "pr-6-2-11",
+  "type": "contour",
+  "ok": true,
+  "got": "-1 + 0.66666667i",
+  "expect": "-1 + 0.66666667i",
+  "note": "f = z^2"
  },
  {
   "id": "pr-eps-concrete",
