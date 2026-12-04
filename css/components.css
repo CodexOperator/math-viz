@@ -1119,3 +1119,6 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
   :root[data-focus="t1"] main a.chip::after { content: ""; position: absolute; inset: -6px 0; }
   :root[data-focus="t1"] main summary::after { content: ""; position: absolute; inset: -9px 0; }
 }
+
+/* An empty corner cell of a table head is a <td> (an empty <th> names nothing); it keeps the head's tint. */
+.data-table thead td { background: var(--surface-2); }
