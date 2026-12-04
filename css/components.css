@@ -1117,7 +1117,8 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
 @media (max-width: 47.99rem) {
   :root[data-focus="t1"] main :is(a.chip, summary) { position: relative; }
   :root[data-focus="t1"] main a.chip::after { content: ""; position: absolute; inset: -6px 0; }
-  :root[data-focus="t1"] main summary::after { content: ""; position: absolute; inset: -9px 0; }
+  /* Not the Watch panels: their summary is already tall, and its ::after is the open/close chevron (css/media.css). */
+  :root[data-focus="t1"] main summary:not(.media-summary)::after { content: ""; position: absolute; inset: -9px 0; }
 }
 
 /* An empty corner cell of a table head is a <td> (an empty <th> names nothing); it keeps the head's tint. */
