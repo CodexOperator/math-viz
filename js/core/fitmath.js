@@ -101,7 +101,7 @@ export function watchWideMath(root) {
     const widths = new Map();
     const todo = [];
     for (const sp of spans) {
-      if (all) { sp.classList.remove('is-wide'); setScrolls(sp, false); }
+      if (all) { sp.classList.remove('is-wide', 'at-end'); setScrolls(sp, false); }
       const k = sp.firstElementChild;
       if (!k) continue;
       todo.push(sp);
@@ -129,7 +129,7 @@ export function watchWideMath(root) {
   mo.observe(root, { childList: true, subtree: true });
   const onToggle = () => kick(false);
   const onResize = () => kick(true);
-  const onScroll = (e) => { const d = e.target; if (d && d.classList && d.classList.contains('is-scroll')) d.classList.toggle('at-end', d.scrollLeft + d.clientWidth >= d.scrollWidth - 4); };
+  const onScroll = (e) => { const d = e.target; if (d && d.classList && (d.classList.contains('is-scroll') || d.classList.contains('is-wide'))) d.classList.toggle('at-end', d.scrollLeft + d.clientWidth >= d.scrollWidth - 4); };
   root.addEventListener('scroll', onScroll, true);
   root.addEventListener('toggle', onToggle, true);
   window.addEventListener('resize', onResize);
