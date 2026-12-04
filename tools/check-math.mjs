@@ -101,7 +101,7 @@ function record(id, type, ok, got, expect, note = '') {
     if (!p.answer || !p.answer.tex || !p.answer.text) problems.push(`problem ${p.id}: no answer`);
     if (/[^\x20-\x7e]/.test(p.answer.text)) problems.push(`problem ${p.id}: answer.text is not printable ASCII`);
     if (p.source.kind === 'review' && !p.check) problems.push(`review problem ${p.id} has no check`);
-    for (const pl of p.alsoAt) if (!data.get('place', pl)) problems.push(`problem ${p.id}: unknown alsoAt ${pl}`);
+    for (const pl of p.alsoAt) if (!(data.PROBLEMS_T1_HW.includes(p) ? T1_STATIONS().has(pl) : data.get('place', pl))) problems.push(`problem ${p.id}: unknown alsoAt ${pl}`);
   }
   const reviewCount = data.problems({ sourceKind: 'review', focus: 't2' }).length;
   if (reviewCount !== 23) problems.push(`expected 23 review problems, found ${reviewCount}`);
