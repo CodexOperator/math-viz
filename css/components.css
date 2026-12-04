@@ -943,6 +943,28 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
 .pcard-list > li { min-width: 0; }
 .pcard-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 
+/* Homework from the book in the Test 1 focus (js/core/homework.js): one fold on a station, one fold per homework in the Problem Index. */
+.hw-book-fold > summary, .hw-index-fold > summary { min-height: var(--tap); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); cursor: pointer; }
+.hw-book-fold > summary::before, .hw-index-fold > summary::before {
+  content: ""; flex: none; width: 0.5em; height: 0.5em; margin-right: 0.35em;
+  border-right: 2px solid currentcolor; border-bottom: 2px solid currentcolor; transform: rotate(-45deg);
+}
+.hw-book-fold[open] > summary::before, .hw-index-fold[open] > summary::before { transform: rotate(45deg); }
+.hw-book-title { font-family: var(--font-display, inherit); font-size: 1.1rem; font-weight: 700; }
+.hw-book-count { margin-left: auto; font-size: 0.9rem; }
+.hw-book-note { margin: 0 0 var(--space-3); }
+.hw-index { display: grid; gap: var(--space-2); }
+.hw-index > p { margin: 0; }
+.hw-index-fold { padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.hw-index-body { padding-bottom: var(--space-3); }
+.hw-index-label { margin: var(--space-2) 0 var(--space-1); font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+.hw-rows { margin: 0; padding: 0; list-style: none; }
+.hw-rows > li + li { border-top: 1px solid var(--border); }
+.hw-row-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem var(--space-2); min-height: var(--tap); padding: var(--space-1) 0; color: var(--text); text-decoration: none; }
+.hw-row-link:hover .hw-row-topic { text-decoration: underline; }
+.hw-row-topic { flex: 1 1 12rem; min-width: 0; }
+.hw-row-place { font-size: 0.88rem; }
+
 .ladder { display: grid; gap: var(--space-2); }
 .ladder-items { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ladder-items:empty { display: none; }

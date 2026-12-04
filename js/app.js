@@ -512,6 +512,17 @@ export function start() {
 
     const split = splitHash(location.hash);
     const route = parseRoute(split.route);
+    // '#problem-hw-1-2-4a': a homework problem from the book. Its station is in the homework data, which this file
+    // does not load, so look it up and go to '<station>-<id>' in the focus the reader is in.
+    const hw = route.station ? null : /^problem-((?:hw|pr)-[a-z0-9-]+)$/i.exec(split.route);
+    if (hw) {
+      const to = await import('./core/homework.js').then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
+      if (seq !== state.seq) return;
+      if (to) {
+        try { history.replaceState(history.state, '', joinHash(split.focus, to)); } catch { /* sandboxed history */ }
+        if (splitHash(location.hash).route === to) { state.first = first; return render(); }
+      }
+    }
     const st = route.station ? stationById(route.station) : null;
     const before = getFocus();
     const focusId = setCurrentFocus(resolveFocus({ hashFocus: split.focus, stored: storedFocus(store), stationId: st ? st.id : null }), store);
@@ -565,7 +576,8 @@ export function start() {
       clearTimeout(state.loadingTimer);
       if (placeholder) placeholder.remove();
       section.replaceChildren();
-      const unmount = await mod.mount(section, makeCtx(route, st, focus));
+      const ctx = makeCtx(route, st, focus);
+      const unmount = await mod.mount(section, ctx);
       if (seq !== state.seq) {
         runUnmount(st.id, unmount);
         return;
@@ -576,6 +588,10 @@ export function start() {
       import('./core/media.js').then((m) => m.mountMedia(section, st.id)).catch((err) => console.warn('[mv] media panel skipped', err));
       view.dataset.state = 'ready';
       addPager(section, st, focus);
+      // The homework from the book that lives at a Test 1 place, as one fold above its closing links (js/core/homework.js).
+      if (T1_IDS.has(st.id) && st.id !== 'home' && st.id !== 'problems') {
+        import('./core/homework.js').then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
+      }
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {
         const hook = state.anchorHook;
