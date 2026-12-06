@@ -259,6 +259,13 @@ function buildVideo(body, id, v) {
     video.append(track);
     track.track.mode = 'hidden';
     track.addEventListener('cuechange', onCue);
+    // Safari: 'cuechange' is only sure to fire on the TextTrack itself, and its own caption chooser can put a track that
+    // was set to 'hidden' before the video loaded back to 'disabled' (no cues, so no caption text). Listen on both, and
+    // put 'hidden' back once the video knows its tracks. A track the viewer turned on in the player ('showing') stays on.
+    try { track.track.addEventListener('cuechange', onCue); } catch { /* no TextTrack events */ }
+    const keepCues = () => { try { if (track.track.mode === 'disabled') track.track.mode = 'hidden'; } catch { /* gone */ } };
+    video.addEventListener('loadedmetadata', keepCues);
+    video.addEventListener('play', keepCues);
     caption.hidden = false;
   }
   video.append('Your browser cannot play this video.');
