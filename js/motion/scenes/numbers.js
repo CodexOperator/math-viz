@@ -360,7 +360,7 @@ const expPoint = defScene({
     const lr = Math.max(Math.abs(a), Math.abs(b), 1) * 0.75 + 0.5;
     g.panel(0, 2, { c: [a / 2, b / 2], r: lerp(lr, Math.abs(b) + TAU + 0.6, gh) }, 'z').axes({ ticks: gh < 0.5 });
     g.line([0, 0], [a, 0], { color: 'cart', width: 3 }).line([a, 0], [a, b], { color: 'polar', width: 3 });
-    g.label([a / 2, 0], `a = ${num(a)}`, { color: 'cart', dy: 16, dx: -12 }).label([a, b / 2], `b = ${num(b)}`, { color: 'polar' });
+    g.label([a / 2, 0], `a = ${num(a)}`, { color: 'cart', dy: b >= 0 ? 16 : -12, dx: -12 }).label([a, b / 2], `b = ${num(b)}`, { color: 'polar', dy: b >= 0 ? -4 : 12 });
     if (gh > 0) for (const k of [-1, 1]) { g.dot([a, b + TAU * k], { color: 'input', alpha: 0.5 * gh }); g.label([a, b + TAU * k], `z ${k > 0 ? '+' : '−'} 2πi`, { color: 'input', alpha: gh }); }
     g.dot([a, b], { color: 'input', r: 5 });
     g.label([a, b], 'z', { color: 'input' });
