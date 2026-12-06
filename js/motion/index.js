@@ -79,7 +79,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   const spec = momentOf(refOrSpec);
   const scene = spec ? getScene(spec.scene) : null;
   if (!spec || !scene) {
-    const p = h('p', { class: 'muted mo-missing' }, 'This animation is not built yet.');
+    const p = h('p', { class: 'muted mom-missing' }, 'This animation is not built yet.');
     host.append(p);
     return { el: p, destroy() { p.remove(); }, seek() {}, freeze() {} };
   }
@@ -102,48 +102,48 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   if (state.zoomOn) state.zoom = 1;
 
   // ---------------------------------------------------------------- DOM
-  const canvas = h('canvas', { class: 'mo-canvas', role: 'img', 'aria-label': `${scene.title}. ${spec.caption || ''}` });
-  const beatEl = h('p', { class: 'mo-beat' });
-  const stage = h('div', { class: 'mo-stage' }, canvas);
+  const canvas = h('canvas', { class: 'mom-canvas', role: 'img', 'aria-label': `${scene.title}. ${spec.caption || ''}` });
+  const beatEl = h('p', { class: 'mom-beat' });
+  const stage = h('div', { class: 'mom-stage' }, canvas);
 
   const tick = (t, cls, title) => h('span', { class: cls, style: `left:${((t / D) * 100).toFixed(3)}%`, title: title || null });
-  const whole = h('div', { class: 'mo-track mo-whole', role: 'slider', tabindex: '0', 'aria-label': 'Time in the whole animation', 'aria-valuemin': '0', 'aria-valuemax': String(D), 'aria-valuenow': String(t0), 'aria-valuetext': fmtT(t0) });
-  const win = h('span', { class: 'mo-window', style: `left:${((lo / D) * 100).toFixed(3)}%;width:${(((hi - lo) / D) * 100).toFixed(3)}%` });
-  const headW = h('span', { class: 'mo-head' });
-  whole.append(win, ...scene.beats.map((b) => tick(b.t, 'mo-tick', b.name)), tick(t0, 'mo-mark', 'the moment'), headW);
+  const whole = h('div', { class: 'mom-track mom-whole', role: 'slider', tabindex: '0', 'aria-label': 'Time in the whole animation', 'aria-valuemin': '0', 'aria-valuemax': String(D), 'aria-valuenow': String(t0), 'aria-valuetext': fmtT(t0) });
+  const win = h('span', { class: 'mom-window', style: `left:${((lo / D) * 100).toFixed(3)}%;width:${(((hi - lo) / D) * 100).toFixed(3)}%` });
+  const headW = h('span', { class: 'mom-head' });
+  whole.append(win, ...scene.beats.map((b) => tick(b.t, 'mom-tick', b.name)), tick(t0, 'mom-mark', 'the moment'), headW);
   const SVGNS = 'http://www.w3.org/2000/svg';
   const funnel = document.createElementNS(SVGNS, 'svg');
-  funnel.setAttribute('class', 'mo-funnel');
+  funnel.setAttribute('class', 'mom-funnel');
   funnel.setAttribute('viewBox', '0 0 100 10');
   funnel.setAttribute('preserveAspectRatio', 'none');
   funnel.setAttribute('aria-hidden', 'true');
   const poly = document.createElementNS(SVGNS, 'polygon');
   poly.setAttribute('points', `${(lo / D) * 100},0 ${(hi / D) * 100},0 100,10 0,10`);
   funnel.append(poly);
-  const lens = h('div', { class: 'mo-track mo-lens', role: 'slider', tabindex: '0', 'aria-label': 'Time inside the magnified stretch', 'aria-valuemin': String(lo), 'aria-valuemax': String(hi), 'aria-valuenow': String(t0), 'aria-valuetext': fmtT(t0) });
+  const lens = h('div', { class: 'mom-track mom-lens', role: 'slider', tabindex: '0', 'aria-label': 'Time inside the magnified stretch', 'aria-valuemin': String(lo), 'aria-valuemax': String(hi), 'aria-valuenow': String(t0), 'aria-valuetext': fmtT(t0) });
   const lensPos = (t) => `${(((t - lo) / Math.max(1e-6, hi - lo)) * 100).toFixed(3)}%`;
   const fine = (hi - lo) <= 1.6 ? 0.1 : 0.25;
-  for (let x = Math.ceil(lo / fine - 1e-9) * fine; x <= hi + 1e-9; x += fine) lens.append(h('span', { class: 'mo-fine', style: `left:${lensPos(x)}` }));
-  for (const b of scene.beats) if (b.t >= lo - 1e-9 && b.t <= hi + 1e-9) lens.append(h('span', { class: 'mo-tick', style: `left:${lensPos(b.t)}`, title: b.name }));
-  const headL = h('span', { class: 'mo-head' });
-  lens.append(h('span', { class: 'mo-mark', style: `left:${lensPos(t0)}`, title: 'the moment' }), headL);
-  const times = h('div', { class: 'mo-times', 'aria-hidden': 'true' }, h('span', null, fmtT(lo)), h('span', { class: 'mo-now' }), h('span', null, fmtT(hi)));
+  for (let x = Math.ceil(lo / fine - 1e-9) * fine; x <= hi + 1e-9; x += fine) lens.append(h('span', { class: 'mom-fine', style: `left:${lensPos(x)}` }));
+  for (const b of scene.beats) if (b.t >= lo - 1e-9 && b.t <= hi + 1e-9) lens.append(h('span', { class: 'mom-tick', style: `left:${lensPos(b.t)}`, title: b.name }));
+  const headL = h('span', { class: 'mom-head' });
+  lens.append(h('span', { class: 'mom-mark', style: `left:${lensPos(t0)}`, title: 'the moment' }), headL);
+  const times = h('div', { class: 'mom-times', 'aria-hidden': 'true' }, h('span', null, fmtT(lo)), h('span', { class: 'mom-now' }), h('span', null, fmtT(hi)));
   const mag = Math.max(1, D / Math.max(1e-6, hi - lo));
-  const ruler = h('div', { class: 'mo-ruler' },
-    h('div', { class: 'mo-ruler-head', 'aria-hidden': 'true' }, h('span', null, `Whole animation · ${Math.round(D)} s`), h('span', null, `Time ×${mag >= 10 ? Math.round(mag) : mag.toFixed(1)}`)),
+  const ruler = h('div', { class: 'mom-ruler' },
+    h('div', { class: 'mom-ruler-head', 'aria-hidden': 'true' }, h('span', null, `Whole animation · ${Math.round(D)} s`), h('span', null, `Time ×${mag >= 10 ? Math.round(mag) : mag.toFixed(1)}`)),
     whole, funnel, lens, times);
 
-  const freezeBtn = h('button', { type: 'button', class: 'btn mo-btn mo-freeze', 'aria-pressed': String(state.frozen) }, state.frozen ? 'Play' : 'Freeze');
-  const speedSeg = h('div', { class: 'seg mo-speed', role: 'group', 'aria-label': 'Speed' });
+  const freezeBtn = h('button', { type: 'button', class: 'btn mom-btn mom-freeze', 'aria-pressed': String(state.frozen) }, state.frozen ? 'Play' : 'Freeze');
+  const speedSeg = h('div', { class: 'seg mom-speed', role: 'group', 'aria-label': 'Speed' });
   const speedBtns = SPEEDS.map((s) => { const b = h('button', { type: 'button', 'aria-pressed': String(s === state.speed), 'data-speed': String(s) }, `${s}×`); speedSeg.append(b); return b; });
-  const zoomBtn = scene.focusAt ? h('button', { type: 'button', class: 'btn mo-btn mo-zoom', 'aria-pressed': String(state.zoomOn), title: 'Follow the action up close' }, 'Zoom in') : null;
-  const wholeBtn = h('button', { type: 'button', class: 'btn mo-btn mo-whole-btn' }, 'Play the whole thing');
-  const back = h('button', { type: 'button', class: 'btn mo-btn mo-step', 'aria-label': 'Step back in time' }, '◀ Step');
-  const fwd = h('button', { type: 'button', class: 'btn mo-btn mo-step', 'aria-label': 'Step forward in time' }, 'Step ▶');
-  const snap = h('button', { type: 'button', class: 'btn btn-quiet mo-btn mo-snap', hidden: true }, 'Back to the moment');
-  const controls = h('div', { class: 'mo-controls' }, reduced ? [back, fwd, zoomBtn, snap] : [freezeBtn, speedSeg, zoomBtn, wholeBtn, snap]);
-  const caption = spec.caption && opts.caption !== false ? h('p', { class: 'mo-caption' }, spec.caption) : null;
-  const root = h('div', { class: `mo${opts.compact ? ' mo-compact' : ''}`, role: 'group', tabindex: '0', 'aria-label': `Animation: ${scene.title}. Space freezes, arrow keys step, Home goes back to the moment.`, 'data-scene': scene.id, 'data-mode': 'loop' },
+  const zoomBtn = scene.focusAt ? h('button', { type: 'button', class: 'btn mom-btn mom-zoom', 'aria-pressed': String(state.zoomOn), title: 'Follow the action up close' }, 'Zoom in') : null;
+  const wholeBtn = h('button', { type: 'button', class: 'btn mom-btn mom-whole-btn' }, 'Play the whole thing');
+  const back = h('button', { type: 'button', class: 'btn mom-btn mom-step', 'aria-label': 'Step back in time' }, '◀ Step');
+  const fwd = h('button', { type: 'button', class: 'btn mom-btn mom-step', 'aria-label': 'Step forward in time' }, 'Step ▶');
+  const snap = h('button', { type: 'button', class: 'btn btn-quiet mom-btn mom-snap', hidden: true }, 'Back to the moment');
+  const controls = h('div', { class: 'mom-controls' }, reduced ? [back, fwd, zoomBtn, snap] : [freezeBtn, speedSeg, zoomBtn, wholeBtn, snap]);
+  const caption = spec.caption && opts.caption !== false ? h('p', { class: 'mom-caption' }, spec.caption) : null;
+  const root = h('div', { class: `mom${opts.compact ? ' mom-compact' : ''}`, role: 'group', tabindex: '0', 'aria-label': `Animation: ${scene.title}. Space freezes, arrow keys step, Home goes back to the moment.`, 'data-scene': scene.id, 'data-mode': 'loop' },
     caption, stage, beatEl, ruler, controls);
   host.append(root);
 

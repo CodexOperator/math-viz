@@ -341,7 +341,7 @@ export const CSS = `
 .mm-list-item[data-alg="none"] .mm-list-short { font-style: italic; }
 .mm-list-item[data-alg="on"] { background: color-mix(in srgb, var(--tone) 10%, var(--surface)); }
 .mm-lensbox { min-width: 0; margin: 0.5rem 0 0.8rem; }
-.mm-lensbox .mo { max-width: none; }
+.mm-lensbox .mom { max-width: none; }
 .mm-lensbox .sx { margin-top: 0; }
 .mm-alg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
 .mm-alg-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.6rem; border: 1.5px solid var(--tone, var(--border-strong)); border-radius: 999px; font-size: 0.88rem; font-weight: 650; }
