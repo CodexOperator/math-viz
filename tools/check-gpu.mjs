@@ -39,6 +39,8 @@ export const EXTRA_SOURCES = [
   'sqrt(z^2 - 1)', 'z^(1/3)', 'z^-3', 'z^i', 'z^z', '(1+i)z', 'iz - 2i', 'conj(z)^2', 'abs(z)*exp(i*arg(z)*2)', 'Re(z) + i*Im(z)^2',
   'x^2 - y^2 + 2ixy', 'exp(1/z)', 'sin(z)/z', 'e^(i*pi*z)', '(z^2 - 1)(z - 2 - i)^2/(z^2 + 2 + 2i)', '2^z', 'z^7', 'z^12 - 1', '-z^2', '--z',
   'cos(z)^2 + sin(z)^2', 'log(exp(z))', 'pi*z - e', '1/(1 - z)', 'z/(z^2 + z + 1)', 'sqrt(1 - z^2)', 'exp(-z^2)',
+  // a negative real number made with a minus sign has the imaginary part -0: Arg is still pi, not -pi
+  'log(-z)', 'log(-x)', 'arg(-abs(z))', 'log(conj(z))', '(-z)^(1/2)',
 ];
 const sources = [...new Set([...FUNCTIONS.map((f) => f.src), ...EXTRA_SOURCES])];
 
@@ -82,6 +84,26 @@ for (const src of sources) {
   }
 }
 say(`steps vs CPU: ${sources.length} functions, ${grid.length} points each. Worst error: double ${worstDouble.toExponential(2)}, single ${worstSingle.toExponential(2)} (${worstSingleAt}).`);
+
+// Arg on the negative real axis is pi whatever the sign of the zero imaginary part, in double and in single precision.
+for (const [src, z] of [['log(-z)', { re: 2, im: 0 }], ['log(z)', { re: -2, im: -0 }], ['arg(-abs(z))', { re: 0.3, im: -0.7 }], ['log(z*z)', { re: 0, im: -1 }], ['z^(1/2)', { re: -4, im: -0 }], ['log(1/z)', { re: -2, im: 0 }]]) {
+  const want = compile(src).f(z);
+  for (const single of [false, true]) {
+    const got = compileExpr(src).f(z, { single });
+    checks += 1;
+    if (!(dist(want, got) <= 1e-5)) fail(`${src} at ${z.re}+${z.im}i${single ? ' in single precision' : ''}: CPU ${want.re}+${want.im}i, steps ${got.re}+${got.im}i`);
+  }
+}
+// A constant the CPU calls undefined (1/0) must not turn into 0 in the shader: the picture is pole-white, not a picture of z.
+for (const src of ['z + 1/0', 'z + 0/0', 'z - 1/0', '1/0', 'z + 0^-1']) {
+  const c = compileExpr(src);
+  for (const single of [false, true]) {
+    const got = c.f({ re: 0.3, im: -0.7 }, { single });
+    checks += 1;
+    if (finite(got) && mod(got) < 1e30) fail(`${src}${single ? ' in single precision' : ''}: the CPU says undefined, the steps say ${got.re}+${got.im}i`);
+  }
+  if (/\bNaN\b|Infinity|undefined/.test(c.glsl + c.wgsl)) fail(`${src}: a number did not print as a shader literal`);
+}
 
 // ----- 3: the shader text ------------------------------------------------------------------------------------------
 function checkText(src, lang, text) {

@@ -119,9 +119,10 @@ export function lower(ast) {
 // ----- emitting shader text ---------------------------------------------------------------------------------------
 
 const BIG = 3.0e38;   // stands for "infinite": a single-precision number cannot hold more
+// A constant as the shader holds it: an infinite part is +-BIG, and so is an undefined one (1/0 is pole-white here).
+const clampC = (x) => (Number.isNaN(x) ? BIG : Math.max(-BIG, Math.min(BIG, x)));
 function lit(x) {
-  if (Number.isNaN(x)) return '0.0';
-  const v = Math.max(-BIG, Math.min(BIG, x));
+  const v = clampC(x);
   const f = Math.fround(v);
   if (f === 0) return '0.0';
   let s = String(Number(f.toPrecision(9)));
@@ -176,7 +177,12 @@ vec2 cinv(vec2 a) { float d = dot(a, a); return vec2(a.x, -a.y) / d; }
 vec2 cconj(vec2 a) { return vec2(a.x, -a.y); }
 vec2 cre(vec2 a) { return vec2(a.x, 0.0); }
 vec2 cim(vec2 a) { return vec2(a.y, 0.0); }
-float argOf(vec2 a) { return (a.x == 0.0 && a.y == 0.0) ? 0.0 : atan(a.y, a.x); }
+// Arg as complex.js Arg() has it: never -pi, and on the real axis the sign of a zero imaginary part decides nothing.
+float argOf(vec2 a) {
+  if (a.y == 0.0) { return a.x < 0.0 ? PI : 0.0; }
+  float t = atan(a.y, a.x);
+  return t <= -PI ? PI : t;
+}
 vec2 cabs(vec2 a) { return vec2(length(a), 0.0); }
 vec2 carg(vec2 a) { return vec2(argOf(a), 0.0); }
 vec2 cexp(vec2 a) { return exp(a.x) * vec2(cos(a.y), sin(a.y)); }
@@ -270,7 +276,12 @@ fn cinv(a: vec2f) -> vec2f { let d = dot(a, a); return vec2f(a.x, -a.y) / d; }
 fn cconj(a: vec2f) -> vec2f { return vec2f(a.x, -a.y); }
 fn cre(a: vec2f) -> vec2f { return vec2f(a.x, 0.0); }
 fn cim(a: vec2f) -> vec2f { return vec2f(a.y, 0.0); }
-fn argOf(a: vec2f) -> f32 { if (a.x == 0.0 && a.y == 0.0) { return 0.0; } return atan2(a.y, a.x); }
+// Arg as complex.js Arg() has it: never -pi, and on the real axis the sign of a zero imaginary part decides nothing.
+fn argOf(a: vec2f) -> f32 {
+  if (a.y == 0.0) { return select(0.0, PI, a.x < 0.0); }
+  let t = atan2(a.y, a.x);
+  return select(t, PI, t <= -PI);
+}
 fn cabs(a: vec2f) -> vec2f { return vec2f(length(a), 0.0); }
 fn carg(a: vec2f) -> vec2f { return vec2f(argOf(a), 0.0); }
 fn cexp(a: vec2f) -> vec2f { return exp(a.x) * vec2f(cos(a.y), sin(a.y)); }
@@ -365,7 +376,11 @@ export const LIB = Object.freeze({ glsl: GLSL, wgsl: WGSL });
 function mirror(F) {
   const V = (x, y) => [F(x), F(y)];
   const len = (a) => F(Math.hypot(a[0], a[1]));
-  const argOf = (a) => (a[0] === 0 && a[1] === 0 ? 0 : F(Math.atan2(a[1], a[0])));
+  const argOf = (a) => {
+    if (a[1] === 0) return a[0] < 0 ? F(Math.PI) : 0;
+    const t = F(Math.atan2(a[1], a[0]));
+    return t <= -F(Math.PI) ? F(Math.PI) : t;
+  };
   const cmul = (a, b) => V(F(F(a[0] * b[0]) - F(a[1] * b[1])), F(F(a[0] * b[1]) + F(a[1] * b[0])));
   const cdiv = (a, b) => {
     const d = F(F(b[0] * b[0]) + F(b[1] * b[1]));
@@ -468,7 +483,7 @@ export function evalIR(ir, z, { single = false } = {}) {
     const b = t[s.b];
     switch (s.op) {
       case 'z': t[i] = z0; break;
-      case 'const': t[i] = [F(Math.max(-BIG, Math.min(BIG, s.c.re)) || 0), F(Math.max(-BIG, Math.min(BIG, s.c.im)) || 0)]; break;
+      case 'const': t[i] = [F(clampC(s.c.re)), F(clampC(s.c.im))]; break;
       case 'add': t[i] = [F(a[0] + b[0]), F(a[1] + b[1])]; break;
       case 'sub': t[i] = [F(a[0] - b[0]), F(a[1] - b[1])]; break;
       case 'neg': t[i] = [-a[0], -a[1]]; break;
