@@ -112,7 +112,8 @@ function shorten(text, max) {
 // A station title may write an exponent the handout way, z^n. The menu sets it as a superscript, the way the station's
 // own page does with prose() from katex.js. app.js imports no other core module (ARCHITECTURE section 1), so this is
 // the same rule in miniature: a '^' after a non-space character takes {...}, (...) or one signed number or letter.
-const EXPONENT = /(?<=\S)\^(?:\{([^{}]*)\}|\(([^()]*)\)|([+\-\u2212]?(?:\d+(?:\.\d+)?|[A-Za-z\u0370-\u03ff])))/g;
+// (No lookbehind for the non-space: Safari before 16.4 cannot parse one, and a parse error would blank the whole site.)
+const EXPONENT = /\^(?:\{([^{}]*)\}|\(([^()]*)\)|([+\-\u2212]?(?:\d+(?:\.\d+)?|[A-Za-z\u0370-\u03ff])))/g;
 
 function titleNodes(title) {
   const text = String(title);
@@ -120,7 +121,7 @@ function titleNodes(title) {
   let at = 0;
   for (const m of text.matchAll(EXPONENT)) {
     const inner = m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3];
-    if (inner === '') continue;
+    if (inner === '' || m.index === 0 || /\s/.test(text[m.index - 1])) continue;
     if (m.index > at) out.push(text.slice(at, m.index));
     out.push(el('sup', { class: 'prose-sup' }, inner));
     at = m.index + m[0].length;
