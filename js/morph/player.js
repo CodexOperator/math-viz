@@ -65,6 +65,7 @@ const CSS = `
 .mo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .mo-key{display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin:0;padding:0;list-style:none;font-size:.78rem;color:var(--text-muted)}
 .mo-key li::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.35rem;background:var(--k)}
+@media (max-width:47.99rem){.mo-val input{font-size:1rem}.mo-try button{min-height:var(--tap)}}
 @media (max-width:30rem){.mo{padding:.7rem .6rem .8rem}.mo-word{display:none}.mo-btn{padding:0 .5rem}.mo-btn.mo-play{padding:0 .8rem}}
 `;
 let styleUsers = 0;

@@ -164,7 +164,9 @@ const CSS = `
   .am-wrap{height:min(72vh,36rem)}
   .am-head .station-lede{display:none}
   .am-search{flex:1 1 100%}
-  .am-zoom button{min-width:2.4rem;min-height:2.4rem}
+  .am-zoom button{min-width:var(--tap);min-height:var(--tap)}
+  .am-chip,.am-link{min-height:var(--tap)}
+  .am-close{width:var(--tap);height:var(--tap)}
   .am-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-zoom{top:.5rem;right:.5rem;left:auto;bottom:auto}
   .am-hint{top:auto;bottom:.5rem;left:.5rem}
@@ -472,7 +474,13 @@ export function mount(el, ctx) {
   };
   function openPanel(tone, kicker, title, body) {
     const close = h('button', { type: 'button', class: 'am-close', 'aria-label': 'Close' }, '×');
-    close.addEventListener('click', () => clearSel(false));
+    close.addEventListener('click', () => {
+      // The button goes away with the panel: hand the focus to what was picked (a form, a family or a thread), else the map.
+      const s = state.sel;
+      const back = s && s.kind === 'node' ? nodeEls.get(s.id) : s && s.kind === 'family' ? famChips.get(s.id) : state.thread ? threadChips.get(state.thread) : null;
+      clearSel(false);
+      try { if (back) back.focus({ preventScroll: true }); if (!back || document.activeElement !== back) frame.focus({ preventScroll: true }); } catch { /* no focus to give */ }
+    });
     panel.style.setProperty('--tone', tone);
     panel.replaceChildren(h('div', { class: 'am-panel-head' }, h('div', null, h('p', { class: 'kicker' }, kicker), h('h3', { class: 'am-panel-title' }, title)), close), h('div', { class: 'am-panel-body' }, body));
     panel.hidden = false;

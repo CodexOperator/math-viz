@@ -7,7 +7,7 @@
 //   Press a button again to close what it opened. Only one of the two is open at a time. Returns null when the ref has
 //   neither, so a caller can write: const x = stepExtras(ref, { ctx }); if (x) li.append(x);
 //   The players are imported only when a button is pressed, so pages that never use them pay nothing.
-import { h, sv, addStyle } from './rich.js';
+import { h, sv, addStyle, richEl } from './rich.js';
 import { MOMENTS } from '../data/moments.js';
 import { MORPH_LINKS } from '../data/morph-links.js';
 
@@ -25,6 +25,7 @@ const CSS = `
 .sx-host { min-width: 0; }
 .sx-host:empty { display: none; }
 .sx-note { margin: 0; }
+@media (max-width: 47.99rem) { .sx-btn { min-height: var(--tap); } }
 @media print { .sx { display: none !important; } }
 `;
 
@@ -79,7 +80,7 @@ export function stepExtras(ref, { ctx } = {}) {
       } else {
         const mod = await import('../morph/index.js');
         if (mine !== ticket) return;
-        if (link.caption) host.append(h('p', { class: 'sx-note' }, link.caption));
+        if (link.caption) host.append(richEl('p', { class: 'sx-note' }, link.caption));   // captions carry $TeX$
         made = await mod.mountMorph(host, link.morph, { step: link.step, compact: true });
       }
       if (mine !== ticket) { if (made && made.destroy) made.destroy(); return; }

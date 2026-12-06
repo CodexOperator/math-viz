@@ -79,7 +79,9 @@ function ensure() {
   limiter.attack.value = 0.004;
   limiter.release.value = 0.18;
   master = ac.createGain();
-  master.gain.value = 0;
+  // Only the switch and the volume slider ramp the master afterwards, so a page that loads with sound already on
+  // must start at its level: from 0 every cue would be silent until the reader touched one of them.
+  master.gain.value = targetGain();
   master.connect(limiter).connect(ac.destination);
   bus = ac.createGain();
   bus.connect(master);
@@ -102,6 +104,7 @@ function ensure() {
     // A page that starts with sound already on has a context that is asleep until the first touch.
     const wake = () => { try { if (on && ac && ac.state === 'suspended' && !document.hidden) ac.resume(); } catch { /* still asleep */ } };
     window.addEventListener('pointerdown', wake, { passive: true });
+    window.addEventListener('pointerup', wake, { passive: true });   // a finger counts as a gesture when it lifts, not when it lands
     window.addEventListener('keydown', wake);
   }
   return ac;

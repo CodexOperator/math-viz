@@ -63,6 +63,7 @@ const STYLE = `
 .vol-label.vol-tick { font-weight: 500; opacity: 0.9; }
 .vol-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; }
 .vol-bar .chip { min-height: 2.4rem; }
+@media (max-width: 47.99rem) { .vol-bar .chip { min-height: var(--tap); } }
 .vol-hint { margin: var(--space-2) 0 0; font-size: 0.9rem; color: var(--text-muted); }
 .vol-explain { margin: var(--space-2) 0 0; }
 .vol-explain p { margin: 0 0 var(--space-2); }
