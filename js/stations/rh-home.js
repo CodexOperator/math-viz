@@ -37,6 +37,10 @@ const CSS = `
 .rhh-place { display: grid; gap: 0.2rem; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .rhh-place > a { font-weight: 700; }
 .rhh-place-top { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; }
+/* A long badge ("Steps 1 to 3 within reach; step 4 is not") wraps inside a narrow step instead of widening it. */
+.rhh-floor-places, .rhh-places, .rhh-place, .rhh-place-top { min-width: 0; }
+.rhh-place .follow-badge { white-space: normal; border-radius: 0.85rem; }
+.rhh-place .follow-badge::before { flex: none; }
 .rhh-from { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; color: var(--text-muted); font-size: 0.8rem; }
 .rhh-from .chip { min-height: 1.6rem; padding: 0 0.5rem; font-size: 0.78rem; }
 .rhh-ground { margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--surface) 10px 20px); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
