@@ -33,7 +33,7 @@ export const CSS = `
 .mom-lens .mom-head[data-out="true"] { opacity: 0.25; }
 .mom-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 .mom-btn { min-height: 2.5rem; padding: 0 0.85rem; font-size: 0.92rem; }
-.mom-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.mom-btn[aria-pressed="true"], .mom-btn[data-on="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .mom-speed > button { min-height: 2.2rem; padding: 0 0.7rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .mom[data-mode="whole"] .mom-window { opacity: 0.45; }
 .mom-missing { margin: 0; }

@@ -133,7 +133,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
     h('div', { class: 'mom-ruler-head', 'aria-hidden': 'true' }, h('span', null, `Whole animation · ${Math.round(D)} s`), h('span', null, `Time ×${mag >= 10 ? Math.round(mag) : mag.toFixed(1)}`)),
     whole, funnel, lens, times);
 
-  const freezeBtn = h('button', { type: 'button', class: 'btn mom-btn mom-freeze', 'aria-pressed': String(state.frozen) }, state.frozen ? 'Play' : 'Freeze');
+  const freezeBtn = h('button', { type: 'button', class: 'btn mom-btn mom-freeze', 'data-on': String(state.frozen) }, state.frozen ? 'Play' : 'Freeze');
   const speedSeg = h('div', { class: 'seg mom-speed', role: 'group', 'aria-label': 'Speed' });
   const speedBtns = SPEEDS.map((s) => { const b = h('button', { type: 'button', 'aria-pressed': String(s === state.speed), 'data-speed': String(s) }, `${s}×`); speedSeg.append(b); return b; });
   const zoomBtn = scene.focusAt ? h('button', { type: 'button', class: 'btn mom-btn mom-zoom', 'aria-pressed': String(state.zoomOn), title: 'Follow the action up close' }, 'Zoom in') : null;
@@ -143,7 +143,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   const snap = h('button', { type: 'button', class: 'btn btn-quiet mom-btn mom-snap', hidden: true }, 'Back to the moment');
   const controls = h('div', { class: 'mom-controls' }, reduced ? [back, fwd, zoomBtn, snap] : [freezeBtn, speedSeg, zoomBtn, wholeBtn, snap]);
   const caption = spec.caption && opts.caption !== false ? h('p', { class: 'mom-caption' }, spec.caption) : null;
-  const root = h('div', { class: `mom${opts.compact ? ' mom-compact' : ''}`, role: 'group', tabindex: '0', 'aria-label': `Animation: ${scene.title}. Space freezes, arrow keys step, Home goes back to the moment.`, 'data-scene': scene.id, 'data-mode': 'loop' },
+  const root = h('div', { class: `mom${opts.compact ? ' mom-compact' : ''}`, role: 'group', tabindex: '0', 'aria-label': `Animation: ${scene.title}. ${reduced ? 'Arrow' : 'Space freezes, arrow'} keys step, Home goes back to the moment.`, 'data-scene': scene.id, 'data-mode': 'loop' },
     caption, stage, beatEl, ruler, controls);
   host.append(root);
 
@@ -218,7 +218,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   function kick() { if (!raf && state.visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   function setFrozen(on) {
     state.frozen = !!on;
-    freezeBtn.setAttribute('aria-pressed', String(state.frozen));
+    freezeBtn.dataset.on = String(state.frozen);   // the word is the state: no aria-pressed as well
     freezeBtn.textContent = state.frozen ? 'Play' : 'Freeze';
     root.dataset.frozen = String(state.frozen);
     if (!state.frozen) kick();

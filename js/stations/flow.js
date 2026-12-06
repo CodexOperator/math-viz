@@ -186,7 +186,7 @@ export function mount(el, ctx) {
   const fieldSeg = seg('flow-field', 'Which flow', FIELDS.map((f) => [f.id, f.label, f.math]), () => state.field, (v) => { state.field = v; cue('flip'); applyOptions(); explain(); });
   const colorSeg = seg('flow-colorby', 'Colour the particles by', [['speed', 'Speed'], ['arg', 'Direction']], () => state.colorBy, (v) => { state.colorBy = v; cue('tick'); applyOptions(); });
   const densitySeg = seg('flow-density', 'How many particles', [['0', 'Fewer'], ['1', 'Normal'], ['2', 'Many']], () => state.density, (v) => { state.density = +v; cue('tick'); applyOptions(); });
-  const playBtn = h('button', { type: 'button', class: 'btn', id: 'flow-play', 'aria-pressed': 'false' }, 'Pause');
+  const playBtn = h('button', { type: 'button', class: 'btn', id: 'flow-play' }, 'Pause');
   const loopRange = h('input', { type: 'range', id: 'flow-loop', min: '0.08', max: '0.95', step: '0.01', value: String(state.loopR) });
   const richBtn = h('button', { type: 'button', class: 'btn btn-primary', id: 'flow-rich-on', hidden: '' }, 'Turn on rich graphics');
 
@@ -781,7 +781,7 @@ export function mount(el, ctx) {
   listen(zoomBox.children[1], 'click', () => { zoomAt(1 / 0.7); cue('tick'); });
   listen(zoomBox.children[2], 'click', () => { state.view = homeView(state.fn); cue('step'); viewChanged(); });
   listen(loopRange, 'input', () => { state.loopR = parseFloat(loopRange.value) || 0.5; cue('tick'); readProbe(false); drawOverlay(); });
-  const syncPlay = () => { playBtn.textContent = state.playing ? 'Pause' : 'Play'; playBtn.setAttribute('aria-pressed', String(!state.playing)); };
+  const syncPlay = () => { playBtn.textContent = state.playing ? 'Pause' : 'Play'; };   // the word is the state: no aria-pressed as well
   listen(playBtn, 'click', () => { state.playing = !state.playing; cue(state.playing ? 'open' : 'close'); syncPlay(); dirty = true; });
   syncPlay();
   listen(richBtn, 'click', () => { setRenderMode('rich'); cue('arrive'); });
