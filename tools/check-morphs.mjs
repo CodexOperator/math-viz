@@ -46,6 +46,37 @@ function richTypesets(str, where) {
   for (let i = 1; i < parts.length; i += 2) typesets(parts[i], `${where} (sentence)`, false);
 }
 
+// ---- the calculator itself (js/morph/calc.js): what a typed value means, against values worked out by hand
+{
+  const R3 = Math.sqrt(3);
+  const VALUES = [
+    ['1/2', 0.5, 0], ['-1/3', -1 / 3, 0], ['i/2', 0, 0.5], ['2i', 0, 2], ['3 - 2i', 3, -2], ['3i/2', 0, 1.5], ['1/(2i)', 0, -0.5], ['.5', 0.5, 0],
+    ['-2^2', -4, 0], ['(-2)^2', 4, 0], ['2^-1', 0.5, 0], ['2^3^2', 512, 0], ['-i^2', 1, 0], ['2i^2', -2, 0], ['(2i)^2', -4, 0], ['1/2/2', 0.25, 0], ['1--1', 2, 0],
+    ['2pi', 2 * Math.PI, 0], ['pi i', 0, Math.PI], ['2e^(i pi/3)', 1, R3], ['(1+i)(1-i)', 2, 0], ['2(3)', 6, 0], ['2e3', 2000, 0], ['2e', 2 * Math.E, 0],
+    ['sqrt(-4)', 0, 2], ['Log(-1)', 0, Math.PI], ['Log(-(1))', 0, Math.PI], ['Log(-1 - 0i)', 0, Math.PI], ['Arg(-1)', Math.PI, 0], ['Arg(0)', 0, 0], ['Log(-i)', 0, -Math.PI / 2],
+    ['(-1)^(1/2)', 0, 1], ['(-8)^(1/3)', 1, R3], ['i^i', Math.exp(-Math.PI / 2), 0], ['0^0', 1, 0], ['0^(1/2)', 0, 0], ['|3+4i|', 5, 0], ['fact(5)', 120, 0], ['fact(0)', 1, 0],
+    ['sum(n, 1, 10, n)', 55, 0], ['prod(n, 1, 5, n)', 120, 0], ['sum(i, 1, 3, i)', 6, 0], ['loop(z, 0, 1, 1/z)', 0, 2 * Math.PI], ['−1', -1, 0],
+  ];
+  for (const [src, re, im] of VALUES) {
+    const v = parseValue(src);
+    if (v && Math.hypot(v.re - re, v.im - im) <= 1e-9) pass(`calc ${src}`, '');
+    else fail(`calc ${src}`, `expected ${re} + ${im}i, got ${v ? `${v.re} + ${v.im}i` : 'null'}`);
+  }
+  // Not a value: malformed text, an undefined result, a name that only Object.prototype knows, and a count that would
+  // freeze the page. Each must come back as null, quickly, without an exception.
+  const NOT_VALUES = ['', '  ', '+', '1+', '(1', '1)', '()', '1,5', '1.2.3', '1..2', '1 000', '2 3', '(1+i)2', '2**3', 'z', 'sin', 'sin pi', 'foo(1)', '1/0', '0/0', '0^-1', '0^i', 'Log(0)',
+    'constructor', 'constructor(2)', 'toString', 'hasOwnProperty(1)', '__proto__', 'fact(-1)', 'fact(1/0)', 'fact(171)', 'fact(2e9)', 'sum(n, 1, 2e7, n)', 'prod(n, 1, 1/0, n)', 'sum(n, 1, 0/0, n)'];
+  for (const src of NOT_VALUES) {
+    const t0 = Date.now();
+    let v;
+    try { v = parseValue(src); } catch (err) { fail(`calc "${src}"`, `threw ${err.message}`); continue; }
+    if (v !== null) fail(`calc "${src}"`, `expected no value, got ${v.re} + ${v.im}i`);
+    else if (Date.now() - t0 > 200) fail(`calc "${src}"`, `took ${Date.now() - t0} ms to say no`);
+    else pass(`calc "${src}"`, 'not a value');
+  }
+  try { compileExpr('toString + 1')({}); fail('calc toString', 'a name from Object.prototype was read as a variable'); } catch { pass('calc toString', 'no value'); }
+}
+
 // A small seeded generator, so a failure can be reproduced.
 let seed = 20261206;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
