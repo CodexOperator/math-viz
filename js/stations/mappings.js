@@ -398,6 +398,10 @@ export function mount(el, ctx) {
   gridHint.style.margin = 'var(--space-2) 0 0';
   gridHint.hidden = true;
   motionPanel.append(controls, gridRow, gridHint);
+  // The same motion as a picture you can turn: both planes stacked in one 3D volume (js/stations/volume.js).
+  const volumeLink = mk('a', 'station-link', { id: 'mappings-volume-link', href: '#volume' }, 'See it as two planes in one volume');
+  volumeLink.style.cssText = 'display: inline-flex; margin-top: var(--space-2);';
+  motionPanel.appendChild(volumeLink);
 
   const readout = mk('div', 'readout', { id: 'mappings-readout' });
 
@@ -560,6 +564,7 @@ export function mount(el, ctx) {
   function setFn(id, { initial = false } = {}) {
     state.fnId = id;
     for (const [fid, b] of fnButtons) b.setAttribute('aria-pressed', String(fid === id));
+    volumeLink.setAttribute('href', ctx.href ? ctx.href('volume-' + id) : '#volume-' + id);
     prose(fnNote, fnById(id).note);
     const H = W_HALF[id];
     wplane.setView({ center: { re: 0, im: 0 }, unitsAcross: 2 * H });
