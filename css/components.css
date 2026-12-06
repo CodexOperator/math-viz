@@ -678,6 +678,10 @@ textarea {
 }
 
 textarea { padding: var(--space-2); }
+/* Safari draws a search field as its own rounded pill with a magnifier inside and ignores the border and radius set
+   above. As a plain text field it matches the other fields; the clear button of the browser stays. */
+input[type="search"] { -webkit-appearance: textfield; appearance: textfield; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 input[type="number"], input.num { width: 7.5rem; font-family: var(--font-mono); }
 input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 
@@ -1139,6 +1143,8 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
   .site-title { min-height: var(--tap); }
   /* The view switches (List / One at a time, Deck / Grid, Solutions shown / hidden) and the jump rows of the guide and the bank. */
   main .seg > button, main .guide-jump a, main .bank-jump button { min-height: var(--tap); }
+  /* The trick numbers of a bank card, like the ones of a place card above: padding all round makes the number a thumb-sized target. */
+  main .bank-related a[data-ref^="trick:"] { display: inline; padding: 0.6rem 0.45rem; }
 }
 .pcard-tick input[type="checkbox"] { width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--accent); }
 .hk-hero-presets-wrap { position: relative; min-width: 0; }
