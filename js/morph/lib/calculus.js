@@ -12,7 +12,7 @@ export const CALCULUS = [
       { tex: R`\begin{aligned} «c1:\cos z» «s1:+ i\sin z» &= «a:e^{iz}» \\ «c2:\cos z» «s2:- i\sin z» &= «b:e^{-iz}» \end{aligned}`, say: 'Euler’s formula for $z$, and for $-z$ ($\\cos$ is even, $\\sin$ is odd).', eq: [['cos(z) + i*sin(z)', 'exp(i*z)'], ['cos(z) - i*sin(z)', 'exp(-i*z)']] },
       { tex: R`«s1:i\sin z» «s2:+ i\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, cancel: [['c1', 'c2']], say: 'Subtract the second line from the first. The cosines cancel; the minus in front of the second sine flips to a plus.' },
       { tex: R`«t:2i»\,«s:\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, from: { t: ['s1', 's2'], s: ['s1', 's2'] }, say: 'Like terms merge: two of the same.', eq: ['2*i*sin(z)', 'exp(i*z) - exp(-i*z)'] },
-      { tex: R`«s:\sin z» «=:=» \frac{«a:e^{iz}» «b:- e^{-iz}»}{«t:2i»}`, say: 'Divide by $2i$: the factor crosses and drops underneath. This is the definition of $\\sin z$ for complex $z$.', eq: ['sin(z)', '(exp(i*z) - exp(-i*z))/(2*i)'] },
+      { tex: R`«s:\sin z» «=:=» \frac{«a:e^{iz}» «b:- e^{-iz}»}{«t:2i»}`, say: 'Divide by $2i$: the factor crosses and drops underneath. This is the exponential form of $\\sin z$, true for every complex $z$.', eq: ['sin(z)', '(exp(i*z) - exp(-i*z))/(2*i)'] },
     ],
   },
   {
@@ -48,11 +48,11 @@ export const CALCULUS = [
         const zn = X.pow(v.z, n);
         const d = X.scale(X.pow(v.z, n - 1), n);
         return [
-          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a:(${F.c(v.z)} + h)^{${n}}» «b:- ${F.p(v.z)}^{${n}}»}{«h:h»}`,
-          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a0:${F.p(zn)}» «a1:+ ${F.p(d)}\,h» «a2:+ h^2(\cdots)» «b:- ${F.p(zn)}»}{«h:h»}`,
-          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a1:${F.p(d)}\,h» «a2:+ h^2(\cdots)»}{«h:h»}`,
-          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\left(«a1:${F.p(d)}» «a2:+ h(\cdots)»\right)`,
-          R`f'(${F.c(v.z)}) «=:=» «a1:${n}\cdot ${F.p(v.z)}^{${n - 1}} = ${F.c(d)}»`,
+          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a:(${F.c(v.z)} + h)^{${n}}» «b:- ${F.b(v.z)}^{${n}}»}{«h:h»}`,
+          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a0:${F.g(zn)}» «a1:${F.t(d)}\,h» «a2:+ h^2(\cdots)» «b:- ${F.p(zn)}»}{«h:h»}`,
+          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\frac{«a1:${F.g(d)}\,h» «a2:+ h^2(\cdots)»}{«h:h»}`,
+          R`f'(${F.c(v.z)}) «=:=» \lim_{h\to 0}\left(«a1:${F.g(d)}» «a2:+ h(\cdots)»\right)`,
+          R`f'(${F.c(v.z)}) «=:=» «a1:${n}\cdot ${F.b(v.z)}^{${n - 1}} = ${F.c(d)}»`,
         ];
       },
     },

@@ -53,6 +53,7 @@ const between = (a, b) => a + (b - a) * rnd();
 function sample(kind) {
   for (;;) {
     if (kind === 'C') { const z = { re: between(-2, 2), im: between(-2, 2) }; if (Math.hypot(z.re, z.im) > 0.35) return z; }
+    else if (kind === 'cut') { const z = { re: between(-2, 2), im: between(-2, 2) }; if (Math.hypot(z.re, z.im) > 0.35 && !(z.re < 0 && Math.abs(z.im) < 0.2)) return z; } // complex, off the branch cut of Log
     else if (kind === 'disk') { const r = between(0.1, 0.6); const t = between(-Math.PI, Math.PI); return { re: r * Math.cos(t), im: r * Math.sin(t) }; }
     else if (kind === 'real') { const x = between(-2, 2); if (Math.abs(x) > 0.25) return { re: x, im: 0 }; }
     else if (kind === 'pos') return { re: between(0.4, 2.5), im: 0 };

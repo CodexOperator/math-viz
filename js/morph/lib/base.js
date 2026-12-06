@@ -24,12 +24,12 @@ export const BASE = [
       steps: (v, F) => {
         const { a, b, c } = v;
         const X = F.X;
-        const pb = F.p(b);
         const x = X.div(X.sub(c, b), a);
+        const mb = F.m(b);
         return [
-          R`«a:${F.p(a)}»«x:x» «b:+ ${pb}» «=:=» «c:${F.c(c)}»`,
-          R`«a:${F.p(a)}»«x:x» «=:=» «c:${F.c(c)}» «b:- ${pb}»`,
-          R`«x:x» «=:=» \frac{«c:${F.c(c)}» «b:- ${pb}»}{«a:${F.c(a)}»} «r:= ${F.c(x)}»`,
+          R`«a:${F.p(a)}»«x:x» «b:${F.t(b)}» «=:=» «c:${F.c(c)}»`,
+          R`«a:${F.p(a)}»«x:x» «=:=» «c:${F.c(c)}» «b:${mb}»`,
+          R`«x:x» «=:=» \frac{«c:${F.c(c)}» «b:${mb}»}{«a:${F.c(a)}»} «r:= ${F.c(x)}»`,
         ];
       },
     },
@@ -75,7 +75,7 @@ export const BASE = [
           R`\frac{«N:(${F.c(z)})»«K1:(${F.c(wb)})»}{«D:(${F.c(w)})»«K2:(${F.c(wb)})»}`,
           R`\frac{«N:(${F.c(z)})»«K1:(${F.c(wb)})»}{«M:${F.n(m)}»}`,
           R`\frac{«T:${F.c(t)}»}{«M:${F.n(m)}»}`,
-          R`«re:${F.n(q.re)}» + «im:${F.p(q.im)}»\,i`,
+          R`«re:${F.n(q.re)}» «im:${F.si(q.im)}»`,
         ];
       },
     },
@@ -103,7 +103,7 @@ export const BASE = [
           R`z\,\bar z «=:=» «xx:${F.n(x * x)}» «c1:${x * y >= 0 ? '-' : '+'} ${cross}» «c2:${x * y >= 0 ? '+' : '-'} ${cross}» «yy:- ${F.n(y * y)}\,i^2»`,
           R`z\,\bar z «=:=» «xx:${F.n(x * x)}» «yy:- ${F.n(y * y)}\,i^2»`,
           R`z\,\bar z «=:=» «xx:${F.n(x * x)}» «yy:+ ${F.n(y * y)}»`,
-          R`z\,\bar z «=:=» «m:${F.n(x * x + y * y)} = ${F.root(x * x + y * y)}^{\,2}»`,
+          R`z\,\bar z «=:=» «m:${F.n(x * x + y * y)} = ${F.rootb(x * x + y * y)}^{\,2}»`,
         ];
       },
     },
@@ -128,7 +128,14 @@ export const BASE = [
         const X = F.X;
         const { a, b, c } = v;
         const co = (k) => (X.eq(k, X.ONE) ? '' : F.p(k));
-        const term = (k, tail) => (X.eq(k, X.ZERO) ? R`+ 0${tail}` : F.isReal(k) && k.re < 0 ? R`- ${X.eq(k, X.C(-1)) && tail ? '' : F.n(-k.re)}${tail}` : R`+ ${X.eq(k, X.ONE) && tail ? '' : F.p(k)}${tail}`);
+        // A term with its sign. A zero term is left out, so b = 0 does not print "+ 0z".
+        const zero = (k) => F.c(k) === '0';
+        const term = (k, tail) => {
+          if (zero(k)) return '';
+          const t = F.t(k);
+          return tail && (t === '+ 1' || t === '- 1') ? `${t[0]} ${tail}` : `${t}${tail}`;
+        };
+        const piece = (key, tex) => (tex ? `«${key}:${tex}»` : '');
         const ba = X.div(b, a);
         const ca = X.div(c, a);
         const k = X.div(X.mul(b, b), X.scale(X.mul(a, a), 4));
@@ -139,12 +146,12 @@ export const BASE = [
         const r1 = X.div(X.add(X.neg(b), s), X.scale(a, 2));
         const r2 = X.div(X.sub(X.neg(b), s), X.scale(a, 2));
         return [
-          R`«a:${co(a)}»«z2:z^2» «bz:${term(b, 'z')}» «c:${term(c, '')}» «=:=» «o:0»`,
-          R`«z2:z^2» «bz:${term(ba, 'z')}» «=:=» «c:${F.c(X.neg(ca))}»`,
-          R`«z2:z^2» «bz:${term(ba, 'z')}» «k1:${term(k, '')}» «=:=» «k2:${F.c(k)}» «c:${term(X.neg(ca), '')}»`,
-          R`«sq:\left(z ${term(half, '')}\right)^{2}» «=:=» «D:${F.c(rhs)}»`,
-          R`«zz:z» «h:${term(half, '')}» «=:=» «D:\pm\,${F.p(X.sqrt(rhs))}»`,
-          R`«zz:z» «=:=» «h:${F.c(X.neg(half))}» «D:\pm\,${F.p(X.sqrt(rhs))}» «r:\;=\; ${F.c(r1)} \ \text{ or } \ ${F.c(r2)}»`,
+          R`«a:${co(a)}»«z2:z^2» ${piece('bz', term(b, 'z'))} ${piece('c', term(c, ''))} «=:=» «o:0»`,
+          R`«z2:z^2» ${piece('bz', term(ba, 'z'))} «=:=» «c:${F.c(X.neg(ca))}»`,
+          R`«z2:z^2» ${piece('bz', term(ba, 'z'))} ${piece('k1', term(k, ''))} «=:=» ${zero(k) ? R`«c:${F.c(X.neg(ca))}»` : R`«k2:${F.c(k)}» ${piece('c', term(X.neg(ca), ''))}`}`,
+          R`«sq:${zero(half) ? 'z^{2}' : R`\left(z ${term(half, '')}\right)^{2}`}» «=:=» «D:${F.c(rhs)}»`,
+          R`«zz:z» ${piece('h', term(half, ''))} «=:=» «D:\pm\,${F.p(X.sqrt(rhs))}»`,
+          R`«zz:z» «=:=» ${zero(half) ? '' : R`«h:${F.c(X.neg(half))}»`} «D:\pm\,${F.p(X.sqrt(rhs))}» «r:\;=\; ${F.c(r1)} \ \text{ or } \ ${F.c(r2)}»`,
         ];
       },
     },
@@ -168,16 +175,17 @@ export const BASE = [
       steps: (v, F) => {
         const X = F.X;
         const { a, b } = v;
-        const m = (k) => (X.eq(k, X.ZERO) ? 'z' : F.isReal(k) && k.re < 0 ? `z + ${F.n(-k.re)}` : `z - ${F.p(k)}`);
+        const m = (k) => (X.eq(k, X.ZERO) ? 'z' : `z ${F.m(k)}`);
+        const mb = (k) => (X.eq(k, X.ZERO) ? 'z' : `(${m(k)})`);
         const d = X.sub(a, b);
         const A = X.inv(d);
         return [
-          R`\frac{«one:1»}{«fa:(${m(a)})»«fb:(${m(b)})»} «=:=» \frac{«A:A»}{«da:${m(a)}»} + \frac{«B:B»}{«db:${m(b)}»}`,
-          R`«one:1» «=:=» «A:A»«fb:(${m(b)})» + «B:B»«fa:(${m(a)})»`,
+          R`\frac{«one:1»}{«fa:${mb(a)}»\,«fb:${mb(b)}»} «=:=» \frac{«A:A»}{«da:${m(a)}»} + \frac{«B:B»}{«db:${m(b)}»}`,
+          R`«one:1» «=:=» «A:A»\,«fb:${mb(b)}» + «B:B»\,«fa:${mb(a)}»`,
           R`«one:1» «=:=» «A:A»«fb:\cdot ${F.p(d)}» + «B:B»\cdot«fa:0»`,
           R`«A:A» «=:=» \frac{«one:1»}{«fb:${F.c(d)}»}`,
           R`«A:A = ${F.c(A)}», \qquad «B:B = ${F.c(X.neg(A))}»`,
-          R`\frac{1}{(${m(a)})(${m(b)})} «=:=» «A:${F.p(A)}»\left(\frac{1}{${m(a)}} «B:-» \frac{1}{${m(b)}}\right)`,
+          R`\frac{1}{${mb(a)}\,${mb(b)}} «=:=» «A:${F.p(A)}»\left(\frac{1}{${m(a)}} «B:-» \frac{1}{${m(b)}}\right)`,
         ];
       },
     },

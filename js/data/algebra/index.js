@@ -18,7 +18,7 @@ export const THREADS = Object.freeze([
   { id: 'same', name: 'Same thing, rewritten', tone: '--seam', dash: '', blurb: 'No new operation: the same form in another costume, or carried to a wider set of numbers.' },
 ]);
 
-const V = { C: 'C', re: 'real', pos: 'pos', ang: 'angle', int: 'int', disk: 'disk' };
+const V = { C: 'C', re: 'real', pos: 'pos', ang: 'angle', int: 'int', disk: 'disk', cut: 'cut' };
 
 export const NODES = Object.freeze([
   // ------------------------------------------------------------------------------------------- additive
@@ -113,8 +113,8 @@ export const NODES = Object.freeze([
     concepts: ['exponent-rules'],
     identities: [
       { tex: R`x^m\,x^n = x^{m+n}`, note: 'Multiplying powers **adds** exponents.', eq: ['x^m*x^n', 'x^(m + n)'], vars: { x: V.C, m: V.int, n: V.int } },
-      { tex: R`\left(x^m\right)^n = x^{mn}`, note: 'A power of a power **multiplies** exponents.', eq: ['(x^m)^n', 'x^(m*n)'], vars: { x: V.C, m: V.int, n: V.int } },
-      { tex: R`(xy)^n = x^n\,y^n`, eq: ['(x*y)^n', 'x^n*y^n'], vars: { x: V.C, y: V.C, n: V.int } },
+      { tex: R`\left(x^m\right)^n = x^{mn} \quad (m, n \text{ integers})`, note: 'A power of a power **multiplies** exponents.', eq: ['(x^m)^n', 'x^(m*n)'], vars: { x: V.C, m: V.int, n: V.int } },
+      { tex: R`(xy)^n = x^n\,y^n \quad (n \text{ an integer})`, eq: ['(x*y)^n', 'x^n*y^n'], vars: { x: V.C, y: V.C, n: V.int } },
     ], morphs: ['repeat', 'de-moivre'], stations: [{ id: 'powers', label: 'Powers' }, { id: 'powermap', label: 'The power map' }] },
   { id: 'root-x', family: 'power', tex: R`\sqrt[n]{x}`, name: 'A root', words: 'root square root nth root radical x^(1/n)',
     blurb: 'The inverse of a power. In $\\mathbb{C}$ it has $n$ answers, evenly spaced round a circle; the principal root is the one from the principal angle.',
@@ -173,8 +173,8 @@ export const NODES = Object.freeze([
     blurb: 'The inverse of $e^x$: it turns multiplying back into adding.',
     concepts: ['ln-rules', 'monotone-exp-ln'],
     identities: [
-      { tex: R`\ln(ab) = \ln a + \ln b`, eq: ['ln(a*b)', 'ln(a) + ln(b)'], vars: { a: V.pos, b: V.pos } },
-      { tex: R`\ln\left(a^x\right) = x\ln a`, eq: ['ln(a^x)', 'x*ln(a)'], vars: { a: V.pos, x: V.re } },
+      { tex: R`\ln(ab) = \ln a + \ln b \quad (a, b > 0)`, note: 'Real and positive only. For $\\operatorname{Log}$ the two sides can differ by $2\\pi i$.', eq: ['ln(a*b)', 'ln(a) + ln(b)'], vars: { a: V.pos, b: V.pos } },
+      { tex: R`\ln\left(a^x\right) = x\ln a \quad (a > 0,\ x \text{ real})`, eq: ['ln(a^x)', 'x*ln(a)'], vars: { a: V.pos, x: V.re } },
       { tex: R`e^{\ln a} = a, \qquad \ln\left(e^x\right) = x`, eq: [['exp(ln(a))', 'a'], ['ln(exp(x))', 'x']], vars: { a: V.pos, x: V.re } },
     ], morphs: ['log-product'], stations: [{ id: 'log', label: 'Log' }] },
   { id: 'a-to-x', family: 'explog', tex: R`a^x = e^{x\ln a}`, name: 'Any base', words: 'base exponential a^x',
@@ -202,7 +202,7 @@ export const NODES = Object.freeze([
       { tex: R`\left|e^{i\theta}\right| = 1, \qquad \overline{e^{i\theta}} = e^{-i\theta}`, eq: [['abs(exp(i*t))', '1'], ['conj(exp(i*t))', 'exp(-i*t)']], vars: { t: V.ang } },
     ], morphs: ['euler-series', 'polar-form'], stations: [{ id: 'addresses', label: 'Two addresses' }, { id: 'exp', label: 'e^z' }] },
   { id: 'sin-cos', family: 'periodic', tex: R`\sin z,\ \cos z`, name: 'Sine and cosine', words: 'sin cos trig trigonometric',
-    blurb: 'The two coordinates of a point going round the unit circle. For complex $z$ they are **defined** by exponentials.',
+    blurb: 'The two coordinates of a point going round the unit circle. For complex $z$ the book defines them by power series; the exponential forms below are equivalent.',
     concepts: ['unit-circle-values'],
     identities: [
       { tex: R`\sin z = \frac{e^{iz} - e^{-iz}}{2i}, \qquad \cos z = \frac{e^{iz} + e^{-iz}}{2}`, eq: [['sin(z)', '(exp(i*z) - exp(-i*z))/(2*i)'], ['cos(z)', '(exp(i*z) + exp(-i*z))/2']], vars: { z: V.C } },
@@ -260,7 +260,7 @@ export const NODES = Object.freeze([
     concepts: ['derivative', 'analytic', 'entire', 'exp-entire', 'log-derivative'],
     identities: [
       { tex: R`\frac{d}{dz}z^n = n z^{n-1}`, eq: ['d(z, z^n)', 'n*z^(n - 1)'], vars: { z: V.C, n: V.int } },
-      { tex: R`\frac{d}{dz}e^z = e^z, \qquad \frac{d}{dz}\operatorname{Log} z = \frac1z`, eq: [['d(z, exp(z))', 'exp(z)'], ['d(z, Log(z))', '1/z']], vars: { z: 'pos' } },
+      { tex: R`\frac{d}{dz}e^z = e^z, \qquad \frac{d}{dz}\operatorname{Log} z = \frac1z \ \ (z \text{ not } 0 \text{ and not on the negative real axis})`, eq: [['d(z, exp(z))', 'exp(z)'], ['d(z, Log(z))', '1/z']], vars: { z: V.cut } },
       { tex: R`(fg)' = f'g + fg'`, eq: ['d(z, z^3*exp(z))', '3*z^2*exp(z) + z^3*exp(z)'], vars: { z: V.C } },
     ], morphs: ['derivative-zn'], stations: [{ id: 'derivative', label: 'The derivative is a move' }] },
   { id: 'integral', family: 'calculus', tex: R`\int_a^b f(t)\,dt`, name: 'The integral', words: 'integral antiderivative ftc fundamental theorem',
@@ -325,7 +325,7 @@ export const NODES = Object.freeze([
     concepts: ['geometric-series', 'real-geometric-sum'],
     identities: [
       { tex: R`\sum_{n=0}^{\infty} z^n = \frac{1}{1 - z} \quad (|z| < 1)`, eq: ['sum(n, 0, 400, z^n)', '1/(1 - z)'], vars: { z: V.disk } },
-      { tex: R`1 + z + \dots + z^{n} = \frac{1 - z^{n+1}}{1 - z}`, eq: ['sum(k, 0, n, z^k)', '(1 - z^(n + 1))/(1 - z)'], vars: { z: V.C, n: V.int } },
+      { tex: R`1 + z + \dots + z^{n} = \frac{1 - z^{n+1}}{1 - z} \quad (z \ne 1)`, eq: ['sum(k, 0, n, z^k)', '(1 - z^(n + 1))/(1 - z)'], vars: { z: V.C, n: V.int } },
       { tex: R`\sum_{n=0}^{\infty} c\,r^n = \frac{c}{1 - r} \quad (|r| < 1)`, eq: ['sum(n, 0, 400, c*r^n)', 'c/(1 - r)'], vars: { c: V.C, r: V.disk } },
     ], morphs: ['geo-sum', 'geo-expand'], stations: [{ id: 'series', label: 'Series' }] },
   { id: 'ratio-test', family: 'series', tex: R`L = \lim\left|\dfrac{\zeta_{n+1}}{\zeta_n}\right|`, name: 'The ratio test', words: 'ratio test d alembert converge',
@@ -429,12 +429,13 @@ export const NODES = Object.freeze([
       { tex: R`\log z = \ln|z| + i(\operatorname{Arg} z + 2k\pi)`, eq: ['exp(ln(abs(z)) + i*(Arg(z) + 2*k*pi))', 'z'], vars: { z: V.C, k: V.int } },
       { tex: R`e^{\operatorname{Log} z} = z \quad (z \ne 0)`, note: 'Always. The other way, $\\operatorname{Log}(e^z) = z$, only when $-\\pi < \\operatorname{Im} z \\le \\pi$.', eq: ['exp(Log(z))', 'z'], vars: { z: V.C } },
       { tex: R`\operatorname{Log}(-1) = i\pi, \qquad \operatorname{Log}(i) = \tfrac{i\pi}{2}`, eq: [['Log(-1)', 'i*pi'], ['Log(i)', 'i*pi/2']] },
+      { tex: R`\operatorname{Log}(z_1 z_2) = \operatorname{Log} z_1 + \operatorname{Log} z_2 + 2k\pi i, \quad k \in \{-1, 0, 1\}`, note: 'Equal only when $\\operatorname{Arg} z_1 + \\operatorname{Arg} z_2$ stays in $(-\\pi, \\pi]$.', eq: ['exp(Log(a*b))', 'exp(Log(a) + Log(b))'], le: ['abs(Log(a*b) - Log(a) - Log(b))', '2*pi'], vars: { a: V.C, b: V.C } },
     ], morphs: ['log-def', 'solve-exp'], stations: [{ id: 'log', label: 'Log' }] },
   { id: 'z-to-c', family: 'complex', tex: R`z^c = e^{c\operatorname{Log} z}`, name: 'A complex power', words: 'complex power z^c i^i principal value',
     blurb: 'A power with any complex exponent, defined through exp and Log.',
     concepts: ['exp-log-inverse'],
     identities: [
-      { tex: R`z^c = e^{c\operatorname{Log} z}`, eq: ['z^c', 'exp(c*Log(z))'], vars: { z: V.C, c: V.C } },
+      { tex: R`z^c = e^{c\operatorname{Log} z} \quad (z \ne 0,\ \text{principal value})`, eq: ['z^c', 'exp(c*Log(z))'], vars: { z: V.C, c: V.C } },
       { tex: R`i^i = e^{i\cdot i\pi/2} = e^{-\pi/2}`, note: 'A real number.', eq: ['i^i', 'exp(-pi/2)'] },
     ], morphs: ['complex-power'], stations: [{ id: 'log', label: 'Log' }] },
   { id: 'roots-unity', family: 'complex', tex: R`z^n = 1`, name: 'Roots of unity', words: 'roots of unity nth roots circle polygon',
