@@ -548,6 +548,12 @@ export function mount(el, ctx) {
     fnChips.appendChild(b);
   }
   controls.appendChild(fnChips);
+  // The same function with nothing hidden in colour: both planes stacked in one 3D volume (js/stations/volume.js).
+  const volumeLink = mk('a', 'station-link', { id: 'graph4d-volume-link', href: '#volume' }, 'See it as two planes in one volume');
+  volumeLink.style.cssText = 'display: inline-flex; margin-top: var(--space-2);';
+  const syncVolumeLink = () => volumeLink.setAttribute('href', ctx.href ? ctx.href('volume-' + FUNCS[state.fn].fnId) : '#volume-' + FUNCS[state.fn].fnId);
+  syncVolumeLink();
+  controls.appendChild(volumeLink);
   controls.appendChild(mk('p', 'g4-group-label', { id: 'graph4d-mode-label' }, 'Other shadows'));
   const modeChips = mk('div', 'chips', { role: 'group', 'aria-labelledby': 'graph4d-mode-label' });
   const landBtn = mk('button', 'chip', { type: 'button', id: 'graph4d-landscape', 'aria-pressed': 'false' }, 'Modulus landscape');
@@ -865,6 +871,7 @@ export function mount(el, ctx) {
     if (!Object.prototype.hasOwnProperty.call(FUNCS, id)) return;
     const F = FUNCS[id];
     state.fn = id;
+    syncVolumeLink();
     state.uv = F.angles.uv;
     state.yv = F.angles.yv;
     state.probe = { re: F.probe.re, im: F.probe.im };                 // a preset sets the function and its angles; the MODE is kept
