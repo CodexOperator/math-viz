@@ -369,6 +369,8 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
   let lastW = 0;
   try {
     ro = new ResizeObserver(() => {
+      // A caller may drop the player from the page without calling destroy() (a station that unmounts). Clean up then.
+      if (!root.isConnected) { destroy(); return; }
       const w = stage.clientWidth;
       if (!w || Math.abs(w - lastW) < 2) return;
       lastW = w;
@@ -405,21 +407,23 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     }
   } catch { /* no font loading API */ }
 
+  function destroy() {
+    if (state.dead) return;
+    state.dead = true;
+    stopAuto();
+    settleNow();
+    if (ro) ro.disconnect();
+    try { if (document.fonts) document.fonts.removeEventListener('loadingdone', refit); } catch { /* nothing to remove */ }
+    root.remove();
+    if (!--styleUsers && dropStyle) { dropStyle(); dropStyle = null; }
+  }
+
   return {
     el: root,
     go: (n) => go(n - 1),
     play: playAll,
     step: () => state.i + 1,
     plain: () => plainTex(texOf(state.i)),
-    destroy() {
-      if (state.dead) return;
-      state.dead = true;
-      stopAuto();
-      settleNow();
-      if (ro) ro.disconnect();
-      try { if (document.fonts) document.fonts.removeEventListener('loadingdone', refit); } catch { /* nothing to remove */ }
-      root.remove();
-      if (!--styleUsers && dropStyle) { dropStyle(); dropStyle = null; }
-    },
+    destroy,
   };
 }

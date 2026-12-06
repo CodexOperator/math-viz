@@ -550,7 +550,8 @@ export function mount(el, ctx) {
   }
   const routeNow = () => {
     const s = state.sel;
-    if (s && s.kind === 'node') return state.morph && morphHome(state.morph) === s.id ? `${s.id}.${state.morph}` : s.id;
+    // The derivation on the stage stays in the address when it belongs to the form: its home, one it lists, or a move from it.
+    if (s && s.kind === 'node') return state.morph && (morphHome(state.morph) === s.id || morphsOfNode(nodeById.get(s.id)).includes(state.morph)) ? `${s.id}.${state.morph}` : s.id;
     if (s && s.kind === 'family') return s.id;
     if (s && s.kind === 'edge') { const e = edgeEls[s.id].e; return e.morph ? `${e.from}.${e.morph}` : e.from; }
     if (state.thread) return `thread.${state.thread}`;

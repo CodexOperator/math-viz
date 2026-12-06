@@ -463,6 +463,7 @@ export function mount(el, ctx) {
   }
   function stopLift(landed = false) {
     state.lifting = false;
+    if (!state.playing && !drag) toneOff();                  // a travel that ended during the lift left its tone for the lift to end
     if (landed) cue('arrive');
     syncClocks();
   }
