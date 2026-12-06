@@ -371,6 +371,31 @@ body[data-nav-open="true"] {
   transform: rotate(45deg);
 }
 
+/* Safari (through 17) keeps its own triangle on a summary that is display:flex or grid, where the other browsers drop
+   it. Without this rule the folds that draw their own chevron show two marks there, and the plain ones show a mark
+   only in Safari. Every summary below is flex, inline-flex or grid; the folds that keep the browser's triangle
+   ("Show the answer" in the Test 1 places) are list items and are not listed. */
+.colour-key summary::-webkit-details-marker,
+.error-details summary::-webkit-details-marker,
+.hw-book-fold > summary::-webkit-details-marker,
+.hw-index-fold > summary::-webkit-details-marker,
+.proc-steps summary::-webkit-details-marker,
+.media-summary::-webkit-details-marker,
+.pc-plain summary::-webkit-details-marker,
+.rhh-banner-more > summary::-webkit-details-marker,
+.rhh-floor-places > summary::-webkit-details-marker,
+.rhh-fold > summary::-webkit-details-marker,
+.rhh-claim summary::-webkit-details-marker,
+.rhh-more > details > summary::-webkit-details-marker,
+.trick-whybox > summary::-webkit-details-marker,
+.trick-problems > summary::-webkit-details-marker,
+.mm-then > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Safari before 18.2 has no scrollbar-width: the filter row of the tricks hides its bar this way there. */
+#tricks-threads::-webkit-scrollbar { display: none; }
+
 .colour-key-list {
   display: grid;
   gap: var(--space-2) var(--space-4);
@@ -653,6 +678,10 @@ textarea {
 }
 
 textarea { padding: var(--space-2); }
+/* Safari draws a search field as its own rounded pill with a magnifier inside and ignores the border and radius set
+   above. As a plain text field it matches the other fields; the clear button of the browser stays. */
+input[type="search"] { -webkit-appearance: textfield; appearance: textfield; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 input[type="number"], input.num { width: 7.5rem; font-family: var(--font-mono); }
 input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 
@@ -1112,6 +1141,10 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
   :root:not([data-focus="t1"]) .viz .plane-btn { position: relative; --hit: 44; }
   :root:not([data-focus="t1"]) .viz .plane-btn::after { content: ""; position: absolute; inset: -5px -2px; }
   .site-title { min-height: var(--tap); }
+  /* The view switches (List / One at a time, Deck / Grid, Solutions shown / hidden) and the jump rows of the guide and the bank. */
+  main .seg > button, main .guide-jump a, main .bank-jump button { min-height: var(--tap); }
+  /* The trick numbers of a bank card, like the ones of a place card above: padding all round makes the number a thumb-sized target. */
+  main .bank-related a[data-ref^="trick:"] { display: inline; padding: 0.6rem 0.45rem; }
 }
 .pcard-tick input[type="checkbox"] { width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--accent); }
 .hk-hero-presets-wrap { position: relative; min-width: 0; }
@@ -1138,7 +1171,7 @@ sup.prose-sup { font-size: 0.85em; line-height: 0; }
    gets a 44px tall target: an invisible ::after stretches the hit area above and below each one. */
 @media (max-width: 47.99rem) {
   :root[data-focus="t1"] main :is(a.chip, summary) { position: relative; }
-  :root[data-focus="t1"] main a.chip::after { content: ""; position: absolute; inset: -6px 0; }
+  :root[data-focus="t1"] main a.chip::after { content: ""; position: absolute; inset: -7px 0; }
   /* Not the Watch panels: their summary is already tall, and its ::after is the open/close chevron (css/media.css). */
   :root[data-focus="t1"] main summary:not(.media-summary)::after { content: ""; position: absolute; inset: -9px 0; }
 }

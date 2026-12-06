@@ -23,6 +23,12 @@ export const PRESETS = {
   },
 };
 const EDGE = ['--cart', '--polar', '--input', '--output'];
+// Is the plane point z on the canvas (pad px inside its edge)? A word whose point is off the canvas would be pulled back
+// to the edge, where it names nothing and can end up under the zoom buttons.
+function onCanvas(p, z, pad = 4) {
+  const q = p.toPixel(z), { w, h } = p.getSize();
+  return Number.isFinite(q.x) && Number.isFinite(q.y) && q.x >= pad && q.x <= w - pad && q.y >= pad && q.y <= h - pad;
+}
 
 export function mount(host, { ctx, preset } = {}) {
   const key = PRESETS[preset] ? preset : 'strip';
@@ -54,8 +60,9 @@ export function mount(host, { ctx, preset } = {}) {
     drawPolygonFill(c, p, [C(-50, -Math.PI), C(50, -Math.PI), C(50, Math.PI), C(-50, Math.PI)], { color: '--cart', alpha: 0.07 });
     drawSegment(c, p, C(-50, Math.PI), C(50, Math.PI), { color: '--seam', width: 1.2 });
     drawSegment(c, p, C(-50, -Math.PI), C(50, -Math.PI), { color: '--seam', width: 1.2, dash: [5, 4] });
-    drawLabel(c, p, C(p.getView().center.re - p.getView().unitsAcross * 0.45, Math.PI), 'y = π', { color: '--seam', dx: 4, dy: -5 });
-    drawLabel(c, p, C(p.getView().center.re - p.getView().unitsAcross * 0.45, -Math.PI), 'y = −π', { color: '--seam', dx: 4, dy: 14 });
+    const edgeX = p.getView().center.re - p.getView().unitsAcross * 0.45;
+    if (onCanvas(p, C(edgeX, Math.PI))) drawLabel(c, p, C(edgeX, Math.PI), 'y = π', { color: '--seam', dx: 4, dy: -5 });
+    if (onCanvas(p, C(edgeX, -Math.PI))) drawLabel(c, p, C(edgeX, -Math.PI), 'y = −π', { color: '--seam', dx: 4, dy: 14 });
     if (P.rect) {
       const r = P.rect;
       const pts = [C(r.x0, r.y0), C(r.x1, r.y0), C(r.x1, r.y1), C(r.x0, r.y1)];
@@ -74,6 +81,7 @@ export function mount(host, { ctx, preset } = {}) {
     drawSegment(c, p, C(-60, z.im), C(60, z.im), { color: '--cart', width: 2, dash: [6, 4] });
     for (const k of [-2, -1, 1, 2]) {
       const g = C(z.re, z.im + TAU * k);
+      if (!onCanvas(p, g)) continue;        // a copy outside the view gets no dot and no name
       c.save(); c.globalAlpha = 0.4;
       drawDot(c, p, g, { color: '--input', radius: 5, label: `z ${k > 0 ? '+' : '−'} ${2 * Math.abs(k)}πi` });
       c.restore();
