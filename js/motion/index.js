@@ -308,7 +308,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
 
   // ---------------------------------------------------------------- environment: size, theme, visibility
   let ro = null;
-  try { ro = new ResizeObserver(() => { const w = stage.clientWidth; if (w && Math.abs(w - cssW) > 1) { size(); draw(); } }); ro.observe(stage); } catch { ro = null; }
+  try { ro = new ResizeObserver(() => { if (gone()) return; const w = stage.clientWidth; if (w && Math.abs(w - cssW) > 1) { size(); draw(); } }); ro.observe(stage); } catch { ro = null; }
   let io = null;
   try {
     io = new IntersectionObserver((entries) => { for (const en of entries) { state.visible = en.isIntersecting; if (state.visible) { draw(); kick(); } } }, { threshold: 0.05 });
