@@ -50,7 +50,7 @@ jobs:
       - name: Build the site folder
         run: |
           mkdir -p site
-          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'README.md' src/ site/
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'README.md' src/ site/
           touch site/.nojekyll
           printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/version.json
 
