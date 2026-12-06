@@ -174,6 +174,9 @@ export const STATIONS_T2 = [
   tool2(36, 'mindmap', 'The Mind-Map', './stations/mindmap.js', [], 'How every concept feeds the next, from real-number rules up to Cauchy and Liouville.'),
   tool2(37, 'bank', 'The Problem Bank', './stations/bank.js', ['T4', 'T5', 'T6'], 'Every problem with step-by-step reveals: the professor’s review set, homework and lecture examples.'),
   tool2(38, 'guide', 'The Study Guide', './stations/guide.js', [], 'The study guide, generated from the same data as the Google Doc.'),
+  tool2(39, 'algebra', 'The Algebra Map', './stations/algebra.js', [], 'Every algebraic form from x and 1/x up to e^z and power series, colour-coded by family, with each move animated.'),
+  tool2(40, 'volume', 'Two Planes, One Volume', './stations/volume.js', [], 'The z-plane below and the w-plane above in one 3D space: every input point sends a ray to its image.'),
+  tool2(41, 'flow', 'The Function as a Fluid', './stations/flow.js', [], 'A function drawn on the GPU: live domain colouring and thousands of particles carried by its flow.'),
 ];
 // The Riemann Hypothesis focus (experimental): eleven places, all drawn by the generic place page.
 const plainTex = (t) => String(t || '').replace(/\$/g, '').replace(/\\operatorname\{([^}]*)\}/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();

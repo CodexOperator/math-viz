@@ -16,6 +16,8 @@ const T1_PLACES = ['addresses', 'arithmetic', 'distance', 'staircase', 'powers',
   'powermap', 'principal-root', 'branches', 'reciprocal', 'limits', 'derivative', 'cauchy-riemann'];
 const T2_PLACES = ['sequences', 'series', 'disk', 'exp', 'log', 'tintegral', 'contour', 'ml', 'goursat', 'ftc', 'cif', 'liouville'];
 const T2_TOOLS = ['tricks', 'procedures', 'proofs', 'mindmap', 'bank', 'guide'];
+// The explore places: the same mathematics as moving pictures. Shown in every focus.
+const EXPLORE = ['algebra', 'volume', 'flow'];
 
 // The colour key. `key` names a swatch the UI already knows how to draw (see index.html #colour-key):
 // cart, polar, input, output, ramp, arg-home, arg-ghost, seam, bad, threads.
@@ -67,6 +69,7 @@ export const FOCI = [
       { part: 'III', title: 'Motions', note: 'Chapter 2', stations: ['mappings', 'linear', 'powermap', 'principal-root', 'branches', 'reciprocal', 'limits'] },
       { part: 'IV', title: 'Zoom', note: 'Chapter 3', stations: ['derivative', 'cauchy-riemann'] },
       { part: 'V', title: 'The diary and the index', note: 'Lab, 4D, problems', stations: ['lab', 'graph4d', 'problems', 'mindmap'] },
+      { part: 'XI', title: 'Explore', note: 'Moving pictures', stations: EXPLORE },
     ],
     colourKey: KEY_T1,
   },
@@ -84,6 +87,7 @@ export const FOCI = [
       { part: 'VIII', title: 'Walks along paths', note: '6.1, 6.2', stations: ['tintegral', 'contour', 'ml'] },
       { part: 'IX', title: 'Loops and singular points', note: '6.3–6.6', stations: ['goursat', 'ftc', 'cif', 'liouville'] },
       { part: 'X', title: 'The toolkit', note: 'Tools', stations: T2_TOOLS },
+      { part: 'XI', title: 'Explore', note: 'Moving pictures', stations: EXPLORE },
     ],
     colourKey: KEY_T2,
   },
@@ -105,6 +109,7 @@ export const FOCI = [
       { part: 'VIII', title: 'Walks along paths', note: '6.1, 6.2', stations: ['tintegral', 'contour', 'ml'] },
       { part: 'IX', title: 'Loops and singular points', note: '6.3–6.6', stations: ['goursat', 'ftc', 'cif', 'liouville'] },
       { part: 'X', title: 'The toolkit', note: 'Both tests', stations: [...T2_TOOLS, 'lab', 'graph4d', 'problems'] },
+      { part: 'XI', title: 'Explore', note: 'Moving pictures', stations: EXPLORE },
     ],
     colourKey: KEY_T2,
   },
@@ -122,6 +127,7 @@ export const FOCI = [
       { ...RH_PARTS[0], note: 'n^(−s)', stations: ['home', ...RH_PARTS[0].stations] },
       ...RH_PARTS.slice(1).map((p, i) => ({ ...p, note: ['ζ, the mirror', 'loops, primes', 'four steps'][i] || '' })),
       { part: 'X', title: 'The toolkit', note: 'Course tools, plus RH', stations: T2_TOOLS },
+      { part: 'XI', title: 'Explore', note: 'Moving pictures', stations: EXPLORE },
     ],
     colourKey: KEY_RH,
   },
