@@ -2,7 +2,8 @@
 //
 //   const f = compileExpr('1/(1 - z)');   f({ z: { re: 0.2, im: 0.1 } }) -> { re, im }
 //
-// Grammar: + - * / ^, unary minus, brackets, implicit product after a number or a closing bracket (2z, 2(z+1), (a)(b)),
+// Grammar: + - * / ^, unary minus, brackets, implicit product after a number or a closing bracket (2z, 2(z+1), (a)(b);
+// never with a number on the right, so "1 000" and "1.2.3" are errors, not products),
 // numbers, the constants i, e, pi, any other name as a variable, and
 //   exp ln Log sin cos tan sinh cosh sqrt abs Arg conj re im fact
 //   sum(n, a, b, expr)        expr summed for n = a .. b (whole numbers)
@@ -21,10 +22,19 @@ const FUNCS = {
   sinh: (a) => X.scale(X.sub(X.exp(a), X.exp(X.neg(a))), 0.5),
   cosh: (a) => X.scale(X.add(X.exp(a), X.exp(X.neg(a))), 0.5),
   abs: (a) => C(X.abs(a)), Arg: (a) => C(X.Arg(a)), re: (a) => C(a.re), im: (a) => C(a.im),
-  fact: (a) => { let p = 1; for (let k = 2; k <= Math.round(a.re); k++) p *= k; return C(p); },
+  fact: (a) => {
+    const n = Math.round(a.re);
+    if (!(n >= 0)) return C(NaN);
+    if (n > 170) return C(Infinity);          // 171! is past the largest double: no need to count up to n
+    let p = 1;
+    for (let k = 2; k <= n; k++) p *= k;
+    return C(p);
+  },
 };
 const BINDERS = new Set(['sum', 'prod', 'd', 'int', 'loop']);
 const CONSTS = { i: C(0, 1), e: C(Math.E), pi: C(Math.PI) };
+const MAX_TERMS = 1e5;   // sum( and prod( refuse more terms than this (a typed 1e9 would freeze the page)
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // "constructor" and "toString" are not names of ours
 
 function tokenize(src) {
   const out = [];
@@ -62,7 +72,7 @@ export function compileExpr(src) {
   }
   function startsAtom() {
     const t = peek();
-    return !!t && (t.t === 'id' || t.t === 'num' || (t.t === 'op' && t.v === '('));
+    return !!t && (t.t === 'id' || (t.t === 'op' && t.v === '('));
   }
   function term() {
     let left = unary();
@@ -106,6 +116,7 @@ export function compileExpr(src) {
         let acc = name === 'sum' ? C(0) : C(1);
         const lo = Math.round(a(env).re);
         const hi = Math.round(b(env).re);
+        if (!(hi - lo <= MAX_TERMS)) throw new Error(`${name}( from ${lo} to ${hi} has too many terms in: ${src}`);
         for (let k = lo; k <= hi; k++) acc = name === 'sum' ? X.add(acc, withVar(env, C(k))) : X.mul(acc, withVar(env, C(k)));
         return acc;
       };
@@ -153,10 +164,10 @@ export function compileExpr(src) {
     if (t.t === 'op' && t.v === '|') { const a = expr(); eat('|'); return (env) => C(X.abs(a(env))); }
     if (t.t === 'id') {
       if (BINDERS.has(t.v) && isOp('(')) return binder(t.v);
-      if (FUNCS[t.v] && isOp('(')) { p++; const a = expr(); eat(')'); const f = FUNCS[t.v]; return (env) => f(a(env)); }
-      if (CONSTS[t.v]) { const c = CONSTS[t.v]; return (env) => (env && env[t.v] !== undefined ? env[t.v] : c); }
+      if (own(FUNCS, t.v) && isOp('(')) { p++; const a = expr(); eat(')'); const f = FUNCS[t.v]; return (env) => f(a(env)); }
+      if (own(CONSTS, t.v)) { const c = CONSTS[t.v]; return (env) => (env && own(env, t.v) && env[t.v] !== undefined ? env[t.v] : c); }
       return (env) => {
-        const v = env ? env[t.v] : undefined;
+        const v = env && own(env, t.v) ? env[t.v] : undefined;
         if (v === undefined) throw new Error(`no value for "${t.v}" in: ${src}`);
         return typeof v === 'number' ? C(v) : v;
       };
