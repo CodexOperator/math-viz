@@ -2,6 +2,7 @@
 // problem cards (places, bank, proofs, guide) and procedure cards. Owner: UI agent (ARCHITECTURE 4.3, 4.6).
 import { h, rich, richEl, texBlock, refChip, refRow, trapList, titleEl, plainOf } from './rich.js';
 import { get, routeOf, resolveRef } from '../data/index.js';
+import { stepExtras } from './step-extras.js';
 
 export const PROGRESS2_KEY = 'progress2';
 const T1_PROGRESS_KEY = 'progress';
@@ -87,6 +88,8 @@ export function problemRungs(p, ctx) {
         if (s.tex) li.append(texBlock(s.tex));
         const why = refRow(s.refs, ctx, { label: 'Uses' });
         if (why) li.append(why);
+        const extras = stepExtras(`problem:${p.id}/${i + 1}`, { ctx });
+        if (extras) li.append(extras);
       },
     });
   });
@@ -195,6 +198,8 @@ export function procedureCard(proc, ctx, opts = {}) {
       if (chips) d.append(chips);
       li.append(d);
     }
+    const extras = stepExtras(`proc:${proc.id}/${i + 1}`, { ctx });
+    if (extras) li.append(extras);
     ol.append(li);
   });
   card.append(ol);

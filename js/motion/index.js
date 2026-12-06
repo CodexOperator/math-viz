@@ -71,6 +71,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   const reduced = prefersReducedMotion();
   const stepSize = Math.max(0.05, (hi - lo) / 8);
 
+  const api = {};
   const state = {
     t: t0, mode: 'loop', frozen: reduced || opts.autoplay === false, speed: Number(read('mv:motion.speed', '0.5')) || 0.5,
     u: 0.5, dir: 1, zoomOn: read('mv:motion.zoom', 'off') === 'on' && !!scene.focusAt, zoom: 0, visible: true, hold: 0, beat: null,
@@ -165,10 +166,13 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   }
 
   // ---------------------------------------------------------------- the clock
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, mounted = false, dead = false;
+  // A caller may drop the player from the page without calling destroy() (a card that re-renders). Clean up then.
+  const gone = () => { if (!dead && mounted && !root.isConnected) api.destroy(); return dead; };
   const running = () => !state.frozen && state.visible && !document.hidden && !reduced;
   function frame(now) {
     raf = 0;
+    if (gone()) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     const zt = state.zoomOn ? 1 : 0;
@@ -290,24 +294,20 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
     io = new IntersectionObserver((entries) => { for (const en of entries) { state.visible = en.isIntersecting; if (state.visible) { draw(); kick(); } } }, { threshold: 0.05 });
     io.observe(root);
   } catch { io = null; }
-  const onVis = () => { if (!document.hidden) kick(); };
+  const onVis = () => { if (!gone() && !document.hidden) kick(); };
   document.addEventListener('visibilitychange', onVis);
   off.push(() => document.removeEventListener('visibilitychange', onVis));
-  off.push(onThemeChange(() => { resetPalette(); draw(); }));
-  on(window, 'resize', () => { size(); draw(); });
+  off.push(onThemeChange(() => { if (gone()) return; resetPalette(); draw(); }));
+  on(window, 'resize', () => { if (gone()) return; size(); draw(); });
 
-  root.dataset.frozen = String(state.frozen);
-  size();
-  draw();
-  cue('snap');
-  kick();
-
-  return {
+  Object.assign(api, {
     el: root,
     seek: (t) => seek(t),
     freeze: (v = true) => setFrozen(v),
     state: () => ({ t: state.t, mode: state.mode, frozen: state.frozen, lo, hi, t0 }),
     destroy() {
+      if (dead) return;
+      dead = true;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       state.visible = false;
@@ -316,5 +316,14 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
       for (const f of off.splice(0)) { try { f(); } catch { /* already gone */ } }
       root.remove();
     },
-  };
+  });
+
+  root.dataset.frozen = String(state.frozen);
+  size();
+  draw();
+  cue('snap');
+  kick();
+
+  mounted = root.isConnected;
+  return api;
 }

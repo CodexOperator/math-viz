@@ -5,6 +5,7 @@
 // Routes: #procedures, #procedures-<id>, #procedures-all.
 import { h, rich, richEl, titleEl, refChip, refRow, trapList, addStyle, safe, plainOf } from '../core/rich.js';
 import { problemCard, dataTable } from '../core/reveal.js';
+import { stepExtras } from '../core/step-extras.js';
 import { get, list, problems, resolveRef } from '../data/index.js';
 import { focusById } from '../data/focus.js';
 
@@ -144,7 +145,7 @@ export function mount(el, ctx) {
     if (p.when) { const w = h('p', { class: 'proc-see' }, h('b', null, 'When you see')); rich(w, p.when, { append: true }); art.append(w); }
 
     const ol = h('ol', { class: 'proc-numbered', id: `${uid}-steps`, 'aria-label': 'Steps' });
-    (p.steps || []).forEach((s) => {
+    (p.steps || []).forEach((s, i) => {
       const li = h('li', null, richEl('div', { class: 'proc-do' }, s.do || ''));
       // One quiet line per step: why it is legal, then the definitions and theorems behind it as text links.
       const links = refLinks(s.refs);
@@ -154,6 +155,8 @@ export function mount(el, ctx) {
         if (links.length) { const span = h('span', { class: 'proc-refs' }, s.why ? ' ' : '', h('span', { class: 'proc-refs-label' }, 'See ')); links.forEach((a, i) => { if (i) span.append(' · '); span.append(a); }); because.append(span); }
         li.append(because);
       }
+      const extras = safe(() => stepExtras(`proc:${p.id}/${i + 1}`, { ctx }));
+      if (extras) li.append(extras);
       ol.append(li);
     });
     art.append(h('section', null, h('h3', null, 'Do this'), ol));

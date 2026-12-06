@@ -1,4 +1,4 @@
-// js/motion/style.js — the CSS of the moment player and of the "See it move" / "Watch the algebra" row.
+// js/motion/style.js — the CSS of the moment player.
 // Injected once with addStyle('motion', CSS). Tokens only: both themes come for free.
 export const CSS = `
 .mo { display: grid; gap: var(--space-2); min-width: 0; max-width: 46rem; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -42,19 +42,6 @@ export const CSS = `
   .mo-btn { padding: 0 0.7rem; }
   .mo-speed > button { padding: 0 0.6rem; }
 }
-@media print { .mo, .sx-row { display: none !important; } }
+@media print { .mo { display: none !important; } }
 
-/* The row of extras under a step: "See it move", "Watch the algebra". */
-.sx { display: grid; gap: var(--space-2); min-width: 0; margin-top: var(--space-2); }
-.sx-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.sx-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.3rem; padding: 0 0.8rem; border: 1.5px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
-.sx-btn:hover { background: var(--surface-2); }
-.sx-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sx-btn[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.sx-btn svg { width: 1rem; height: 1rem; flex: none; }
-.sx-btn[data-kind="move"] svg { color: var(--output); }
-.sx-btn[data-kind="algebra"] svg { color: var(--polar); }
-.sx-btn[aria-expanded="true"] svg { color: inherit; }
-.sx-host { min-width: 0; }
-.sx-host:empty { display: none; }
 `;

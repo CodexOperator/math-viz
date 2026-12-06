@@ -363,7 +363,7 @@ const expPoint = defScene({
     g.label([a / 2, 0], `a = ${num(a)}`, { color: 'cart', dy: b >= 0 ? 16 : -12, dx: -12 }).label([a, b / 2], `b = ${num(b)}`, { color: 'polar', dy: b >= 0 ? -4 : 12 });
     if (gh > 0) for (const k of [-1, 1]) { g.dot([a, b + TAU * k], { color: 'input', alpha: 0.5 * gh }); g.label([a, b + TAU * k], `z ${k > 0 ? '+' : '−'} 2πi`, { color: 'input', alpha: gh }); }
     g.dot([a, b], { color: 'input', r: 5 });
-    g.label([a, b], 'z', { color: 'input' });
+    g.label([a, b], 'z', { color: 'input', dy: b >= 0 ? -8 : 18 });
     const R = Math.max(Math.exp(a), 1) * 1.35;
     g.panel(1, 2, { c: [0, 0], r: R }, 'w = e^z').axes();
     g.circle([0, 0], 1, { color: 'seam', width: 1, dash: [3, 4], alpha: 0.7 });
