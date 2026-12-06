@@ -280,10 +280,10 @@ export const CSS = `
   .mm-zoom { flex-direction: row; gap: 0.25rem; }
   .mm-zbtn { width: 2.3rem; min-height: 2.5rem; }
   .mm-pairs-word { display: none; }
-  .mm-pairs-toggle { min-width: 2.5rem; justify-content: center; }
+  .mm-pairs-toggle { min-width: var(--tap); min-height: var(--tap); justify-content: center; }
   .mm-rail { display: none; }
-  .mm-level-select { display: block; flex: 1 1 3.6rem; min-width: 3.6rem; min-height: 2.5rem; padding: 0 0.4rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
-  .mm-side .mm-tool { flex: none; min-height: 2.5rem !important; padding: 0 0.6rem !important; font-size: 0.86rem; }
+  .mm-level-select { display: block; flex: 1 1 3.6rem; min-width: 3.6rem; min-height: var(--tap); padding: 0 0.4rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+  .mm-side .mm-tool { flex: none; min-height: var(--tap) !important; padding: 0 0.6rem !important; font-size: 0.86rem; }
   .mm-stage[data-panel="open"] .mm-list { padding-bottom: 9.5rem; }
   .mm-panel { position: fixed; z-index: 40; top: auto; left: 0; right: 0; bottom: 0; width: auto; display: flex; flex-direction: column; padding: 0 var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; border-width: 1px 0 0; border-top: 5px solid var(--tone, var(--border-strong)); box-shadow: 0 -6px 24px rgb(0 0 0 / 0.28); max-height: var(--mm-sheet-max, 62vh); }
   .mm-panel > * { flex: none; }
