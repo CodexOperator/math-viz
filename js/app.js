@@ -14,6 +14,7 @@ import { watchIds } from './core/ids.js';
 import { watchWideMath } from './core/fitmath.js';
 import { watchRangeFill } from './core/rangefill.js';
 import { captureAnchor, restoreAnchor, restoreScrollY, watchCompactHeader } from './core/anchor.js';
+import { scrollMemory } from './core/scroll-memory.js';
 
 export const SITE_TITLE = 'One Point, Two Addresses';
 
@@ -209,8 +210,10 @@ export function start() {
   }
 
   // Back and Forward return to where the reader was. Every history entry gets a key in history.state; the scroll offset
-  // of the entry on screen is kept in memory under that key and put back when the browser returns to it.
-  const scrollMemo = new Map();
+  // of the entry on screen is kept under that key (js/core/scroll-memory.js: in memory, and in sessionStorage so that a
+  // reload finds it too) and put back when the browser returns to it.
+  const scrollMemo = scrollMemory();
+  cleanups.push(scrollMemo.dispose);
   let entrySeq = 0;
   function entryKey() {
     try {
