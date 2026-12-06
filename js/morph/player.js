@@ -9,23 +9,28 @@ import { parseValue } from './calc.js';
 import { F } from './fmt.js';
 
 const CSS = `
-.mo{--mo-move:var(--cart);--mo-flip:var(--polar);--mo-cancel:var(--danger);--mo-grow:var(--input);--mo-size:1.22rem;
+.mo{-webkit-text-size-adjust:100%;text-size-adjust:100%;--mo-move:var(--cart);--mo-flip:var(--polar);--mo-cancel:var(--danger);--mo-grow:var(--input);--mo-size:1.22rem;
   position:relative;display:grid;gap:.55rem;padding:.9rem 1rem 1rem;border:1px solid var(--border);border-radius:var(--radius);
   background:var(--surface);color:var(--text);min-width:0;outline-offset:3px}
 .mo[data-compact="true"]{--mo-size:1.02rem;padding:.6rem .65rem .7rem;gap:.4rem}
 .mo-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .75rem;margin:0}
 .mo-title{margin:0;font:600 1.05rem/1.25 var(--font-display)}
 .mo-blurb{margin:0;color:var(--text-muted);font-size:.92rem;flex:1 1 16rem}
-.mo-stage{position:relative;display:grid;place-items:center;min-height:4.2rem;font-size:var(--mo-size);padding:.5rem 0;
+.mo>*{min-width:0}
+.mo-stage{position:relative;display:grid;min-width:0;contain:inline-size;place-items:center;min-height:4.2rem;font-size:var(--mo-size);padding:.5rem 0;
   border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-2) 55%,transparent);overflow-x:clip;touch-action:pan-y;cursor:pointer;
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .mo-layer{grid-area:1/1;max-width:none;white-space:nowrap;line-height:1.2}
-.mo-layer .katex-display{margin:0}
+.mo-layer .katex-display{margin:0;padding:0;max-width:none;overflow:visible}
 .mo-layer .katex-display>.katex{white-space:nowrap}
 .mo-layer [data-mk]{display:inline-block;transform-origin:50% 50%;will-change:transform,opacity}
 .mo-rest [data-mk]{visibility:hidden}
 .mo-tok{visibility:hidden}
 .mo-tok [data-mk]{visibility:visible}
+.mo-box{position:relative;min-width:0}
+/* The site shortens every transition to 0.01ms under reduced motion; a ruler must not transition at all. */
+.mo-measure,.mo-layer,.mo-layer *{transition:none !important}
+.mo-ruler{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}
 .mo-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:max-content;white-space:nowrap}
 .mo-measure .katex-display{margin:0}
 .mo-note{margin:0;min-height:2.6em;font-size:.95rem;line-height:1.35}
@@ -94,7 +99,7 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
 
   // ---------------------------------------------------------------- skeleton
   const stage = h('div', { class: 'mo-stage', title: 'Tap to step on' });
-  const measure = h('div', { class: 'mo-measure', 'aria-hidden': 'true' });
+  const measure = h('div', { class: 'mo-layer mo-measure', 'aria-hidden': 'true' });
   const sr = h('div', { class: 'mo-sr', 'aria-live': 'polite' });
   const count = h('span', { class: 'mo-count' });
   const noteText = h('span', null);
@@ -118,7 +123,7 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
   const bar = h('div', { class: 'mo-bar' }, bBack, bPlay, bFwd, bLoop, bVals, dots);
   const root = h('section', { class: 'mo', 'data-compact': compact ? 'true' : 'false', 'data-morph': morph.id, tabindex: '0', role: 'group', 'aria-label': `Algebra animation: ${morph.title}` },
     compact ? null : h('header', { class: 'mo-head' }, h('h3', { class: 'mo-title' }, morph.title), morph.blurb ? rich(h('p', { class: 'mo-blurb' }), morph.blurb) : null),
-    vals, warn, h('div', { style: 'position:relative;min-width:0' }, measure, stage), note, bar, sr);
+    vals, warn, h('div', { class: 'mo-box' }, h('div', { class: 'mo-ruler' }, measure), stage), note, bar, sr);
   host.append(root);
 
   // ---------------------------------------------------------------- the two tracks and their sizes
@@ -385,6 +390,20 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     if (autoplay) setTimeout(() => { if (!state.dead) playAll(); }, 450);
   }
 
+  // KaTeX's fonts arrive after the first measurement; widths taken in the fallback font are too small.
+  const refit = () => {
+    if (state.dead) return;
+    sizes.clear();
+    layout();
+    if (!state.busy) show();
+  };
+  try {
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(refit);
+      document.fonts.addEventListener('loadingdone', refit);
+    }
+  } catch { /* no font loading API */ }
+
   return {
     el: root,
     go: (n) => go(n - 1),
@@ -397,6 +416,7 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
       stopAuto();
       settleNow();
       if (ro) ro.disconnect();
+      try { if (document.fonts) document.fonts.removeEventListener('loadingdone', refit); } catch { /* nothing to remove */ }
       root.remove();
       if (!--styleUsers && dropStyle) { dropStyle(); dropStyle = null; }
     },
