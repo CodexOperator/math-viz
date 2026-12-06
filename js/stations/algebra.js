@@ -38,8 +38,11 @@ const SHORT = {
 const CSS = `
 .am-root{display:grid;gap:.75rem;min-width:0}
 .am-root .station-lede{max-width:48rem}
-.am-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem}
-.am-search{position:relative;flex:1 1 14rem;max-width:24rem}
+.am-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem 1.5rem;margin:0}
+.am-head-text{flex:1 1 22rem;min-width:0}
+.am-head h1{margin-bottom:.15rem}
+.am-head .station-lede{margin:0;font-size:1rem}
+.am-search{position:relative;flex:0 1 20rem;min-width:min(100%,14rem)}
 .am-search input{width:100%;min-height:var(--tap);padding:.35rem .8rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:inherit}
 .am-results{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:.25rem;list-style:none;max-height:19rem;overflow:auto;
   background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -75,6 +78,7 @@ const CSS = `
 .am-edge.is-flow{animation:am-flow 1.6s linear infinite}
 @keyframes am-flow{to{stroke-dashoffset:-56}}
 .am-arrow path{fill:var(--tone)}
+.am-root[data-lod="far"] .am-hit{pointer-events:none}
 .am-root[data-lod="far"] .am-edge{stroke-width:5;opacity:.5}
 .am-root[data-lod="far"] .am-edge[data-inner="true"]{opacity:0}
 .am-root[data-lod="far"] .am-edge.is-dim{opacity:.06}
@@ -100,9 +104,12 @@ const CSS = `
 .am-hero-name{font:700 66px/1.05 var(--font-display);color:var(--text);text-wrap:balance}
 .am-hero-n{font:500 42px/1 var(--font);color:var(--text-muted)}
 .am-root[data-lod="far"] .am-hero{opacity:1}
-.am-root[data-lod="far"] .am-fam{opacity:0;pointer-events:none}
+.am-root[data-lod="far"] .am-fam{display:none}
 .am-root[data-lod="far"] .am-disc{fill:color-mix(in srgb,var(--tone) 15%,var(--surface))}
-.am-hero.is-dim,.am-fam.is-dim{opacity:.3 !important}
+.am-root[data-lod="far"] .am-hero.is-dim{opacity:.3}
+.am-fam.is-dim{opacity:.3}
+.am-root[data-lod="far"] .am-node.is-end{visibility:visible;opacity:1;pointer-events:auto;transform:scale(2.1);z-index:2}
+.am-root[data-lod="far"] .am-elabel.is-key{display:block;transform:translate(-50%,-50%) scale(1.9);z-index:3}
 .am-elabel{position:absolute;transform:translate(-50%,-50%);padding:3px 10px;border-radius:999px;border:1.5px solid var(--tone);background:var(--surface);color:var(--text);
   font:500 14px/1.25 var(--font);white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 .am-elabel .katex{font-size:1.02em}
@@ -145,7 +152,7 @@ const CSS = `
 .am-stage>*{min-width:0}
 .am-stage{display:grid;gap:.5rem;min-width:0;scroll-margin-top:calc(var(--header-h) + .75rem)}
 .am-stage-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem}
-.am-stage-head h2{margin:0;font:700 1.05rem/1.2 var(--font-display)}
+.am-stage-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .am-stage-head .kicker{margin:0}
 .am-where{margin-left:auto}
 .am-gallery{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.2rem .8rem}
@@ -154,8 +161,11 @@ const CSS = `
 .am-gallery-fam{display:grid;gap:.35rem}
 .am-gallery-fam h4{margin:0;display:flex;align-items:center;gap:.4rem;font:700 .8rem/1 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
 @media ${PHONE}{
-  .am-wrap{height:min(70vh,36rem)}
-  .am-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
+  .am-wrap{height:min(72vh,36rem)}
+  .am-head .station-lede{display:none}
+  .am-search{flex:1 1 100%}
+  .am-zoom button{min-width:2.4rem;min-height:2.4rem}
+  .am-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-zoom{top:.5rem;right:.5rem;left:auto;bottom:auto}
   .am-hint{top:auto;bottom:.5rem;left:.5rem}
   .am-legend-row .kicker{min-width:0}
@@ -238,11 +248,10 @@ export function mount(el, ctx) {
   const state = { sel: null, thread: null, morph: null, player: null, playSeq: 0, lay: null, tall: false, lod: '', dead: false };
 
   // ---------------------------------------------------------------- skeleton
-  const header = h('header', { class: 'station-header' }, h('h1', null, 'The Algebra Map'),
-    h('p', { class: 'station-lede' }, 'Every form the course uses, from x + a up to power series, as one map. Colours are families. Lines are operations: tap one and watch the algebra move.'));
+  const lede = h('p', { class: 'station-lede' }, 'Every form the course uses, as one map. Colours are families, lines are operations. Tap a line and watch the algebra move.');
   const search = h('input', { type: 'search', id: 'algebra-search', placeholder: 'Find a form or a derivation', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'algebra-results', 'aria-autocomplete': 'list', 'aria-label': 'Find a form or a derivation' });
   const results = h('ul', { class: 'am-results', id: 'algebra-results', role: 'listbox', hidden: true });
-  const bar = h('div', { class: 'am-bar' }, h('div', { class: 'am-search' }, search, results));
+  const header = h('header', { class: 'station-header am-head' }, h('div', { class: 'am-head-text' }, h('h1', null, 'The Algebra Map'), lede), h('div', { class: 'am-search' }, search, results));
 
   const famChips = new Map();
   const famRow = h('div', { class: 'am-legend-row', role: 'group', 'aria-label': 'Families: the colours' }, h('span', { class: 'kicker' }, 'Families'));
@@ -285,7 +294,7 @@ export function mount(el, ctx) {
   const stage = h('section', { class: 'am-stage', id: 'algebra-stage', 'aria-labelledby': 'algebra-stage-title' }, h('div', { class: 'am-stage-head' }, h('span', { class: 'kicker' }, 'Now playing'), stageTitle, whereBtn), stageHost);
   const gallery = h('details', { class: 'am-gallery', id: 'algebra-gallery' }, h('summary', null, `All ${MORPHS.length} derivations`));
   const status = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  const root = h('div', { class: 'am-root', 'data-lod': 'far' }, header, bar, legend, wrap, stage, gallery, status);
+  const root = h('div', { class: 'am-root', 'data-lod': 'far' }, header, legend, wrap, stage, gallery, status);
   el.append(root);
 
   // ---------------------------------------------------------------- the drawing
@@ -363,7 +372,7 @@ export function mount(el, ctx) {
       const lod = v.k < LOD_FAR ? 'far' : 'near';
       if (lod !== state.lod) { state.lod = lod; root.dataset.lod = lod; hint.textContent = lod === 'far' ? 'Tap a family to open it' : 'Tap a form, or a line between two forms'; }
     },
-    onTap(target) {
+    onTap(target, ev) {
       if (!(target instanceof Element)) return;
       hint.style.opacity = '0';
       const n = target.closest('[data-node]');
@@ -372,13 +381,20 @@ export function mount(el, ctx) {
       if (ed && state.lod !== 'far') return selectEdge(Number(ed.dataset.edge));
       const f = target.closest('[data-family]');
       if (f) return selectFamily(f.dataset.family);
-      // The far view: a tap anywhere inside a disc opens that family.
+      // A tap that landed on a line or a gap: the disc under the finger still counts.
+      if (ev && Number.isFinite(ev.clientX)) {
+        const r = frame.getBoundingClientRect();
+        const v = vp.get();
+        const wx = (ev.clientX - r.left - v.x) / v.k;
+        const wy = (ev.clientY - r.top - v.y) / v.k;
+        for (const [id, c] of state.lay.fam) if (Math.hypot(wx - c.x, wy - c.y) <= DISC) { if (!(state.sel && state.sel.kind === 'family' && state.sel.id === id) || state.lod === 'far') selectFamily(id); return null; }
+      }
       return null;
     },
   });
   const inset = () => {
     if (panel.hidden) return { l: 0, t: 0, r: 0, b: 0 };
-    return isPhone() ? { l: 0, t: 0, r: 0, b: Math.min(panel.offsetHeight, frame.clientHeight * 0.62) } : { l: 0, t: 0, r: panel.offsetWidth + 12, b: 0 };
+    return isPhone() ? { l: 0, t: 0, r: 0, b: Math.min(panel.offsetHeight, frame.clientHeight * 0.54) } : { l: 0, t: 0, r: panel.offsetWidth + 12, b: 0 };
   };
   const fitAll = (animate = true) => vp.fit({ x: 0, y: 0, w: state.lay.W, h: state.lay.H }, { inset: inset(), pad: 8, maxK: 1, animate });
   function relayout() {
@@ -409,6 +425,7 @@ export function mount(el, ctx) {
     for (const [id, b] of nodeEls) {
       b.classList.toggle('is-dim', any && !nodesOn.has(id));
       b.classList.toggle('is-sel', !!sel && sel.kind === 'node' && sel.id === id);
+      b.classList.toggle('is-end', !!sel && sel.kind === 'edge' && (edgeEls[sel.id].e.from === id || edgeEls[sel.id].e.to === id));
       b.classList.toggle('is-near', any && nodesOn.has(id) && !(sel && sel.kind === 'node' && sel.id === id));
     }
     for (const ed of edgeEls) {
@@ -422,6 +439,7 @@ export function mount(el, ctx) {
         mini(ed.label, ed.e.op);
         html.append(ed.label);
       } else if (!want && ed.label) { ed.label.remove(); ed.label = null; }
+      if (ed.label) ed.label.classList.toggle('is-key', !!sel && sel.kind === 'edge' && sel.id === ed.i);
     }
     for (const f of ALGEBRA_FAMILIES) {
       const on = !any || famOn.has(f.id);
@@ -537,7 +555,7 @@ export function mount(el, ctx) {
     state.sel = { kind: 'node', id };
     nodePanel(n);
     paint();
-    if (fly) { const p = state.lay.node.get(id); vp.centerOn(p.x, p.y, { k: Math.max(0.82, Math.min(1.15, vp.get().k)), inset: inset(), animate: true }); }
+    if (fly) { const p = state.lay.node.get(id); const lo = isPhone() ? 0.6 : 0.82; vp.centerOn(p.x, p.y, { k: Math.max(lo, Math.min(lo + 0.33, vp.get().k)), inset: inset(), animate: true }); }
     if (!quiet) { cue('open'); status.textContent = `${n.name}, in ${famById.get(n.family).name}.`; }
     setRoute(routeNow());
   }
@@ -545,7 +563,7 @@ export function mount(el, ctx) {
     const f = famById.get(id);
     if (!f) return;
     state.sel = { kind: 'family', id };
-    familyPanel(f);
+    if (isPhone()) panel.hidden = true; else familyPanel(f);   // on a phone the family itself is the picture
     paint();
     const c = state.lay.fam.get(id);
     vp.fit({ x: c.x - DISC - 20, y: c.y - DISC - 34, w: 2 * DISC + 40, h: 2 * DISC + 60 }, { inset: inset(), pad: 6, maxK: 1.05, minK: LOD_FAR + 0.03, animate: true });
@@ -573,7 +591,7 @@ export function mount(el, ctx) {
     const a = state.lay.node.get(ed.e.from);
     const b = state.lay.node.get(ed.e.to);
     const box = { x: Math.min(a.x, b.x) - NODE_W, y: Math.min(a.y, b.y) - NODE_H, w: Math.abs(a.x - b.x) + 2 * NODE_W, h: Math.abs(a.y - b.y) + 2 * NODE_H };
-    vp.fit(box, { inset: inset(), pad: 14, maxK: 1.05, minK: LOD_FAR + 0.03, animate: true });
+    vp.fit(box, { inset: inset(), pad: 14, maxK: 1.05, animate: true });
     status.textContent = `${nodeById.get(ed.e.from).name} to ${nodeById.get(ed.e.to).name}.`;
     if (ed.e.morph && autoplay) play(ed.e.morph, ed.e.step || 0, { scroll: isPhone(), auto: !ed.e.step });
     setRoute(routeNow());
@@ -721,6 +739,7 @@ export function mount(el, ctx) {
     if (second && getMorph(second)) { startMorph = second; startStep = Number(third) || 0; }
     else { const own = morphsOfNode(nodeById.get(first)); if (own.length) startMorph = (nodeById.get(first).morphs || [])[0] || own[0]; }
   } else if (famById.has(first)) selectFamily(first, { quiet: true });
+  else if (first) { const byConcept = NODES.find((n) => (n.concepts || []).includes(first)); if (byConcept) selectNode(byConcept.id, { fly: true, quiet: true }); }
   play(startMorph, startStep, { scroll: false });
   if (!token) whereBtn.hidden = false;
 
