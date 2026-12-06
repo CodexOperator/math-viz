@@ -474,7 +474,13 @@ export function mount(el, ctx) {
   };
   function openPanel(tone, kicker, title, body) {
     const close = h('button', { type: 'button', class: 'am-close', 'aria-label': 'Close' }, '×');
-    close.addEventListener('click', () => clearSel(false));
+    close.addEventListener('click', () => {
+      // The button goes away with the panel: hand the focus to what was picked (a form, a family or a thread), else the map.
+      const s = state.sel;
+      const back = s && s.kind === 'node' ? nodeEls.get(s.id) : s && s.kind === 'family' ? famChips.get(s.id) : state.thread ? threadChips.get(state.thread) : null;
+      clearSel(false);
+      try { if (back) back.focus({ preventScroll: true }); if (!back || document.activeElement !== back) frame.focus({ preventScroll: true }); } catch { /* no focus to give */ }
+    });
     panel.style.setProperty('--tone', tone);
     panel.replaceChildren(h('div', { class: 'am-panel-head' }, h('div', null, h('p', { class: 'kicker' }, kicker), h('h3', { class: 'am-panel-title' }, title)), close), h('div', { class: 'am-panel-body' }, body));
     panel.hidden = false;
