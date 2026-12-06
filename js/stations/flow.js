@@ -51,7 +51,7 @@ export const FLOW_FUNCTIONS = Object.freeze([
 
 const FIELDS = Object.freeze([
   { id: 'polya', label: 'Pólya field', math: 'conj f(z)',
-    line: 'Pólya field: the arrow at z is the mirror image of f(z). Around a loop, how far the flow carries you along it, plus i times how much flows out through it, is ∮ f dz. Where f is analytic the flow neither swirls nor piles up, so only poles make a loop collect anything.' },
+    line: 'Pólya field: the arrow at z is the mirror image of f(z). Around a loop, how far the flow carries you along it, plus i times how much flows out through it, is ∮ f dz. Where f is analytic the flow neither swirls nor piles up, so only singular points inside the loop can make it collect anything.' },
   { id: 'flow', label: 'Flow', math: 'z′ = f(z)',
     line: 'Flow z′ = f(z): every particle moves with velocity f(z). The zeros of f are the points where the flow stands still.' },
   { id: 'newton', label: 'Newton flow', math: 'z′ = −f/f′',

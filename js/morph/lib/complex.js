@@ -20,9 +20,9 @@ export const COMPLEX = [
       steps: (v, F) => {
         const { re: x, im: y } = v.z;
         const r = F.root(x * x + y * y);
-        const t = F.ang(Math.atan2(y, x));
+        const t = F.angp(Math.atan2(y, x));
         return [
-          R`z «=:=» «x:${F.n(x)}» + i\,«y:${F.p(y)}»`,
+          R`z «=:=» «x:${F.n(x)}» «y:${F.si(y)}»`,
           R`z «=:=» «x:${r}\cos ${t}» + i\,«y:${r}\sin ${t}»`,
           R`z «=:=» «r:${r}»\left(«x:\cos ${t}» + i\,«y:\sin ${t}»\right)`,
           R`z «=:=» «r:${r}»\,«e:e^{\,i\,${t}}»`,
@@ -50,13 +50,13 @@ export const COMPLEX = [
         const r2 = X.abs2(v.z);
         const r = F.root(r2);
         const th = X.Arg(v.z);
-        const t = F.ang(th);
+        const t = F.angp(th);
         const rn = F.n(Math.pow(r2, n / 2));
-        const nt = F.ang(n * th);
+        const nt = F.angp(n * th);
         const out = X.pow(v.z, n);
         return [
           R`z^{${n}} «=:=» \left(«r:${r}»\,e^{i\,«t:${t}»}\right)^{«n:${n}»}`,
-          R`z^{${n}} «=:=» «r:${r}»^{«n:${n}»}\left(e^{i\,«t:${t}»}\right)^{«n2:${n}»}`,
+          R`z^{${n}} «=:=» «r:${F.rootb(r2)}»^{«n:${n}»}\left(e^{i\,«t:${t}»}\right)^{«n2:${n}»}`,
           R`z^{${n}} «=:=» «r:${rn}»\,e^{i\,«t:${nt}»}`,
           R`z^{${n}} «=:=» «r:${rn}»\left(\cos «t:${nt}» + i\sin «t2:${nt}»\right) «out:= ${F.c(out)}»`,
         ];
@@ -119,12 +119,13 @@ export const COMPLEX = [
         const t = F.ang(th);
         const ang = th === 0 ? R`2k\pi` : R`${t} + 2k\pi`;
         const ln = F.n(Math.log(m2) / 2);
+        const lnm = /^\d.*sqrt/.test(m) ? R`\ln\left(${m}\right)` : R`\ln ${m}`;
         return [
           R`e^{«z:z»} «=:=» «w:${F.c(v.w)}»`,
           R`e^{«x:x» + i«y:y»} «=:=» «w:${F.c(v.w)}»`,
-          R`«ex:e^{x}»\,«ey:e^{iy}» «=:=» «m:${m}»\,«a:e^{\,i\,${t}}»`,
+          R`«ex:e^{x}»\,«ey:e^{iy}» «=:=» «m:${m}»\,«a:e^{\,i\,${F.angp(th)}}»`,
           R`«ex:e^{x}» = «m:${m}», \qquad «ey:y» = «a:${ang}»`,
-          R`«ex:x» = «m:\ln ${m} = ${ln}», \qquad «ey:y» = «a:${ang}»`,
+          R`«ex:x» = «m:${lnm} = ${ln}», \qquad «ey:y» = «a:${ang}»`,
           R`«z:z» «=:=» «m:${ln}» + i\left(«a:${ang}»\right)`,
         ];
       },
@@ -149,13 +150,14 @@ export const COMPLEX = [
         const r2 = X.abs2(v.z);
         const r = F.root(r2);
         const th = X.Arg(v.z);
-        const t = F.ang(th);
+        const t = F.angp(th);
         const it = th === 0 ? '0' : R`i\,${t}`;
+        const lnr = /^\d.*sqrt/.test(r) ? R`\ln\left(«r:${r}»\right)` : R`\ln «r:${r}»`;
         return [
           R`\operatorname{Log}(${F.c(v.z)}) «=:=» \operatorname{Log}\left(«r:${r}»\,«e:e^{\,i\,${t}}»\right)`,
-          R`\operatorname{Log}(${F.c(v.z)}) «=:=» \ln «r:${r}» + \operatorname{Log} «e:e^{\,i\,${t}}»`,
-          R`\operatorname{Log}(${F.c(v.z)}) «=:=» \ln «r:${r}» + «e:${it}»`,
-          R`\operatorname{Log}(${F.c(v.z)}) «=:=» «r:${F.n(Math.log(r2) / 2)}» + «e:${F.n(th)}\,i»`,
+          R`\operatorname{Log}(${F.c(v.z)}) «=:=» ${lnr} + \operatorname{Log} «e:e^{\,i\,${t}}»`,
+          R`\operatorname{Log}(${F.c(v.z)}) «=:=» ${lnr} + «e:${it}»`,
+          R`\operatorname{Log}(${F.c(v.z)}) «=:=» «r:${F.n(Math.log(r2) / 2)}» «e:${F.s(th)}\,i»`,
         ];
       },
     },
@@ -167,7 +169,7 @@ export const COMPLEX = [
     steps: [
       { tex: R`«z:z»^{«c:c»}`, say: 'What should a complex power mean? Repeated multiplication makes no sense for $c = i$.' },
       { tex: R`\left(e^{«L:\operatorname{Log}»\,«z:z»}\right)^{«c:c»}`, say: 'Rewrite the base: $z = e^{\\operatorname{Log} z}$. exp undoes Log, always.', eq: ['z', 'exp(Log(z))'] },
-      { tex: R`e^{«c:c»\,«L:\operatorname{Log}»\,«z:z»}`, say: 'A power of a power multiplies the exponents: $c$ drops into the exponent. This **is** the definition of the principal value.', eq: ['z^c', 'exp(c*Log(z))'] },
+      { tex: R`e^{«c:c»\,«L:\operatorname{Log}»\,«z:z»}`, say: '**Define** $z^c$ to be $e^{c\\operatorname{Log} z}$: the principal value. It copies the real rule $(e^a)^b = e^{ab}$, but in $\\mathbb{C}$ that rule is not a theorem: $(e^{2\\pi i})^{1/2} = 1$ while $e^{\\pi i} = -1$.', eq: ['z^c', 'exp(c*Log(z))'] },
       { tex: R`e^{«c:c»\left(«L:\ln|z| + i\Arg z»\right)}`, say: 'Open the Log. Everything is now made of things you can compute.', eq: ['z^c', 'exp(c*(ln(abs(z)) + i*Arg(z)))'] },
     ],
     sub: {
@@ -180,9 +182,9 @@ export const COMPLEX = [
         const e = X.mul(v.c, L);
         const logTex = `${F.n(L.re)} ${L.im < 0 ? '-' : '+'} ${F.ang(Math.abs(L.im))}\\,i`;
         return [
-          R`«z:${F.p(v.z)}»^{«c:${F.c(v.c)}»}`,
-          R`\left(e^{«L:\operatorname{Log}»\,«z:${F.p(v.z)}»}\right)^{«c:${F.c(v.c)}»}`,
-          R`e^{«c:${F.p(v.c)}»\,«L:\operatorname{Log}»\,«z:${F.p(v.z)}»}`,
+          R`«z:${F.b(v.z)}»^{«c:${F.c(v.c)}»}`,
+          R`\left(e^{«L:\operatorname{Log}»\,«z:${F.b(v.z)}»}\right)^{«c:${F.c(v.c)}»}`,
+          R`e^{«c:${F.p(v.c)}»\,«L:\operatorname{Log}»\,«z:${F.b(v.z)}»}`,
           R`e^{«c:${F.p(v.c)}»\left(«L:${logTex}»\right)} «out:= e^{${F.c(e)}} = ${F.c(X.exp(e))}»`,
         ];
       },
@@ -205,14 +207,14 @@ export const COMPLEX = [
         const X = F.X;
         const a = v.z.re;
         const b = v.z.im;
-        const t = F.ang(b);
+        const t = F.angp(b);
         const ea = F.n(Math.exp(a));
         const w = X.exp(v.z);
         return [
           R`e^{«a:${F.n(a)}» «b:${b < 0 ? '-' : '+'} i\,${F.ang(Math.abs(b))}»}`,
-          R`e^{«a:${F.n(a)}»}\,e^{«b:i\,(${t})»}`,
+          R`e^{«a:${F.n(a)}»}\,e^{«b:i\,${t}»}`,
           R`«a:${ea}»\left(«c:\cos ${t}» + i\,«s:\sin ${t}»\right)`,
-          R`«re:${F.n(w.re)}» + i\,«im:${F.p(w.im)}»`,
+          R`«re:${F.n(w.re)}» «im:${F.si(w.im)}»`,
         ];
       },
     },
@@ -250,8 +252,8 @@ export const COMPLEX = [
         return [
           R`\overline{«z:(${F.c(v.z)})»\,«w:(${F.c(v.w)})»}`,
           R`\overline{«z:(${F.c(v.z)})»«w:(${F.c(v.w)})»}`,
-          R`\overline{«re:${F.n(p.re)}» + «im:${F.p(p.im)}»\,i}`,
-          R`«re:${F.n(p.re)}» «sg:-» «im:${F.p(p.im)}»\,i`,
+          R`\overline{«re:${F.n(p.re)}» ${p.im < 0 ? '-' : '+'} «im:${F.ci(Math.abs(p.im))}»}`,
+          R`«re:${F.n(p.re)}» «sg:${p.im < 0 ? '+' : '-'}» «im:${F.ci(Math.abs(p.im))}»`,
           R`«z:(${F.c(X.conj(v.z))})»«w:(${F.c(X.conj(v.w))})»`,
           R`«z:\overline{(${F.c(v.z)})}»\,«w:\overline{(${F.c(v.w)})}» «out:= ${F.c(X.conj(p))}»`,
         ];
@@ -303,10 +305,10 @@ export const COMPLEX = [
       steps: (v, F) => {
         const { re: x, im: y } = v.z;
         return [
-          R`«i:i»\left(«x:${F.n(x)}» + «iy:${F.p(y)}\,i»\right)`,
-          R`«ix:${F.p(x)}\,i» + «iy:${F.p(y)}\,i^2»`,
-          R`«ix:${F.p(x)}\,i» «iy:${F.s(-y)}»`,
-          R`«iy:${F.n(-y)}» + «ix:${F.p(x)}\,i»`,
+          R`«i:i»\left(«x:${F.n(x)}» «iy:${F.si(y)}»\right)`,
+          R`«ix:${F.ci(x)}» «iy:${F.s(y)}\,i^2»`,
+          R`«ix:${F.ci(x)}» «iy:${F.s(-y)}»`,
+          R`«iy:${F.n(-y)}» «ix:${F.si(x)}»`,
           null,
         ];
       },
@@ -332,7 +334,7 @@ export const COMPLEX = [
         const B = F.n(X.abs(v.b));
         const S = F.n(X.abs(X.add(v.a, v.b)));
         return [
-          R`«A:|${F.c(v.a)}|» = |(${F.c(X.add(v.a, v.b))}) - ${F.p(v.b)}|`,
+          R`«A:|${F.c(v.a)}|» = |${F.g(X.add(v.a, v.b))} - ${F.p(v.b)}|`,
           R`«A:${A}» «=:\le» «S:${S}» «B:+ ${B}»`,
           R`«A:${A}» «=:\le» «S:${S}» «B:+ ${B}»`,
           R`«A:${A}» «B:- ${B}» «=:\le» «S:${S}»`,

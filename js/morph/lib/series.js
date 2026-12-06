@@ -33,8 +33,8 @@ export const SERIES = [
     ],
     sub: {
       vars: [{ sym: 'z', keys: ['t1', 'u1'] }, { sym: 'n', int: true, keys: ['tn'] }],
-      presets: [{ z: '1/2', n: '3' }, { z: 'i/2', n: '4' }, { z: '-1/3', n: '2' }, { z: '0.9', n: '10' }],
-      ok: (v) => (v.n.re < 2 || v.n.re > 40 ? 'Choose n from 2 to 40.' : Math.abs(v.z.re - 1) < 1e-12 && !v.z.im ? 'z = 1 would divide by 0.' : true),
+      presets: [{ z: '1/2', n: '4' }, { z: 'i/2', n: '4' }, { z: '-1/3', n: '3' }, { z: '0.9', n: '10' }],
+      ok: (v) => (v.n.re < 3 || v.n.re > 40 ? 'Choose n from 3 to 40.' : Math.abs(v.z.re - 1) < 1e-12 && !v.z.im ? 'z = 1 would divide by 0.' : true),
       steps: (v, F) => {
         const X = F.X;
         const { z } = v;
@@ -42,18 +42,19 @@ export const SERIES = [
         const pw = (k) => X.pow(z, k);
         let S = X.ZERO;
         for (let k = 0; k <= n; k++) S = X.add(S, pw(k));
-        const plus = (w) => `+ ${F.p(w)}`;
+        const plus = (w) => F.t(w);
+        const zp = F.b(z);
         const inside = X.abs(z) < 1;
         return [
-          R`«S:S_{${n}}» «=:=» «sig:\sum_{k=0}^{${n}} ${F.p(z)}^k»`,
+          R`«S:S_{${n}}» «=:=» «sig:\sum_{k=0}^{${n}} ${zp}^k»`,
           R`«S:S_{${n}}» «=:=» «t0:1» «t1:${plus(z)}» «t2:${plus(pw(2))}» «d:+ \cdots» «tn:${plus(pw(n))}»`,
-          R`\begin{aligned} «S:S_{${n}}» &«=:=» «t0:1» «t1:${plus(z)}» «t2:${plus(pw(2))}» «d:+ \cdots» «tn:${plus(pw(n))}» \\ «zS:${F.p(z)}\,S_{${n}}» &= \phantom{1 +{}} «u1:${F.p(z)}» «u2:${plus(pw(2))}» «ud:+ \cdots» «un:${plus(pw(n))}» «ul:${plus(pw(n + 1))}» \end{aligned}`,
+          R`\begin{aligned} «S:S_{${n}}» &«=:=» «t0:1» «t1:${plus(z)}» «t2:${plus(pw(2))}» «d:+ \cdots» «tn:${plus(pw(n))}» \\ «zS:${F.p(z)}\,S_{${n}}» &= \phantom{1 +{}} «u1:${F.g(z)}» «u2:${plus(pw(2))}» «ud:+ \cdots» «un:${plus(pw(n))}» «ul:${plus(pw(n + 1))}» \end{aligned}`,
           R`«S:S_{${n}}» «zS:- ${F.p(z)}\,S_{${n}}» «=:=» «t0:1» «ul:- ${F.p(pw(n + 1))}»`,
           R`«f:(${F.c(X.sub(X.ONE, z))})»\,«S:S_{${n}}» «=:=» «t0:1» «ul:- ${F.p(pw(n + 1))}»`,
           R`«S:S_{${n}}» «=:=» \frac{«t0:1» «ul:- ${F.p(pw(n + 1))}»}{«f:${F.c(X.sub(X.ONE, z))}»} «out:= ${F.c(S)}»`,
           inside
-            ? R`«S:\sum_{k=0}^{\infty} ${F.p(z)}^k» «=:=» \frac{«t0:1»}{«f:${F.c(X.sub(X.ONE, z))}»} «out:= ${F.c(X.inv(X.sub(X.ONE, z)))}»`
-            : R`«S:\sum_{k=0}^{\infty} ${F.p(z)}^k» \ \text{ diverges: } \ |z| = ${F.n(X.abs(z))} \ge 1`,
+            ? R`«S:\sum_{k=0}^{\infty} ${zp}^k» «=:=» \frac{«t0:1»}{«f:${F.c(X.sub(X.ONE, z))}»} «out:= ${F.c(X.inv(X.sub(X.ONE, z)))}»`
+            : R`«S:\sum_{k=0}^{\infty} ${zp}^k» \ \text{ diverges: } \ |z| = ${F.n(X.abs(z))} \ge 1`,
         ];
       },
     },
@@ -67,7 +68,7 @@ export const SERIES = [
       { tex: R`\frac{1}{1 - z} «=:=» «one:1» + «z1:z»\cdot«F:\frac{1}{1 - z}»`, say: 'Because $1 = (1 - z) + z$, the fraction is 1 plus $z$ times **itself**.', eq: ['1/(1 - z)', '1 + z/(1 - z)'] },
       { tex: R`\frac{1}{1 - z} «=:=» «one:1» + «z1:z»\left(«o2:1» + «z2:z»\cdot«F:\frac{1}{1 - z}»\right)`, from: { o2: 'one', z2: 'z1' }, say: 'So the copy inside can be unfolded by the same rule.', eq: ['1/(1 - z)', '1 + z*(1 + z/(1 - z))'] },
       { tex: R`\frac{1}{1 - z} «=:=» «one:1» «z1:+ z» «z2:+ z^2»\cdot«F:\frac{1}{1 - z}»`, from: { z1: ['o2'] }, say: 'Multiply out. Two clean terms and a remainder that still holds the fraction.', eq: ['1/(1 - z)', '1 + z + z^2/(1 - z)'] },
-      { tex: R`\frac{1}{1 - z} «=:=» «one:1» «z1:+ z» «z2:+ z^2» «d:+ \cdots» «zN:+ z^{N}» + «Rm:z^{N+1}»\cdot«F:\frac{1}{1 - z}»`, say: 'After $N$ rounds: $N + 1$ terms and the remainder $\\dfrac{z^{N+1}}{1 - z}$.', eq: ['1/(1 - z)', 'sum(k, 0, 7, z^k) + z^8/(1 - z)'] },
+      { tex: R`\frac{1}{1 - z} «=:=» «one:1» «z1:+ z» «z2:+ z^2» «d:+ \cdots» «zN:+ z^{N}» + «Rm:z^{N+1}»\cdot«F:\frac{1}{1 - z}»`, say: 'After $N + 1$ rounds: the terms $1$ to $z^N$ and the remainder $\\dfrac{z^{N+1}}{1 - z}$.', eq: ['1/(1 - z)', 'sum(k, 0, 7, z^k) + z^8/(1 - z)'] },
       { tex: R`\frac{1}{1 - z} «=:=» «S:\sum_{n=0}^{\infty} z^n» \qquad (|z| < 1)`, from: { S: ['one', 'z1', 'z2', 'd', 'zN'] }, say: 'For $|z| < 1$ the remainder shrinks to 0 and the terms gather under one $\\Sigma$. For $|z| \\ge 1$ it does not shrink: the unfolding stops being true at the circle.', eq: ['1/(1 - z)', 'sum(n, 0, 400, z^n)'] },
     ],
     sub: {
@@ -87,11 +88,11 @@ export const SERIES = [
           R`${lhs} «=:=» «F:${F.c(f)}»`,
           R`${lhs} «=:=» «one:1» + «z1:${F.p(z)}»\cdot«F:${F.p(f)}»`,
           R`${lhs} «=:=» «one:1» + «z1:${F.p(z)}»\left(«o2:1» + «z2:${F.p(z)}»\cdot«F:${F.p(f)}»\right)`,
-          R`${lhs} «=:=» «one:1» «z1:+ ${F.p(z)}» «z2:+ ${F.p(pw(2))}»\cdot«F:${F.p(f)}»`,
-          R`${lhs} «=:=» «one:1» «z1:+ ${F.p(z)}» «z2:+ ${F.p(pw(2))}» «d:+ \cdots» «zN:+ ${F.p(pw(N))}» + «Rm:\underbrace{${F.p(rem)}}_{\text{remainder},\ N = ${N}}»`,
+          R`${lhs} «=:=» «one:1» «z1:${F.t(z)}» «z2:${F.t(pw(2))}»\cdot«F:${F.p(f)}»`,
+          R`${lhs} «=:=» «one:1» «z1:${F.t(z)}» «z2:${F.t(pw(2))}» «d:+ \cdots» «zN:${F.t(pw(N))}» + «Rm:\underbrace{${F.p(rem)}}_{\text{remainder},\ N = ${N}}»`,
           inside
-            ? R`${lhs} «=:=» «S:\sum_{n=0}^{\infty} ${F.p(z)}^n» = ${F.c(f)} \qquad (|z| = ${F.n(X.abs(z))} < 1)`
-            : R`|z| = ${F.n(X.abs(z))} \ge 1:\quad «S:\text{the remainder grows, so there is no series}»`,
+            ? R`${lhs} «=:=» «S:\sum_{n=0}^{\infty} ${F.b(z)}^n» = ${F.c(f)} \qquad (|z| = ${F.n(X.abs(z))} < 1)`
+            : R`|z| = ${F.n(X.abs(z))} \ge 1:\quad «S:\text{the remainder does not shrink, so there is no series}»`,
         ];
       },
     },
@@ -148,14 +149,14 @@ export const SERIES = [
         const X = F.X;
         const { a, alpha } = v;
         const d = X.sub(a, alpha);
-        const zm = X.eq(alpha, X.ZERO) ? 'z' : F.isReal(alpha) && alpha.re < 0 ? `z + ${F.n(-alpha.re)}` : `z - ${F.p(alpha)}`;
+        const zm = X.eq(alpha, X.ZERO) ? 'z' : `z ${F.m(alpha)}`;
         const zmb = zm === 'z' ? 'z' : `(${zm})`;
         return [
-          R`\frac{1}{«z:z» «a:- ${F.p(a)}»}`,
-          R`\frac{1}{«z:${zmb}» «a:- ${F.p(d)}»}`,
+          R`\frac{1}{«z:z» «a:${F.m(a)}»}`,
+          R`\frac{1}{«z:${zmb}» «a:${F.m(d)}»}`,
           R`\frac{«m:-1»}{«a:${F.c(d)}»}\cdot\frac{1}{1 - «u:\dfrac{${zm}}{${F.c(d)}}»}`,
           R`\frac{«m:-1»}{«a:${F.c(d)}»}\,«S:\sum_{n=0}^{\infty}»\left(«u:\frac{${zm}}{${F.c(d)}}»\right)^{n}`,
-          R`«m:-»«S:\sum_{n=0}^{\infty}»\,\frac{«u:${zmb}^{n}»}{«a:${F.p(d)}^{n+1}»} \qquad |${zm}| < ${F.n(X.abs(d))}`,
+          R`«m:-»«S:\sum_{n=0}^{\infty}»\,\frac{«u:${zmb}^{n}»}{«a:${F.b(d)}^{n+1}»} \qquad |${zm}| < ${F.n(X.abs(d))}`,
         ];
       },
     },
@@ -201,7 +202,7 @@ export const SERIES = [
       steps: (v, F) => {
         const X = F.X;
         const th = v.theta.re;
-        const t = F.ang(th);
+        const t = F.angp(th);
         const fact = [1, 1, 2, 6, 24, 120];
         const term = (k) => X.scale(X.pow(X.C(0, th), k), 1 / fact[k]);
         const sg = (w, first) => { const s = F.c(w); return first ? s : s.startsWith('-') ? `- ${s.slice(1)}` : `+ ${s}`; };
@@ -212,7 +213,7 @@ export const SERIES = [
           R`${lhs} «=:=» «S:\sum_{n=0}^{\infty} \frac{(i\,${t})^n}{n!}»`,
           R`${lhs} «=:=» «t0:1» «t1:+ i\,${t}» «t2:+ \frac{(i\,${t})^2}{2!}» «t3:+ \frac{(i\,${t})^3}{3!}» «t4:+ \frac{(i\,${t})^4}{4!}» «t5:+ \frac{(i\,${t})^5}{5!}» + \cdots`,
           R`${lhs} «=:=» «t0:1» «t1:${sg(term(1))}» «t2:${sg(term(2))}» «t3:${sg(term(3))}» «t4:${sg(term(4))}» «t5:${sg(term(5))}» + \cdots`,
-          R`\begin{aligned} ${lhs} «=:=»\ &\left(«t0:1» «t2:${real(2)}» «t4:${real(4)}» - \cdots\right) \\ &+ i\left(«t1:${imag(1, true)}» «t3:${imag(3)}» «t5:${imag(5)}» - \cdots\right) \end{aligned}`,
+          R`\begin{aligned} ${lhs} «=:=»\ &\left(«t0:1» «t2:${real(2)}» «t4:${real(4)}» - \cdots\right) \\ &+ i\left(«t1:${imag(1, true)}» «t3:${imag(3)}» «t5:${imag(5)}» ${th < 0 ? '+' : '-'} \cdots\right) \end{aligned}`,
           R`${lhs} «=:=» «C:\cos ${t}» + i\,«Sn:\sin ${t}» «out:= ${F.c(X.expi(th))}»`,
         ];
       },
