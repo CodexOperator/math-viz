@@ -161,7 +161,7 @@ const fadeWGSL = `${COMMON}${FULL_VS}
 }
 `;
 
-const TRAIL_FORMAT = 'rgba8unorm';
+const TRAIL_FORMAT = 'rgba16float';   // half floats: thin strokes add up and fade without banding
 const PREMULT = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
 async function moduleOf(device, code, label) {

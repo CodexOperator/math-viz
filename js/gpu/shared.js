@@ -18,7 +18,8 @@ let restarts = 0;
 let broken = false;
 let queue = Promise.resolve();          // the readback path draws one picture at a time
 const building = new Map();             // function key -> true while its shaders are being built
-const unusable = new Set();             // function keys whose shaders failed
+const unusable = new Set();             // function keys whose shaders failed twice
+const strikes = new Set();              // function keys whose shaders failed once
 const checked = new WeakMap();          // f -> true when the source really is this function
 
 async function start() {
@@ -59,7 +60,7 @@ export function paint(target, p, wake) {
   const again = () => { try { if (wake) wake(); } catch { /* the caller's business */ } };
   if (!view) {
     if (!starting) {
-      if (restarts >= 3) { broken = true; return 'no'; }
+      if (restarts >= 5) { broken = true; return 'no'; }
       restarts += 1;
       starting = start().then((v) => { view = v; if (!v) broken = true; });
     }
@@ -70,7 +71,8 @@ export function paint(target, p, wake) {
     if (!building.has(c.key)) {
       building.set(c.key, true);
       const v = view;
-      v.setFunction(c).catch(() => { unusable.add(c.key); }).then(() => { building.delete(c.key); again(); });
+      // One failure may be the device dying under the build; a second one is the shader.
+      v.setFunction(c).catch(() => { if (strikes.has(c.key)) unusable.add(c.key); strikes.add(c.key); }).then(() => { building.delete(c.key); again(); });
     }
     return 'later';
   }

@@ -19,7 +19,8 @@
 //   colorBy    'speed' | 'arg'
 //   count      particles in use (<= maxCount)
 //   speed      window half-widths per second at full speed          trail   seconds for a trail to fade
-//   width      stroke width in device pixels                         alpha   stroke opacity
+//   width      stroke width in device pixels                         alpha   stroke opacity (a multiplier)
+//   coverage   how many times over the strokes of all particles would cover the picture (sets the ink per stroke)
 //   life       seconds a particle lives                              bg, slow, fast   [r, g, b] in 0..1
 //
 // onLost() is called once if the GPU device or the WebGL context dies; the view is then dead: destroy it and make a
@@ -93,7 +94,7 @@ export async function createFieldView(canvas, { flow = false, maxCount = 120000,
   const S = new Float32Array(40);
   const o = {
     rings: true, contour: 0, aa: true, colorOn: true, dim: 0, flowOn: flow, field: 'polya', colorBy: 'speed',
-    count: maxCount, speed: 0.45, trail: 1.1, width: 1.6, alpha: 0.9, life: 5,
+    count: maxCount, speed: 0.3, trail: 0.8, width: 1.6, alpha: 1, coverage: 1.3, life: 5,
     bg: [0.05, 0.07, 0.11], slow: [0.35, 0.55, 0.95], fast: [1, 0.95, 0.8],
   };
   let win = { cx: 0, cy: 0, hx: 2, hy: 2 };
@@ -147,10 +148,15 @@ export async function createFieldView(canvas, { flow = false, maxCount = 120000,
       const step = Math.min(1 / 24, Math.max(0, dt));
       if (o.flowOn) measure();
       const p = prev || win;
+      // The ink per stroke is set so the strokes of all the particles together cover the picture about `coverage`
+      // times, whatever their number: more particles give a finer weave, not a whiter picture.
+      const count = Math.max(1, Math.min(maxCount, o.count));
+      const trailPx = Math.max(4, o.speed * (canvas.width / 2) * o.trail * 0.55);
+      const alpha = Math.min(1, Math.max(0.012, o.coverage * canvas.width * canvas.height / (count * o.width * trailPx))) * o.alpha;
       S.set([win.cx, win.cy, win.hx, win.hy, p.cx, p.cy, p.hx, p.hy, canvas.width, canvas.height,
         time % 3600, step, o.rings ? 1 : 0, o.contour, o.colorOn ? Math.min(0.998, Math.max(0, o.dim)) : 1, Math.exp(-step / Math.max(0.05, o.trail)),
         o.bg[0], o.bg[1], o.bg[2], 1, o.slow[0], o.slow[1], o.slow[2], 1, o.fast[0], o.fast[1], o.fast[2], 1,
-        win.hx * o.speed, ref, frameNo % 16777216, FIELD_KIND[o.field] || 0, o.colorBy === 'arg' ? 1 : 0, o.width, o.alpha, Math.min(maxCount, o.count),
+        win.hx * o.speed, ref, frameNo % 16777216, FIELD_KIND[o.field] || 0, o.colorBy === 'arg' ? 1 : 0, o.width, alpha, count,
         win.hx * 2e-3, o.aa ? 1 : 0, o.life, 0]);
       const ok = backend.frame(S, o.flowOn);
       prev = win;

@@ -4,7 +4,8 @@
 //                        Follows gpuSupport() of js/core/render-mode.js, so the ?gpu= testing switch applies.
 //   getDevice()       -> Promise<GPUDevice | null>   one device for every WebGPU view on the page. When the device
 //                        is lost it is forgotten: the next call asks for a new one.
-//   onDeviceLost(cb)  -> unsubscribe. cb(info) when the shared device is lost (not when a view destroys itself).
+//   onDeviceLost(cb)  -> unsubscribe. cb(info) when the shared device is lost, whatever the reason (nothing here
+//                        ever destroys it on purpose). After three losses WebGPU is given up for the visit.
 //   failBackend(kind) Mark a backend as broken for this visit (a pipeline that will not compile, a device that keeps
 //                     dying). getBackend() then answers with the next one down.
 //
@@ -51,7 +52,6 @@ export function getDevice() {
       const device = await adapter.requestDevice();
       device.lost.then((info) => {
         if (devicePromise === mine) devicePromise = null;
-        if (info && info.reason === 'destroyed') return;
         losses += 1;
         if (losses >= 3) failed.add('webgpu');       // a device that keeps dying: stop asking for it
         for (const cb of [...lostSubs]) { try { cb(info); } catch { /* a listener must not break the others */ } }

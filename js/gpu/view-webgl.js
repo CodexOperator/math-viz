@@ -222,6 +222,8 @@ export function createWebGLView(canvas, { flow = false, maxCount = 0, onLost = n
   const lost = (e) => { e.preventDefault(); if (!dead) { dead = true; if (onLost) onLost(); } };
   canvas.addEventListener('webglcontextlost', lost);
 
+  // Half-float trails where the browser can draw into them: thin strokes add up and fade without banding.
+  const halfFloat = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const emptyVao = gl.createVertexArray();
   const dummy = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, dummy);
@@ -281,7 +283,8 @@ export function createWebGLView(canvas, { flow = false, maxCount = 0, onLost = n
     for (let k = 0; k < 2; k++) {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      if (halfFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
