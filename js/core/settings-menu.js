@@ -96,6 +96,13 @@ export function mountSettingsMenu() {
   listen(document, 'pointerdown', (e) => { if (isOpen() && !wrap.contains(e.target)) setOpen(false); });
   listen(wrap, 'focusout', (e) => { if (isOpen() && e.relatedTarget && !wrap.contains(e.relatedTarget)) setOpen(false); });
   listen(window, 'hashchange', () => setOpen(false));
+  // On a phone the button leaves with the title row when the page scrolls (css/shell.css). Shut the popover with it,
+  // so that it is not still marked open while out of sight and does not come back by itself on the way up.
+  try {
+    const mo = new MutationObserver(() => { if (isOpen() && document.documentElement.dataset.compact === 'true') setOpen(false); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-compact'] });
+    off.push(() => mo.disconnect());
+  } catch { /* no observer: the popover stays as it was */ }
 
   return () => {
     for (const fn of off.splice(0)) { try { fn(); } catch { /* gone */ } }

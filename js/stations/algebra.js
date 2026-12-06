@@ -164,7 +164,9 @@ const CSS = `
   .am-wrap{height:min(72vh,36rem)}
   .am-head .station-lede{display:none}
   .am-search{flex:1 1 100%}
-  .am-zoom button{min-width:2.4rem;min-height:2.4rem}
+  .am-zoom button{min-width:var(--tap);min-height:var(--tap)}
+  .am-chip,.am-link{min-height:var(--tap)}
+  .am-close{width:var(--tap);height:var(--tap)}
   .am-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-zoom{top:.5rem;right:.5rem;left:auto;bottom:auto}
   .am-hint{top:auto;bottom:.5rem;left:.5rem}

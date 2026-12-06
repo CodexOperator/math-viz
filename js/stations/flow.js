@@ -83,7 +83,7 @@ const CSS = `
 .flow-lines li[data-kind="fn"] { border-left-color: var(--polar); }
 .flow-hint { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
 .flow-range { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
-.flow-range input { width: 8rem; }
+.flow-range input { width: 8rem; height: var(--tap); margin: 0; }
 @media (max-width: 34.99rem) {
   .flow-wrap { aspect-ratio: 1 / 1; max-height: 68vh; }
   .flow-row .seg { width: 100%; }

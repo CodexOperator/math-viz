@@ -132,7 +132,7 @@
   font-weight: 600;
 }
 .settings-volume[hidden] { display: none; }
-.settings-volume input { flex: 1 1 auto; min-width: 0; }
+.settings-volume input { flex: 1 1 auto; min-width: 0; height: var(--tap); margin: 0; }
 @media (prefers-reduced-motion: reduce) { .settings-knob, .settings-knob::after { transition: none; } }
 
 /* Phones: the button sits on the title row, after the theme button, and leaves the page with that row. */
