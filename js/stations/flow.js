@@ -46,7 +46,7 @@ export const FLOW_FUNCTIONS = Object.freeze([
   { id: 'lorentz', label: '1/(z² + 1)', src: '1/(z^2 + 1)', half: 2.6, zeros: [], poles: [I(1), I(-1)],
     note: 'Poles at i and −i with residues 1/(2i) and −1/(2i). A loop around one collects ±π; a loop around both collects 0.' },
   { id: 'zeta', label: 'ζ(s)', src: 'zeta(z)', half: 9, center: { re: 0.5, im: 18 }, zeros: [], poles: [R(1)], rh: true,
-    note: 'The dashed line is Re s = 1/2. Every ring on it is a zero of ζ. The Riemann Hypothesis says no zero of the strip lies off that line. s = 1 is the one pole.' },
+    note: 'The dashed line is Re s = 1/2. Every ring on it is a zero of ζ. The Riemann Hypothesis says no zero of the strip lies off that line. s = 1 is the one pole. The rich picture computes ζ in single precision and is good to about four digits up to |Im s| = 60; far beyond that it drifts.' },
 ]);
 
 const FIELDS = Object.freeze([
