@@ -169,7 +169,7 @@ const seriesWalk = defScene({
       if (p.scale && t >= 5.6) g.ring(mul(d.limit, p.scale), { color: 'polar', r: 8 });
     } else if (t >= 5.6) g.note(1, 0, abs(d.terms[d.terms.length - 1]) > 0.5 ? 'the steps do not shrink: it diverges' : 'no sum', { color: 'bad' });
     const k = Math.min(full, p.N);
-    if (p.show === 'ratio' && k >= 1) g.note(0, 0, `|step ${k}| / |step ${k - 1}| = ${num(abs(d.terms[k]) / abs(d.terms[k - 1]), 3)}`, { color: 'polar' });
+    if (p.show === 'ratio' && k >= 1 && abs(d.terms[k - 1]) > 0) g.note(0, 0, `|step ${k}| / |step ${k - 1}| = ${num(abs(d.terms[k]) / abs(d.terms[k - 1]), 3)}`, { color: 'polar' });
     else g.note(0, 0, `${d.s.name}   n = ${Math.max(0, k - (full > p.N ? 0 : 0))}`, { color: 'muted' });
     if (p.show === 'abs' && t >= 5.6) {
       // The same steps laid end to end in one direction: the total length Σ|zₙ|.
