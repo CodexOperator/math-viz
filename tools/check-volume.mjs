@@ -61,6 +61,10 @@ ok('every preset opens with a probe and a path inside its window', M.VFUNCS.ever
   ok('resampleArc: even steps along an L', (() => { const o = M.resampleArc([C(0, 0), C(2, 0), C(2, 2)], 8); return o.length === 9 && nearC(o[4], C(2, 0)) && nearC(o[2], C(1, 0)) && nearC(o[8], C(2, 2)); })());
   ok('resampleArc: a single point gives nothing', M.resampleArc([C(1, 1), C(1, 1)], 8).length === 0);
   ok('pointAt: half way round the circle is -r', nearC(M.pointAt(p, 0.5), C(-1.5, 0), 1e-9));
+  const area = (zs) => zs.slice(1).reduce((A, b, i) => A + (zs[i].re * b.im - b.re * zs[i].im) / 2, 0);
+  ok('the closed presets run counterclockwise: the circle encloses +pi r^2, the square +s^2', near(area(M.samplePath('circle', 1.5, 2, 2000).z), PI * 2.25, 1e-4) && near(area(M.samplePath('square', 0.7, 2, 240).z), 0.49, 1e-12));
+  ok('the spiral turns counterclockwise, the ray leaves 0 at its angle', (() => { const sp = M.samplePath('spiral', 1, 2, 200).z; const ry = M.samplePath('ray', -135, 2, 50).z; return sp[50].im > 0 && sp[150].im < 0 && near(Math.atan2(ry[50].im, ry[50].re), -3 * PI / 4, 1e-12) && nearC(ry[50], C(-2, -2), 1e-12); })());
+  ok('a tiny or absent sample count still gives a finite path', ['circle', 'vline', 'hline', 'ray', 'spiral', 'square', 'grid'].every((kind) => [0, 1, -3, 2.5].every((n) => { const q = M.samplePath(kind, 1, 2, n); return q.z.length >= 9 && q.pen.length === q.z.length && q.z.every((z) => Number.isFinite(z.re) && Number.isFinite(z.im)); })));
 }
 
 // ---- image paths
@@ -161,12 +165,36 @@ ok('every preset opens with a probe and a path inside its window', M.VFUNCS.ever
   ok('its cuts lie on the imaginary axis beyond +-i', cs.cuts.length >= 8 && cs.cuts.every((q) => Math.abs(q.re) < 1e-3 && Math.abs(q.im) > 1 - 1e-3), `${cs.cuts.length} points`);
   ok('custom: a bad formula gives a message, not an exception', M.customFunc('z +* 2').ok === false && M.customFunc('').ok === false);
 
+  // big is not a pole: an entire function has none, however large it gets in the corners of the window
+  for (const src of ['z^10', 'exp(5z)', 'exp(10z)', 'e^(z^3)', 'z^12 - 1']) {
+    const cf = M.customFunc(src);
+    const fs = M.findSeams((z) => cf.fn.values(z)[0], cf.fn.R, 56);
+    ok(`findSeams(${src}): entire, so no pole and no cut`, fs.poles.length === 0 && fs.cuts.length === 0, `${fs.poles.length} poles, ${fs.cuts.length} cut points`);
+  }
+  // and small is still a pole: the residue does not matter, nor the order
+  const polesOf = (src, want) => {
+    const cf = M.customFunc(src);
+    const fs = M.findSeams((z) => cf.fn.values(z)[0], cf.fn.R, 56);
+    ok(`findSeams(${src}): ${want.length} pole${want.length === 1 ? '' : 's'}, no cut`, fs.cuts.length === 0 && fs.poles.length === want.length
+      && want.every((q) => fs.poles.some((got) => Math.hypot(got.re - q.re, got.im - q.im) < 0.03)), `${fs.poles.length} poles: ${fs.poles.map((q) => `${q.re.toFixed(3)}+${q.im.toFixed(3)}i`).join(' ')}`);
+  };
+  polesOf('0.1/z', [C(0, 0)]);
+  polesOf('1/(1000z)', [C(0, 0)]);
+  polesOf('1e5/z', [C(0, 0)]);
+  polesOf('1/z^5', [C(0, 0)]);
+  polesOf('1/(z^2 + 1)^2', [C(0, 1), C(0, -1)]);
+  polesOf('1/(z - 0.31 - 0.47i)^3', [C(0.31, 0.47)]);
+  polesOf('1/(z^12 - 1)', Array.from({ length: 12 }, (_, k) => C(Math.cos(PI * k / 6), Math.sin(PI * k / 6))));
+  ok('isJump: a value off the map is a pole for a picture, not for a caller that takes any number', M.isJump((z) => C(3e6 * z.re, 0), C(1, 0), C(1.01, 0)) === 'pole'
+    && M.isJump((z) => C(3e6 * z.re, 0), C(1, 0), C(1.01, 0), 0.2, (w) => Number.isFinite(w.re) && Number.isFinite(w.im)) === false);
+
   const t = M.parseToken;
   ok('parseToken: sq', t('sq').fn === 'sq' && t('sq').path === null);
   ok('parseToken: exp-grid, sqrt-circle, recip-line', t('exp-grid').path === 'grid' && t('sqrt-circle').fn === 'sqrt' && t('recip-line').path === 'vline');
   ok('parseToken: sq-flight', t('sq-flight').fn === 'sq' && t('sq-flight').path === 'flight');
   ok('parseToken: a catalogue function without a preset opens as a typed formula', t('linear-i').fn === 'custom' && t('linear-i').src === 'iz - 2i' && t('cbrt-circle').src === 'z^(1/3)' && t('cbrt-circle').path === 'circle');
   ok('parseToken: nonsense', t('nope').fn === null && t('').fn === null && t(null).fn === null);
+  ok('parseToken: a name that only Object.prototype knows is not a path', t('sq-constructor').fn === null && t('sq-constructor').path === null && t('__proto__').path === null && t('constructor').path === null && t('sq-toString').fn === null);
 }
 
 console.log(`\ncheck-volume: ${count - failures} of ${count} passed`);

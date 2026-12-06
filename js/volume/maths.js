@@ -27,6 +27,7 @@ const T = String.raw;
 
 export const BIG = 1e6;                       // a value beyond this is "off every map"
 export const finiteC = (w) => !!w && Number.isFinite(w.re) && Number.isFinite(w.im) && Math.abs(w.re) < BIG && Math.abs(w.im) < BIG;
+const isNumC = (w) => !!w && Number.isFinite(w.re) && Number.isFinite(w.im);   // a number at all, however big
 const C = (re, im = 0) => ({ re, im });
 const NANC = Object.freeze({ re: NaN, im: NaN });
 const dist = (a, b) => Math.hypot(a.re - b.re, a.im - b.im);
@@ -202,17 +203,18 @@ export function resampleArc(pts, n = 200) {
  * Does f jump between z0 and z1 (a branch cut), or blow up (a pole)? -> false | 'cut' | 'pole'.
  * A continuous f brings the images together as the two points close in; a jump keeps them apart. So halve the segment
  * twelve times, always keeping the half whose ends are further apart: if the gap is still a good part of what it was,
- * the function jumps there. Small gaps are never tested (tol), so smooth paths cost nothing.
+ * the function jumps there. Small gaps are never tested (tol), so smooth paths cost nothing. onMap says which values
+ * count as values: by default the ones a picture can show (finiteC), so a value off every map reads as a pole.
  */
-export function isJump(f, z0, z1, tol = 0.2) {
+export function isJump(f, z0, z1, tol = 0.2, onMap = finiteC) {
   let w0 = f(z0), w1 = f(z1);
-  if (!finiteC(w0) || !finiteC(w1)) return 'pole';
+  if (!onMap(w0) || !onMap(w1)) return 'pole';
   const d0 = dist(w0, w1);
   if (d0 <= tol) return false;
   let a = z0, b = z1, d = d0, peak = Math.max(Math.hypot(w0.re, w0.im), Math.hypot(w1.re, w1.im));
   for (let k = 0; k < 12; k++) {
     const m = mid(a, b), wm = f(m);
-    if (!finiteC(wm)) return 'pole';
+    if (!onMap(wm)) return 'pole';
     peak = Math.max(peak, Math.hypot(wm.re, wm.im));
     const da = dist(w0, wm), db = dist(wm, w1);
     if (da >= db) { b = m; w1 = wm; d = da; } else { a = m; w0 = wm; d = db; }
@@ -320,6 +322,8 @@ export function pointAt(path, t) {
  * The cuts and poles of f in the window |x|, |y| <= R, found on an n x n lattice whose nodes avoid the axes: every
  * lattice edge across which f jumps gives one point of a cut (refined by bisection to where the jump is); an edge
  * across which f blows up gives a pole. -> { cuts: [{re, im}], poles: [{re, im}] } (poles merged when they are close).
+ * A value that is only big (z^10 in the corners of the window, e^(5z) on its right) is not a pole: f has to grow without
+ * bound towards one point.
  */
 export function findSeams(f, R = 2, n = 48) {
   const g = safe(f);
@@ -330,13 +334,13 @@ export function findSeams(f, R = 2, n = 48) {
     let wa = g(a);
     for (let k = 0; k < 16; k++) {
       const m = mid(a, b), wm = g(m);
-      if (!finiteC(wm)) return m;
+      if (!isNumC(wm)) return m;
       if (dist(wa, wm) > dist(wm, g(b))) b = m; else { a = m; wa = wm; }
     }
     return mid(a, b);
   };
   const test = (a, b) => {
-    const kind = isJump(g, a, b, 0.25);
+    const kind = isJump(g, a, b, 0.25, isNumC);
     if (!kind) return;
     const at = refine(a, b);
     if (kind === 'pole') { if (!poles.some((q) => dist(q, at) < 1.5 * h)) poles.push(at); } else cuts.push(at);
@@ -345,27 +349,29 @@ export function findSeams(f, R = 2, n = 48) {
     if (i + 1 < n) test(node(i, j), node(i + 1, j));
     if (j + 1 < n) test(node(i, j), node(i, j + 1));
   }
-  // A pole between the lattice lines crosses no edge. Look for it from every node where |f| is large and larger than at
-  // its neighbours: Newton's method on 1/f walks to the pole when there is one.
+  // A pole between the lattice lines crosses no edge. Look for it from every node where |f| is above the usual size and
+  // larger than at its neighbours: Newton's method on 1/f walks to the pole when there is one. The walk is the test (a
+  // small residue, 0.1/z, is still a pole); the size only saves work.
   const size = new Float64Array(n * n);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const w = g(node(i, j)); size[i + j * n] = finiteC(w) ? Math.hypot(w.re, w.im) : Infinity; }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const w = g(node(i, j)); size[i + j * n] = isNumC(w) ? Math.hypot(w.re, w.im) : Infinity; }
   const sorted = Array.from(size).filter(Number.isFinite).sort((a, b) => a - b);
   const typical = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
   const at = (i, j) => (i < 0 || j < 0 || i >= n || j >= n ? -Infinity : size[i + j * n]);
-  const recip = (z) => { const w = g(z); if (!finiteC(w)) return C(0, 0); const m = w.re * w.re + w.im * w.im; return m > 0 ? C(w.re / m, -w.im / m) : NANC; };
+  const recip = (z) => { const w = g(z); if (!isNumC(w)) return C(0, 0); const m = w.re * w.re + w.im * w.im; return m > 0 ? C(w.re / m, -w.im / m) : NANC; };
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const m = at(i, j);
-    if (!(m > 6 * (typical + 1)) || m < at(i - 1, j) || m < at(i + 1, j) || m < at(i, j - 1) || m < at(i, j + 1)) continue;
+    if (!(m > 3 * typical) || m < at(i - 1, j) || m < at(i + 1, j) || m < at(i, j - 1) || m < at(i, j + 1)) continue;
     let z = node(i, j), good = false;
     for (let k = 0; k < 12; k++) {
       const q = recip(z);
       if (!Number.isFinite(q.re)) break;
-      if (Math.hypot(q.re, q.im) < 1e-7) { good = true; break; }
       const d = 1e-4 * h, a = recip(C(z.re + d, z.im)), b = recip(C(z.re - d, z.im));
       const dq = C((a.re - b.re) / (2 * d), (a.im - b.im) / (2 * d));
       const den = dq.re * dq.re + dq.im * dq.im;
       if (!(den > 0)) break;
       const step = C((q.re * dq.re + q.im * dq.im) / den, (q.im * dq.re - q.re * dq.im) / den);   // q / q'
+      // at a pole 1/f is 0 and Newton has stopped moving; where f is merely huge, 1/f is tiny but the zero is still far off
+      if (Math.hypot(q.re, q.im) < 1e-7 && Math.hypot(step.re, step.im) < 0.05 * h) { good = true; break; }
       if (Math.hypot(step.re, step.im) > 2 * h) break;       // not a pole of this cell
       z = C(z.re - step.re, z.im - step.im);
     }
@@ -376,7 +382,7 @@ export function findSeams(f, R = 2, n = 48) {
 
 // ---------------------------------------------------------------- deep links
 
-const PATH_ALIASES = Object.freeze({ circle: 'circle', line: 'vline', vline: 'vline', hline: 'hline', ray: 'ray', spiral: 'spiral', square: 'square', grid: 'grid', flight: 'flight', point: 'none', none: 'none' });
+const PATH_ALIASES = Object.freeze({ __proto__: null, circle: 'circle', line: 'vline', vline: 'vline', hline: 'hline', ray: 'ray', spiral: 'spiral', square: 'square', grid: 'grid', flight: 'flight', point: 'none', none: 'none' });
 
 /**
  * '#volume-<fn>[-<path>]' -> { fn, path, src }. fn is a VFUNCS id, or 'custom' with src when the token names a function
