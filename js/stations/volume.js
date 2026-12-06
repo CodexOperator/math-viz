@@ -439,7 +439,7 @@ export function mount(el, ctx) {
     liftIn.value = String(state.lift);
   }
   function startTravel() {
-    if (!path) return;
+    if (!path || !live) return;                              // without the 3D picture there is no frame clock: the slider still works
     if (state.t >= 0.999) state.t = 0;
     state.playing = true;
     toneOn();
@@ -453,6 +453,7 @@ export function mount(el, ctx) {
     syncClocks();
   }
   function startLift() {
+    if (!live) return;
     if (!path) { choosePath('grid', { quiet: true }); }
     if (state.lift >= 0.999) state.lift = 0;
     state.lifting = true;
