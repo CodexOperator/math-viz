@@ -136,8 +136,8 @@ export function mount(el, ctx) {
   const orbitBtn = h('button', { type: 'button', class: 'chip', id: 'volume-orbit', 'aria-pressed': 'false', onclick: () => setOrbit(!state.orbit) }, 'Slow orbit');
   viewBar.append(orbitBtn);
   const hint = h('p', { class: 'vol-hint', id: 'volume-hint' });
-  const explain = h('div', { class: 'callout vol-explain', id: 'volume-explain', 'aria-live': 'polite' });
-  const stageFig = h('figure', { class: 'panel vol-stage' }, viewHost, viewBar, hint, explain);
+  const explain = h('div', { class: 'callout vol-explain', id: 'volume-explain' });
+  const stageFig = h('figure', { class: 'panel vol-stage' }, viewHost, viewBar, hint, explain, h('p', { class: 'vol-hint vol-ray-line' }, RAY_LINE));
 
   // function
   const fnChips = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'volume-fn-title' });
