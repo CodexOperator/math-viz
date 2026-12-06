@@ -325,10 +325,12 @@ export function mount(el, ctx) {
     h('p', { class: 'muted' }, 'Left: the seventeen places of Test 1. Right: the twelve places of Test 2. Tap a place or a bridge to see which Test 1 idea a Test 2 place is built on. Tap the place again to open it.'),
     h('div', { class: 'allh-map-grid' }, mapHost, note));
   el.append(mapPanelEl);
+  // Redraw on the next frame, not inside the observer (a resize made inside it is reported as a ResizeObserver loop).
   let ro = null;
-  try { ro = new ResizeObserver(() => safe(draw)); ro.observe(mapHost); } catch { /* drawn once */ }
+  let roFrame = 0;
+  try { ro = new ResizeObserver(() => { if (!roFrame) roFrame = requestAnimationFrame(() => { roFrame = 0; safe(draw); }); }); ro.observe(mapHost); } catch { /* drawn once */ }
   requestAnimationFrame(() => safe(draw));
-  off.push(() => { if (ro) ro.disconnect(); });
+  off.push(() => { if (ro) ro.disconnect(); if (roFrame) cancelAnimationFrame(roFrame); });
   void lists;
 
   // ---- hand-offs
