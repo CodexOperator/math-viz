@@ -8,7 +8,8 @@
 //   The ruler shows the whole animation on top and the magnified stretch below it. Under reduced motion it shows the
 //   frame at t with step buttons and never loops. It stops drawing when it is off screen or the tab is hidden.
 //
-//   momentOf(ref) -> spec or null · hasMoment(ref) -> boolean · drawFrame(canvas, spec, t, { mini }) for posters.
+//   momentOf(ref) -> spec or null · hasMoment(ref) -> boolean · drawFrame(canvas, spec, t, { mini, scale }) ·
+//   posterURL(ref, { w, h, scale }) -> PNG data URL of the frame at the moment, for the mind map's posters.
 import { h, addStyle } from '../core/rich.js';
 import { onThemeChange, prefersReducedMotion } from '../core/theme.js';
 import { cue } from '../core/sound.js';
@@ -26,6 +27,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export const momentOf = (ref) => (typeof ref === 'string' ? MOMENTS[ref] || null : ref || null);
 export const hasMoment = (ref) => !!momentOf(ref) && !!getScene(momentOf(ref).scene);
+export const sceneOf = (spec) => (spec ? getScene(spec.scene) || null : null);
 
 function ensureStyle() {
   if (typeof document === 'undefined' || document.querySelector('style[data-for="motion"]')) return;
@@ -33,8 +35,8 @@ function ensureStyle() {
 }
 
 // Size a canvas for the device pixel ratio and return its 2D context scaled to CSS pixels.
-function fitCanvas(canvas, w, hh) {
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
+function fitCanvas(canvas, w, hh, mult = 1) {
+  const dpr = Math.min(4, Math.min(3, window.devicePixelRatio || 1) * mult);
   const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(hh * dpr));
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   const c = canvas.getContext('2d');
@@ -47,10 +49,28 @@ export function drawFrame(canvas, spec, t, opts = {}) {
   const scene = getScene(spec.scene);
   if (!scene) return false;
   const w = opts.w || canvas.clientWidth || 176, hh = opts.h || canvas.clientHeight || 72;
-  const c = fitCanvas(canvas, w, hh);
+  const c = fitCanvas(canvas, w, hh, opts.scale || 1);
   renderScene(scene, c, w, hh, t == null ? spec.t : t, resolvePreset(scene, spec.preset), { mini: !!opts.mini, zoom: opts.zoom });
   return true;
 }
+
+// A small still of a moment as a PNG data URL (the mind map's Motion lens puts one on every bubble). null when the
+// ref has no moment. Call newPalette() first when the theme has changed.
+let posterCanvas = null;
+export function posterURL(refOrSpec, { w = 168, h: hh = 72, scale = 2, t } = {}) {
+  const spec = momentOf(refOrSpec);
+  const scene = spec ? getScene(spec.scene) : null;
+  if (!scene || typeof document === 'undefined') return null;
+  if (!posterCanvas) posterCanvas = document.createElement('canvas');
+  const W = Math.round(w * scale), H = Math.round(hh * scale);
+  if (posterCanvas.width !== W || posterCanvas.height !== H) { posterCanvas.width = W; posterCanvas.height = H; }
+  const c = posterCanvas.getContext('2d');
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.clearRect(0, 0, w, hh);
+  try { renderScene(scene, c, w, hh, t == null ? spec.t : t, resolvePreset(scene, spec.preset), { mini: true }); } catch { return null; }
+  return posterCanvas.toDataURL('image/png');
+}
+export const newPalette = () => resetPalette();
 
 const fmtT = (t) => `${(Math.round(t * 10) / 10).toFixed(1)} s`;
 

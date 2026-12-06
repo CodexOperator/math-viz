@@ -3,6 +3,8 @@
 // viewport.js (pan, zoom, fly-to), contrasts.js (pairs that get mixed up), panel.js (side panel / bottom sheet).
 // Routes: #<focus>/mindmap · #<focus>/mindmap-<conceptId> · #<focus>/mindmap-vs-<pairId> ·
 //         #<focus>/mindmap-<top>.to.<bottom>[.via.<firstNeed>][.at.<rung>]   (a traced chain)
+// Lenses (../mindmap/lenses.js): Ideas, Motion, Algebra. A route with a concept may end in ~motion or ~algebra;
+// without the suffix the map opens in the lens used last (stored as mindmap.lens).
 import { h, sv, addStyle, titleEl, safe } from '../core/rich.js';
 import { joinHash } from '../core/focus.js';
 import { get, routeOf } from '../data/index.js';
@@ -13,6 +15,8 @@ import { createViewport } from '../mindmap/viewport.js';
 import { contrastsFor } from '../mindmap/contrasts.js';
 import { renderConcept, renderPair, renderEmpty, renderHidden, KIND_WORD } from '../mindmap/panel.js';
 import { CSS } from '../mindmap/style.js';
+import { onThemeChange } from '../core/theme.js';
+import { LENSES, isLens, splitLens, withLens, NODE_H_MOTION, POSTER, hasMoment, algebraOf, algebraFamilies, toneVar, createPosters, createLive, lensBlock } from '../mindmap/lenses.js';
 
 const NODE_W = 184;
 const NODE_H = 60;
@@ -117,9 +121,18 @@ export function mount(el, ctx) {
     try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
   };
   const isPhone = () => { try { return matchMedia(PHONE).matches; } catch { return false; } };
-  const token = ctx.preset && ctx.preset.kind === 'token' ? String(ctx.preset.token) : null;
+  const routed = splitLens(ctx.preset && ctx.preset.kind === 'token' ? String(ctx.preset.token) : null);
+  const token = routed.token;
+  let storedLens = null;
+  try { storedLens = ctx.store.get('mindmap.lens', null); } catch { storedLens = null; }
 
-  const state = { sel: null, pair: null, lay: null, perRow: 0, lod: '', view: 'map', sheet: false, roving: null, band: null, depth: 'one', trace: null };
+  const state = { sel: null, pair: null, lay: null, perRow: 0, lod: '', view: 'map', sheet: false, roving: null, band: null, depth: 'one', trace: null,
+    lens: routed.lens || (isLens(storedLens) ? storedLens : 'ideas'), hover: null, kbd: null };
+  const posters = createPosters();
+  off.push(() => posters.destroy());
+  let live = null;
+  let panelBlock = null;
+  let shownAt = 0;
   const nodeEls = new Map();
   let edgeEls = [];
   let vp = null;
@@ -141,6 +154,17 @@ export function mount(el, ctx) {
   const viewSeg = h('div', { class: 'seg mm-view', id: 'mindmap-view', role: 'group', 'aria-label': 'Graph or list' }, viewMap, viewList);
   const pairsBtn = h('button', { type: 'button', class: 'chip mm-tool mm-pairs-toggle', id: 'mindmap-pairs-toggle', 'aria-expanded': 'false', 'aria-controls': 'mindmap-pairs', title: 'Pairs that are easy to mix up' }, h('span', { class: 'mm-neq-mark', 'aria-hidden': 'true' }, '≠'), h('span', { class: 'mm-pairs-word' }, ' Mix-ups'));
   const bar = h('div', { class: 'mm-bar' }, h('div', { class: 'mm-search' }, search, results), viewSeg);
+  // The lens switch: the same map read three ways.
+  const lensBtns = new Map();
+  const lensSeg = h('div', { class: 'seg mm-lens', id: 'mindmap-lens', role: 'group', 'aria-label': 'Lens: what the bubbles show' });
+  for (const L of LENSES) {
+    const b = h('button', { type: 'button', id: `mindmap-lens-${L.id}`, 'aria-pressed': String(state.lens === L.id), title: L.hint }, L.name);
+    b.addEventListener('click', () => setLens(L.id));
+    lensBtns.set(L.id, b);
+    lensSeg.append(b);
+  }
+  const lensHint = h('p', { class: 'mm-lens-hint', id: 'mindmap-lens-hint' });
+  const lensRow = h('div', { class: 'mm-lens-row' }, h('span', { class: 'kicker mm-lens-label', 'aria-hidden': 'true' }, 'Lens'), lensSeg, lensHint);
 
   const pairRow = h('div', { class: 'mm-pairs', id: 'mindmap-pairs', 'data-open': 'false', role: 'group', 'aria-label': 'Pairs that are easy to mix up' }, h('span', { class: 'kicker mm-pairs-label' }, 'Easy to mix up'));
   const pairBtns = new Map();
@@ -178,11 +202,13 @@ export function mount(el, ctx) {
   const levelSel = h('select', { class: 'mm-level-select', id: 'mindmap-level-select', 'aria-label': 'Jump to a level' });
   const side = h('div', { class: 'mm-side' }, zoom, rail, levelSel, pairs.length ? pairsBtn : null);
   const main = h('div', { class: 'mm-main' }, frame, listHost);
-  const stage = h('div', { class: 'mm-stage', 'data-view': 'map', 'data-focus': focus, 'data-panel': 'closed' }, side, main, panel);
+  const stage = h('div', { class: 'mm-stage', 'data-view': 'map', 'data-focus': focus, 'data-panel': 'closed', 'data-lens': state.lens }, side, main, panel);
+  live = createLive(frame, { reduced });
+  off.push(() => live.destroy());
   const status = h('p', { class: 'sr-only', id: 'mindmap-status', role: 'status', 'aria-live': 'polite' });
   const legend = h('section', { class: 'mm-legend', id: 'mindmap-legend', 'aria-label': 'How to read the map' });
 
-  el.append(h('div', { class: 'mm-root', 'data-focus': focus }, header, bar, pairs.length ? pairRow : null, stage, status, legend));
+  el.append(h('div', { class: 'mm-root', 'data-focus': focus }, header, bar, lensRow, pairs.length ? pairRow : null, stage, status, legend));
 
   // ---------------------------------------------------------------- environment handed to the panel
   const env = {
@@ -265,9 +291,12 @@ export function mount(el, ctx) {
   function draw() {
     const perRow = perRowFor(layoutWidth());
     state.perRow = perRow;
-    const lay = layout(graph, { maxPerRow: perRow, nodeW: NODE_W, nodeH: NODE_H });
+    const motionLens = state.lens === 'motion';
+    const algebraLens = state.lens === 'algebra';
+    const lay = layout(graph, { maxPerRow: perRow, nodeW: NODE_W, nodeH: motionLens ? NODE_H_MOTION : NODE_H });
     state.lay = lay;
     svg.setAttribute('data-n', String(graph.nodes.length));
+    svg.setAttribute('data-lens', state.lens);
     gBands.replaceChildren();
     gEdges.replaceChildren();
     gVs.replaceChildren();
@@ -307,8 +336,15 @@ export function mount(el, ctx) {
     for (const n of graph.nodes) {
       const p = lay.pos.get(n.id);
       const c = n.c;
-      const label = `${c.title}. ${KIND_WORD[c.kind] || c.kind}, level ${c.level}${c.sheet ? ', on the professor’s sheet' : ''}${n.state === 'faded' ? ', groundwork' : ''}. ${c.short || ''}`;
+      const alg = algebraLens ? algebraOf(n.id) : null;
+      const lensWord = motionLens ? (hasMoment(n.id) ? ' Has an animation.' : '') : algebraLens ? (alg.family ? ` Algebra family: ${alg.family.name || alg.family.id}.` : alg.link ? ' Has an algebra link.' : ' No algebra link yet.') : '';
+      const label = `${c.title}. ${KIND_WORD[c.kind] || c.kind}, level ${c.level}${c.sheet ? ', on the professor’s sheet' : ''}${n.state === 'faded' ? ', groundwork' : ''}. ${c.short || ''}${lensWord}`;
       const g = sv('g', { class: 'mm-node', id: `mindmap-node-${n.id}`, 'data-id': n.id, 'data-tone': toneOf(c), 'data-kind': c.kind, 'data-state': n.state, 'data-sheet': c.sheet ? 'true' : null, 'data-rh': n.rh ? 'true' : null, role: 'button', tabindex: '-1', 'aria-label': label, transform: `translate(${p.x} ${p.y})` });
+      if (alg) {
+        g.setAttribute('data-alg', alg.link ? 'on' : 'none');
+        const tv = toneVar(alg.family);
+        if (tv) g.style.setProperty('--tone', tv);
+      }
       g.append(sv('rect', { class: 'mm-box', width: p.w, height: p.h, rx: 10 }));
       g.append(sv('path', { class: 'mm-stripe', d: `M10 0.6V${p.h - 0.6}A9.4 9.4 0 0 1 0.6 ${p.h - 10}V10A9.4 9.4 0 0 1 10 0.6Z` }));
       const tx = 19;
@@ -316,9 +352,25 @@ export function mount(el, ctx) {
       const near = measure.wrap(c.title, 13.5, 650, maxW, 2);
       const y0 = near.length > 1 ? 19 : 24;
       near.forEach((line, i) => g.append(svgLine('mm-t mm-t-near', tx, y0 + i * 15.5, line, 13.5)));
-      if (c.short) {
+      if (motionLens) {
+        // The poster: a still of the concept's animation. The picture arrives a moment later (requestPosters below).
+        const url = posters.cached(n.id);
+        g.append(sv('rect', { class: 'mm-poster-bg', x: POSTER.x, y: POSTER.y, width: POSTER.w, height: POSTER.h, rx: 6 }));
+        if (hasMoment(n.id)) g.append(sv('image', { class: 'mm-poster', x: POSTER.x, y: POSTER.y, width: POSTER.w, height: POSTER.h, href: url || null, preserveAspectRatio: 'none' }));
+        else g.append(sv('text', { class: 'mm-poster-none', x: POSTER.x + POSTER.w / 2, y: POSTER.y + POSTER.h / 2 + 4, 'text-anchor': 'middle' }, 'no animation yet'));
+        g.append(sv('rect', { class: 'mm-poster-frame', x: POSTER.x, y: POSTER.y, width: POSTER.w, height: POSTER.h, rx: 6 }));
+      } else if (algebraLens && !alg.link) {
+        g.append(svgLine('mm-s mm-alg-s', tx, near.length > 1 ? p.h - 9 : p.h - 13, 'no algebra link yet', 11.5));
+      } else if (algebraLens && alg.family) {
+        const fam = measure.wrap(alg.family.name || alg.family.id, 11.5, 400, p.w - tx - 9, 1);
+        g.append(svgLine('mm-s mm-alg-s', tx, near.length > 1 ? p.h - 9 : p.h - 13, fam[0], 11.5));
+      } else if (c.short) {
         const short = measure.wrap(c.short, 11.5, 400, p.w - tx - 9, 1);
         g.append(svgLine('mm-s', tx, near.length > 1 ? p.h - 9 : p.h - 13, short[0], 11.5));
+      }
+      if (algebraLens && alg.node) {
+        // A bubble with a node on the algebra map carries a small arrow: tap it to go there.
+        g.append(sv('g', { class: 'mm-alg-jump', 'data-node': alg.node, transform: `translate(${p.w - 15} 15)` }, sv('circle', { r: 10 }), sv('path', { d: 'M-4 0H4M1 -3.5L4.5 0L1 3.5' })));
       }
       const far = measure.wrap(c.title, 17.5, 700, p.w - tx - 8, 2);
       const fy = far.length > 1 ? 26 : 36;
@@ -367,6 +419,92 @@ export function mount(el, ctx) {
       setRoving(bottom ? bottom.ids[0] : null);
     } else setRoving(state.roving);
     paintSelection();
+    if (motionLens) requestPosters(); else posters.stop();
+  }
+
+  // ---------------------------------------------------------------- lenses
+  // Posters are drawn a few per frame, nearest to the middle of the view first.
+  function requestPosters() {
+    const lay = state.lay;
+    if (!lay) return;
+    const v = vp.get();
+    const s = vp.size();
+    const mx = (s.w / 2 - v.x) / v.k;
+    const my = (s.h / 2 - v.y) / v.k;
+    const ids = graph.nodes.map((n) => n.id).filter((id) => hasMoment(id) && lay.pos.has(id));
+    ids.sort((a, b) => { const p = lay.pos.get(a); const q = lay.pos.get(b); return Math.hypot(p.cx - mx, p.cy - my) - Math.hypot(q.cx - mx, q.cy - my); });
+    posters.request(ids, (id, url) => {
+      const g = nodeEls.get(id);
+      const img = g ? g.querySelector('.mm-poster') : null;
+      if (img && img.getAttribute('href') !== url) img.setAttribute('href', url);
+      const li = listHost.querySelector(`[data-concept="${id}"] .mm-list-poster`);
+      if (li && li.tagName === 'IMG' && !li.getAttribute('src')) li.setAttribute('src', url);
+    });
+  }
+  // One bubble plays at a time: the one under the pointer, else the one with keyboard focus, else the picked one.
+  function placeLive() {
+    if (!live) return;
+    const id = state.lens === 'motion' && state.view === 'map' && state.lod !== 'far' ? (state.hover || state.kbd || state.sel) : null;
+    const p = id && state.lay ? state.lay.pos.get(id) : null;
+    if (!p) { live.show(null); return; }
+    const v = vp.get();
+    live.show(id, { left: v.x + (p.x + POSTER.x) * v.k, top: v.y + (p.y + POSTER.y) * v.k, k: v.k });
+  }
+  // What the lens adds to the side panel: the moment player, the algebra family, or the two small buttons.
+  function dressPanel() {
+    if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
+    const node = state.sel ? graph.byId.get(state.sel) : null;
+    if (!node || panel.hidden) return;
+    const made = safe(() => lensBlock(state.lens, node, env), null);
+    if (!made) return;
+    const before = panel.querySelector(':scope > .mm-statement');
+    if (before) panel.insertBefore(made.el, before); else panel.append(made.el);
+    panelBlock = made;
+  }
+  function paintLens() {
+    stage.dataset.lens = state.lens;
+    svg.setAttribute('data-lens', state.lens);
+    listHost.dataset.lens = state.lens;
+    for (const [id, b] of lensBtns) b.setAttribute('aria-pressed', String(id === state.lens));
+    const L = LENSES.find((x) => x.id === state.lens);
+    const linked = state.lens === 'algebra' ? graph.nodes.filter((n) => algebraOf(n.id).link).length : 0;
+    lensHint.textContent = state.lens === 'algebra' && !linked ? 'No idea is linked to the algebra map yet. Bubbles take a colour as links arrive.'
+      : state.lens === 'motion' && reduced() ? 'Every bubble shows a still of its animation. Pick one to step through it.'
+        : state.lens === 'motion' && isPhone() ? 'Every bubble shows its animation. Tap one to play it.' : L ? L.hint : '';
+  }
+  function setLens(lens, { persist = true } = {}) {
+    if (!isLens(lens) || lens === state.lens) return;
+    const tall = (x) => x === 'motion';
+    const reflow = tall(lens) !== tall(state.lens) || lens === 'algebra' || state.lens === 'algebra';
+    // Keep the reader's place: the picked bubble, or the bubble nearest the middle of the view, stays put.
+    let anchor = state.sel;
+    const v0 = vp.get();
+    const s0 = vp.size();
+    if (!anchor && state.lay) {
+      const mx = (s0.w / 2 - v0.x) / v0.k;
+      const my = (s0.h / 2 - v0.y) / v0.k;
+      let best = Infinity;
+      for (const [id, p] of state.lay.pos) { const d = Math.hypot(p.cx - mx, p.cy - my); if (d < best) { best = d; anchor = id; } }
+    }
+    const before = anchor && state.lay ? state.lay.pos.get(anchor) : null;
+    const at = before ? { x: v0.x + before.cx * v0.k, y: v0.y + before.cy * v0.k } : null;
+    state.lens = lens;
+    state.hover = null;
+    paintLens();
+    if (reflow) {
+      draw();
+      const p = anchor ? state.lay.pos.get(anchor) : null;
+      if (state.view === 'map' && p && at) vp.set({ k: v0.k, x: at.x - p.cx * v0.k, y: at.y - p.cy * v0.k });
+    }
+    if (listHost.childElementCount) { buildList(); paintSelection(); if (state.view === 'list' && state.sel) safe(() => scrollListTo(listHost.querySelector('[aria-current="true"]'))); }
+    if (lens === 'motion') requestPosters();
+    safe(buildLegend);
+    dressPanel();
+    placeLive();
+    safe(sizeStage);
+    try { const cur = String(location.hash || '').replace(/^#/, ''); const i = cur.indexOf('/'); if (i > 0 && /^mindmap-/.test(cur.slice(i + 1))) setHash(cur.slice(i + 1)); } catch { /* no location */ }
+    if (persist) { try { ctx.store.set('mindmap.lens', lens, { persist: true }); } catch { /* storage blocked */ } }
+    status.textContent = `${LENSES.find((x) => x.id === lens).name} lens.`;
   }
 
   // ---------------------------------------------------------------- selection
@@ -434,11 +572,13 @@ export function mount(el, ctx) {
     return out;
   }
   function setHash(route) {
-    const want = joinHash(focus, route);
+    const want = joinHash(focus, withLens(route, state.lens));
     try { if (location.hash !== want) history.replaceState(history.state, '', want); } catch { /* sandboxed history */ }
   }
   function openPanel(open) {
     const was = !panel.hidden;
+    if (!open && panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
+    if (open && !was) shownAt = performance.now();
     panel.hidden = !open;
     stage.dataset.panel = open ? 'open' : 'closed';
     if (open && !was) setSheet('peek', { reveal: false }); else if (open) setSheet(panel.dataset.sheet, { reveal: false });
@@ -451,21 +591,28 @@ export function mount(el, ctx) {
       // Known concept, not drawn in this focus: say so and offer the map that has it.
       state.sel = null;
       paintSelection();
+      if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
       if (safe(() => renderHidden(panel, id, env), false)) openPanel(true); else openPanel(false);
+      placeLive();
       return;
     }
     state.sel = id || null;
     paintSelection();
     if (!id) {
       openPanel(false);
+      placeLive();
       if (!quiet) setHash('mindmap');
       status.textContent = 'Nothing selected.';
       return;
     }
     const node = graph.byId.get(id);
     const top = panel.scrollTop;
+    if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
     safe(() => renderConcept(panel, node, env));
     openPanel(true);
+    dressPanel();
+    // In the Motion lens a phone in the list has no bubble to watch, so the sheet opens on the player.
+    if (state.lens === 'motion' && state.view === 'list' && isPhone() && !quiet) setSheet('open', { reveal: false });
     panel.scrollTop = keepScroll ? top : 0;
     setRoving(id);
     const tr = state.trace;
@@ -485,6 +632,7 @@ export function mount(el, ctx) {
       else vp.reveal(p, { inset: insets(), pad: 18, animate: true });
     }
     if (focusPanel) { const t = panel.querySelector('#mindmap-panel-title'); if (t) t.focus({ preventScroll: true }); }
+    placeLive();
   }
 
   function compare(pairId, { quiet = false } = {}) {
@@ -492,6 +640,8 @@ export function mount(el, ctx) {
     state.sel = null;
     state.pair = pair ? pair.id : null;
     paintSelection();
+    if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
+    placeLive();
     if (!pair) { openPanel(false); if (!quiet) setHash('mindmap'); return; }
     safe(() => renderPair(panel, pair, env));
     openPanel(true);
@@ -562,12 +712,15 @@ export function mount(el, ctx) {
       levelSel.value = String(best);
       for (const btn of rail.children) btn.setAttribute('aria-current', String(Number(btn.dataset.level) === best));
     }
-    memory.set(focus, { ...v, w: vp.size().w, h: vp.size().h, perRow: state.perRow });
+    memory.set(focus, { ...v, w: vp.size().w, h: vp.size().h, perRow: state.perRow, lens: state.lens });
+    placeLive();
   }
   function onTap(target) {
     const t = target instanceof Element ? target : null;
     const badge = t ? t.closest('.mm-neq') : null;
     if (badge) { compare(badge.getAttribute('data-pair')); return; }
+    const jump = t ? t.closest('.mm-alg-jump') : null;
+    if (jump) { try { location.hash = href(`algebra-${jump.getAttribute('data-node')}`); } catch { /* no location */ } return; }
     const g = t ? t.closest('.mm-node') : null;
     if (!g) { if (state.sel || state.pair) select(null); return; }
     const id = g.getAttribute('data-id');
@@ -576,6 +729,26 @@ export function mount(el, ctx) {
   }
   vp = createViewport(svg, world, { reduced, onChange: onView, onTap });
   off.push(() => vp.destroy());
+  // The bubble under a mouse pointer, or the one with keyboard focus, is the one that plays in the Motion lens.
+  const onHover = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const g = e.target instanceof Element ? e.target.closest('.mm-node') : null;
+    const id = g ? g.getAttribute('data-id') : null;
+    if (id !== state.hover) { state.hover = id; placeLive(); }
+  };
+  const onLeave = () => { if (state.hover) { state.hover = null; placeLive(); } };
+  const onBlur = (e) => { if (state.kbd && !(e.relatedTarget instanceof Element && e.relatedTarget.closest('.mm-node'))) { state.kbd = null; placeLive(); } };
+  svg.addEventListener('pointerover', onHover);
+  svg.addEventListener('pointerleave', onLeave);
+  svg.addEventListener('focusout', onBlur);
+  off.push(() => { svg.removeEventListener('pointerover', onHover); svg.removeEventListener('pointerleave', onLeave); svg.removeEventListener('focusout', onBlur); });
+  off.push(onThemeChange(() => {
+    safe(() => live.repaint());
+    if (state.lens !== 'motion') return;
+    for (const img of svg.querySelectorAll('.mm-poster')) img.removeAttribute('href');
+    for (const img of listHost.querySelectorAll('img.mm-list-poster')) img.removeAttribute('src');
+    requestPosters();
+  }));
 
   // ---------------------------------------------------------------- keyboard
   function setRoving(id) {
@@ -589,6 +762,7 @@ export function mount(el, ctx) {
     try { viaKeyboard = nodeEls.get(id).matches(':focus-visible'); } catch { viaKeyboard = false; }
     const p = state.lay.pos.get(id);
     if (viaKeyboard && p) vp.reveal(p, { inset: insets(), pad: 24, animate: true });
+    if (viaKeyboard) { state.kbd = id; placeLive(); }
   }
   function neighbour(id, dir) {
     const lay = state.lay;
@@ -735,7 +909,18 @@ export function mount(el, ctx) {
       const ul = h('ul', { class: 'mm-list-items' });
       for (const n of rows) {
         const a = h('a', { class: 'mm-list-item', href: href(routeOf('concept', n.id)), 'data-concept': n.id, 'data-tone': toneOf(n.c), 'data-state': n.state, 'data-sheet': n.c.sheet ? 'true' : null });
-        a.append(titleEl('span', { class: 'mm-list-title' }, n.c.title), titleEl('span', { class: 'mm-list-short' }, n.c.short || ''));
+        if (state.lens === 'motion') {
+          const url = posters.cached(n.id);
+          a.classList.add('has-poster');
+          a.append(hasMoment(n.id) ? h('img', { class: 'mm-list-poster', alt: '', width: POSTER.w, height: POSTER.h, decoding: 'async', src: url || null }) : h('span', { class: 'mm-list-poster mm-list-poster-none' }));
+        }
+        const alg = state.lens === 'algebra' ? algebraOf(n.id) : null;
+        if (alg) {
+          a.setAttribute('data-alg', alg.link ? 'on' : 'none');
+          const tv = toneVar(alg.family);
+          if (tv) a.style.setProperty('--tone', tv);
+        }
+        a.append(titleEl('span', { class: 'mm-list-title' }, n.c.title), titleEl('span', { class: 'mm-list-short' }, alg ? (alg.family ? alg.family.name || alg.family.id : alg.link ? 'has an algebra link' : 'no algebra link yet') : n.c.short || ''));
         if (n.state === 'faded') a.append(h('span', { class: 'mm-list-tag' }, focus === 't2' ? 'Test 1 groundwork' : focus === 'rh' ? 'Not on the RH ladder' : 'Groundwork'));
         ul.append(h('li', null, a));
       }
@@ -753,6 +938,8 @@ export function mount(el, ctx) {
     frame.hidden = state.view === 'list';
     zoom.hidden = state.view === 'list';
     paintSelection();
+    placeLive();
+    if (state.lens === 'motion') requestPosters();
     if (state.view === 'map' && state.lay) {
       // Coming from the list: the frame had no size while hidden, so set the view up now.
       requestAnimationFrame(() => safe(() => {
@@ -812,6 +999,9 @@ export function mount(el, ctx) {
   };
   const onPanelClick = (e) => {
     if (swiped) { e.stopPropagation(); e.preventDefault(); return; }
+    // The tap that picked a bubble can land on the sheet as it slides in under the finger. Swallow that click:
+    // it was aimed at the map, not at the sheet's grip or a link.
+    if (isPhone() && performance.now() - shownAt < 450) { e.stopPropagation(); e.preventDefault(); return; }
     if (!isPhone() || panel.dataset.sheet !== 'peek') return;
     if (e.target instanceof Element && e.target.closest('button, a, select, summary')) return;
     setSheet('open');
@@ -843,7 +1033,27 @@ export function mount(el, ctx) {
     const how = h('div', { class: 'mm-how' });
     renderEmpty(how, env);
     how.append(h('p', { class: 'muted mm-keys-note' }, 'Drag to move. Pinch, scroll or use + and − to zoom. On a keyboard: arrow keys walk from concept to concept, Enter opens one, Esc closes it, 0 fits the map.'));
-    legend.replaceChildren(how, h('div', { class: 'mm-keys' }, h('h2', { class: 'kicker' }, `Colour is the story thread · ${lit} lit of ${graph.nodes.length}`), swatches, h('h2', { class: 'kicker' }, 'Marks'), marks));
+    const keys = h('div', { class: 'mm-keys' });
+    if (state.lens === 'algebra') {
+      const fams = algebraFamilies();
+      const used = new Map();
+      let none = 0;
+      for (const n of graph.nodes) { const a = algebraOf(n.id); if (a.family) used.set(a.family.id, (used.get(a.family.id) || 0) + 1); else if (!a.link) none++; }
+      const fl = h('ul', { class: 'mm-key mm-key-fams' });
+      for (const f of fams) {
+        const sw = h('span', { class: 'mm-key-swatch' });
+        const tv = toneVar(f);
+        if (tv) sw.style.setProperty('--tone', tv);
+        fl.append(h('li', null, sw, h('span', null, titleEl('strong', null, f.name || f.id), used.get(f.id) ? ` · ${used.get(f.id)}` : '', f.blurb ? titleEl('span', { class: 'mm-key-blurb' }, ` ${f.blurb}`) : null)));
+      }
+      fl.append(h('li', null, h('span', { class: 'mm-key-box', 'data-alg': 'none' }), `Dotted and grey: no algebra link yet${none ? ` · ${none}` : ''}`));
+      keys.append(h('h2', { class: 'kicker' }, 'Algebra lens: colour is the algebra family'), fams.length ? null : h('p', { class: 'muted' }, 'The algebra map has not named its families yet.'), fl);
+    } else {
+      if (state.lens === 'motion') keys.append(h('h2', { class: 'kicker' }, 'Motion lens'), h('p', { class: 'mm-lens-note' }, 'Each bubble shows one frame of its animation. Only one bubble plays at a time: the one you point at, reach with the keyboard, or pick. The panel plays the same moment with a time ruler.'));
+      keys.append(h('h2', { class: 'kicker' }, `Colour is the story thread · ${lit} lit of ${graph.nodes.length}`), swatches);
+    }
+    keys.append(h('h2', { class: 'kicker' }, 'Marks'), marks);
+    legend.replaceChildren(how, keys);
   }
 
   // ---------------------------------------------------------------- start
@@ -860,6 +1070,7 @@ export function mount(el, ctx) {
   const onResize = () => { safe(sizeStage); safe(placeTools); };
   window.addEventListener('resize', onResize);
   off.push(() => window.removeEventListener('resize', onResize));
+  paintLens();
   draw();
   safe(buildLegend);
   // Phones start in the list (readable at once); the graph is one tap away. A stored choice wins.
@@ -870,7 +1081,7 @@ export function mount(el, ctx) {
   if (storedView === 'list') setView('list', false);
 
   const mem = memory.get(focus);
-  const sameFrame = mem && mem.perRow === state.perRow && Math.abs(mem.w - vp.size().w) < 2 && Math.abs(mem.h - vp.size().h) < 2;
+  const sameFrame = mem && mem.perRow === state.perRow && (mem.lens || 'ideas') === state.lens && Math.abs(mem.w - vp.size().w) < 2 && Math.abs(mem.h - vp.size().h) < 2;
   if (sameFrame && !token) vp.set({ k: mem.k, x: mem.x, y: mem.y }); else firstView();
   if (token) {
     if (token.startsWith('vs-') && pairs.some((p) => p.id === token.slice(3))) compare(token.slice(3), { quiet: true });
@@ -921,6 +1132,7 @@ export function mount(el, ctx) {
   } catch { ro = null; }
 
   return () => {
+    if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
     if (ro) ro.disconnect();
     svg.removeEventListener('keydown', onKey);
     stage.removeEventListener('click', onLink);
