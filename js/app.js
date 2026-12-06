@@ -9,6 +9,7 @@ import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForPr
 import { focusById, enabledFoci, focusStations } from './data/focus.js';
 import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
+import { mountSettingsMenu } from './core/settings-menu.js';
 import { createStore } from './core/store.js';
 import { watchIds } from './core/ids.js';
 import { watchWideMath } from './core/fitmath.js';
@@ -629,6 +630,8 @@ export function start() {
     listen(themeToggle, 'click', () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'));
     cleanups.push(onThemeChange(syncToggle));
   }
+
+  cleanups.push(mountSettingsMenu());      // the header's Picture and sound popover: render mode and sound
 
   if (navToggle) {
     listen(navToggle, 'click', () => setNavOpen(!navIsOpen()));

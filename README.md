@@ -28,4 +28,8 @@ Then visit http://localhost:8000/.
 - `vendor/`: KaTeX and three.js, checked in so the site needs no CDN.
 - `dist/`: the printable study guides, linked from the site.
 - `tools/`: scripts that build the guides and check the math (`node tools/check-math.mjs`).
-  They are not deployed.
+  They are not deployed. `node tools/check-gpu.mjs` checks the GPU expression compiler against the CPU maths
+  (`--browser` also draws every function on WebGPU and WebGL2 in headless Chromium; add `--readback` where WebGPU
+  cannot present to a canvas).
+- Rich graphics (the header's Picture and sound button) draw on the GPU: `js/gpu/`. To see a fallback on any machine,
+  add `?gpu=webgl2` or `?gpu=none` to the address.

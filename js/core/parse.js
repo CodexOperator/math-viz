@@ -462,6 +462,7 @@ export function compile(src) {
     const w = root(z);
     return { re: w.re, im: w.im };
   };
+  f.src = src;      // the formula this closure computes: rich mode (js/core/domaincolor.js) hands it to the GPU
   const uses = new Set();
   collectUses(ast, uses);
   const result = { f, src, tex: tex(ast).s, uses };
