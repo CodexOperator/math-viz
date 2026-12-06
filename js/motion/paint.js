@@ -308,11 +308,12 @@ export function createPainter(c, w, h, opts = {}) {
       if (left < P.x0 + 3) x += P.x0 + 3 - left;
       if (left + tw > P.x0 + P.w - 3) x -= left + tw - (P.x0 + P.w - 3);
       y = Math.max(P.y0 + size + 1, Math.min(P.y0 + P.h - 4, y));
-      c.lineJoin = 'round';
-      c.setLineDash([]);
-      c.strokeStyle = color('surface', 0.88);
-      c.lineWidth = 3.5;
-      c.strokeText(text, x, y);
+      // A soft plate behind the words so axis numbers never show through them.
+      const mw = c.measureText(text).width;
+      const bx = c.textAlign === 'right' ? x - mw : c.textAlign === 'center' ? x - mw / 2 : x;
+      const by = c.textBaseline === 'bottom' ? y - size - 1 : c.textBaseline === 'middle' ? y - size / 2 - 1 : y - 2;
+      c.fillStyle = color('surface', 0.86);
+      c.fillRect(bx - 3, by, mw + 6, size + 4);
       c.fillStyle = color(o.color || 'text', o.alpha == null ? 1 : o.alpha);
       c.fillText(text, x, y);
       return g;
@@ -328,11 +329,12 @@ export function createPainter(c, w, h, opts = {}) {
       c.textBaseline = fy > 0.66 ? 'bottom' : fy > 0.33 ? 'middle' : 'top';
       const x = P.x0 + 8 + (P.w - 16) * fx;
       const y = P.y0 + 6 + (P.h - 12) * fy + (P.titled && fy < 0.34 ? 15 : 0);
-      c.lineJoin = 'round';
-      c.setLineDash([]);
-      c.strokeStyle = color('surface', 0.88);
-      c.lineWidth = 3.5;
-      c.strokeText(text, x, y);
+      // A soft plate behind the words so axis numbers never show through them.
+      const mw = c.measureText(text).width;
+      const bx = c.textAlign === 'right' ? x - mw : c.textAlign === 'center' ? x - mw / 2 : x;
+      const by = c.textBaseline === 'bottom' ? y - size - 1 : c.textBaseline === 'middle' ? y - size / 2 - 1 : y - 2;
+      c.fillStyle = color('surface', 0.86);
+      c.fillRect(bx - 3, by, mw + 6, size + 4);
       c.fillStyle = color(o.color || 'text', o.alpha == null ? 1 : o.alpha);
       c.fillText(text, x, y);
       return g;
