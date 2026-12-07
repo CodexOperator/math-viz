@@ -1,6 +1,7 @@
 // Stripe, by plain HTTPS (no SDK runs on Pages Functions without a build step).
 // Only Checkout Sessions in mode=payment are ever created: one-time purchases of credits.
-// There is no subscription code path. Card details are typed on Stripe's page, never on the site.
+// There is no subscription code path, and there never will be: tools/check-platform.mjs fails if
+// anything that renews, saves a card or starts a trial period appears in this file. Card details are typed on Stripe's page, never on the site.
 //
 // Events can arrive late, twice, or out of order. So handlers do not "apply" events. They record
 // what Stripe said about a payment (table pi_facts, values only ever grow) and then call
@@ -191,12 +192,21 @@ export async function reconcile(env, purchaseId, now) {
   if (!p || p.status !== 'paid' || !p.payment_intent) return;
   const f = await db.prepare('SELECT * FROM pi_facts WHERE payment_intent = ?').bind(p.payment_intent).first();
   if (!f) return;
-  const referral = await db.prepare('SELECT referee_id FROM referrals WHERE purchase_id = ?').bind(p.id).first();
+  // The buyer may be someone's referee: any of their purchases going bad can undo a bounty.
+  const referral = await db.prepare('SELECT referee_id, state FROM referrals WHERE referee_id = ?').bind(p.user_id).first();
+  const bad = f.refunded_cents > 0 || f.dispute_status === 'open' || f.dispute_status === 'lost';
+  // Credits of this purchase that sit in unclaimed gift links go back to the buyer first, so the
+  // clawback below finds them.
+  if (bad && p.lot_id) await L.returnGiftLinks(db, now, { lotId: p.lot_id });
   if (f.refunded_cents > 0) {
     const whole = Math.max(f.charge_cents, f.refunded_cents, 1);
     const target = Math.floor((p.credits * Math.min(f.refunded_cents, whole)) / whole);
     await L.clawback(db, { purchaseId: p.id, kind: 'refund', target, now });
-    if (referral) await L.voidBounty(db, referral.referee_id, 'refunded', now);
+    if (referral && referral.state === 'paid') {
+      // a paid bounty stands only while the referee's clean purchases still reach the threshold
+      const still = await L.cleanPurchases(db, cfg(env), referral.referee_id, now);
+      if (still.total < cfg(env).bountyThresholdCents) await L.voidBounty(db, referral.referee_id, 'refunded', now);
+    }
   }
   if (f.dispute_status === 'open' || f.dispute_status === 'lost') {
     await L.clawback(db, { purchaseId: p.id, kind: 'dispute', target: p.credits, now });
@@ -312,8 +322,9 @@ export async function settleDue(env, now, userId = null) {
   const c = cfg(env);
   const first = await L.settleBounties(env.DB, c, now, { userId });
   for (const r of first.filter((x) => x.wait === 'card_unknown')) {
-    const ref = await env.DB.prepare('SELECT purchase_id FROM referrals WHERE referee_id = ?').bind(r.referee).first();
-    if (ref && ref.purchase_id) { await enrich(env, ref.purchase_id); await L.payBounty(env.DB, c, r.referee, now); }
+    const missing = await env.DB.prepare("SELECT id FROM purchases WHERE user_id = ? AND status = 'paid' AND card_hash IS NULL LIMIT 10").bind(r.referee).all();
+    for (const m of missing.results) await enrich(env, m.id);
+    await L.payBounty(env.DB, c, r.referee, now);
   }
   return first.length;
 }

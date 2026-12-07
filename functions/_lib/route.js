@@ -6,7 +6,7 @@ import { LedgerError } from './ledger.js';
 import { readSession, requireCsrf } from './session.js';
 import { nowSec } from './util.js';
 
-const LEDGER_STATUS = { insufficient: 402, debt: 402, busy: 503, no_account: 404, no_recipient: 404, frozen: 403 };
+const LEDGER_STATUS = { insufficient: 402, debt: 402, busy: 503, no_account: 404, no_recipient: 404, frozen: 403, gifts_off: 404, bad_link: 404, bad_invite: 404, already_trial: 403, promo_budget: 429, gift_cap: 429 };
 
 export function errorResponse(err) {
   if (err instanceof HttpError) return fail(err.status, err.code, err.message, err.extra);

@@ -3,7 +3,7 @@
 // once on the server to read the user's id and are then thrown away. Nothing is stored but the id
 // and a display name. See docs/platform/auth.md for each provider's quirks.
 
-import { cfg, siteOrigin } from './config.js';
+import { cfg, providerOn, siteOrigin } from './config.js';
 import { BIND_COOKIE, HttpError, clientIp, readCookie, redirect, safeReturn, setCookie } from './http.js';
 import { limit, requireTurnstile } from './guardrails.js';
 import { readSession, recentlyReauthed } from './session.js';
@@ -112,9 +112,13 @@ export const OAUTH = {
 
 const val = (v, env) => (typeof v === 'function' ? v(env) : v);
 
+// A provider is offered only when it is switched on (AUTH_PROVIDERS; Google and GitHub by default)
+// AND its keys are set. Everything else (x, facebook, instagram) stays in this file, dormant.
+export const providerLive = (env, id) => Object.prototype.hasOwnProperty.call(OAUTH, id) && providerOn(env, id) && OAUTH[id].ready(env);
+
 export function providerFlags(env) {
   const out = {};
-  for (const [id, p] of Object.entries(OAUTH)) out[id] = p.ready(env);
+  for (const id of Object.keys(OAUTH)) out[id] = providerLive(env, id);
   return out;
 }
 
@@ -159,8 +163,8 @@ export async function resolveIntent(env, request, url, now) {
 // ---- Start ------------------------------------------------------------------------------------
 export async function beginOAuth(context, provider) {
   const { request, env } = context;
-  const p = OAUTH[provider];
-  if (!p || !p.ready(env)) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
+  const p = providerLive(env, provider) ? OAUTH[provider] : null;
+  if (!p) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
   const now = Math.floor(Date.now() / 1000);
   const url = new URL(request.url);
   await limit(env, `signin:${await keyedHash(env, 'ip', clientIp(request))}`, cfg(env).signinPerIp10m, 600, now);
@@ -249,8 +253,8 @@ function landing(env, request, returnTo, code, cookies = []) {
 
 export async function finishOAuth(context, provider) {
   const { request, env } = context;
-  const p = OAUTH[provider];
-  if (!p || !p.ready(env)) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
+  const p = providerLive(env, provider) ? OAUTH[provider] : null;
+  if (!p) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
   const now = Math.floor(Date.now() / 1000);
   const url = new URL(request.url);
   const tx = await takeAttempt(env, request, 'oauth', url.searchParams.get('state') || '', now);

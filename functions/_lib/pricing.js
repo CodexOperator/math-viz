@@ -1,34 +1,11 @@
-// The price table, as data. To add a model, a provider or a new kind of metered job, add rows here.
-//
-// Token prices are the provider's list prices in US dollars per million tokens, read from
-// https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-07. They change: check them
-// before launch and whenever a model is added. What a user pays is list price x LLM_MARKUP_BPS.
-//
-// PRICES_JSON (an environment variable holding the same shape as PROVIDERS) replaces this table
-// without a deploy.
+// Turns the price table (prices.js) and the provider's usage numbers into micro-credits.
+// The table lives in prices.js and the multipliers in config.js; this file holds no numbers.
 
-export const PROVIDERS = {
-  anthropic: {
-    label: 'Anthropic',
-    keyEnv: 'ANTHROPIC_API_KEY',
-    models: {
-      'claude-haiku-5-5': {
-        label: 'Claude Haiku 5.5', input: 0.10, output: 0.50, cacheRead: 0.01, cacheWrite5m: 0.125, cacheWrite1h: 0.20, maxOutput: 128000,
-        // prompts over 100k input tokens are billed at the higher tier
-        tiers: [{ aboveInput: 100000, input: 0.50, output: 2.50, cacheRead: 0.05, cacheWrite5m: 0.625, cacheWrite1h: 1.0 }],
-      },
-      'claude-sonnet-5-5': { label: 'Claude Sonnet 5.5', input: 2, output: 10, cacheRead: 0.10, cacheWrite5m: 2.5, cacheWrite1h: 4, maxOutput: 128000 },
-      'claude-opus-5-5': { label: 'Claude Opus 5.5', input: 4, output: 20, cacheRead: 0.20, cacheWrite5m: 5, cacheWrite1h: 8, maxOutput: 128000 },
-      'claude-fable-5-2': { label: 'Claude Fable 5.2', input: 8, output: 40, cacheRead: 0.20, cacheWrite5m: 10, cacheWrite1h: 16, maxOutput: 128000 },
-    },
-  },
-};
+import { PROVIDERS } from './prices.js';
 
-// Other metered work (heavier renders, later). Priced per unit in US dollars; charged with the
-// same hold -> capture pattern through chargeUnits() in functions/_lib/llm.js.
-export const JOBS = {
-  // 'render-hd': { label: 'High-detail render', unit: 'second', usdPerUnit: 0.002, maxUnits: 600 },
-};
+export { PROVIDERS, JOBS, PRICES_SOURCE } from './prices.js';
+
+export const DEFAULT_PROVIDER = 'bedrock';
 
 export function priceTable(env) {
   if (env && typeof env.PRICES_JSON === 'string' && env.PRICES_JSON.trim()) {
@@ -42,9 +19,10 @@ export function priceTable(env) {
 
 export function findModel(env, provider, model) {
   const table = priceTable(env);
-  const prov = table[provider || 'anthropic'];
+  const pid = provider || DEFAULT_PROVIDER;
+  const prov = Object.prototype.hasOwnProperty.call(table, pid) ? table[pid] : null;
   if (!prov || !prov.models || !Object.prototype.hasOwnProperty.call(prov.models, model)) return null;
-  return { provider: provider || 'anthropic', providerInfo: prov, id: model, ...prov.models[model] };
+  return { provider: pid, providerInfo: prov, id: model, ...prov.models[model] };
 }
 
 function rates(model, inputTokens) {
@@ -53,10 +31,14 @@ function rates(model, inputTokens) {
   return r;
 }
 
-// Micro-credits for dollars: usd x creditsPerUsd x 1e6. Always rounded UP, so rounding never
-// undercharges; the markup is in basis points (13000 = x1.30).
+// The one multiplier between a table price and what a user pays:
+// (what the site pays relative to the table) x (the flat markup), both in basis points.
+// 11000 x 11000 = x1.21 of the global list price = x1.10 of the site's regional cost.
+export const priceFactor = (c) => (c.upstreamPriceBps * c.llmMarkupBps) / 1e8;
+
+// Micro-credits for table dollars. Always rounded UP, so rounding never undercharges.
 function toMicro(c, usd) {
-  return Math.ceil((usd * c.creditsPerUsd * 1e6 * c.llmMarkupBps) / 10000 - 1e-9);
+  return Math.ceil(usd * c.creditsPerUsd * 1e6 * priceFactor(c) - 1e-9);
 }
 
 // What a finished call costs, from the provider's own usage numbers.
@@ -88,7 +70,7 @@ export function publicPrices(env, c) {
   for (const [pid, prov] of Object.entries(priceTable(env))) {
     for (const [id, m] of Object.entries(prov.models || {})) {
       if (c.llmModels && !c.llmModels.includes(id)) continue;
-      const credits = (usd) => Math.round(usd * c.creditsPerUsd * c.llmMarkupBps / 100) / 100;
+      const credits = (usd) => Math.round(usd * c.creditsPerUsd * priceFactor(c) * 100) / 100;
       out.push({ provider: pid, model: id, label: m.label || id, creditsPerMTokIn: credits(m.input), creditsPerMTokOut: credits(m.output), maxOutput: Math.min(m.maxOutput || c.llmMaxOutputTokens, c.llmMaxOutputTokens) });
     }
   }

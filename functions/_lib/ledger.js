@@ -19,6 +19,8 @@
 //   sys:revenue  usage that was captured
 //   sys:refund, sys:dispute   credits taken back
 //   sys:bounty   referral rewards issued
+//   sys:gift_escrow  credits of a gift link that nobody has claimed yet
+//   sys:promo    the platform's promo account: trial allowances come out of it and go back when they expire
 //   sys:adjust   admin adjustments
 //   sys:forfeit  balances given up when an account is deleted
 //
@@ -27,6 +29,9 @@
 //   gift      received as a gift. Can be spent. Cannot be gifted on.
 //   bounty    referral reward. Can be spent. Cannot be gifted.
 //   adjust    added by an admin. Can be spent. Cannot be gifted.
+//   trial     a trial allowance from sys:promo. Can be spent until expires_at. Cannot be gifted.
+// 'bounty' and 'trial' are PROMO credits: spend-only, never giftable, never refundable, and they
+// never count towards anyone's bounty (only card purchases do).
 // Nothing can be turned back into money by this code.
 
 import { randomToken } from './util.js';
@@ -76,12 +81,16 @@ export async function loadState(db, userId) {
   };
 }
 
-const KIND_RANK = { bounty: 0, adjust: 0, gift: 1, purchase: 2 };
+const KIND_RANK = { trial: -1, bounty: 0, adjust: 0, gift: 1, purchase: 2 };
 
-// Spend order: rewards and gifts first, then pending purchases, then cleared purchases, oldest
-// first inside each group. That keeps the giftable (cleared, purchased) part intact the longest.
+// A lot with an expiry date stops counting the moment it passes, whether or not it was swept yet.
+export const expired = (lot, now) => lot.expires_at != null && lot.expires_at <= now;
+
+// Spend order: the trial allowance first (it expires), then rewards and gifts, then pending
+// purchases, then cleared purchases, oldest first inside each group. That keeps the giftable
+// (cleared, purchased) part intact the longest. Expired lots are never spent.
 export function spendOrder(lots, now) {
-  return lots.filter((l) => l.remaining > 0).sort((a, b) => {
+  return lots.filter((l) => l.remaining > 0 && !expired(l, now)).sort((a, b) => {
     const ka = KIND_RANK[a.kind] ?? 0;
     const kb = KIND_RANK[b.kind] ?? 0;
     if (ka !== kb) return ka - kb;
@@ -102,6 +111,7 @@ export function giftableLots(lots, now) {
 export function balances(state, now) {
   let total = 0; let pending = 0; let giftable = 0; let bonus = 0;
   for (const l of state.lots) {
+    if (expired(l, now)) continue;
     total += l.remaining;
     if (l.kind === 'purchase') {
       if (l.status === 'active' && l.clears_at <= now) giftable += l.remaining; else pending += l.remaining;
@@ -112,7 +122,7 @@ export function balances(state, now) {
     available: state.debt > 0 ? 0 : total,   // what can be spent on usage right now
     pending,                                 // bought, still inside the clearing period: spend yes, gift no
     giftable: state.debt > 0 || frozen ? 0 : giftable,
-    bonus,                                   // gifts received, referral rewards, adjustments
+    bonus,                                   // promo credits (trial, referral reward), gifts received, adjustments
     held: state.held,
     debt: state.debt,
   };
@@ -173,13 +183,13 @@ class Plan {
     if (delta) this.sql('UPDATE lots SET remaining = remaining + ? WHERE id = ?', delta, lotId);
   }
 
-  newLot({ userId, kind, amount, clearsAt, purchaseId = null, parentLotId = null, fromUserId = null }) {
+  newLot({ userId, kind, amount, clearsAt, purchaseId = null, parentLotId = null, fromUserId = null, expiresAt = null }) {
     const lot = {
       id: randomToken(12), user_id: userId, kind, amount, remaining: amount, clears_at: clearsAt, status: 'active',
-      purchase_id: purchaseId, parent_lot_id: parentLotId, from_user_id: fromUserId, created_at: this.now,
+      purchase_id: purchaseId, parent_lot_id: parentLotId, from_user_id: fromUserId, created_at: this.now, expires_at: expiresAt,
     };
-    this.sql('INSERT INTO lots (id, user_id, kind, amount, remaining, clears_at, status, purchase_id, parent_lot_id, from_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      lot.id, userId, kind, amount, amount, clearsAt, 'active', purchaseId, parentLotId, fromUserId, this.now);
+    this.sql('INSERT INTO lots (id, user_id, kind, amount, remaining, clears_at, status, purchase_id, parent_lot_id, from_user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      lot.id, userId, kind, amount, amount, clearsAt, 'active', purchaseId, parentLotId, fromUserId, this.now, expiresAt);
     return lot;
   }
 
@@ -274,9 +284,12 @@ export async function creditPurchase(db, c, purchaseId, now) {
     st.lots.push(lot);
     plan.settle(st);
     plan.sql("UPDATE purchases SET status = 'paid', lot_id = ?, paid_at = ? WHERE id = ?", lot.id, now, p.id);
-    // The referee's first purchase above the threshold starts the bounty clock. One row per referee, ever.
-    plan.sql("UPDATE referrals SET state = 'qualified', purchase_id = ?, eligible_at = ? WHERE referee_id = ? AND state = 'pending' AND ? > ?",
-      p.id, now + c.clearingSec, p.user_id, p.amount_cents, c.bountyThresholdCents);
+    // When the referee's paid purchases (this one included) reach the threshold, the bounty clock
+    // starts from THIS purchase. payBounty() counts again, strictly, once the clock runs out.
+    // One row per referee, ever.
+    plan.sql("UPDATE referrals SET state = 'qualified', purchase_id = ?, eligible_at = ? WHERE referee_id = ? AND state = 'pending' "
+      + "AND (SELECT COALESCE(SUM(amount_cents), 0) FROM purchases WHERE user_id = ? AND status = 'paid') >= ?",
+      p.id, now + c.clearingSec, p.user_id, p.user_id, c.bountyThresholdCents);
     return { plan, result: { lotId: lot.id } };
   });
 }
@@ -302,9 +315,10 @@ export async function clawback(db, { purchaseId, kind, target, now }) {
     // 1. the lot this purchase created
     const own = st.lots.filter((l) => l.id === p.lot_id);
     left = plan.take(own, left).left;
-    // 2. a dispute also follows the credits into gifts made from that lot
+    // 2. a refund or a dispute also follows the credits into gifts made from that lot, as far as
+    //    the recipients have not spent them (open gift links are returned first: see reconcile)
     let fromGifts = 0;
-    if (kind === 'dispute' && left > 0) {
+    if (left > 0) {
       const derived = await db.prepare('SELECT * FROM lots WHERE parent_lot_id = ? AND remaining > 0 ORDER BY created_at').bind(p.lot_id).all();
       const before = left;
       left = plan.take(derived.results.map((l) => ({ ...l })), left).left;
@@ -364,7 +378,7 @@ export async function placeHold(db, { userId, amount, idem, job = null, now, ttl
     const plan = new Plan(db, now, { idem: jidem, kind: 'hold', userId, ref: job });
     plan.expect(userId, st.seq);
     plan.settle(st);
-    const have = st.lots.reduce((s, l) => s + l.remaining, 0);
+    const have = spendOrder(st.lots, now).reduce((s, l) => s + l.remaining, 0);   // expired promo credits do not count
     if (st.debt > 0) throw new LedgerError('debt', 'This account owes credits after a refund or dispute.', { debt: st.debt });
     if (have < amount) throw new LedgerError('insufficient', 'Not enough credits.', { available: have, needed: amount });
     const holdId = randomToken(12);
@@ -443,32 +457,58 @@ export async function sweepExpiredHolds(db, now, limit = 50, userId = null) {
 // Gifts
 // ------------------------------------------------------------------------------------------------
 
-export async function gift(db, c, { fromId, toCode, amount, idem, now }) {
+// The preset notes a gift may carry. Ids only: the words live in the page. There is NO free text
+// between users anywhere on the site, and this list must stay a list of fixed ids.
+export const GIFT_NOTES = ['thanks', 'keep_going', 'good_luck', 'welcome', 'well_done'];
+
+// Everything that must be true of the SENDER, for a direct gift and for a gift link alike.
+// Returns the lots the gift is drawn from: the sender's own purchases, past the clearing period.
+// Promo credits (trial, bounty), received gifts and adjustments are never in that list.
+async function senderLots(db, c, st, fromId, amount, now) {
+  if (!st.user || st.user.deleted_at) throw new LedgerError('no_account', 'No such account.');
+  if (st.user.frozen) throw new LedgerError('frozen', 'Gifts are paused on this account.');
+  if (st.debt > 0) throw new LedgerError('debt', 'This account owes credits.');
+  if (now - st.user.created_at < c.giftSenderAgeSec) throw new LedgerError('sender_too_new', 'This account is too new to send gifts.');
+  const sent = await db.prepare(
+    'SELECT COALESCE(SUM(CASE WHEN at > ? THEN amount ELSE 0 END), 0) AS day, COALESCE(SUM(amount), 0) AS month, COALESCE(SUM(CASE WHEN at > ? THEN 1 ELSE 0 END), 0) AS n FROM ('
+    + 'SELECT amount, created_at AS at FROM gifts WHERE from_user = ? AND link_id IS NULL AND created_at > ? '
+    + "UNION ALL SELECT amount, created_at AS at FROM gift_links WHERE from_user = ? AND state IN ('open', 'claimed') AND created_at > ?)",
+  ).bind(now - 86400, now - 86400, fromId, now - 30 * 86400, fromId, now - 30 * 86400).first();
+  if (sent.n >= c.giftsPerDay) throw new LedgerError('gift_cap', 'You have reached the number of gifts for today.');
+  if (sent.day + amount > c.giftDayMicro) throw new LedgerError('gift_cap', 'That is over the daily gift limit.', { left: Math.max(0, c.giftDayMicro - sent.day) });
+  if (sent.month + amount > c.giftMonthMicro) throw new LedgerError('gift_cap', 'That is over the monthly gift limit.', { left: Math.max(0, c.giftMonthMicro - sent.month) });
+  const sources = giftableLots(st.lots, now);
+  const giftable = sources.reduce((s, l) => s + l.remaining, 0);
+  if (giftable < amount) throw new LedgerError('not_giftable', 'Only credits you bought, after the clearing period, can be gifted.', { giftable });
+  return sources;
+}
+
+function giftAmount(c, amount) {
   if (!isInt(amount) || amount <= 0) throw new LedgerError('bad_amount', 'Enter a whole, positive amount.');
   if (amount < c.giftMinMicro) throw new LedgerError('too_small', 'That gift is below the minimum.', { min: c.giftMinMicro });
+  if (amount > c.giftMaxMicro) throw new LedgerError('too_big', 'That is more than one gift may carry.', { max: c.giftMaxMicro });
+}
+const giftNote = (note) => (GIFT_NOTES.includes(note) ? note : null);
+
+// Everything that must be true of whoever RECEIVES a gift (directly or by claiming a link).
+async function recipientOk(db, c, to, fromId) {
+  if (!to || to.deleted_at) throw new LedgerError('no_recipient', 'No account has that code.');
+  if (to.id === fromId) throw new LedgerError('self', 'You cannot send a gift to yourself.');
+  if (to.frozen) throw new LedgerError('recipient_unavailable', 'That account cannot receive gifts right now.');
+  if (c.walletOnlyRestricted && await walletOnlyUnproven(db, to.id)) throw new LedgerError('recipient_unavailable', 'That account cannot receive gifts yet.');
+}
+
+// A gift straight to an existing account, named by its account code. Journal kind 'gift'.
+export async function gift(db, c, { fromId, toCode, amount, idem, note = null, now }) {
+  if (!c.giftsOn) throw new LedgerError('gifts_off', 'Gifts are switched off.');
+  giftAmount(c, amount);
   const jidem = `gift:${fromId}:${idem}`;
   return run(db, jidem, async () => {
     const st = await loadState(db, fromId);
-    if (!st.user || st.user.deleted_at) throw new LedgerError('no_account', 'No such account.');
-    if (st.user.frozen) throw new LedgerError('frozen', 'Gifts are paused on this account.');
-    if (st.debt > 0) throw new LedgerError('debt', 'This account owes credits.');
-    if (now - st.user.created_at < c.giftSenderAgeSec) throw new LedgerError('sender_too_new', 'This account is too new to send gifts.');
+    const sources = await senderLots(db, c, st, fromId, amount, now);
     const to = await db.prepare('SELECT id, created_at, frozen, deleted_at FROM users WHERE code = ?').bind(String(toCode || '').toUpperCase()).first();
-    if (!to || to.deleted_at) throw new LedgerError('no_recipient', 'No account has that code.');
-    if (to.id === fromId) throw new LedgerError('self', 'You cannot send a gift to yourself.');
-    if (to.frozen) throw new LedgerError('recipient_unavailable', 'That account cannot receive gifts right now.');
+    await recipientOk(db, c, to, fromId);
     if (now - to.created_at < c.giftRecipientAgeSec) throw new LedgerError('recipient_too_new', 'That account is too new to receive gifts.');
-    if (c.walletOnlyRestricted && await walletOnlyUnproven(db, to.id)) {
-      throw new LedgerError('recipient_unavailable', 'That account cannot receive gifts yet.');
-    }
-    const sent = await db.prepare('SELECT COALESCE(SUM(CASE WHEN created_at > ? THEN amount ELSE 0 END), 0) AS day, COALESCE(SUM(amount), 0) AS month, COALESCE(SUM(CASE WHEN created_at > ? THEN 1 ELSE 0 END), 0) AS n FROM gifts WHERE from_user = ? AND created_at > ?')
-      .bind(now - 86400, now - 86400, fromId, now - 30 * 86400).first();
-    if (sent.n >= c.giftsPerDay) throw new LedgerError('gift_cap', 'You have reached the number of gifts for today.');
-    if (sent.day + amount > c.giftDayMicro) throw new LedgerError('gift_cap', 'That is over the daily gift limit.', { left: Math.max(0, c.giftDayMicro - sent.day) });
-    if (sent.month + amount > c.giftMonthMicro) throw new LedgerError('gift_cap', 'That is over the monthly gift limit.', { left: Math.max(0, c.giftMonthMicro - sent.month) });
-    const sources = giftableLots(st.lots, now);
-    const giftable = sources.reduce((s, l) => s + l.remaining, 0);
-    if (giftable < amount) throw new LedgerError('not_giftable', 'Only credits you bought, after the clearing period, can be gifted.', { giftable });
     const plan = new Plan(db, now, { idem: jidem, kind: 'gift', userId: fromId, ref: to.id });
     plan.expect(fromId, st.seq);
     const { drawn } = plan.take(sources, amount);
@@ -476,9 +516,104 @@ export async function gift(db, c, { fromId, toCode, amount, idem, now }) {
       const lot = plan.newLot({ userId: to.id, kind: 'gift', amount: d.amount, clearsAt: now, purchaseId: d.lot.purchase_id, parentLotId: d.lot.id, fromUserId: fromId });
       plan.post('u:avail', d.amount, to.id, lot.id);
     }
-    plan.sql('INSERT INTO gifts (id, from_user, to_user, amount, created_at) VALUES (?, ?, ?, ?, ?)', plan.jid, fromId, to.id, amount, now);
+    plan.sql('INSERT INTO gifts (id, from_user, to_user, amount, created_at, note) VALUES (?, ?, ?, ?, ?, ?)', plan.jid, fromId, to.id, amount, now, giftNote(note));
     return { plan, result: { to: to.id, amount } };
   });
+}
+
+// A gift link: the credits leave the sender now and wait in sys:gift_escrow for whoever opens the
+// link first. Journal kind 'gift_link'. `codeHash` is the SHA-256 of the secret in the link.
+export async function giftLink(db, c, { fromId, amount, idem, codeHash, note = null, now }) {
+  if (!c.giftsOn) throw new LedgerError('gifts_off', 'Gifts are switched off.');
+  giftAmount(c, amount);
+  const jidem = `gift_link:${fromId}:${idem}`;
+  return run(db, jidem, async () => {
+    const st = await loadState(db, fromId);
+    const sources = await senderLots(db, c, st, fromId, amount, now);
+    const open = await db.prepare("SELECT COUNT(*) AS n FROM gift_links WHERE from_user = ? AND state = 'open'").bind(fromId).first();
+    if (open.n >= c.giftOpenLinks) throw new LedgerError('gift_cap', 'You have too many unclaimed gift links. Cancel one or wait for it to be claimed.');
+    const plan = new Plan(db, now, { idem: jidem, kind: 'gift_link', userId: fromId });
+    plan.expect(fromId, st.seq);
+    const { drawn } = plan.take(sources, amount);
+    plan.post('sys:gift_escrow', amount);
+    plan.sql('INSERT INTO gift_links (id, code_hash, from_user, amount, note, state, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      plan.jid, codeHash, fromId, amount, giftNote(note), 'open', now, now + c.giftLinkSec);
+    drawn.forEach((d, i) => plan.sql('INSERT INTO gift_link_lots (link_id, lot_id, ord, amount) VALUES (?, ?, ?, ?)', plan.jid, d.lot.id, i, d.amount));
+    return { plan, result: { linkId: plan.jid, amount, expiresAt: now + c.giftLinkSec } };
+  });
+}
+
+// Claim a gift link. Single use: the first signed-in account to present the code gets the
+// credits, as gift lots (spend-only, cannot be gifted on). Journal kind 'gift_claim'.
+export async function claimGiftLink(db, c, { codeHash, toId, now }) {
+  if (!c.giftsOn) throw new LedgerError('gifts_off', 'Gifts are switched off.');
+  const gone = () => new LedgerError('bad_link', 'That gift link is not valid any more.');
+  const link = await db.prepare('SELECT * FROM gift_links WHERE code_hash = ?').bind(codeHash).first();
+  if (!link) throw gone();
+  const idem = `gift_claim:${link.id}`;
+  return run(db, idem, async () => {
+    const st = await loadState(db, toId);
+    const l = await db.prepare('SELECT * FROM gift_links WHERE id = ?').bind(link.id).first();
+    if (l.state !== 'open' || l.expires_at <= now) throw gone();
+    const sender = await db.prepare('SELECT frozen, deleted_at FROM users WHERE id = ?').bind(l.from_user).first();
+    if (!sender || sender.deleted_at || sender.frozen) throw gone();
+    await recipientOk(db, c, st.user, l.from_user);
+    const allocs = (await db.prepare('SELECT a.lot_id, a.amount, s.purchase_id FROM gift_link_lots a JOIN lots s ON s.id = a.lot_id WHERE a.link_id = ? ORDER BY a.ord').bind(l.id).all()).results;
+    const plan = new Plan(db, now, { idem, kind: 'gift_claim', userId: toId, ref: l.from_user });
+    plan.expect(toId, st.seq);
+    plan.guard("SELECT state = 'open' FROM gift_links WHERE id = ?", l.id);
+    plan.post('sys:gift_escrow', -l.amount);
+    for (const a of allocs) {
+      const lot = plan.newLot({ userId: toId, kind: 'gift', amount: a.amount, clearsAt: now, purchaseId: a.purchase_id, parentLotId: a.lot_id, fromUserId: l.from_user });
+      plan.post('u:avail', a.amount, toId, lot.id);
+      st.lots.push(lot);
+    }
+    plan.settle(st);
+    plan.sql("UPDATE gift_links SET state = 'claimed', claimed_by = ?, claimed_at = ? WHERE id = ?", toId, now, l.id);
+    plan.sql('INSERT INTO gifts (id, from_user, to_user, amount, created_at, note, link_id) VALUES (?, ?, ?, ?, ?, ?, ?)', plan.jid, l.from_user, toId, l.amount, now, l.note, l.id);
+    return { plan, result: { amount: l.amount, note: l.note } };
+  }, () => { throw gone(); });
+}
+
+// An unclaimed gift link goes back where it came from: the same lots of the sender.
+// `state` records why: 'expired', 'cancelled' (by the sender) or 'returned' (refund or chargeback).
+// Journal kind 'gift_return'.
+export async function returnGiftLink(db, { linkId, now, state = 'cancelled', onlyUser = null }) {
+  const idem = `gift_return:${linkId}`;
+  return run(db, idem, async () => {
+    const who = await db.prepare('SELECT from_user FROM gift_links WHERE id = ?').bind(linkId).first();
+    if (!who || (onlyUser && who.from_user !== onlyUser)) throw new LedgerError('bad_link', 'No such gift link.');
+    const st = await loadState(db, who.from_user);
+    const l = await db.prepare('SELECT * FROM gift_links WHERE id = ?').bind(linkId).first();
+    if (l.state !== 'open') return { result: { returned: 0, state: l.state } };
+    const allocs = (await db.prepare('SELECT lot_id, amount FROM gift_link_lots WHERE link_id = ? ORDER BY ord').bind(linkId).all()).results;
+    const plan = new Plan(db, now, { idem, kind: 'gift_return', userId: l.from_user, memo: state });
+    plan.expect(l.from_user, st.seq);
+    plan.guard("SELECT state = 'open' FROM gift_links WHERE id = ?", linkId);
+    plan.post('sys:gift_escrow', -l.amount);
+    for (const a of allocs) {
+      plan.post('u:avail', a.amount, l.from_user, a.lot_id);
+      plan.lotDelta(a.lot_id, a.amount);
+      const known = st.lots.find((x) => x.id === a.lot_id);
+      if (known) known.remaining += a.amount;
+      else st.lots.push({ id: a.lot_id, user_id: l.from_user, kind: 'purchase', remaining: a.amount, clears_at: 0, created_at: 0, status: 'active' });
+    }
+    plan.settle(st);
+    plan.sql('UPDATE gift_links SET state = ? WHERE id = ?', state, linkId);
+    return { plan, result: { returned: l.amount, state } };
+  }, () => ({ returned: 0, duplicate: true }));
+}
+
+// Return gift links that ran out of time (all of them, or one sender's), and, with lotId, every
+// open link funded by one purchase lot (called before a refund or chargeback takes that lot back).
+export async function returnGiftLinks(db, now, { userId = null, lotId = null, limit = 50 } = {}) {
+  let rows;
+  if (lotId) rows = await db.prepare("SELECT DISTINCT g.id FROM gift_links g JOIN gift_link_lots a ON a.link_id = g.id WHERE a.lot_id = ? AND g.state = 'open' LIMIT ?").bind(lotId, limit).all();
+  else if (userId) rows = await db.prepare("SELECT id FROM gift_links WHERE from_user = ? AND state = 'open' AND expires_at <= ? LIMIT ?").bind(userId, now, limit).all();
+  else rows = await db.prepare("SELECT id FROM gift_links WHERE state = 'open' AND expires_at <= ? LIMIT ?").bind(now, limit).all();
+  let n = 0;
+  for (const r of rows.results) { await returnGiftLink(db, { linkId: r.id, now, state: lotId ? 'returned' : 'expired' }); n += 1; }
+  return n;
 }
 
 // True when the account's only identities are wallets and it has never had a purchase clear.
@@ -499,7 +634,36 @@ async function voidReferral(db, refereeId, reason) {
   return { paid: false, void: reason };
 }
 
+// What a referee has really bought, for the bounty: purchases that are paid, older than the
+// clearing period, and untouched by any refund, dispute or fraud warning. Promo credits, gifts
+// and adjustments are not purchases and never count. Returns the total and the rows.
+export async function cleanPurchases(db, c, refereeId, now) {
+  const rows = (await db.prepare(
+    'SELECT p.id, p.amount_cents, p.paid_at, p.card_hash, p.ip_hash, p.clawed_refund, p.clawed_dispute, '
+    + 'COALESCE(f.refunded_cents, 0) AS refunded_cents, f.dispute_status, COALESCE(f.fraud_warning, 0) AS fraud_warning '
+    + "FROM purchases p LEFT JOIN pi_facts f ON f.payment_intent = p.payment_intent WHERE p.user_id = ? AND p.status = 'paid'",
+  ).bind(refereeId).all()).results;
+  const out = { total: 0, counted: [], pendingCents: 0, disputeOpen: false, fraud: false };
+  for (const r of rows) {
+    if (r.dispute_status === 'open') out.disputeOpen = true;
+    if (r.clawed_dispute > 0 || r.dispute_status === 'lost' || r.fraud_warning) out.fraud = true;
+    if (r.clawed_refund > 0 || r.clawed_dispute > 0 || r.refunded_cents > 0 || r.dispute_status === 'open' || r.dispute_status === 'lost' || r.fraud_warning) continue;
+    if (r.paid_at + c.clearingSec > now) { out.pendingCents += r.amount_cents; continue; }
+    out.total += r.amount_cents;
+    out.counted.push(r);
+  }
+  return out;
+}
+
+// A trial account: it redeemed an invite and has never had a purchase paid. It cannot mint
+// invites and cannot earn a bounty.
+export async function isTrialAccount(db, userId) {
+  const row = await db.prepare("SELECT trial_at, (SELECT COUNT(*) FROM purchases WHERE user_id = users.id AND status = 'paid') AS paid FROM users WHERE id = ?").bind(userId).first();
+  return !!row && row.trial_at != null && row.paid === 0;
+}
+
 // Decide one referral. Returns { paid: true } | { paid: false, wait: why } | { paid: false, void: why }.
+// The reward is promo credit (lot kind 'bounty'): spend-only, and it earns nobody anything further.
 export async function payBounty(db, c, refereeId, now) {
   const idem = `bounty:${refereeId}`;
   return run(db, idem, async () => {
@@ -507,26 +671,33 @@ export async function payBounty(db, c, refereeId, now) {
     if (!r || r.state !== 'qualified') return { result: { paid: false, wait: r ? r.state : 'none' } };
     if (r.eligible_at > now) return { result: { paid: false, wait: 'clearing' } };
     if (r.referrer_id === refereeId) return { result: await voidReferral(db, refereeId, 'self') };
-    const p = await db.prepare('SELECT * FROM purchases WHERE id = ?').bind(r.purchase_id).first();
-    if (!p || p.status !== 'paid') return { result: await voidReferral(db, refereeId, 'no_purchase') };
-    const facts = p.payment_intent ? await db.prepare('SELECT * FROM pi_facts WHERE payment_intent = ?').bind(p.payment_intent).first() : null;
-    if (p.clawed_refund > 0 || (facts && facts.refunded_cents > 0)) return { result: await voidReferral(db, refereeId, 'refunded') };
-    if (facts && facts.dispute_status === 'open') return { result: { paid: false, wait: 'dispute' } };
-    if (p.clawed_dispute > 0 || (facts && (facts.dispute_status === 'lost' || facts.fraud_warning))) return { result: await voidReferral(db, refereeId, 'disputed') };
+    const bought = await cleanPurchases(db, c, refereeId, now);
+    if (bought.disputeOpen) return { result: { paid: false, wait: 'dispute' } };
+    if (bought.fraud) return { result: await voidReferral(db, refereeId, 'disputed') };
+    if (bought.total < c.bountyThresholdCents) {
+      // Not there (a refund took it under, or some purchases are still clearing).
+      if (bought.total + bought.pendingCents >= c.bountyThresholdCents) return { result: { paid: false, wait: 'clearing' } };
+      // Back to waiting: a later purchase can qualify it again.
+      await db.prepare("UPDATE referrals SET state = 'pending', purchase_id = NULL, eligible_at = NULL WHERE referee_id = ? AND state = 'qualified'").bind(refereeId).run();
+      return { result: { paid: false, wait: 'below_threshold' } };
+    }
     const [referee, referrer] = await Promise.all([
       db.prepare('SELECT id, frozen, deleted_at, signup_ip_hash FROM users WHERE id = ?').bind(refereeId).first(),
       db.prepare('SELECT id, frozen, deleted_at, signup_ip_hash FROM users WHERE id = ?').bind(r.referrer_id).first(),
     ]);
     if (!referee || referee.deleted_at || !referrer || referrer.deleted_at) return { result: await voidReferral(db, refereeId, 'account_gone') };
     if (referee.frozen || referrer.frozen) return { result: { paid: false, wait: 'frozen' } };
+    if (await isTrialAccount(db, r.referrer_id)) return { result: await voidReferral(db, refereeId, 'trial_referrer') };
     // Self-referral signals. Any one of them voids the bounty for good.
     if (referee.signup_ip_hash && referee.signup_ip_hash === referrer.signup_ip_hash) return { result: await voidReferral(db, refereeId, 'same_network') };
-    if (p.ip_hash && p.ip_hash === referrer.signup_ip_hash) return { result: await voidReferral(db, refereeId, 'same_network') };
-    if (!p.card_hash) return { result: { paid: false, wait: 'card_unknown' } };
-    const shared = await db.prepare(
-      'SELECT COUNT(*) AS n FROM purchases q WHERE q.card_hash = ? AND q.id <> ? AND (q.user_id = ? OR q.user_id IN (SELECT referee_id FROM referrals WHERE referrer_id = ? AND referee_id <> ?))',
-    ).bind(p.card_hash, p.id, r.referrer_id, r.referrer_id, refereeId).first();
-    if (shared.n > 0) return { result: await voidReferral(db, refereeId, 'same_card') };
+    if (bought.counted.some((p) => p.ip_hash && p.ip_hash === referrer.signup_ip_hash)) return { result: await voidReferral(db, refereeId, 'same_network') };
+    if (bought.counted.some((p) => !p.card_hash)) return { result: { paid: false, wait: 'card_unknown' } };
+    for (const card of new Set(bought.counted.map((p) => p.card_hash))) {
+      const shared = await db.prepare(
+        'SELECT COUNT(*) AS n FROM purchases q WHERE q.card_hash = ? AND q.user_id <> ? AND (q.user_id = ? OR q.user_id IN (SELECT referee_id FROM referrals WHERE referrer_id = ?))',
+      ).bind(card, refereeId, r.referrer_id, r.referrer_id).first();
+      if (shared.n > 0) return { result: await voidReferral(db, refereeId, 'same_card') };
+    }
     if (c.walletOnlyRestricted && await walletOnlyUnproven(db, refereeId)) return { result: await voidReferral(db, refereeId, 'wallet_only') };
     const st = await loadState(db, r.referrer_id);
     const counts = await db.prepare("SELECT COUNT(*) AS life, COALESCE(SUM(CASE WHEN paid_at > ? THEN 1 ELSE 0 END), 0) AS recent FROM referrals WHERE referrer_id = ? AND state = 'paid'")
@@ -537,7 +708,8 @@ export async function payBounty(db, c, refereeId, now) {
     const plan = new Plan(db, now, { idem, kind: 'bounty', userId: r.referrer_id, ref: refereeId });
     plan.expect(r.referrer_id, st.seq);
     plan.guard("SELECT state = 'qualified' FROM referrals WHERE referee_id = ?", refereeId);
-    plan.guard('SELECT clawed_refund = 0 AND clawed_dispute = 0 FROM purchases WHERE id = ?', p.id);
+    // none of the purchases that were counted has been refunded or disputed in the meantime
+    plan.guard(`SELECT COUNT(*) = 0 FROM purchases WHERE id IN (${bought.counted.map(() => '?').join(', ')}) AND (clawed_refund > 0 OR clawed_dispute > 0)`, ...bought.counted.map((p) => p.id));
     const lot = plan.newLot({ userId: r.referrer_id, kind: 'bounty', amount: c.bountyMicro, clearsAt: now });
     plan.post('sys:bounty', -c.bountyMicro);
     plan.post('u:avail', c.bountyMicro, r.referrer_id, lot.id);
@@ -548,7 +720,7 @@ export async function payBounty(db, c, refereeId, now) {
   }, () => ({ paid: false, wait: 'already' }));
 }
 
-// The qualifying purchase went bad after the bounty was paid: take back what is left of it.
+// A purchase the bounty stood on went bad after the bounty was paid: take back what is left of it.
 // The referrer is never put into debt for someone else's chargeback.
 export async function voidBounty(db, refereeId, reason, now) {
   const r = await db.prepare('SELECT * FROM referrals WHERE referee_id = ?').bind(refereeId).first();
@@ -577,6 +749,73 @@ export async function settleBounties(db, c, now, { userId = null, limit = 20 } =
   const out = [];
   for (const r of rows.results) out.push({ referee: r.referee_id, ...(await payBounty(db, c, r.referee_id, now)) });
   return out;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Promo account: trial allowances ("Spread the knowledge")
+// ------------------------------------------------------------------------------------------------
+
+// Trial credit handed out in the last 30 days, net of what expired unused and came back.
+export async function promoSpent30d(db, now) {
+  const row = await db.prepare(
+    "SELECT COALESCE(-SUM(p.amount), 0) AS s FROM postings p JOIN journal j ON j.id = p.journal_id WHERE p.account = 'sys:promo' AND j.created_at > ?",
+  ).bind(now - 30 * 86400).first();
+  return Math.max(0, row.s);
+}
+
+// Give the trial allowance of one invite to the account that redeems it. Once per account, once
+// per invite, and only while the site's promo budget lasts: all three are checked again inside
+// the batch, so two racing redemptions cannot both pass. The business rules about WHO may redeem
+// are in functions/_lib/invites.js; this is only the money.
+export async function grantTrial(db, c, { inviteId, userId, now }) {
+  const idem = `trial:${userId}`;
+  return run(db, idem, async () => {
+    const st = await loadState(db, userId);
+    if (!st.user || st.user.deleted_at) throw new LedgerError('no_account', 'No such account.');
+    const inv = await db.prepare('SELECT * FROM invites WHERE id = ?').bind(inviteId).first();
+    if (!inv || inv.redeemed_by || inv.expires_at <= now) throw new LedgerError('bad_invite', 'That invite is not valid any more.');
+    const spent = await promoSpent30d(db, now);
+    if (spent + c.trialMicro > c.promoBudget30dMicro) throw new LedgerError('promo_budget', 'Trial invites are paused for now. Try again later.');
+    const plan = new Plan(db, now, { idem, kind: 'trial', userId, ref: inviteId });
+    plan.expect(userId, st.seq);
+    plan.guard('SELECT redeemed_by IS NULL AND expires_at > ? FROM invites WHERE id = ?', now, inviteId);
+    plan.guard('SELECT trial_at IS NULL FROM users WHERE id = ?', userId);
+    plan.guard("SELECT COALESCE(-SUM(p.amount), 0) + ? <= ? FROM postings p JOIN journal j ON j.id = p.journal_id WHERE p.account = 'sys:promo' AND j.created_at > ?",
+      c.trialMicro, c.promoBudget30dMicro, now - 30 * 86400);
+    const lot = plan.newLot({ userId, kind: 'trial', amount: c.trialMicro, clearsAt: now, fromUserId: inv.inviter_id, expiresAt: now + c.trialSec });
+    plan.post('sys:promo', -c.trialMicro);
+    plan.post('u:avail', c.trialMicro, userId, lot.id);
+    st.lots.push(lot);
+    plan.settle(st);
+    plan.sql('UPDATE invites SET redeemed_by = ?, redeemed_at = ?, lot_id = ? WHERE id = ?', userId, now, lot.id, inviteId);
+    plan.sql('UPDATE users SET trial_at = ?, invited_by = ? WHERE id = ?', now, inv.inviter_id, userId);
+    return { plan, result: { granted: c.trialMicro, expiresAt: now + c.trialSec, lotId: lot.id } };
+  }, () => { throw new LedgerError('already_trial', 'This account has already used an invite.'); });
+}
+
+// Promo credits past their date go back to sys:promo. Runs lazily (per user) and from the sweep.
+// The key carries the user's version number, so a hold released into an expired lot later is
+// swept again instead of being stranded.
+export async function expirePromo(db, now, { userId = null, limit = 50 } = {}) {
+  const rows = userId
+    ? await db.prepare('SELECT id, user_id FROM lots WHERE user_id = ? AND expires_at IS NOT NULL AND expires_at <= ? AND remaining > 0 LIMIT ?').bind(userId, now, limit).all()
+    : await db.prepare('SELECT id, user_id FROM lots WHERE expires_at IS NOT NULL AND expires_at <= ? AND remaining > 0 LIMIT ?').bind(now, limit).all();
+  let taken = 0;
+  for (const row of rows.results) {
+    for (let i = 0; i < MAX_ATTEMPTS; i += 1) {
+      const st = await loadState(db, row.user_id);
+      const lot = st.lots.find((l) => l.id === row.id);
+      if (!lot || lot.remaining <= 0) break;
+      const plan = new Plan(db, now, { idem: `promo_expire:${lot.id}:${st.seq}`, kind: 'promo_expire', userId: row.user_id, ref: lot.id });
+      plan.expect(row.user_id, st.seq);
+      const amount = lot.remaining;
+      plan.take([lot], amount);
+      plan.post('sys:promo', amount);
+      plan.sql("UPDATE lots SET status = 'expired' WHERE id = ?", lot.id);
+      try { await plan.commit(); taken += amount; break; } catch (err) { if (classify(err) === 'error') throw err; }
+    }
+  }
+  return taken;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -612,6 +851,7 @@ export async function adjust(db, { userId, amount, reason, admin, idem, now }) {
 // Closing an account gives up whatever is left and writes off any debt, so no user balance survives.
 export async function forfeitAll(db, userId, now) {
   await sweepExpiredHolds(db, now + 10 ** 9, 100, userId);   // close every open hold first
+  await returnGiftLinks(db, now + 10 ** 9, { userId, limit: 100 });   // and take back every unclaimed gift link
   const idem = `forfeit:${userId}`;
   return run(db, idem, async () => {
     const st = await loadState(db, userId);
@@ -629,9 +869,9 @@ export async function forfeitAll(db, userId, now) {
 export async function history(db, userId, limit = 50) {
   const rows = await db.prepare(
     'SELECT j.id, j.kind, j.created_at, j.ref, j.memo, SUM(p.amount) AS delta FROM postings p JOIN journal j ON j.id = p.journal_id '
-    + "WHERE p.user_id = ? GROUP BY j.id HAVING delta <> 0 OR j.kind IN ('gift') ORDER BY j.created_at DESC, j.rowid DESC LIMIT ?",
+    + "WHERE p.user_id = ? GROUP BY j.id HAVING delta <> 0 OR j.kind IN ('gift', 'gift_claim') ORDER BY j.created_at DESC, j.rowid DESC LIMIT ?",
   ).bind(userId, Math.min(Math.max(1, limit), 200)).all();
-  return rows.results.map((r) => ({ id: r.id, kind: r.kind, at: r.created_at, delta: r.delta, memo: r.kind === 'adjust' ? r.memo : null }));
+  return rows.results.map((r) => ({ id: r.id, kind: r.kind, at: r.created_at, delta: r.delta, memo: r.kind === 'adjust' || r.kind === 'gift_return' ? r.memo : null }));
 }
 
 // ------------------------------------------------------------------------------------------------
