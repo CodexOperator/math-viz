@@ -328,8 +328,9 @@ export async function mount(el, ctx = {}) {
     arrange: (N, n) => {
       if (N.depth === 0) {
         const flat = sizedPack(N.kids.map((K) => weight(K.data.groups.reduce((a, g) => a + g.items.length, 0))), { gap: 0.75 });
-        const gap = n > 1 ? Math.min(0.5, 1.2 / (n - 1)) : 0;
-        return { ...flat, d3: { pts: N.kids.map((K, i) => ({ x: 0, y: 0, z: (i - (n - 1) / 2) * gap, r: 1 })), R: 1 } };
+        // In 3D each plane is half as wide as the map and they stand well apart, so the stack reads as a stack.
+        const gap = n > 1 ? Math.min(0.9, 2.1 / (n - 1)) : 0;
+        return { ...flat, d3: { pts: N.kids.map((K, i) => ({ x: 0, y: 0, z: (i - (n - 1) / 2) * gap, r: n > 1 ? 0.5 : 1 })), R: 1 } };
       }
       if (N.depth === 1) return sizedPack(N.kids.map((K) => weight(K.data.g.items.length)), { gap: 0.1 });
       return hexPack(n, { overlap: 0.04 });

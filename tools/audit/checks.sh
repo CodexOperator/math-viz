@@ -17,6 +17,7 @@ run check-gpu node tools/check-gpu.mjs
 run check-volume node tools/check-volume.mjs
 run check-map node tools/check-map.mjs
 run check-atlas node tools/check-atlas.mjs
+run check-one node tools/check-one.mjs --quiet
 run check-data node tools/check-data.mjs --quiet
 run check-build node tools/check-build.mjs --quiet
 run data-validate node -e "import('./js/data/index.js').then(m=>{const v=m.validate();console.log(JSON.stringify(v).slice(0,200));if(v&&v.errors&&v.errors.length)process.exit(1)})"
