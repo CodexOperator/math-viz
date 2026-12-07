@@ -69,3 +69,19 @@ Any injected wallet that announces itself through EIP-6963 (or `window.ethereum`
 - CPU time on Workers for the wallet signature check (about 2 ms in Node on a laptop) is unmeasured.
 - No real provider, Stripe account or model API was called.
 - D1's behaviour under real concurrency is modelled by the fake (a failed statement aborts the batch). The real thing should behave the same, but that is an inference from the documentation.
+
+## Bedrock as the upstream (added 2026-12-07)
+
+What the code assumes, and how sure each point is. Verify all of it on an AWS account before launch; nothing here was run against AWS.
+
+| Point | In the code | Status |
+|---|---|---|
+| Endpoint | `POST https://bedrock-mantle.<region>.api.aws/anthropic/v1/messages`, Claude Messages API body, server-sent events when streaming (`functions/_lib/bedrock.js`) | read in AWS's Bedrock docs on 2026-12-07; not called |
+| Signing | AWS Signature Version 4 with Web Crypto, service name `bedrock-mantle`, no SDK | the signer reproduces AWS's published SigV4 example and matches a second, independent implementation in the tests; the service name is from the docs, not from a live call |
+| Permission | IAM action `bedrock-mantle:CreateInference` | from the docs; not tried |
+| Model ids | `anthropic.claude-haiku-5-5`, `anthropic.claude-sonnet-5-5`, `anthropic.claude-opus-5-5` (`functions/_lib/prices.js`) | from the docs; account access to each model must be requested |
+| Regional premium | regional endpoints about 10% over the global list price (`BEDROCK_PRICE_BPS`) | from the research summary; whether this endpoint in your region bills the premium is not confirmed |
+| Prices | Anthropic list prices | **not checked against AWS's price page** (it is drawn by script and could not be read) |
+| `BEDROCK_MODEL_PREFIX` | optional prefix for inference-profile ids (for example `us.`) | untested guess at what some accounts need |
+
+Why Bedrock and not Anthropic direct: not price (it is the same or about 10% more). A separate AWS account isolates the bill, has its own budget alarm, and makes it impossible for the owner's personal Anthropic key to serve other people.

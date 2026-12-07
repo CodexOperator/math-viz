@@ -907,6 +907,9 @@ export async function verifyLedger(db) {
   }
   const lotSum = await db.prepare('SELECT lot_id, SUM(amount) AS s, (SELECT remaining FROM lots WHERE id = postings.lot_id) AS r FROM postings WHERE lot_id IS NOT NULL GROUP BY lot_id HAVING s <> r LIMIT 5').all();
   for (const r of lotSum.results) problems.push(`lot ${r.lot_id}: postings ${r.s}, remaining ${r.r}`);
+  // credits waiting in gift links: the escrow account must hold exactly what the open links say
+  const escrow = await db.prepare("SELECT (SELECT COALESCE(SUM(amount), 0) FROM postings WHERE account = 'sys:gift_escrow') AS held, (SELECT COALESCE(SUM(amount), 0) FROM gift_links WHERE state = 'open') AS open").first();
+  if (escrow.held !== escrow.open) problems.push(`gift escrow holds ${escrow.held}, open links say ${escrow.open}`);
   const guard = await db.prepare('SELECT COUNT(*) AS n FROM guard').first();
   if (guard.n !== 0) problems.push('guard table is not empty');
   return problems;
