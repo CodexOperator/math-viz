@@ -241,7 +241,7 @@ A lost dispute leaves the account frozen until you lift it.
 Without any cloud account (what the tests and this build used):
 
 ```
-node tools/check-platform.mjs                           # 255 checks
+node tools/check-platform.mjs                           # all suites plus static checks
 node --no-warnings tests/platform/dev-server.mjs 8167   # the site plus the account service, in memory
 # open http://localhost:8167/ ; pretend sign-in: http://localhost:8167/__dev/login?as=Ada&credits=25
 ```
