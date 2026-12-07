@@ -66,12 +66,19 @@ export function arrive(map, { reduced = () => false, frame = null } = {}) {
   if (!fresh() || reduced()) return false;
   const raf = globalThis.requestAnimationFrame || ((f) => setTimeout(f, 16));
   if (frame) frame.style.opacity = '0';
-  // Two frames: let the station put the camera where its route says, then start close in and rise to that place.
-  raf(() => raf(() => {
+  // Wait until the station has put the camera where its route says (the pose holds still for a few frames), then
+  // start close in and rise to that place. The picture stays hidden while it settles.
+  let last = '', still = 0, n = 0;
+  const step = () => {
     const p = map.pose();
+    const key = `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.k.toFixed(4)}`;
+    still = key === last ? still + 1 : 0;
+    last = key;
+    if (still < 6 && ++n < 90) { raf(step); return; }
     map.setPose({ x: p.x, y: p.y, k: p.k * 3.2 });
     if (frame) { frame.style.transition = `opacity ${RISE_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, RISE_MS + 40); }
     raf(() => map.setPose(p, { animate: true, ms: RISE_MS }));
-  }));
+  };
+  raf(step);
   return true;
 }
