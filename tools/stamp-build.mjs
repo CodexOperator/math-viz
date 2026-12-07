@@ -18,6 +18,12 @@
 // page that was opened before a deploy keeps finding its own files. No source file is edited and no import specifier
 // is touched, so there is nothing for the stamp to get wrong inside a module.
 //
+// PRELOAD LIST. The stamp also reads the import graph of the build and writes it into index.html as
+// <script type="application/json" id="mv-preload">: for each station module, the modules it imports (statically, all
+// the way down) that the shell has not already loaded. The router (js/app.js) asks the browser for all of them at
+// once when it opens a station, instead of leaving it to find them one import level at a time. Unstamped (in the
+// repo, on a plain static server) there is no list and the router just imports the station, as before.
+//
 // ALSO WRITTEN
 //   <site>/b/<id>/build.json    { id, built }: what the retention rule sorts by
 //   <site>/b/<id>/index.html    sends a browser that lands in the build folder back to the site root, keeping the hash
@@ -32,6 +38,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const CODE_DIRS = ['js', 'css', 'vendor'];
 // Modules that live outside the code folders and are imported from inside them (js/core/media.js imports the video
@@ -48,11 +55,15 @@ const IMPORT_RE = /\bimport\(\s*(["'])\.\/(js|css|vendor)\//g;
 const LEFTOVER_RE = /(["'(=]\s*)(?:\.\/)?(?:js|css|vendor)\/[\w./-]+/g;
 const META_RE = /<meta name="mv-build" content="[^"]*">/;
 
-export function stampHtml(html, id) {
+export function stampHtml(html, id, preload = null) {
   const prefix = `${BUILD_DIR}/${id}/`;
   let out = html.replace(ATTR_RE, (m, attr, q, dir) => `${attr}=${q}${prefix}${dir}/`).replace(IMPORT_RE, (m, q, dir) => `import(${q}./${prefix}${dir}/`);
   if (!html.includes('<meta name="mv-build" content="dev">')) throw new Error('index.html has no <meta name="mv-build" content="dev"> to stamp (is it stamped already?)');
   out = out.replace(META_RE, `<meta name="mv-build" content="${id}">`);
+  if (preload) {
+    if (!out.includes('</head>')) throw new Error('index.html has no </head>');
+    out = out.replace('</head>', `  <script type="application/json" id="mv-preload">${JSON.stringify(preload).replace(/</g, '\\u003c')}</script>\n</head>`);
+  }
   const left = [...out.matchAll(LEFTOVER_RE)].map((m) => m[0]).filter((s) => !s.includes(prefix));
   if (left.length) throw new Error(`index.html still names code outside the build folder: ${left.slice(0, 5).join(', ')}`);
   return out;
@@ -80,6 +91,45 @@ const STUB = `<!doctype html>
 <p><a href="../../">Go to the site</a></p>
 `;
 
+// ---- the preload list
+const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const STATIC_IMPORT = /(?:^|[\n;])\s*(?:import|export)\s(?:[^'"`;]*?\sfrom\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/g;
+export function staticClosure(entry, known = new Map()) {
+  const seen = new Set();
+  const stack = [entry];
+  while (stack.length) {
+    const f = stack.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    if (!known.has(f)) {
+      let deps = [];
+      try { deps = [...strip(fs.readFileSync(f, 'utf8')).matchAll(STATIC_IMPORT)].map((m) => path.resolve(path.dirname(f), m[2].split(/[?#]/)[0])); } catch { deps = []; }
+      known.set(f, deps);
+    }
+    stack.push(...known.get(f));
+  }
+  return seen;
+}
+// { files: ['core/rich.js', …], stations: { './stations/bank.js': [0, 4, 7], … } }: paths are relative to the build's js/.
+export async function preloadList(buildDir) {
+  const js = path.join(buildDir, 'js');
+  // A query on the address: Node keeps one copy of a module per address, and this must read the build's own files.
+  const tag = `?stamp=${createHash('sha1').update(buildDir).digest('hex').slice(0, 8)}`;
+  const registry = await import(pathToFileURL(path.join(js, 'registry.js')).href + tag);
+  const focus = await import(pathToFileURL(path.join(js, 'data', 'focus.js')).href + tag);
+  const specs = [...new Set([...registry.ALL_STATIONS.map((x) => x.module), ...focus.FOCI.map((f) => f.home)])];
+  const known = new Map();
+  const shell = staticClosure(path.join(js, 'app.js'), known);
+  const files = []; const index = new Map(); const stations = {};
+  for (const spec of specs) {
+    const entry = path.resolve(js, spec);
+    if (!fs.existsSync(entry)) continue;
+    const list = [...staticClosure(entry, known)].filter((f) => f !== entry && !shell.has(f) && fs.existsSync(f)).map((f) => path.relative(js, f).split(path.sep).join('/')).sort();
+    stations[spec] = list.map((f) => { if (!index.has(f)) { index.set(f, files.length); files.push(f); } return index.get(f); });
+  }
+  return { files, stations };
+}
+
 function copyDir(from, to) {
   fs.mkdirSync(to, { recursive: true });
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {
@@ -90,13 +140,13 @@ function copyDir(from, to) {
 const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
 
 // stamp({ site, id, keep, previous, built }) -> { id, dir, kept: [ids], dropped: [ids] }
-export function stamp({ site, id, keep = 4, previous = null, built = new Date().toISOString() }) {
+export async function stamp({ site, id, keep = 4, previous = null, built = new Date().toISOString() }) {
   if (!ID_RE.test(String(id))) throw new Error(`build id "${id}" must be 4 to 64 of a-z 0-9 . _ - and start with a letter or digit`);
   if (!(Number.isInteger(keep) && keep >= 1)) throw new Error('--keep must be a whole number, 1 or more');
   const indexFile = path.join(site, 'index.html');
   if (!fs.existsSync(indexFile)) throw new Error(`${site} has no index.html`);
   const html = fs.readFileSync(indexFile, 'utf8');
-  const stamped = stampHtml(html, id);
+  stampHtml(html, id);          // fails early, before anything is written, when index.html cannot be stamped
 
   const dir = path.join(site, BUILD_DIR, id);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -104,7 +154,7 @@ export function stamp({ site, id, keep = 4, previous = null, built = new Date().
   for (const f of CODE_FILES) if (fs.existsSync(path.join(site, f))) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(site, f), path.join(dir, f)); }
   fs.writeFileSync(path.join(dir, 'build.json'), `${JSON.stringify({ id, built }, null, 2)}\n`);
   fs.writeFileSync(path.join(dir, 'index.html'), STUB);
-  fs.writeFileSync(indexFile, stamped);
+  fs.writeFileSync(indexFile, stampHtml(html, id, await preloadList(dir)));
   fs.writeFileSync(path.join(site, 'version.json'), `${JSON.stringify({ commit: id, built, build: id }, null, 2)}\n`);
 
   const notFound = path.join(site, '404.html');
@@ -140,7 +190,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     process.exit(2);
   }
   try {
-    const r = stamp({ site: path.resolve(site), id: val('id'), keep: val('keep') ? Number(val('keep')) : 4, previous: val('previous') ? path.resolve(val('previous')) : null, built: val('built') || undefined });
+    const r = await stamp({ site: path.resolve(site), id: val('id'), keep: val('keep') ? Number(val('keep')) : 4, previous: val('previous') ? path.resolve(val('previous')) : null, built: val('built') || undefined });
     console.log(`stamped build ${r.id}: ${BUILD_DIR}/${r.id}/ written; builds kept: ${r.kept.join(', ')}${r.dropped.length ? `; dropped: ${r.dropped.join(', ')}` : ''}`);
   } catch (err) {
     console.error(`stamp-build: ${err.message}`);

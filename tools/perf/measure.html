@@ -7,7 +7,7 @@
        await measure({ routes: ['t2/home'], runs: 5, base: '/' })
      Each route is loaded as a fresh document in the frame below. Reported per route:
        ready     ms from the frame's navigation start to data-state="ready" on #view (median of the runs)
-       req / kb  requests and bytes as served (decoded body) up to "ready"; reqAll / kbAll after a 700 ms settle
+       req / kb  requests and bytes as served (decoded body, fonts left out) up to "ready"; reqAll / kbAll after a settle
        gz        the same files after gzip (GitHub Pages and Cloudflare compress; a local server does not)
        data      files and bytes under js/data/ among them
      `base` is the site root to load ('/' for the repo, or a stamped copy). The tab must be in front. -->
@@ -36,7 +36,7 @@
     gzCache.set(url, out);
     return out;
   }
-  async function loadOnce(base, route, n) {
+  async function loadOnce(base, route, n, settle = 700) {
     const frame = document.getElementById('frame');
     frame.src = 'about:blank';
     await sleep(60);
@@ -53,10 +53,11 @@
       await new Promise((r) => requestAnimationFrame(r));
     }
     if (ready == null) return { state: 'timeout' };
-    const pick = () => win.performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin))
+    // Fonts are left out: which KaTeX fonts a page fetches, and when, depends on what is on screen at that moment.
+    const pick = () => win.performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && !/\.woff2?(?:\?|$)/.test(e.name))
       .map((e) => ({ url: e.name.split('?')[0], end: e.responseEnd, size: e.decodedBodySize || e.encodedBodySize || 0 }));
     const early = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick().filter((e) => e.end <= ready + 1)];
-    await sleep(700);
+    await sleep(settle);
     const all = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick()];
     const doc = win.performance.getEntriesByType('navigation')[0];
     return { state, ready, early, all, docSize: doc ? doc.decodedBodySize : 0, errors: win.document.querySelectorAll('[data-station-error],[data-boot-error]').length };
@@ -71,14 +72,14 @@
     }
     return { n: seen.size, kb: Math.round(kb / 1024), gz: Math.round(gz / 1024), dataN, dataKb: Math.round(dataKb / 1024) };
   }
-  window.measure = async function measure({ routes = ROUTES, runs = 3, base = '/' } = {}) {
+  window.measure = async function measure({ routes = ROUTES, runs = 3, base = '/', settle = 700 } = {}) {
     window.__measure = null;
     const out = document.getElementById('out');
     const rows = [];
     out.textContent = 'route            ready ms | to ready: req  kB  gz  data(files kB) | settled: req  kB  gz  data(files kB)\n';
     for (const route of routes) {
       const times = []; let last = null;
-      for (let i = 0; i < runs; i++) { const r = await loadOnce(base, route, i); if (r.ready != null) { times.push(r.ready); last = r; } }
+      for (let i = 0; i < runs; i++) { const r = await loadOnce(base, route, i, settle); if (r.ready != null) { times.push(r.ready); last = r; } }
       if (!last) { rows.push({ route, state: 'timeout' }); out.textContent += `${route.padEnd(16)} timeout\n`; continue; }
       const a = await sum(last.early); const b = await sum(last.all);
       const row = { route, state: last.state, errors: last.errors, ready: Math.round(median(times)), req: a.n, kb: a.kb, gz: a.gz, data: `${a.dataN}/${a.dataKb}`,
@@ -137,12 +138,18 @@
       while (!hooked && performance.now() - t0 < 5000) { hook(); await sleep(2); }
       const win = frame.contentWindow;
       const state1 = await waitReady(win);
-      await sleep(settle);
+      // Settled: the late parts are in (the homework fold, the Watch panel) and no picture is still loading.
+      const settled = async () => {
+        await sleep(settle);
+        const t0 = performance.now();
+        while (performance.now() - t0 < 6000 && /Loading the picture|Loading\.\.\./.test(win.document.getElementById('view').textContent)) await sleep(100);
+      };
+      await settled();
       const view = win.document.getElementById('view');
       const text1 = norm(view.textContent);
       const data = await win.eval(`import('${base}js/data/index.js')`).catch(() => null);
       const dataFiles = win.performance.getEntriesByType('resource').filter((e) => /\/js\/data\//.test(e.name)).length;
-      const groups = data ? ['t2p', 't1', 'rh'].filter((g) => data.hasData(g)).join('+') || 'core' : '';
+      const groups = data ? ['t2p', 't1', 'guide', 'rh'].filter((g) => data.hasData(g)).join('+') || 'core' : '';
       // A lookup that missed on the plan and hits once everything is loaded is a real gap.
       let gaps = [];
       let text2 = text1; let state2 = state1;
@@ -152,7 +159,7 @@
         gaps = missed.filter((m) => { const i = m.indexOf(':'); return !!data.get(m.slice(0, i), m.slice(i + 1)); });
         await win.__mv.app.render();
         state2 = await waitReady(win);
-        await sleep(settle);
+        await settled();
         text2 = norm(win.document.getElementById('view').textContent);
       }
       const failed = win.performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => `http ${e.responseStatus} ${e.name.replace(location.origin, '')}`);

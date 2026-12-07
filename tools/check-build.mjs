@@ -21,7 +21,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { stamp, stampHtml, rootPathOf, CODE_DIRS, CODE_FILES, BUILD_DIR } from './stamp-build.mjs';
+import { stamp, stampHtml, rootPathOf, staticClosure, CODE_DIRS, CODE_FILES, BUILD_DIR } from './stamp-build.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const quiet = process.argv.includes('--quiet');
@@ -50,7 +50,7 @@ const treeHash = (dir) => walk(dir).sort().map((f) => `${path.relative(dir, f)}:
 const ID = 'aaa1111';
 const site = freshSite('site1');
 const sourceBefore = CODE_DIRS.map((d) => treeHash(path.join(root, d))).join('\n');
-const result = stamp({ site, id: ID, keep: 3, built: '2026-12-07T00:00:00Z' });
+const result = await stamp({ site, id: ID, keep: 3, built: '2026-12-07T00:00:00Z' });
 const buildRel = `${BUILD_DIR}/${ID}`;
 const buildDir = path.join(site, BUILD_DIR, ID);
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
@@ -156,6 +156,26 @@ await section('module graph', () => {
   }
 });
 
+// ---- the preload list written into index.html
+await section('preload list', () => {
+  const m = /<script type="application\/json" id="mv-preload">([\s\S]*?)<\/script>/.exec(html);
+  if (!ok(!!m, 'the stamped index.html has no preload list')) return;
+  const list = JSON.parse(m[1]);
+  const js = path.join(buildDir, 'js');
+  const shell = staticClosure(path.join(js, 'app.js'));
+  ok(viaRouter.every((spec) => Array.isArray(list.stations[spec])), 'a station module has no preload entry');
+  for (const f of list.files) { const abs = path.resolve(js, f); ok(inBuild(abs) && fs.existsSync(abs), `the preload list names ${f}, which is not in the build`); }
+  let total = 0;
+  for (const spec of viaRouter) {
+    const entry = path.resolve(js, spec);
+    const want = [...staticClosure(entry)].filter((f) => f !== entry && !shell.has(f)).map((f) => path.relative(js, f).split(path.sep).join('/')).sort();
+    const got = (list.stations[spec] || []).map((i) => list.files[i]).sort();
+    total += got.length;
+    ok(want.join() === got.join(), `the preload list for ${spec} is not its import closure`);
+  }
+  lines.push(`  ${Object.keys(list.stations).length} station modules, ${list.files.length} files named, ${total} hints in all, ${m[1].length} bytes in index.html`);
+});
+
 // ---- 4. copies
 await section('byte-for-byte', () => {
   for (const d of CODE_DIRS) {
@@ -170,23 +190,23 @@ await section('byte-for-byte', () => {
 });
 
 // ---- 5. retention
-await section('older builds', () => {
+await section('older builds', async () => {
   const before = treeHash(buildDir);
   const site2 = freshSite('site2');
-  const r2 = stamp({ site: site2, id: 'bbb2222', keep: 3, previous: path.join(site, BUILD_DIR), built: '2026-12-08T00:00:00Z' });
+  const r2 = await stamp({ site: site2, id: 'bbb2222', keep: 3, previous: path.join(site, BUILD_DIR), built: '2026-12-08T00:00:00Z' });
   ok(r2.kept.join() === 'bbb2222,aaa1111' && fs.existsSync(path.join(site2, BUILD_DIR, ID, 'js', 'app.js')), 'the previous build was not carried over');
   ok(treeHash(path.join(site2, BUILD_DIR, ID)) === before, 'a carried-over build folder changed');
   const site3 = freshSite('site3');
-  const r3 = stamp({ site: site3, id: 'ccc3333', keep: 3, previous: path.join(site2, BUILD_DIR), built: '2026-12-09T00:00:00Z' });
+  const r3 = await stamp({ site: site3, id: 'ccc3333', keep: 3, previous: path.join(site2, BUILD_DIR), built: '2026-12-09T00:00:00Z' });
   ok(r3.kept.join() === 'ccc3333,bbb2222,aaa1111', 'three builds should be kept');
   const site4 = freshSite('site4');
-  const r4 = stamp({ site: site4, id: 'ddd4444', keep: 3, previous: path.join(site3, BUILD_DIR), built: '2026-12-10T00:00:00Z' });
+  const r4 = await stamp({ site: site4, id: 'ddd4444', keep: 3, previous: path.join(site3, BUILD_DIR), built: '2026-12-10T00:00:00Z' });
   ok(r4.kept.join() === 'ddd4444,ccc3333,bbb2222' && r4.dropped.join() === 'aaa1111' && !fs.existsSync(path.join(site4, BUILD_DIR, ID)), 'the oldest build was not dropped');
   // The same commit deployed again: the same folder, the same bytes.
   const site5 = freshSite('site5');
-  const r5 = stamp({ site: site5, id: 'ddd4444', keep: 3, previous: path.join(site4, BUILD_DIR), built: '2026-12-10T00:00:00Z' });
+  const r5 = await stamp({ site: site5, id: 'ddd4444', keep: 3, previous: path.join(site4, BUILD_DIR), built: '2026-12-10T00:00:00Z' });
   ok(r5.kept.join() === 'ddd4444,ccc3333,bbb2222' && treeHash(path.join(site5, BUILD_DIR, 'ddd4444')) === treeHash(path.join(site4, BUILD_DIR, 'ddd4444')), 'a second deploy of one commit changed its build folder');
-  let threw = false; try { stamp({ site: freshSite('site6'), id: '../x' }); } catch { threw = true; }
+  let threw = false; try { await stamp({ site: freshSite('site6'), id: '../x' }); } catch { threw = true; }
   ok(threw, 'a build id with a slash must be refused');
 });
 

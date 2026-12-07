@@ -38,21 +38,36 @@ const LOADING_DELAY_MS = 150;
 // The content tables a page needs, fetched on demand. groups: null (none: the data module is not even loaded), or a list
 // of group names (js/data/plan.js). Resolves when they are in the tables; rejects when a file did not arrive.
 // The files are asked for all at once first (modulepreload), so the browser does not discover them level by level.
+// A hint only: a wrong or missing one changes nothing but the timing.
 const hinted = new Set();
+function hint(rel) {
+  if (typeof document === 'undefined' || hinted.has(rel)) return;
+  hinted.add(rel);
+  try {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = new URL(rel, import.meta.url).href;
+    document.head.append(link);
+  } catch { /* a hint only */ }
+}
 function hintData(groups) {
-  if (typeof document === 'undefined') return;
-  for (const g of ['core', ...groups]) {
-    if (hinted.has(g)) continue;
-    hinted.add(g);
-    for (const f of DATA_FILES[g] || []) {
-      try {
-        const link = document.createElement('link');
-        link.rel = 'modulepreload';
-        link.href = new URL(`./data/${f}`, import.meta.url).href;
-        document.head.append(link);
-      } catch { /* a hint only */ }
-    }
+  for (const g of ['core', ...groups]) for (const f of DATA_FILES[g] || []) hint(`./data/${f}`);
+}
+// A deployed page carries the import closure of every station module (index.html #mv-preload, written by
+// tools/stamp-build.mjs). In the repo and on a plain static server there is none, and nothing is hinted.
+let preloadList;
+function hintStation(spec) {
+  if (preloadList === undefined) {
+    preloadList = null;
+    try {
+      const node = typeof document === 'undefined' ? null : document.getElementById('mv-preload');
+      const list = node ? JSON.parse(node.textContent) : null;
+      if (list && Array.isArray(list.files) && list.stations && typeof list.stations === 'object') preloadList = list;
+    } catch { /* no list */ }
   }
+  const at = preloadList && preloadList.stations[spec];
+  if (!Array.isArray(at)) return;
+  for (const i of at) if (typeof preloadList.files[i] === 'string') hint(`./${preloadList.files[i]}`);
 }
 function loadData(groups) {
   if (!groups) return Promise.resolve();
@@ -614,8 +629,10 @@ export function start() {
     try {
       // The station's module and the content tables it needs are fetched side by side; mount() waits for both, so the
       // station reads the tables as plain synchronous lookups.
+      const spec = st.id === 'home' && focus.home ? focus.home : st.module;
+      hintStation(spec);
       const [mod] = await Promise.all([
-        import(st.id === 'home' && focus.home ? focus.home : st.module),
+        import(spec),
         loadData(planFor({ focus: focus.id, station: st.id, route: state.route })),
       ]);
       arrived = true;
