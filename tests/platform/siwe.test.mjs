@@ -1,6 +1,6 @@
 // Sign-In with Ethereum through the real routes, with a throwaway test wallet.
 
-import { baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
+import { ALL_PROVIDERS, baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
 import { Jar, getJson, postJson } from './harness.mjs';
 import { signPersonal, walletFromKey } from './wallet.mjs';
 import { parseMessage, STATEMENT } from '../../functions/_lib/siwe.js';
@@ -23,7 +23,7 @@ async function withClock(offsetMs, fn) {
 }
 
 test('the issued message follows ERC-4361 and says plainly what signing does', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const r = await begin(env, jar);
   eq(r.status, 200);
   const f = parseMessage(r.body.message);
@@ -39,7 +39,7 @@ test('the issued message follows ERC-4361 and says plainly what signing does', a
 });
 
 test('a signed message signs the wallet in, once', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const sig = signPersonal(W, body.message);
   const v = await verify(env, jar, body.message, sig);
@@ -57,7 +57,7 @@ test('a signed message signs the wallet in, once', async () => {
 });
 
 test('wrong domain, wrong URI, wrong chain, wrong version are each refused', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const m = body.message;
   const cases = {
@@ -82,7 +82,7 @@ test('wrong domain, wrong URI, wrong chain, wrong version are each refused', asy
 });
 
 test('an expired message is refused, and so is one dated in the future', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const sig = signPersonal(W, body.message);
   const late = await withClock(301_000, () => verify(env, jar, body.message, sig));
@@ -98,7 +98,7 @@ test('an expired message is refused, and so is one dated in the future', async (
 });
 
 test('the message must be exactly the one issued, in the browser that asked for it', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const changed = body.message.replace(STATEMENT, 'I agree to transfer all my tokens.');
   eq(code(await verify(env, jar, changed, signPersonal(W, changed))), 'siwe_mismatch');
@@ -114,7 +114,7 @@ test('the message must be exactly the one issued, in the browser that asked for 
 });
 
 test('a signature from another key is refused and spends the nonce', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const r = await verify(env, jar, body.message, signPersonal(MALLORY, body.message));
   eq([r.status, code(r)], [401, 'siwe_signature']);
@@ -127,7 +127,7 @@ test('a signature from another key is refused and spends the nonce', async () =>
 });
 
 test('malformed messages never parse', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const { body } = await begin(env, jar);
   const m = body.message;
   const bads = [
@@ -152,7 +152,7 @@ test('smart-contract wallets: ERC-1271 through a configured RPC, off without one
     if (j.method === 'eth_getCode') return { jsonrpc: '2.0', id: 1, result: '0x6080' };
     return { jsonrpc: '2.0', id: 1, result: answer };
   }]]);
-  const env = baseEnv({ ETH_RPC_1: 'https://rpc.test/', __fetch: rpc });
+  const env = baseEnv({ ...ALL_PROVIDERS, ETH_RPC_1: 'https://rpc.test/', __fetch: rpc });
   const jar = new Jar();
   const b = (await begin(env, jar, { address: contract })).body;
   const sig = `0x${'ab'.repeat(100)}`;                       // not a 65-byte key signature
@@ -167,11 +167,11 @@ test('smart-contract wallets: ERC-1271 through a configured RPC, off without one
   const j2 = new Jar(); const b2 = (await begin(env, j2, { address: contract })).body;
   eq(code(await verify(env, j2, b2.message, sig)), 'siwe_signature');
   // no RPC configured: contract wallets are simply off
-  const env3 = baseEnv(); const j3 = new Jar(); const b3 = (await begin(env3, j3, { address: contract })).body;
+  const env3 = baseEnv(ALL_PROVIDERS); const j3 = new Jar(); const b3 = (await begin(env3, j3, { address: contract })).body;
   eq(code(await verify(env3, j3, b3.message, sig)), 'siwe_signature');
   // ERC-6492 wrapper with a validator contract configured
   answer = `0x${'0'.repeat(63)}1`;
-  const env4 = baseEnv({ ETH_RPC_1: 'https://rpc.test/', ERC6492_VALIDATOR_1: '0x7dd271fa79df3a5feb99f73bebfa4395b2e4f4be', __fetch: rpc });
+  const env4 = baseEnv({ ...ALL_PROVIDERS, ETH_RPC_1: 'https://rpc.test/', ERC6492_VALIDATOR_1: '0x7dd271fa79df3a5feb99f73bebfa4395b2e4f4be', __fetch: rpc });
   const j4 = new Jar(); const b4 = (await begin(env4, j4, { address: contract })).body;
   calls.length = 0;
   const wrapped = `0x${'11'.repeat(96)}${'6492'.repeat(16)}`;
@@ -181,7 +181,7 @@ test('smart-contract wallets: ERC-1271 through a configured RPC, off without one
 });
 
 test('a wallet can be linked to an account, and a linked wallet signs in to it', async () => {
-  const env = baseEnv(); const jar = new Jar();
+  const env = baseEnv(ALL_PROVIDERS); const jar = new Jar();
   const first = (await begin(env, jar)).body;
   await verify(env, jar, first.message, signPersonal(W, first.message));
   const b = await begin(env, jar, MALLORY, { intent: 'link' });

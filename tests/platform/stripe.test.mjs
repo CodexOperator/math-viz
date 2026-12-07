@@ -2,7 +2,7 @@
 // Stripe is a fake: nothing here talks to the network and no card data exists anywhere.
 
 import crypto from 'node:crypto';
-import { baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
+import { SMALL_MONEY, baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
 import { Jar, PROVIDER_ENV, call, getJson, postJson, providerWorld, signIn } from './harness.mjs';
 import { verifyLedger } from '../../functions/_lib/ledger.js';
 
@@ -28,7 +28,7 @@ function setup(extra = {}) {
     }],
   ]);
   const env = baseEnv({
-    ...PROVIDER_ENV, STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_WEBHOOK_SECRET: WHSEC,
+    ...PROVIDER_ENV, ...SMALL_MONEY, STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_WEBHOOK_SECRET: WHSEC,
     SESSION_IDLE_SEC: String(400 * 86400), SESSION_ABSOLUTE_SEC: String(400 * 86400),   // these tests jump weeks ahead
     ...extra,
     __fetch: async (u, i) => (String(u).startsWith('https://api.stripe.com') ? stripeFetch(u, i) : world.fetch(u, i)),
@@ -342,14 +342,15 @@ test('bounty farming: $5.01 then refund, shared cards and late disputes earn not
     const m = await me(env, ref);
     eq(m.balances.bonus, 500 * CENT, 'only the honest-looking referee paid');
     eq(env.DB.q('SELECT i.subject AS who, r.state, r.void_reason FROM referrals r JOIN identities i ON i.user_id = r.referee_id ORDER BY i.subject').map((r) => `${r.who}:${r.state}:${r.void_reason || ''}`),
-      ['late:paid:', 'own:void:same_card', 'refunder:void:refunded', 'twin1:void:same_card', 'twin2:void:same_card']);
-    await buy(env, stripe, refunder, 2000);                         // buying again after the refund does not revive it
+      ['late:paid:', 'own:void:same_card', 'refunder:pending:', 'twin1:void:same_card', 'twin2:void:same_card']);
+    await buy(env, stripe, refunder, 2000);                         // a refunded purchase never counts; this new one can, once it clears and stands
     // a dispute after the payout takes the bounty back (what is left of it), without debt
     await hook(env, 'charge.dispute.created', { id: 'dp_l', payment_intent: sLate.payment_intent, status: 'needs_response' });
     const after = await me(env, ref);
     eq([after.balances.bonus, after.balances.debt], [0, 0]);
   });
-  await later(80, async () => { await me(env, ref); eq((await me(env, ref)).balances.bonus, 0); });
+  await later(40, async () => { await me(env, ref); eq((await me(env, ref)).balances.bonus, 0, 'still clearing'); });
+  await later(80, async () => { await me(env, ref); eq((await me(env, ref)).balances.bonus, 500 * CENT, 'the real, kept purchase earned the one bounty'); });
   await clean(env);
 });
 

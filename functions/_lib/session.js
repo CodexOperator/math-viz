@@ -31,7 +31,7 @@ export async function readSession(env, request, now) {
   const c = cfg(env);
   const idHash = await sha256Hex(token);
   const row = await env.DB.prepare(
-    'SELECT s.user_id, s.csrf, s.created_at, s.last_seen_at, s.expires_at, s.reauth_at, u.display_name, u.code, u.created_at AS user_created, u.frozen, u.deleted_at '
+    'SELECT s.user_id, s.csrf, s.created_at, s.last_seen_at, s.expires_at, s.reauth_at, u.display_name, u.code, u.created_at AS user_created, u.frozen, u.deleted_at, u.adult '
     + 'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?',
   ).bind(idHash).first();
   if (!row) return null;
@@ -44,7 +44,7 @@ export async function readSession(env, request, now) {
   }
   return {
     idHash, token, userId: row.user_id, csrf: row.csrf, reauthAt: row.reauth_at, createdAt: row.created_at,
-    user: { id: row.user_id, name: row.display_name, code: row.code, createdAt: row.user_created, frozen: row.frozen },
+    user: { id: row.user_id, name: row.display_name, code: row.code, createdAt: row.user_created, frozen: row.frozen, adult: row.adult === 1 },
   };
 }
 

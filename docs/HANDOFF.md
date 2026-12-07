@@ -1,4 +1,4 @@
-# Handoff: the unified-map round (written 2026-12-07)
+# Handoff: through loop 3 (written 2026-12-07)
 
 Read this first if you are a new session picking up this work.
 
@@ -18,13 +18,27 @@ Read this first if you are a new session picking up this work.
 - **Business research** (`docs/business/`): growth and monetization, launch playbook, compute and pricing with a first price sheet, bring-your-own compute and a dated security advisory list (recheck before relying on it).
 - **Owner rule:** show every round in the owner's Chrome (Claude in Chrome), rough stages included; no separate headless browser. Module files are cached by the browser: after a merge, reload with the cache bypassed, and note that returning visitors can get mixed old and new modules for about ten minutes after a deploy (versioned module URLs would fix it).
 
+## Loop 3 (2026-12-07), on `main`
+
+- **The working copy moved** to the owner's iCloud Drive, `app-dev/math-viz/math-viz`. Work on it from one machine only and push `unified-map` after every merge: iCloud can damage a repository that two devices touch. GitHub is the source of truth.
+- **One folder per deploy.** The workflow runs `tools/check-build.mjs`, then `tools/stamp-build.mjs` copies `js/`, `css/`, `vendor/` and `media/manifest.js` into `b/<commit>/` and points `index.html` there, keeping the last four builds. A page can only load modules from its own build. `window.__mvRecover` (inline in `index.html`) reloads once past the cache if a module fails to load. The repo itself stays unstamped and runs from a plain static server. Cloudflare serving `main` from Git gets no stamp unless its build command runs the stamp.
+- **Data loads per route** (`js/data/plan.js`, `js/data/refs.js`, `js/data/index.js`): five groups fetched on demand in the browser, everything at import under Node (needs Node 22.12 or newer). Checks: `node tools/check-data.mjs` (4,382), `node tools/check-build.mjs` (1,417). `js/data/guide.js` still pulls Test 1 data into the Test 2 home; splitting it is the next saving.
+- **Loose toggle** on every engine map (`js/map/loose.js`): packed circles are released as soft bodies and settle in about 0.7 s; packed again eases back. The parent does not grow, so the loose group is drawn about 11% smaller; no squash and stretch; hidden in the Mandelbrot arrangement. The owner has not yet judged the feel by eye. Check: `node tools/check-map.mjs` (203).
+- **Mind map** opens as Circles on wide screens (Graph is still the old renderer). Fly-through dark gap is about 0.3 s. The full Wider Map still misses 60 fps (about 900 SVG paths to paint).
+- **Audit fixes** in flow, Two Planes, sound, the Lab: star map restarts, a pinch keeps a closed loop, no frames at rest, sound cues no longer pile up. Verified in Chrome where possible; AR sessions, a lost GPU, reduced motion and real touch were not. `docs/architecture/*` still lists them as open.
+- **Course-core pass**: all 241 bank problems reworked independently, no wrong answer; one wrong sign fixed in the clockwise 1/z picture (`js/viz/loop.js`), six imprecise statements tightened, typesetting slips fixed, printable guides rebuilt. Left open: literal `u_x`, `v_y` in three Test 1 aha lines (fix belongs in `prose()` in `js/core/katex.js`), the loose "singular point" definition (`js/data/concepts.js`), book citation numbers unverified (`resources/` is not in the repo).
+- **Grow a Map key strip** (`js/grow/keystrip.js`): paste a key, provider read from its shape, a 5-token test call, plain-word failures, key in memory unless "Remember on this device". The site's own Anthropic request code was run against the real API from Node (all four models, both structured modes). No real key has been pasted in a browser; OpenAI and OpenRouter were never called. Check: `node tools/check-grow.mjs` (330).
+- **Account service launch rules**, still code only (`functions/**`, `docs/platform/`): Google and GitHub sign-in only; cost x 1.10 with the card fee on top, packs $10 / $20 / $50; Bedrock as the model upstream and no server code that reads an Anthropic key; "Spread the knowledge" (sending cleared credits with caps, and trial invites); a $10 bounty after $100 of cleared purchases; an 18+ screen on everything paid. Owner's checklist and the Doppler secret list: `docs/platform/SETUP.md`. Leaks and limits: `docs/platform/ECONOMICS.md`, `SPREAD.md`. Never run on Cloudflare, Stripe, Google, GitHub or Bedrock. Check: `node tools/check-platform.mjs` (399).
+- **Launch research**: `docs/business/launch-decisions.md` (pricing, credits and gifting law, children, entity and privacy, Stripe), with the list for a lawyer and an accountant. Several statutes were read through summaries only.
+- **Owner decisions on record**: no subscriptions ever; no pyramid shapes; the owner's own Anthropic key never serves other users; gifting on at launch; show every round in the owner's Chrome.
+
 ## Next
 
-- Lazy per-focus data (about 1 MB on nearly every route): plan in `docs/architecture/performance.md` section 3.
-- Versioned module URLs, as above.
-- Mind map default view onto the engine; one world space for the three maps; graph lens on the other maps; 60 fps on the full Wider Map (now 38 to 46 on large moves).
-- Owner findings from the audit: star map cannot start twice (`js/xlab/ar.js`), a pinch wipes a closed loop in the flow's Draw tool, Two Planes draws while idle, sound cues pile up while the audio context sleeps.
-- Join flow and Two Planes; probes and haptics outside the Lab; real hardware checks (sound by ear, phones, Safari).
+- First real run of the account service: fill the Doppler project, deploy to Cloudflare with Stripe in test mode, one live Bedrock call. An hour with a payments lawyer before gifting takes real money.
+- Owner to look at Loose by eye and say whether it wants more burst; owner to paste a workspace-scoped key into Grow a Map.
+- Split `js/data/guide.js`; `prose()` subscripts; mark the fixed audit findings in `docs/architecture/`.
+- One world space for the three maps; graph lens on the other maps; canvas drawing for the Wider Map's lines.
+- Join flow and Two Planes; probes and haptics outside the Lab; real hardware checks (sound by ear, phones, Safari, GitHub Pages serving of the build folders).
 
 ## What the unified-map round added
 
@@ -76,7 +90,9 @@ node tools/check-math.mjs --rh --quiet      # 398/398, RH 43/43
 node tools/check-moments.mjs --quiet        # 278 moments, 0 errors
 node tools/check-morphs.mjs --quiet         # 480 checks
 node tools/check-gpu.mjs                    # 21044 checks
-node tools/check-volume.mjs                 # 88 of 88
+node tools/check-volume.mjs                 # 179 of 179
+node tools/check-map.mjs; node tools/check-atlas.mjs; node tools/check-grow.mjs --quiet; node tools/check-platform.mjs
+node tools/check-data.mjs --quiet; node tools/check-build.mjs --quiet; node js/cosmos/test.mjs
 node -e "import('./js/data/index.js').then(m=>console.log(JSON.stringify(m.validate())))"   # no errors
 for a in "--focus t1" "--focus t2" "--focus all" "--focus all --with-rh" "--only-rh" "--focus rh"; do node tools/build-guide.mjs $a; done
 git checkout -- dist/   # only if a tool rewrote reports you did not mean to change

@@ -10,6 +10,6 @@ export const onRequestGet = route(async ({ request, env, session, c }) => {
     code: session.user.code,
     link: `${siteOrigin(env, request)}/?ref=${session.user.code}`,
     counts,
-    rules: { rewardCredits: c.bountyMicro / 1e6, thresholdCents: c.bountyThresholdCents, clearingDays: c.clearingSec / 86400, per30Days: c.bountyPer30d, levels: 1 },
+    rules: { rewardCredits: c.bountyMicro / 1e6, thresholdCents: c.bountyThresholdCents, clearingDays: c.clearingSec / 86400, per30Days: c.bountyPer30d, levels: 1, promo: true },
   };
 }, { auth: true });

@@ -198,7 +198,7 @@ export const COVERAGE_PROBLEMS = [
       { title: 'Conclude', text: T`Therefore $\operatorname{Log}(z_1z_2) = \operatorname{Log} z_1 + \operatorname{Log} z_2$ if and only if $-\pi < \operatorname{Arg} z_1 + \operatorname{Arg} z_2 \le \pi$.`, refs: ['concept:log-product'] },
     ],
     answer: { tex: T`\operatorname{Log} z_1 + \operatorname{Log} z_2 = \ln|z_1z_2| + i(\theta_1 + \theta_2), \ \text{which equals } \operatorname{Log}(z_1z_2) \iff \theta_1 + \theta_2 = \operatorname{Arg}(z_1z_2) \iff -\pi < \theta_1 + \theta_2 \le \pi`, text: 'the real parts always agree; the imaginary parts agree iff Arg z1 + Arg z2 is in (-pi, pi]' },
-    note: T`When the sum of the Args leaves $(-\pi, \pi]$ the two sides differ by exactly $2\pi i$. Example 5.5: $z_1 = -\sqrt3 + i$, $z_2 = -1 + i\sqrt3$ have $\tfrac{5\pi}{6} + \tfrac{2\pi}{3} = \tfrac{3\pi}{2} > \pi$.`,
+    note: T`When the sum of the Args leaves $(-\pi, \pi]$ the two sides differ by exactly $\pm 2\pi i$. Example 5.5: $z_1 = -\sqrt3 + i$, $z_2 = -1 + i\sqrt3$ have $\tfrac{5\pi}{6} + \tfrac{2\pi}{3} = \tfrac{3\pi}{2} > \pi$.`,
     traps: [T`Proving only one direction.`, T`Writing $\operatorname{Arg}(z_1z_2) = \operatorname{Arg} z_1 + \operatorname{Arg} z_2$ as if it were always true. That is the statement being tested.`],
     check: { type: 'custom', name: 'log-product-iff' },
     viz: null,

@@ -1,6 +1,6 @@
 // OAuth sign-in, sessions, CSRF, linking, deletion: through the real route files with fake providers.
 
-import { baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
+import { BEDROCK_ENV, baseEnv, test, runAll, eq, ok, fakeFetch } from './fakes.mjs';
 import { Jar, ORIGIN, PROVIDER_ENV, call, getJson, postJson, providerWorld, signIn, wrongKey } from './harness.mjs';
 
 function setup(extra = {}) {
@@ -187,7 +187,7 @@ test('sign out here, and sign out everywhere', async () => {
 });
 
 test('CSRF: every state-changing route needs the same origin and the session token', async () => {
-  const { env, world } = setup({ STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test_1234', ANTHROPIC_API_KEY: 'k' });
+  const { env, world } = setup({ STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test_1234', ...BEDROCK_ENV });
   const jar = new Jar();
   await signIn(env, world, jar, 'google', 'g-1');
   const m = await me(env, jar);

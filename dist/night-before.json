@@ -182,7 +182,7 @@
  },
  {
   "type": "ol",
-  "text": "Write the five proof formats marked \"memorize\" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N (both directions of Theorem 4.1.4). Compare with Part D. (20 min)",
+  "text": "Write the six proof formats marked \"memorize\" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N for a given sequence, ε-N for the parts (both directions of Theorem 4.1.4). Compare with Part D. (20 min)",
   "bold": []
  },
  {
@@ -643,12 +643,12 @@
  },
  {
   "type": "h3",
-  "text": "Proof formats: the five to memorize",
+  "text": "Proof formats: the six to memorize",
   "bold": []
  },
  {
   "type": "p",
-  "text": "These are the five the professor's review uses.",
+  "text": "These are the six the professor's review uses.",
   "bold": []
  },
  {

@@ -9,10 +9,9 @@
   ],
   // Optional: a KV namespace that only caches provider signing keys (JWKS). The code works without it.
   // "kv_namespaces": [ { "binding": "KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" } ],
+  // Money rules (markup, packs, clearing period, limits) are NOT set here: their defaults live in
+  // functions/_lib/config.js, one place. Add a variable only to change one on purpose.
   "vars": {
-    "SITE_ORIGIN": "https://complexanalysis.pages.dev",
-    "CLEARING_DAYS": "21",
-    "LLM_MARKUP_BPS": "13000",
-    "SIWE_CHAIN_IDS": "1"
+    "SITE_ORIGIN": "https://complexanalysis.pages.dev"
   }
 }

@@ -68,3 +68,14 @@ export async function signInWithWallet(wallet, { post, chainIds, intent = 'login
   if (!done.ok) throw new WalletError(done.error.code, done.error.message);
   return done;
 }
+
+// Every sentence the wallet sign-in shows. Wallet sign-in is OFF at launch (AUTH_PROVIDERS); the
+// words are kept here, not in account.js, so the screens about credits never use the word.
+export const WALLET_TEXT = {
+  heading: 'Or use a wallet',
+  providerName: 'Ethereum wallet',
+  none: 'No Ethereum wallet was found in this browser.',
+  check: 'Check your wallet: it should show a message to sign that begins with this site’s address.',
+  failed: 'Wallet sign-in did not finish.',
+  note: ['Signing in with a wallet asks you to sign one short text message. It is free and it is ', 'not a transaction', ': it cannot move, spend or approve anything. If your wallet shows a request to send, approve or switch network, decline it. This site never asks for that, and never for a seed phrase or private key.'],
+};

@@ -35,6 +35,7 @@ import { TAU, cardioid, subBulb, fractions, walkBulbs, arrange } from '../map/ma
 import { ringD, circleD, flightAt } from '../map/project.js';
 import { ringPack } from '../map/pack.js';
 import { createMap } from '../map/engine.js';
+import { looseButton } from '../map/controls.js';
 import { partsOf, stepsOf, morphsOfNode, plainText } from '../map/parts.js';
 import { graphLens } from '../map/lens.js';
 import { throughLinks, arrive } from '../map/through.js';
@@ -494,6 +495,9 @@ export function mount(el, ctx) {
     if (state.sel && state.sel.kind === 'node' && widerOf.has(state.sel.id) && !state.card) safe(() => nodePanel(nodeById.get(state.sel.id)));
   }, () => {});
   // Links in the panel that lead to the mind map or the Wider Map dive into the form first (../map/through.js).
+  // Loose: the circles inside each group push apart and settle (../map/loose.js). The wheel only: the set's places are fixed.
+  const looseBtn = looseButton(map, { id: 'algebra', reduced, say: (t) => { status.textContent = t; } });
+  viewBox.append(looseBtn.el);
   const offThrough = throughLinks(panel, map, { frame, here: 'algebra', reduced, from: () => (state.sel && state.sel.kind === 'node' ? map.node(state.sel.id) : null) });
   arrive(map, { reduced, frame });
 
@@ -567,6 +571,7 @@ export function mount(el, ctx) {
     state.layout = name;
     root.dataset.layout = name;
     layBtn.setAttribute('aria-pressed', name === 'mandel' ? 'true' : 'false');
+    looseBtn.el.hidden = name === 'mandel';
     state.shown = -1;
     relayout();
     refocus(false);

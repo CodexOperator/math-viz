@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:8123/#t1/home', { waitUntil: 'networkidle' });
   const list = await p.evaluate(async () => {
     const m = await import('/js/data/index.js');
+    await m.ensureData('all');
     return m.PROBLEMS_T1_HW.map((x) => ({ id: x.id, route: m.routeOf('problem', x.id) }));
   });
   console.log('problems', list.length);

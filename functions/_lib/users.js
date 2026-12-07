@@ -3,7 +3,7 @@
 // by the signed-in owner linking a new one after re-authenticating. Two identities are never
 // merged because they share an email address: no email is requested or stored at all.
 
-import { cfg } from './config.js';
+import { cfg, providerOn } from './config.js';
 import { BIND_COOKIE, HttpError, clearCookie, ipHash } from './http.js';
 import { createSession, readSession, recentlyReauthed } from './session.js';
 import { cleanName, randomCode, randomToken } from './util.js';
@@ -40,6 +40,7 @@ async function createUser(env, request, { provider, subject, display, refCode },
 // Returns { cookies, notice } on success and throws HttpError otherwise.
 export async function completeLogin(env, request, identity, tx, now) {
   const { provider, subject } = identity;
+  if (!providerOn(env, provider)) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
   if (!PROVIDERS.includes(provider) || typeof subject !== 'string' || !subject || subject.length > 128) throw new HttpError(400, 'bad_identity', 'The provider did not return an id.');
   const session = await readSession(env, request, now);
   const existing = await env.DB.prepare('SELECT user_id FROM identities WHERE provider = ? AND subject = ?').bind(provider, subject).first();
@@ -113,11 +114,14 @@ export async function exportAccount(env, userId, now) {
     identities: await all('SELECT provider, subject, display, created_at FROM identities WHERE user_id = ?', userId),
     sessions: await all('SELECT created_at, last_seen_at, expires_at FROM sessions WHERE user_id = ?', userId),
     balances: await getBalances(db, userId, now),
-    lots: await all('SELECT kind, amount, remaining, clears_at, status, created_at FROM lots WHERE user_id = ? ORDER BY created_at', userId),
+    lots: await all('SELECT kind, amount, remaining, clears_at, expires_at, status, created_at FROM lots WHERE user_id = ? ORDER BY created_at', userId),
     history: await history(db, userId, 200),
     purchases: await all('SELECT id, amount_cents, currency, credits, status, created_at, paid_at, clawed_refund, clawed_dispute, receipt_url FROM purchases WHERE user_id = ? ORDER BY created_at', userId),
-    giftsSent: await all('SELECT amount, created_at FROM gifts WHERE from_user = ? ORDER BY created_at', userId),
-    giftsReceived: await all('SELECT amount, created_at FROM gifts WHERE to_user = ? ORDER BY created_at', userId),
+    giftsSent: await all('SELECT amount, note, created_at FROM gifts WHERE from_user = ? ORDER BY created_at', userId),
+    giftsReceived: await all('SELECT amount, note, created_at FROM gifts WHERE to_user = ? ORDER BY created_at', userId),
+    giftLinks: await all('SELECT amount, note, state, created_at, expires_at, claimed_at FROM gift_links WHERE from_user = ? ORDER BY created_at', userId),
+    invitesMade: await all('SELECT created_at, expires_at, redeemed_at FROM invites WHERE inviter_id = ? ORDER BY created_at', userId),
+    trial: await one('SELECT trial_at, (invited_by IS NOT NULL) AS was_invited FROM users WHERE id = ?', userId),
     referralsMade: await all('SELECT state, created_at, paid_at FROM referrals WHERE referrer_id = ? ORDER BY created_at', userId),
     usage: await all('SELECT day, micro, requests FROM usage_daily WHERE user_id = ? ORDER BY day DESC LIMIT 400', userId),
     securityLog: await all('SELECT at, event, detail FROM audit WHERE user_id = ? ORDER BY at DESC LIMIT 200', userId),
@@ -137,7 +141,8 @@ export async function deleteAccount(env, userId, now) {
     env.DB.prepare('DELETE FROM usage_daily WHERE user_id = ?').bind(userId),
     env.DB.prepare("UPDATE referrals SET state = 'void', void_reason = 'account_gone' WHERE (referee_id = ? OR referrer_id = ?) AND state IN ('pending', 'qualified')").bind(userId, userId),
     env.DB.prepare('UPDATE purchases SET ip_hash = NULL, receipt_url = NULL WHERE user_id = ?').bind(userId),
-    env.DB.prepare("UPDATE users SET display_name = '', code = ?, signup_ip_hash = NULL, referred_by = NULL, deleted_at = ? WHERE id = ?").bind(`X${randomCode(15)}`, now, userId),
+    env.DB.prepare('DELETE FROM invites WHERE inviter_id = ? AND redeemed_by IS NULL').bind(userId),
+    env.DB.prepare("UPDATE users SET display_name = '', code = ?, signup_ip_hash = NULL, referred_by = NULL, invited_by = NULL, deleted_at = ? WHERE id = ?").bind(`X${randomCode(15)}`, now, userId),
     env.DB.prepare('INSERT INTO audit (at, user_id, event, detail) VALUES (?, NULL, ?, NULL)').bind(now, 'account_deleted'),
   ]);
   return out;

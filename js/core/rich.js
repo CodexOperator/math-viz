@@ -2,7 +2,9 @@
 // A Rich string is prose with inline $TeX$, **bold** and ⟨slots⟩. Nothing here ever assigns a data string to innerHTML:
 // text goes through textContent, maths through KaTeX (core/katex.js).
 import { tex, proseParts } from './katex.js';
-import { resolveRef } from '../data/index.js';
+// resolveRef comes through js/data/refs.js, not js/data/index.js: importing the tables here would make every page that
+// draws text fetch every dataset. The data module hands its resolver over when it is loaded.
+import { resolveRef } from '../data/refs.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 

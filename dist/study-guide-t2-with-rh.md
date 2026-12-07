@@ -45,7 +45,7 @@ Chapters 4 to 6 add up small complex steps and ask where the walk ends. A series
 1. Read the four lines above out loud. (5 min)
 2. Read the 16 tricks: cue, then move. Cover the move and say it from the cue. (15 min)
 3. Do the professor's 23 review problems in his order. For each: say the category, say the first move, then check it against the answer key below. Anything not instant, redo on paper. (60 min)
-4. Write the five proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N (both directions of Theorem 4.1.4). Compare with Part D. (20 min)
+4. Write the six proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N for a given sequence, ε-N for the parts (both directions of Theorem 4.1.4). Compare with Part D. (20 min)
 5. Say the "State these" block out loud, then reread the traps. (10 min)
 6. Morning of the test: the four lines, the quadrant table for Arg, and the integral chooser. (10 min)
 
@@ -126,9 +126,9 @@ Chapters 4 to 6 add up small complex steps and ask where the walk ends. A series
 - Quadrant I: θ_ref. Quadrant II: π − θ_ref. Quadrant III: −(π − θ_ref). Quadrant IV: −θ_ref.
 - Axes: positive real 0, positive imaginary π/2, negative real π (not −π), negative imaginary −π/2.
 
-### Proof formats: the five to memorize
+### Proof formats: the six to memorize
 
-These are the five the professor's review uses.
+These are the six the professor's review uses.
 
 - **ML bound.** Step 1: bound the integrand, |f(z)| ≤ M on C. Step 2: length L. Step 3: |∫_C f dz| ≤ ML.
 - **Liouville contradiction.** Step 1: |f(z)| ≤ M for every z. Step 2: f(a) ≠ f(b), so not constant. Step 3: if f were entire, Liouville's theorem would make it constant. Step 4: contradiction, so f is not entire.
@@ -455,7 +455,7 @@ Other facts:
 
 For f(t) = u(t) + iv(t), integrate the real and imaginary parts separately: ∫[a to b] f(t) dt = ∫[a to b] u(t) dt + i ∫[a to b] v(t) dt (Definition 6.1.1; Equations 6.1 and 6.2).
 
-**Power rule shortcut:** The usual antiderivative rules still work with complex constants, because i is just a constant. If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a). For example, ∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) even when c is complex.
+**Power rule shortcut:** The usual antiderivative rules still work with complex constants, because i is just a constant. If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a). For example, ∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) (for n ≠ −1) even when c is complex.
 
 **Example (6.1 #1b):** ∫₀¹ (t + 2i)³ dt. Expand and split: (t + 2i)³ = t³ + 6it² − 12t − 8i, so u = t³ − 12t and v = 6t² − 8. Integrate each part: ∫₀¹ u dt = 1/4 − 6 = −23/4 and ∫₀¹ v dt = 2 − 8 = −6, so the answer is −23/4 − 6i. Check with the power rule: [(t + 2i)⁴/4] from 0 to 1. (1 + 2i)⁴ = (−3 + 4i)² = −7 − 24i and (2i)⁴ = 16, so (−7 − 24i − 16)/4 = −23/4 − 6i.
 
@@ -2131,7 +2131,7 @@ Grouped by place on the map. Homework problems carry the traps that came up in t
 
 **The idea:** Ratio test: (n + 1)/n · |z| → |z|, so ρ = 1. The coefficient of z³ is c₃ = f‴(0)/3!.
 
-**Steps in outline:** (1) Ratio test; (2) Read off the radius; (3) Use c_k = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.
+**Steps in outline:** (1) Ratio test; (2) Read off the radius; (3) Use cₖ = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.
 
 **Answer:** ρ = 1, f⁽³⁾(0) = 3 · 3! = 18
 

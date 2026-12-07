@@ -47,7 +47,7 @@ const NIGHT_TRICKS = TRICKS.map((t) => `**${t.n}. ${dot(t.name)}** ${t.cue} **Mo
 // The night-before sheet prints only the recipes that no trick already states (review r2): nine of the eighteen.
 const NIGHT_RECIPES = ['seq-limit', 'series-test', 'series-for-reciprocal', 'exp-cartesian', 'exp-image', 'compute-log', 'all-logs', 'log-image', 'integrate-t'];
 const NIGHT_PROCS = NIGHT_RECIPES.map((id) => PROCEDURES.find((p) => p.id === id)).map((p) => `**${dot(p.name)}** ${p.recipe}`);
-// The five formats the professor's review uses, in the order of the plan; then the rest in a few words each.
+// The six formats the professor's review uses, in the order of the plan; then the rest in a few words each.
 const NIGHT_FIVE_IDS = ['ml-bound', 'liouville', 'radius-compare', 'param-formula', 'eps-n', 'eps-parts'];
 const NIGHT_FIVE = NIGHT_FIVE_IDS.map((id) => PROOF_TYPES.find((p) => p.id === id)).map((p) => `**${dot(p.name)}** ${p.skeleton}`);
 const NIGHT_ALSO = PROOF_TYPES.filter((p) => !NIGHT_FIVE_IDS.includes(p.id)).map((p) => `**${dot(p.name)}** ${p.short || p.skeleton}`);
@@ -96,7 +96,7 @@ export const GUIDE = deepFreeze([
         T`Read the four lines above out loud. (5 min)`,
         T`Read the 16 tricks: cue, then move. Cover the move and say it from the cue. (15 min)`,
         T`Do the professor's 23 review problems in his order. For each: say the category, say the first move, then check it against the answer key below. Anything not instant, redo on paper. (60 min)`,
-        T`Write the five proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N (both directions of Theorem 4.1.4). Compare with Part D. (20 min)`,
+        T`Write the six proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N for a given sequence, ε-N for the parts (both directions of Theorem 4.1.4). Compare with Part D. (20 min)`,
         T`Say the "State these" block out loud, then reread the traps. (10 min)`,
         T`Morning of the test: the four lines, the quadrant table for $\operatorname{Arg}$, and the integral chooser. (10 min)`,
       ] },
@@ -153,8 +153,8 @@ export const GUIDE = deepFreeze([
         T`Quadrant I: $\theta_{\text{ref}}$. Quadrant II: $\pi - \theta_{\text{ref}}$. Quadrant III: $-(\pi - \theta_{\text{ref}})$. Quadrant IV: $-\theta_{\text{ref}}$.`,
         T`Axes: positive real $0$, positive imaginary $\dfrac{\pi}{2}$, negative real $\pi$ (not $-\pi$), negative imaginary $-\dfrac{\pi}{2}$.`,
       ] },
-      { t: 'h', text: 'Proof formats: the five to memorize' },
-      { t: 'p', text: T`These are the five the professor's review uses.` },
+      { t: 'h', text: 'Proof formats: the six to memorize' },
+      { t: 'p', text: T`These are the six the professor's review uses.` },
       { t: 'list', items: NIGHT_FIVE },
       { t: 'h', text: 'Proof formats: also possible' },
       { t: 'list', items: NIGHT_ALSO },
@@ -310,7 +310,7 @@ export const GUIDE = deepFreeze([
     id: 'g8', n: 8, title: 'Integrating complex-valued functions of t', focus: ['t2'], section: '6.1', place: 'tintegral',
     blocks: [
       { t: 'p', text: T`For $f(t) = u(t) + iv(t)$, integrate the real and imaginary parts separately: $\int_a^b f(t)\,dt = \int_a^b u(t)\,dt + i\int_a^b v(t)\,dt$ (Definition 6.1.1; Equations 6.1 and 6.2).` },
-      { t: 'key', label: 'Power rule shortcut', text: T`The usual antiderivative rules still work with complex constants, because $i$ is just a constant. If $F'(t) = f(t)$, then $\int_a^b f(t)\,dt = F(b) - F(a)$. For example, $\int (t + c)^n\,dt = \dfrac{(t + c)^{n+1}}{n + 1}$ even when $c$ is complex.` },
+      { t: 'key', label: 'Power rule shortcut', text: T`The usual antiderivative rules still work with complex constants, because $i$ is just a constant. If $F'(t) = f(t)$, then $\int_a^b f(t)\,dt = F(b) - F(a)$. For example, $\int (t + c)^n\,dt = \dfrac{(t + c)^{n+1}}{n + 1}$ (for $n \ne -1$) even when $c$ is complex.` },
       { t: 'example', label: 'Example (6.1 #1b)', text: T`$\int_0^1 (t + 2i)^3\,dt$. Expand and split: $(t + 2i)^3 = t^3 + 6it^2 - 12t - 8i$, so $u = t^3 - 12t$ and $v = 6t^2 - 8$. Integrate each part: $\int_0^1 u\,dt = 1/4 - 6 = -23/4$ and $\int_0^1 v\,dt = 2 - 8 = -6$, so the answer is $-23/4 - 6i$. Check with the power rule: $\left[(t + 2i)^4/4\right]$ from 0 to 1. $(1 + 2i)^4 = (-3 + 4i)^2 = -7 - 24i$ and $(2i)^4 = 16$, so $(-7 - 24i - 16)/4 = -23/4 - 6i$.`, problem: 'hw-6-1-1b' },
       { t: 'proc', id: 'integrate-t' },
     ],
