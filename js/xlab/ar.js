@@ -196,7 +196,7 @@ export function mount(host, ctx = {}) {
 
   const video = h('video', { playsinline: true, muted: true, autoplay: true, hidden: true, 'aria-hidden': 'true' });
   video.muted = true;
-  const canvas = h('canvas', { 'aria-hidden': 'true' });
+  let canvas = h('canvas', { 'aria-hidden': 'true' });
   const labels = h('div', { class: 'xa-labels', 'aria-hidden': 'true' });
   const ring = h('div', { class: 'xa-ring', hidden: true });
   const reticle = h('div', { class: 'xa-reticle', hidden: true });
@@ -377,7 +377,7 @@ export function mount(host, ctx = {}) {
     gl.starMat.uniforms.uGlow.value = dark ? 1 : 0;
     sky.groups.forEach((g, i) => groupLabels[i].style.setProperty('--c', dark ? g.dark : g.light));
     if (selected >= 0) card.style.setProperty('--c', dark ? sky.groups[sky.stars[selected].group].dark : sky.groups[sky.stars[selected].group].light);
-    dirty = true;
+    markDirty();
   }
 
   function resize() {
@@ -393,7 +393,7 @@ export function mount(host, ctx = {}) {
     gl.camera.updateProjectionMatrix();
     gl.starMat.uniforms.uMin.value = 5 * ratio;
     gl.lineMat.uniforms.uHalf.value = 0.7 * ratio + 0.9;
-    dirty = true;
+    markDirty();
   }
 
   function poseCamera() {
@@ -471,6 +471,14 @@ export function mount(host, ctx = {}) {
     dirty = false;
   }
 
+  // The clock runs only while something moves or waits: a walk, a turn, a drawing that is due, or a star under the
+  // gaze that has not opened yet. kick() starts it again; with nothing to do the star map asks for no frames.
+  function kick() {
+    if (!running || raf || xr) return;
+    lastT = win.performance.now();
+    raf = win.requestAnimationFrame(tick);
+  }
+  function markDirty() { dirty = true; kick(); }
   function tick(now) {
     raf = 0;
     if (!running || !gl || xr) return;
@@ -490,12 +498,13 @@ export function mount(host, ctx = {}) {
       dirty = true;
     }
     if (dirty) drawFrame(now); else dwell(now);
-    raf = win.requestAnimationFrame(tick);
+    const gazing = dwellStar >= 0 && dwellStar !== selected;
+    if (!raf && (dirty || walkHeld || aim || gazing || pos.distanceToSquared(posT) > 1e-6)) raf = win.requestAnimationFrame(tick);
   }
   function loop() {
     const want = !!gl && !xr && !document.hidden && visible && !dead;
     root.setAttribute('data-running', String(want));
-    if (want && !running) { running = true; lastT = win.performance.now(); dirty = true; if (!raf) raf = win.requestAnimationFrame(tick); }
+    if (want && !running) { running = true; markDirty(); }
     if (!want && running) { running = false; if (raf) win.cancelAnimationFrame(raf); raf = 0; walkHeld = false; }
   }
 
@@ -506,7 +515,7 @@ export function mount(host, ctx = {}) {
     if (posT.length() > MAX_WALK) posT.setLength(MAX_WALK);
     distance = posT.length();
     showHud();
-    dirty = true;
+    markDirty();
   }
   function showHud() {
     const parts = [];
@@ -541,9 +550,9 @@ export function mount(host, ctx = {}) {
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));        // the short way round
       aim = { y0: yaw, p0: pitch, y1: yaw + dy, p1: clamp(a.pitch, -1.45, 1.45), t0: win.performance.now() };
     }
-    dirty = true;
+    markDirty();
   }
-  function closeCard() { selected = -1; card.hidden = true; ring.hidden = true; dirty = true; }
+  function closeCard() { selected = -1; card.hidden = true; ring.hidden = true; markDirty(); }
 
   // ------------------------------------------------------------------------------------------------ sensors
   function onOrient(e) {
@@ -552,7 +561,7 @@ export function mount(host, ctx = {}) {
     if (!motionSeen) { motionSeen = true; showCaps(); say('Turn the phone to look around. Walk, or hold Walk, to move.'); }
     const angle = (win.screen && win.screen.orientation && win.screen.orientation.angle) || win.orientation || 0;
     devQ = orientationQuat(e.alpha, e.beta, e.gamma, angle);
-    dirty = true;
+    markDirty();
   }
   function onMotion(e) {
     const a = e.accelerationIncludingGravity && e.accelerationIncludingGravity.x !== null ? e.accelerationIncludingGravity : e.acceleration;
@@ -607,7 +616,7 @@ export function mount(host, ctx = {}) {
     bMotionT.setAttribute('aria-pressed', 'false');
     reticle.hidden = !xr;
     showHud();
-    dirty = true;
+    markDirty();
   }
 
   // ------------------------------------------------------------------------------------------------ the camera
@@ -665,6 +674,9 @@ export function mount(host, ctx = {}) {
       gl.renderer.xr.setReferenceSpaceType('local');
       await gl.renderer.xr.setSession(session);
     } catch { session.end().catch(() => {}); return; }
+    // Stop, or the end of the session (the reader said no to the camera), may have come during that wait: the AR look
+    // must not go on with no session behind it.
+    if (dead || !gl || xr !== session) return;
     // 'local' space starts at the reader's head. The sky is put around that point, shrunk to a size a room can hold.
     gl.group.scale.setScalar(XR_SCALE);
     gl.starMat.uniforms.uWorld.value = XR_SCALE;
@@ -737,6 +749,12 @@ export function mount(host, ctx = {}) {
       g.starGeo.dispose(); g.lineGeo.dispose(); g.starMat.dispose(); g.lineMat.dispose();
       g.renderer.dispose();
       try { g.renderer.forceContextLoss(); } catch { /* already lost */ }
+      // A canvas whose context was lost on purpose never gets it back, so the next Start needs a new one.
+      const next = h('canvas', { 'aria-hidden': 'true' });
+      canvas.removeEventListener('webglcontextlost', onLost);
+      next.addEventListener('webglcontextlost', onLost);
+      canvas.replaceWith(next);
+      canvas = next;
     }
     closeCard();
     hud.hidden = true;
@@ -755,11 +773,11 @@ export function mount(host, ctx = {}) {
   on(bExit, 'click', () => { if (xr) xr.end().catch(() => {}); });
   on(bMotionT, 'click', () => { if (motionOn) { motionStop(); say('Motion is off. Drag to look around.'); } else motionStart(); });
   on(bCam, 'click', () => { if (stream) { cameraStop(); say('The camera is off.'); } else cameraStart(); });
-  on(bHome, 'click', () => { posT.set(0, 0, 0); distance = 0; showHud(); dirty = true; });
+  on(bHome, 'click', () => { posT.set(0, 0, 0); distance = 0; showHud(); markDirty(); });
   on(bClose, 'click', closeCard);
   on(find, 'change', () => { const i = parseInt(find.value, 10); if (Number.isFinite(i)) select(i, true); });
   // Walk: hold to keep walking; a short tap or a key press is one step.
-  on(bWalk, 'pointerdown', (e) => { walkHeld = true; walkDownT = win.performance.now(); try { bWalk.setPointerCapture(e.pointerId); } catch { /* fine */ } });
+  on(bWalk, 'pointerdown', (e) => { walkHeld = true; kick(); walkDownT = win.performance.now(); try { bWalk.setPointerCapture(e.pointerId); } catch { /* fine */ } });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(bWalk, type, () => { walkHeld = false; });
   on(bWalk, 'click', (e) => { if (e.detail === 0 || win.performance.now() - walkDownT < 250) walk(1); });
   on(bWalk, 'contextmenu', (e) => e.preventDefault());
@@ -777,7 +795,7 @@ export function mount(host, ctx = {}) {
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; }
   });
   on(stage, 'pointermove', (e) => {
-    if (e.pointerType === 'mouse' && !pointers.size) { hover = local(e); return; }
+    if (e.pointerType === 'mouse' && !pointers.size) { hover = local(e); kick(); return; }
     const p = pointers.get(e.pointerId);
     if (!p || !gl) return;
     const dx = e.clientX - p.x; const dy = e.clientY - p.y;
@@ -787,7 +805,7 @@ export function mount(host, ctx = {}) {
       const k = (gl.camera.fov * Math.PI / 180) / Math.max(1, size.h);      // the sky follows the finger
       if (motionOn) yawOffset -= dx * k;
       else { yaw -= dx * k; pitch = clamp(pitch + dy * k, -1.45, 1.45); }
-      dirty = true;
+      markDirty();
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -806,7 +824,7 @@ export function mount(host, ctx = {}) {
   };
   on(stage, 'pointerup', up);
   on(stage, 'pointercancel', up);
-  on(stage, 'pointerleave', (e) => { if (e.pointerType === 'mouse') hover = null; });
+  on(stage, 'pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; kick(); } });
   on(stage, 'wheel', (e) => {
     if (!gl || xr || !(e.ctrlKey || document.activeElement === stage)) return;   // do not steal the page's scroll
     e.preventDefault();
@@ -825,9 +843,11 @@ export function mount(host, ctx = {}) {
     else if (e.key === 'Enter') { const i = nearest(size.w / 2, size.h / 2, 60); if (i >= 0) select(i, false); }
     else if (e.key === 'Escape' && selected >= 0) closeCard();
     else used = false;
-    if (used) { e.preventDefault(); aim = null; dirty = true; }
+    if (used) { e.preventDefault(); aim = null; markDirty(); }
   });
-  on(canvas, 'webglcontextlost', (e) => { e.preventDefault(); if (gl && !dead) { stop(); say('The 3D picture was lost. Press Start to bring it back.'); } });
+  function onLost(e) { e.preventDefault(); if (gl && !dead) { stop(); say('The 3D picture was lost. Press Start to bring it back.'); } }
+  canvas.addEventListener('webglcontextlost', onLost);
+  cleanups.push(() => canvas.removeEventListener('webglcontextlost', onLost));
 
   on(document, 'visibilitychange', () => {
     if (document.hidden && stream) { cameraStop(); say('The camera was turned off while the page was hidden.'); }

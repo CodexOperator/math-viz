@@ -30,16 +30,29 @@ export function mount(el, ctx) {
   let destroy = null;
   let ticket = 0;
   let dead = false;
-  const host = h('div', { class: 'xl-host', role: 'tabpanel' });
+  const host = h('div', { class: 'xl-host', role: 'tabpanel', id: 'xlab-panel' });
   const blurb = h('p', { class: 'xl-note' });
   const tabs = h('div', { class: 'xl-tabs', role: 'tablist', 'aria-label': 'Experiments' });
   const btn = new Map();
   for (const x of EXPERIMENTS) {
-    const b = h('button', { type: 'button', class: 'xl-tab', role: 'tab', id: `xlab-tab-${x.id}`, 'aria-selected': 'false' }, x.label);
+    const b = h('button', { type: 'button', class: 'xl-tab', role: 'tab', id: `xlab-tab-${x.id}`, 'aria-selected': 'false', 'aria-controls': 'xlab-panel' }, x.label);
     b.addEventListener('click', () => open(x.id));
     btn.set(x.id, b);
     tabs.append(b);
   }
+  // The tab pattern: one Tab stop for the row; Left, Right, Home and End move between the tabs and open them.
+  tabs.addEventListener('keydown', (e) => {
+    const list = [...btn.values()];
+    const at = list.indexOf(document.activeElement);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: list.length - 1 }[e.key];
+    if (at < 0 || to === undefined) return;
+    e.preventDefault();
+    const next = list[(to + list.length) % list.length];
+    next.focus();
+    next.click();
+  });
+  const roving = (id) => { let first = true; for (const [k, b] of btn) { b.tabIndex = (id ? k === id : first) ? 0 : -1; first = false; } };
+  roving(null);
   const root = h('div', { class: 'xl-root' },
     h('header', { class: 'station-header' }, h('h1', null, 'The Experimental Lab'),
       h('p', { class: 'station-lede' }, 'Experiments. Each one loads only when you open it, and asks before it uses the camera, motion sensors or sound.')),
@@ -52,6 +65,8 @@ export function mount(el, ctx) {
     if (destroy) { try { destroy(); } catch { /* already gone */ } destroy = null; }
     host.replaceChildren();
     for (const [k, b] of btn) b.setAttribute('aria-selected', k === x.id ? 'true' : 'false');
+    roving(x.id);
+    host.setAttribute('aria-labelledby', `xlab-tab-${x.id}`);
     blurb.textContent = x.blurb;
     try { const want = `#${focus}/xlab-${x.id}`; if (location.hash !== want) history.replaceState(history.state, '', want); } catch { /* sandboxed history */ }
     try {
@@ -60,7 +75,10 @@ export function mount(el, ctx) {
       destroy = mod.mount(host, ctx) || null;
     } catch (err) {
       if (mine !== ticket || dead) return;
-      host.replaceChildren(h('p', { class: 'xl-note' }, 'This experiment could not start on this device.'));
+      // A module that failed to load stays failed for this visit of the page, so the way back is a reload.
+      const again = h('button', { type: 'button', class: 'btn' }, 'Reload the page');
+      again.addEventListener('click', () => location.reload());
+      host.replaceChildren(h('p', { class: 'xl-note' }, 'This experiment could not start. If the connection dropped, reload and open it again.'), again);
       console.warn('xlab', x.id, err);
     }
   }
