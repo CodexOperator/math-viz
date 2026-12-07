@@ -9,9 +9,17 @@
 // The controls live in the picture: handles on the input shape (drag to move or resize, tap for the numbers), a row of
 // projections (Orbit, Side, Front, Top, Flat), a height slider on the right edge and the pulse button at the bottom.
 //
+// This is also where "The Function as a Fluid" lives in 3D. Fluid paints the z-plane as that page does (the colour of
+// f(z) and dots carried by the Pólya field, js/volume/fluid.js), so Top with Fluid on is the fluid page and Orbit shows
+// it as the floor of the sandwich. The input "Draw a path" is the fluid page's contour builder (js/field/contour.js and
+// contour-editor.js) working on the z-plane: its image is traced on the w-plane and the integral of f dz adds up along
+// it (js/field/loop.js, the same readout as the fluid page). One pulse: it starts clean every time, and goes either up
+// the rays (z to f(z)) or along the flow (js/field/pulse.js).
+//
 // Routes: #<focus>/volume, #<focus>/volume-<fn>, #<focus>/volume-<fn>-<input>, #<focus>/volume-custom[-<input>]~<formula>
 //   fn:    sq cube recip exp log sqrt sin mobius jouk custom, or any id of js/data/functions.js (opened as a formula)
-//   input: circle line hline ray spiral square grid point flight (the grid, pulsing) patch disk annulus
+//   input: circle line hline ray spiral square grid point flight (the grid, pulsing) patch disk annulus draw (a path
+//          built from pieces; the last one drawn here or on the fluid page). A last part -fluid turns the fluid floor on.
 //   formula: the typed formula, coded by encodeFormula of js/volume/maths.js ('z^2 + 1' is z.5e2.2b1)
 //
 // The maths is in js/volume/maths.js (pure, checked by tools/check-volume.mjs), the three.js objects in
@@ -28,7 +36,14 @@ import {
   VFUNCS, vfuncById, customFunc, PATH_KINDS, REGION_KINDS, isRegion, pathParam, samplePath, pathFromCurves, resampleArc, imageOf, winding, stretchAt,
   fastestOf, locate, pointAt, parseToken, finiteC, sampleRegion, regionOutline, regionSpacing, derivAt, encodeFormula,
 } from '../volume/maths.js';
-import { createStage, fitDistance, H, argColor, timeColor, stretchColor } from '../volume/stage.js';
+import { createStage, fitDistance, H, argColor, timeColor, stretchColor, isDark } from '../volume/stage.js';
+import { createFluid } from '../volume/fluid.js';
+import { cssVar } from '../core/theme.js';
+import { createContour, circleContour } from '../field/contour.js';
+import { createContourEditor } from '../field/contour-editor.js';
+import { loopReport, loopLines, drawWalkArrows, drawWalkBox } from '../field/loop.js';
+import { createPulse, pulseShape } from '../field/pulse.js';
+import { icon } from '../field/icons.js';
 import { ABOUT, describe, describeMarks, frameWords, RAY_LINE } from '../volume/words.js';
 
 const PI = Math.PI;
@@ -43,11 +58,14 @@ const VIEWS = Object.freeze({
   top: { theta: 0, phi: 0.002, fov: 2.5, margin: 0.8, label: 'Top', name: 'Top: the input plane only, from straight above', layout: 'top' },
   flat: { label: 'Flat', name: 'Flat: the two planes side by side', layout: 'flat' },
 });
-const INPUT_ORDER = Object.freeze(['none', 'circle', 'disk', 'annulus', 'patch', 'grid', 'vline', 'hline', 'ray', 'spiral', 'square', 'sketch']);
-const INPUT_LABELS = Object.freeze({ none: 'Point', circle: 'Circle', disk: 'Disk', annulus: 'Annulus', patch: 'Patch', grid: 'Grid', vline: 'Vertical line', hline: 'Horizontal line', ray: 'Ray from 0', spiral: 'Spiral', square: 'Square', sketch: 'Sketch', lab: 'From the Lab' });
-const INPUT_NAMES = Object.freeze({ none: 'point', circle: 'circle', disk: 'disk', annulus: 'annulus', patch: 'patch', grid: 'grid', vline: 'line', hline: 'line', ray: 'ray', spiral: 'spiral', square: 'square', sketch: 'sketch', lab: 'drawing' });
+const INPUT_ORDER = Object.freeze(['none', 'circle', 'disk', 'annulus', 'patch', 'contour', 'grid', 'vline', 'hline', 'ray', 'spiral', 'square', 'sketch']);
+const INPUT_LABELS = Object.freeze({ none: 'Point', circle: 'Circle', disk: 'Disk', annulus: 'Annulus', patch: 'Patch', grid: 'Grid', vline: 'Vertical line', hline: 'Horizontal line', ray: 'Ray from 0', spiral: 'Spiral', square: 'Square', sketch: 'Sketch', lab: 'From the Lab', contour: 'Draw a path' });
+const INPUT_NAMES = Object.freeze({ none: 'point', circle: 'circle', disk: 'disk', annulus: 'annulus', patch: 'patch', grid: 'grid', vline: 'line', hline: 'line', ray: 'ray', spiral: 'spiral', square: 'square', sketch: 'sketch', lab: 'drawing', contour: 'path' });
 const WAVE_SECONDS = 2.8;
-const REPEAT_SECONDS = 1.7;
+const REST_SECONDS = 0.6;        // Repeat: the pause after a pulse has landed, before the next one starts from zero
+const FLOW_REPEAT = 4.5;         // Repeat with the pulse sent along the flow: seconds between pulses
+const WALK_SECONDS = 7;          // the walk along a path, start to end
+const CONTOUR_KEY = 'field.contour';   // the last path drawn, shared with the fluid page
 const DEFAULT_CUSTOM = 'z^2 + 1';
 const GREY = [0.22, 0.22, 0.22];
 const NANC = Object.freeze({ re: NaN, im: NaN });
@@ -129,6 +147,23 @@ const STYLE = `
 .vol-legend-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 0.82rem; color: var(--text-muted); }
 .vol-legend { flex: 1 1 4rem; height: 10px; border-radius: 5px; border: 1px solid var(--border-strong); }
 @media (max-width: 47.99rem) { .vol-pop { top: auto; bottom: 60px; right: 52px; width: auto; max-height: calc(100% - 124px); } }
+.vol-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.vol-top { gap: 8px; align-items: center; }
+.vol-top .chip { min-height: 2.5rem; background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.vol-caption { position: absolute; left: 8px; top: 58px; right: 56px; margin: 0; pointer-events: none; }
+.vol-caption span { display: inline; padding: 0.15rem 0.45rem; border-radius: 0.5rem; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); color: var(--text); font-size: 0.8rem; font-weight: 600; line-height: 1.75; }
+.vol-caption #volume-doing { color: var(--output); }
+.vol-caption #volume-doing:empty { display: none; }
+.vol-draw { position: absolute; left: 8px; top: 8.2rem; display: grid; gap: 4px; }
+.vol-tool { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 0 0.4rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.vol-tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.vol-tool[disabled] { opacity: 0.5; cursor: not-allowed; }
+.vol-dock { flex-wrap: wrap-reverse; }
+.vol-loop { display: grid; gap: 0.2rem; margin-top: var(--space-2); font-size: 0.92rem; }
+.vol-loop > div:empty { display: none; }
+@media (max-width: 47.99rem) { .vol-caption { top: 60px; } .vol-caption span { font-size: 0.76rem; } .vol-draw { top: 8.6rem; gap: 2px; } }
 .vol-hint { margin: var(--space-2) 0 0; font-size: 0.9rem; color: var(--text-muted); }
 .vol-under { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; margin-top: var(--space-3); }
 @media (max-width: 60rem) { .vol-under { grid-template-columns: minmax(0, 1fr); } }
@@ -143,7 +178,7 @@ const STYLE = `
 .vol-readout .vol-sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
 .vol-small { margin: var(--space-2) 0 0; font-size: 0.88rem; color: var(--text-muted); }
 .vol-armed .three-view > canvas { cursor: crosshair; }
-.vol-stage [hidden], .vol-rows [hidden], [hidden].vol-custom, [hidden].vol-error { display: none !important; }
+.vol-stage [hidden], .vol-rows [hidden], [hidden].vol-custom, [hidden].vol-error, .vol-under [hidden] { display: none !important; }
 `;
 
 const HUES = 'linear-gradient(90deg, hsl(0 85% 50%), hsl(60 85% 50%), hsl(120 85% 50%), hsl(180 85% 50%), hsl(240 85% 50%), hsl(300 85% 50%), hsl(360 85% 50%))';
@@ -162,7 +197,15 @@ export function mount(el, ctx) {
   let disposed = false;
 
   // ---------------------------------------------------------------- opening state (the route may name it)
-  const want = ctx.preset && ctx.preset.kind === 'token' ? parseToken(ctx.preset.token) : { fn: null, path: null, src: null };
+  // a last part -fluid on the route turns the fluid floor on; the rest names the function and the input
+  let wantFluid = false;
+  const want = (() => {
+    if (!(ctx.preset && ctx.preset.kind === 'token')) return { fn: null, path: null, src: null };
+    const raw = String(ctx.preset.token), cut = raw.indexOf('~');
+    let head = cut < 0 ? raw : raw.slice(0, cut);
+    if (/(^|-)fluid$/i.test(head)) { wantFluid = true; head = head.replace(/-?fluid$/i, ''); }
+    return parseToken(head + (cut < 0 ? '' : raw.slice(cut)));
+  })();
   let storedSrc = DEFAULT_CUSTOM;
   try { const s = store && store.get('volume.custom', null); if (typeof s === 'string' && s.trim()) storedSrc = s; } catch { /* no store */ }
   // path: the input shape. kind, with p its one number (radius, x, angle...), c its centre, a and b the half-sides of a
@@ -171,6 +214,9 @@ export function mount(el, ctx) {
     fn: VFUNCS[0], probe: { re: 0.6, im: 0.8 }, path: { kind: 'circle', p: 1.2, c: { re: 0, im: 0 }, a: 0.5, b: 0.5, r0: 0.5 }, sketch: null, shade: 'arg',
     t: 0, lift: 0, view: 'three', orbit: false, paint: false, rays: true, flow: !reduced(), rich: false, repeat: false,
     customSrc: want.src || storedSrc, armed: false,
+    fluid: false,                    // the z-plane drawn as a fluid: its colour, and dots carried by the Pólya field
+    carry: 'up',                     // where a pulse goes: 'up' the rays from z to f(z), or along the 'flow' on the z-plane
+    tool: 'line',                    // the piece the Draw input adds
   };
 
   // ---------------------------------------------------------------- DOM
@@ -222,22 +268,50 @@ export function mount(el, ctx) {
   const tIn = h('input', { type: 'range', class: 'vol-t', id: 'volume-t', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': 'One point along the path: its place t' });
   const dockGap = h('span', { class: 'vol-gap' });
   const showBtn = h('button', { type: 'button', class: 'chip', id: 'volume-show', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => (pop && pop.kind === 'show' ? closePop() : openPop('show', showBtn)) }, 'Show');
-  const dock = h('div', { class: 'vol-dock', id: 'volume-dock' }, pulseBtn, repeatBtn, tIn, dockGap, showBtn);
-  const topBar = h('div', { class: 'vol-top' }, viewSeg);
-  const wrap = h('div', { class: 'vol-wrap' }, viewHost, handleHost, topBar, heightBox, dock);
+  const carryBtn = h('button', { type: 'button', class: 'chip', id: 'volume-carry', onclick: () => setCarry(state.carry === 'up' ? 'flow' : 'up') }, 'Up the rays');
+  const walkBtn = h('button', { type: 'button', class: 'chip', id: 'volume-walk', hidden: true, 'aria-label': 'Walk along the path and add up the integral', onclick: () => startWalk(true) }, 'Walk');
+  const dock = h('div', { class: 'vol-dock', id: 'volume-dock' }, pulseBtn, repeatBtn, walkBtn, carryBtn, tIn, dockGap, showBtn);
+  const fluidBtn = h('button', { type: 'button', class: 'chip', id: 'volume-fluid', 'aria-pressed': 'false', 'aria-label': 'Fluid: paint the lower plane with the colour of f(z) and let dots follow its flow', onclick: () => setFluid(!state.fluid) }, 'Fluid');
+  const topBar = h('div', { class: 'vol-top' }, viewSeg, fluidBtn);
+  // the one legend of the picture, and one sentence about what is moving
+  const legendText = h('span', { id: 'volume-legend-text' }), doingText = h('span', { id: 'volume-doing', role: 'status' });
+  const captionEl = h('p', { class: 'vol-caption', id: 'volume-caption' }, legendText, ' ', doingText);
+  // the tools of "Draw a path": the pieces of the fluid page's contour builder
+  const toolBtns = {};
+  const drawBox = h('div', { class: 'vol-draw', id: 'volume-draw', role: 'group', 'aria-label': 'Pieces of the path', hidden: true });
+  for (const [id, label] of [['line', 'Straight line'], ['bend', 'Bendy curve'], ['arc', 'Arc of a circle'], ['circle', 'Full circle']]) {
+    toolBtns[id] = h('button', { type: 'button', class: 'vol-tool', id: 'volume-tool-' + id, 'aria-label': label, title: label, 'aria-pressed': 'false', onclick: () => setTool(drawing() && state.tool === id ? null : id) }, icon(id));
+    drawBox.append(toolBtns[id]);
+  }
+  const undoBtn = h('button', { type: 'button', class: 'vol-tool', id: 'volume-undo', 'aria-label': 'Undo the last piece', title: 'Undo the last piece', onclick: () => { if (contour.removeLast()) { if (editor) editor.clearActive(); contourChanged('remove'); } } }, icon('undo'));
+  const newBtn = h('button', { type: 'button', class: 'vol-tool', id: 'volume-new', 'aria-label': 'Clear the path and draw a new one', title: 'Clear the path and draw a new one', onclick: () => { if (editor) { editor.closePopover(); editor.clearActive(); } contour.clear(); contourChanged('remove'); setTool(state.tool); } }, 'New');
+  drawBox.append(undoBtn, newBtn);
+  const over = h('canvas', { class: 'vol-over', 'aria-hidden': 'true' });
+  const wrap = h('div', { class: 'vol-wrap' }, viewHost, over, handleHost, topBar, captionEl, drawBox, heightBox, dock);
   const hint = h('p', { class: 'vol-hint', id: 'volume-hint' });
   const stageFig = h('figure', { class: 'panel vol-stage' }, wrap, hint);
 
   // under the picture: the numbers at z, and what to look at
   const readout = h('dl', { class: 'readout vol-readout', id: 'volume-readout' });
   const travelLine = h('p', { class: 'vol-small', id: 'volume-travel-line' });
-  const readPanel = h('section', { class: 'panel', 'aria-label': 'The point z' }, readout, travelLine);
+  const outLoop = h('div', { id: 'volume-out-loop' }), outRes = h('div', { id: 'volume-out-res' }), outPolya = h('div', { id: 'volume-out-polya' });
+  const loopBox = h('div', { class: 'readout vol-loop', id: 'volume-loop', hidden: true }, outLoop, outRes, outPolya);
+  const readPanel = h('section', { class: 'panel', 'aria-label': 'The point z' }, readout, travelLine, loopBox);
   const explain = h('div', { class: 'callout vol-explain', id: 'volume-explain' });
   const under = h('div', { class: 'vol-under' }, readPanel, h('div', null, explain, h('p', { class: 'vol-hint vol-ray-line' }, RAY_LINE)));
 
   const href = (r) => (ctx.href ? ctx.href(r) : '#' + r);
+  // the fluid page on the same function, with the drawn path when there is one
+  const FLOW_IDS = { sq: 'sq', recip: 'recip', exp: 'exp', sin: 'sin', mobius: 'mobius' };
+  function flowRoute() {
+    const id = FLOW_IDS[state.fn.id] || (state.fn.id === 'custom' && String(state.fn.src || '').replace(/\s+/g, '') === '1/(z^2+1)' ? 'lorentz' : '');
+    if (!id) return 'flow';
+    const code = state.path.kind === 'contour' && contour.count ? contour.encode() : '';
+    return 'flow-' + id + (code && code.length < 100 ? '~' + code : '');
+  }
+  const flowLink = h('a', { class: 'station-link', id: 'volume-link-flow', href: href('flow') }, 'The same function as a flat fluid, with more flows');
   const links = h('nav', { class: 'station-links', 'aria-label': 'Related places' },
-    h('a', { class: 'station-link', id: 'volume-link-flow', href: href('flow') }, 'The same function as a fluid'),
+    flowLink,
     h('a', { class: 'station-link', id: 'volume-link-graph4d', href: href('graph4d') }, 'The same function as a 4D graph'),
     h('a', { class: 'station-link', id: 'volume-link-mappings', href: href('mappings') }, 'Two planes side by side'),
     h('a', { class: 'station-link', id: 'volume-link-lab', href: href('lab') }, 'Draw shapes in the Mapping Lab'));
@@ -266,11 +340,26 @@ export function mount(el, ctx) {
     cleanups.push(() => { view.controls.removeEventListener('change', wake); for (const t of types) el.removeEventListener(t, wake, true); if (stopFrame) { stopFrame(); stopFrame = null; } });
   }
   if (stage) stage.setGutter(46, 56, 58);                          // the height slider is docked on the right edge
+  const fluid = stage ? createFluid(stage, { coarse }) : null;
+  const contour = createContour();                         // the path of "Draw a path" (empty until that input is chosen)
+  const flowPulse = createPulse({ max: coarse ? 3000 : 6000 });   // the dots of a pulse sent along the flow
+  const octx = over.getContext('2d');
+  let overShown = false, lastPick = { re: 0, im: 0 }, walking = false, pulseAge = 0, pulsing = false;
+  const toPx = (z) => stage.screenOf(z);
+  const toZ = (x, y) => { const z = stage.pickZ(x, y, true); if (z) lastPick = z; return z || lastPick; };
+  const drawing = () => state.path.kind === 'contour' && !!editor && !!editor.tool;
+  const editor = live ? createContourEditor({ contour, host: wrap, toPx, toZ, snapPx: 22, onChange: (why) => contourChanged(why) }) : null;
+  if (editor) cleanups.push(() => editor.destroy());
+  if (stage) {
+    const themed = stage.root.userData.themeRefresh;
+    stage.root.userData.themeRefresh = () => { themed(); fluid.refreshTheme(); wake(); };
+    cleanups.push(() => fluid.dispose());
+  }
   hint.textContent = live
     ? (coarse ? 'Drag a handle to move or resize the input; tap it for its numbers. Tap the lower plane to put z there. One finger turns the view, two fingers pan and zoom.'
       : 'Drag a handle to move or resize the input; click it for its numbers. Click the lower plane to put z there. Drag elsewhere to turn the view. Pinch, or hold Ctrl and scroll, to zoom.')
     : 'The 3D picture needs WebGL. The numbers and the sentences below still follow every control.';
-  if (!live) { heightBox.hidden = true; pulseBtn.disabled = true; repeatBtn.disabled = true; topBar.hidden = true; }
+  if (!live) { heightBox.hidden = true; pulseBtn.disabled = true; repeatBtn.disabled = true; topBar.hidden = true; carryBtn.hidden = true; captionEl.hidden = true; }
   else if (reduced()) { repeatBtn.disabled = true; repeatBtn.title = 'Off while your system asks for reduced motion'; }
 
   // ---- camera
@@ -488,8 +577,19 @@ export function mount(el, ctx) {
     if (kind === 'none') return null;
     if (kind === 'sketch') return state.sketch && state.sketch.length > 1 ? pathFromCurves([state.sketch], 'sketch') : null;
     if (kind === 'lab') return pathFromCurves(labCurves, 'lab');
+    if (kind === 'contour') return contourPath();
     if (isRegion(kind)) return regionOutline(regionOf(), 96);
     return samplePath(kind, state.path.p, R, d.n, state.path.c);
+  }
+  // The drawn path as the picture's path: points evenly spaced by arc length, so the clock t of the traveller is the
+  // fraction of the length walked, the same t as the running sum of the integral.
+  function contourPath() {
+    if (!contour.count || !(contour.length() > 0)) return null;
+    const pts = contour.points(dens().n).map((q) => ({ re: q.re, im: q.im }));
+    if (contour.closed) pts.push({ re: pts[0].re, im: pts[0].im });
+    const made = pathFromCurves([pts], 'contour');
+    made.closed = contour.closed;
+    return made;
   }
   const valueFn = (b) => (z) => { let v; try { v = state.fn.values(z)[b]; } catch { v = null; } return v || NANC; };
   const derivOf = (b, z) => { const d = derivAt(valueFn(b), z); return d && d.ok ? { re: d.re, im: d.im } : null; };
@@ -534,7 +634,7 @@ export function mount(el, ctx) {
     const kind = state.path.kind, R = state.fn.R, region = isRegion(kind);
     path = buildPath();
     images = path && path.z.length > 1 ? imageOf(state.fn, path) : null;
-    if (!images) { path = null; facts = { kind: kind === 'sketch' ? 'none' : kind }; if (stage) stage.clearPath(); }
+    if (!images) { path = null; facts = { kind: kind === 'sketch' || kind === 'contour' ? 'none' : kind }; if (stage) stage.clearPath(); }
     else if (region) {
       if (stage) stage.setPath(path, images, { curtain: false, rays: 0, thin: true });
       facts = { kind, region: true, multi: state.fn.names.length > 1 };
@@ -565,6 +665,7 @@ export function mount(el, ctx) {
     syncSparks();
     showTraveller();
     renderExplain();
+    showLoop();
     syncDock();
     refreshHandleNames();
     if (live) render();
@@ -642,6 +743,11 @@ export function mount(el, ctx) {
     const on = travels();
     tIn.hidden = !on;
     dockGap.hidden = on;
+    walkBtn.hidden = !(on && state.path.kind === 'contour') || !live;
+    repeatBtn.hidden = state.path.kind === 'contour';         // a drawn path has Walk in the place of Repeat
+    drawBox.hidden = state.path.kind !== 'contour' || !live;
+    undoBtn.disabled = !contour.count;
+    newBtn.disabled = contour.empty;
     tIn.value = String(state.t);
     liftIn.value = String(state.lift);
     const kind = state.path.kind;
@@ -664,22 +770,55 @@ export function mount(el, ctx) {
   function stopWaves() {
     waves.fill(-1);
     byWave = false;
+    flowPulse.clear();
+    pulsing = false;
     if (stage) stage.setWaves(-1, -1, -1, state.lift > 0.001 ? state.lift : -1);
+    syncCaption();
   }
-  function pulse(fromUser = false) {
+  // The points a pulse sent along the flow starts from: the input on show.
+  function pulsePoints() {
+    const kind = state.path.kind, R = state.fn.R;
+    if (isRegion(kind)) {
+      const g = regionOf(), c = g.c;
+      return sampleRegion(g, regionSpacing(g, coarse ? 500 : 1100)).map((z) => ({ re: z.re, im: z.im, hue: ((Math.atan2(z.im - c.im, z.re - c.re) / (2 * PI)) % 1 + 1) % 1 }));
+    }
+    if (kind === 'contour' && contour.count) return pulseShape('contour', { contour, n: coarse ? 600 : 1100 });
+    if (path && kind !== 'none') {
+      const n = path.z.length, m = Math.min(n, coarse ? 400 : 700), out = [];
+      for (let q = 0; q < m; q++) { const z = path.z[Math.round(q * (n - 1) / Math.max(1, m - 1))]; out.push({ re: z.re, im: z.im, hue: (q / m) % 1 }); }
+      return out;
+    }
+    return pulseShape('point', { centre: state.probe, drop: 0.03 * R, n: 900 });
+  }
+  const flowVelocity = (z) => (Math.abs(z.re) > 1.05 * state.fn.R || Math.abs(z.im) > 1.05 * state.fn.R ? null : fluid.velocity(z));
+  // One pulse at a time. Every pulse starts clean: the dots and discs of the one before are cleared and the slice goes
+  // back to the z-plane, whether it was pressed or came from Repeat.
+  function pulse() {
     if (!live) return;
-    if (reduced()) {                                         // no flight: step the slice up instead
-      stopWaves();
+    walking = false;
+    waves.fill(-1);
+    flowPulse.clear();
+    repeatClock = 0;
+    pulseAge = 0;
+    pulsing = true;
+    if (state.carry === 'flow') {
+      byWave = false;
+      setLift(0);
+      liftIn.value = '0';
+      stage.setWaves(-1, -1, -1, -1);
+      flowPulse.emit({ points: pulsePoints(), mode: 'flow', still: reduced() });
+    } else if (reduced()) {                                  // no flight: step the slice up instead
+      byWave = false;
       setLift(state.lift < 0.25 ? 0.5 : state.lift < 0.75 ? 1 : 0);
       liftIn.value = String(state.lift);
       stage.setWaves(-1, -1, -1, state.lift > 0.001 ? state.lift : -1);
-      return;
+      pulsing = false;
+    } else {
+      setLift(0);
+      waves[0] = 0;
+      byWave = true;
     }
-    let slot = waves.findIndex((u) => u < 0);
-    if (slot < 0) slot = waves.indexOf(Math.max(...waves));
-    waves[slot] = 0;
-    byWave = true;
-    if (fromUser) repeatClock = 0;
+    syncCaption();
     render();
   }
   function setRepeat(on) {
@@ -688,6 +827,134 @@ export function mount(el, ctx) {
     if (live) { repeatBtn.disabled = reduced(); repeatBtn.title = reduced() ? 'Off while your system asks for reduced motion' : ''; }
     repeatClock = 0;
     if (state.repeat) pulse();
+  }
+  function setCarry(c, quiet = false) {
+    state.carry = c === 'flow' ? 'flow' : 'up';
+    carryBtn.textContent = state.carry === 'up' ? 'Up the rays' : 'Along the flow';
+    carryBtn.setAttribute('aria-label', state.carry === 'up' ? 'A pulse goes up the rays, from z to f(z). Press to send it along the flow instead.' : 'A pulse is carried along the flow on the lower plane. Press to send it up the rays instead.');
+    stopWaves();
+    if (quiet) return;
+    if (live && !reduced()) pulse(); else if (live) render();
+  }
+
+  // ---------------------------------------------------------------- the fluid floor, the legend and the sentence
+  function setFluid(on, quiet = false) {
+    state.fluid = !!on && live;
+    fluidBtn.setAttribute('aria-pressed', String(state.fluid));
+    if (!live) return;
+    setPaint(state.fluid);                                   // the floor takes the colour of f(z) with the dots
+    fluid.setOn(state.fluid);
+    if (state.fluid && reduced()) fluid.still();
+    syncCaption();
+    if (!quiet) syncUrl();
+    render();
+  }
+  const FROM = { none: 'at z', circle: 'on the circle', disk: 'in the disk', annulus: 'in the ring', patch: 'in the patch', contour: 'on your path', sketch: 'on your sketch', lab: 'on your drawing', grid: 'on the grid' };
+  function syncCaption() {
+    const shade = { arg: 'direction of f(z)', stretch: 'the stretch |f′(z)|', t: 'place along the path' }[state.shade];
+    const legend = state.fluid ? 'Colour: direction of f(z). Dots: follow its mirror image, the Pólya field. Height: z rises to f(z).'
+      : state.paint ? 'Colour: direction of f(z). Height: z rises to f(z).'
+        : `Height: z rises to f(z). Ray colour: ${shade}.`;
+    let doing = '';
+    const kind = state.path.kind;
+    if (pulsing) {
+      const from = FROM[kind] || 'on the ' + INPUT_NAMES[kind];
+      doing = state.carry === 'flow' ? `Pulse: the dots start ${from}. The Pólya field carries them across the lower plane.`
+        : `Pulse: the points start ${from}. Each one flies up its ray from z to f(z).`;
+    } else if (kind === 'contour' && live) {
+      doing = drawing() ? (contour.count ? 'Tap or drag to add a piece. Bring the end back to the start to close the loop.' : 'Tap or drag on the lower plane to start a path.')
+        : contour.closed ? 'A closed loop: drag its points, or press New. The box adds up f(z)·Δz.'
+          : contour.count ? 'Drag the points, or pick a piece on the left to add more. The box adds up f(z)·Δz.' : 'Pick a piece on the left, then tap the lower plane.';
+    }
+    if (legendText.textContent !== legend) legendText.textContent = legend;
+    if (doingText.textContent !== doing) doingText.textContent = doing;
+  }
+
+  // ---------------------------------------------------------------- Draw a path: the contour, its integral and the walk
+  let report = null, reportKey = '';
+  // The poles the residue theorem may use: only where every marked point is a pole (no cut, no essential point).
+  function polesOf() {
+    if (state.fn.seam) return null;
+    if (stage) { const sing = stage.marks.singular || []; return sing.some((q) => q.kind !== 'pole' && q.kind !== 'removable') ? null : sing.filter((q) => q.kind === 'pole').map((q) => q.at); }
+    return state.fn.numericSeams ? null : state.fn.poles;
+  }
+  function loopNow() {
+    const key = `${contour.version}|${state.fn.id}|${state.fn.src || ''}`;
+    if (key !== reportKey) { reportKey = key; report = loopReport(valueFn(0), contour, { poles: polesOf(), steps: coarse ? 56 : 84 }); }
+    return report;
+  }
+  function showLoop() {
+    const on = state.path.kind === 'contour';
+    loopBox.hidden = !on;
+    if (!on) return;
+    const rep = loopNow(), lines = loopLines(rep, contour);
+    outLoop.textContent = lines.loop; outRes.textContent = lines.res; outPolya.textContent = lines.polya;
+    delete outLoop.dataset.re; delete outLoop.dataset.im;
+    outLoop.dataset.closed = String(contour.closed);
+    if (lines.val) { outLoop.dataset.re = String(rep.total.re); outLoop.dataset.im = String(rep.total.im); }
+    wrap.dataset.contour = contour.encode();
+  }
+  function setTool(id) {
+    if (id) state.tool = id;
+    if (editor) editor.tool = state.path.kind === 'contour' ? id : null;
+    for (const k of Object.keys(toolBtns)) toolBtns[k].setAttribute('aria-pressed', String(drawing() && k === state.tool));
+    el.classList.toggle('vol-armed', state.armed || drawing());
+    if (live) view.canvas.style.touchAction = state.armed || drawing() ? 'none' : (coarse ? 'pan-y' : 'none');
+    syncCaption();
+    wake();
+  }
+  function contourChanged(why) {
+    if (why === 'close') { cue('snap'); setTool(null); } else if (why === 'add') cue('tick');
+    if (why !== 'select') {
+      inputDirty = true;
+      walking = false;
+      if (why !== 'drag') { try { if (store) store.set(CONTOUR_KEY, contour.toJSON()); } catch { /* not saved */ } }
+    }
+    syncCaption();
+    wake();
+  }
+  // The path that "Draw a path" opens with: the last one drawn (here or on the fluid page), else a circle.
+  function openContour() {
+    if (!contour.empty) return;
+    let saved = null;
+    try { saved = store && store.get(CONTOUR_KEY, null); } catch { saved = null; }
+    const R = state.fn.R;
+    try { if (saved && Array.isArray(saved.segs) && saved.segs.length) contour.load(saved); } catch { contour.clear(); }
+    const b = contour.count ? contour.bbox() : null;
+    if (!b || Math.max(Math.abs(b.x0), Math.abs(b.x1), Math.abs(b.y0), Math.abs(b.y1)) > R) contour.load(circleContour({ re: round3(0.25 * R), im: round3(0.2 * R) }, round3(0.4 * R)).toJSON());
+  }
+  function startWalk(fromUser = false) {
+    if (!travels() || !live) return;
+    if (reduced()) { state.t = 1; tIn.value = '1'; showTraveller(); render(); return; }
+    if (fromUser) stopWaves();
+    state.t = 0;
+    walking = true;
+    wake();
+  }
+  // What is drawn flat over the picture: the dots of a pulse on the flow, the handles of the drawn path, the small
+  // arrows f(z)·Δz along it and the box where they add up.
+  function drawOver() {
+    const W = viewHost.clientWidth, Hh = viewHost.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (over.width !== Math.round(W * dpr) || over.height !== Math.round(Hh * dpr)) { over.width = Math.round(W * dpr); over.height = Math.round(Hh * dpr); }
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    octx.clearRect(0, 0, W, Hh);
+    overShown = false;
+    const dark = isDark();
+    if (flowPulse.count) { flowPulse.draw(octx, toPx, { dark: dark || state.paint }); overShown = true; }
+    if (state.path.kind !== 'contour' || !editor) return;
+    overShown = true;
+    const lightInk = dark || state.paint;
+    const ink = lightInk ? 'rgba(255,255,255,0.92)' : 'rgba(26,34,48,0.9)', halo = lightInk ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)';
+    const warm = lightInk ? '#ffb057' : (cssVar('--polar') || '#a84300');
+    editor.draw(octx, { ink, halo, handle: cssVar('--cart') || '#0b63ad', handle2: warm, tint: lightInk ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.07)', tintStrong: lightInk ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.18)' });
+    const rep = loopNow();
+    if (!rep || !rep.ok || !rep.steps.length) return;
+    const t = state.t > 0 ? state.t : 1, e = 0.02 * state.fn.R;
+    // an arrow lies on the tilted plane: its direction on screen comes from two projected points
+    const dirPx = (z, d) => { const a = toPx(z), b = toPx({ re: z.re + d.re * e, im: z.im + d.im * e }), m = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / m, y: (b.y - a.y) / m }; };
+    drawWalkArrows(octx, rep, t, toPx, { warm, halo }, dirPx);
+    const size = Math.round(clamp(W * 0.24, 118, 150));
+    drawWalkBox(octx, { x: W - size - 52, y: Hh - size - 64, S: size }, rep, t, { dark, boxInk: dark ? 'rgba(255,255,255,0.92)' : (cssVar('--text') || '#1a2230'), boxWarm: dark ? '#ffb057' : (cssVar('--polar') || '#a84300') });
   }
 
   // ---------------------------------------------------------------- handles on the input shape
@@ -804,7 +1071,7 @@ export function mount(el, ctx) {
   function placeHandles() {
     for (const hd of handles) {
       const o = stage.screenOf(hd.def.get());
-      const show = o.ok && !state.armed;
+      const show = o.ok && !state.armed && !drawing();
       if (show !== hd.shown) { hd.shown = show; hd.el.style.display = show ? '' : 'none'; }
       if (!show) continue;
       const x = Math.round(o.x), y = Math.round(o.y);
@@ -894,7 +1161,7 @@ export function mount(el, ctx) {
         : state.shade === 'stretch' ? 'The colour is the size of f′(z) on a log scale: how much the map stretches there.'
           : 'The colour runs from the start of the path to its end. A region has no start, so it keeps the direction of f(z).'));
   }
-  const onEscape = (e) => { if (e.key === 'Escape' && state.armed && !pop) arm(false); };   // Escape puts the pencil down
+  const onEscape = (e) => { if (e.key !== 'Escape' || pop) return; if (state.armed) arm(false); else if (drawing()) setTool(null); };   // Escape puts the pencil down
   el.addEventListener('keydown', onEscape);
   cleanups.push(() => el.removeEventListener('keydown', onEscape));
   const onDocDown = (e) => { if (pop && !pop.el.contains(e.target) && !(pop.opener && pop.opener.contains(e.target))) closePop(); };
@@ -904,8 +1171,8 @@ export function mount(el, ctx) {
   // ---------------------------------------------------------------- choices
   function arm(on) {
     state.armed = !!on && live;
-    if (live) view.canvas.style.touchAction = state.armed ? 'none' : (coarse ? 'pan-y' : 'none');
-    el.classList.toggle('vol-armed', state.armed);
+    if (live) view.canvas.style.touchAction = state.armed || drawing() ? 'none' : (coarse ? 'pan-y' : 'none');
+    el.classList.toggle('vol-armed', state.armed || drawing());
     wake();                                                  // the handles hide while Sketch is armed
   }
   function defaultsFor(kind) {
@@ -918,10 +1185,15 @@ export function mount(el, ctx) {
   }
   function chooseInput(kind, { p, quiet = false, fromChip = false } = {}) {
     if (!pathBtns.has(kind) && kind !== 'none') kind = state.fn.path.kind;
+    if (fromChip && kind === 'contour' && state.path.kind === 'contour') { setTool(drawing() ? null : state.tool); return; }   // the chip of the path on show picks the pencil up or puts it down
     if (fromChip && kind === state.path.kind && kind !== 'sketch' && kind !== 'none' && kind !== 'lab') { openPop('shape', pathBtns.get(kind)); return; }   // the chip of the shape on show opens its numbers
     closePop();
     arm(kind === 'sketch');
     state.path = defaultsFor(kind);
+    walking = false;
+    if (editor) { editor.closePopover(); editor.clearActive(); }
+    if (kind === 'contour') { if (state.repeat) setRepeat(false); openContour(); if (live && (state.view === 'side' || state.view === 'front')) goView('three'); }
+    setTool(kind === 'contour' && !contour.closed ? state.tool : null);
     if (p !== undefined) state.path.p = p;
     state.t = 0;
     stopWaves();
@@ -932,11 +1204,13 @@ export function mount(el, ctx) {
     buildHandles();
     rebuildInput();
     if (!quiet) syncUrl();
-    if (!quiet && live && !reduced() && kind !== 'sketch') pulse();
+    if (!quiet && live && !reduced() && kind !== 'sketch' && kind !== 'contour') pulse();
+    if (!quiet && kind === 'contour') startWalk();
   }
   function setShade(s) {
     state.shade = s === 'stretch' || s === 't' ? s : 'arg';
     rebuildInput();
+    syncCaption();
   }
   function setFn(fn, { path: wantPath = null, quiet = false } = {}) {
     state.fn = fn;
@@ -946,8 +1220,10 @@ export function mount(el, ctx) {
     for (const [k, b] of fnBtns) b.setAttribute('aria-pressed', String(k === fn.id));
     customForm.hidden = fn.id !== 'custom';
     if (stage) stage.setFunction(fn);
+    if (fluid) { fluid.setFunction(fn); if (state.fluid && reduced()) fluid.still(); }
+    reportKey = '';
     showProbe();
-    const keep = state.path.kind === 'sketch' || state.path.kind === 'lab' || isRegion(state.path.kind);
+    const keep = state.path.kind === 'sketch' || state.path.kind === 'lab' || state.path.kind === 'contour' || isRegion(state.path.kind);
     const kind = wantPath || (keep && started ? state.path.kind : fn.path.kind);
     chooseInput(kind, { quiet: true, p: kind === fn.path.kind ? fn.path.p : undefined });
     arm(false);
@@ -975,8 +1251,9 @@ export function mount(el, ctx) {
   }
   function setPaint(on) {
     state.paint = !!on;
-    if (stage) stage.setPaint(state.paint);
+    if (stage) stage.setPaint(state.paint, state.fluid ? 0.58 : 0.86);   // under the dots the colour is dimmed, as on the fluid page
     renderExplain();
+    syncCaption();
     if (live) render();
   }
   function setFlow(on) {
@@ -987,8 +1264,9 @@ export function mount(el, ctx) {
   function syncUrl() {
     try {
       const kind = state.path.kind;
-      const tail = kind === state.fn.path.kind || kind === 'sketch' || kind === 'lab' ? '' : '-' + (kind === 'none' ? 'point' : kind === 'vline' ? 'line' : kind);
-      let route = 'volume-' + state.fn.id + tail;
+      const tail = kind === state.fn.path.kind || kind === 'sketch' || kind === 'lab' ? '' : '-' + (kind === 'none' ? 'point' : kind === 'vline' ? 'line' : kind === 'contour' ? 'draw' : kind);
+      let route = 'volume-' + state.fn.id + tail + (state.fluid ? '-fluid' : '');
+      flowLink.setAttribute('href', href(flowRoute()));
       if (state.fn.id === 'custom') {                        // a typed formula travels in the address, when it fits a route
         const code = encodeFormula(state.fn.src);
         if (code && route.length + code.length < 100) route += '~' + code;
@@ -998,7 +1276,7 @@ export function mount(el, ctx) {
   }
 
   // ---------------------------------------------------------------- controls wiring
-  tIn.addEventListener('input', () => { state.t = Number(tIn.value); showTraveller(); if (live) render(); });
+  tIn.addEventListener('input', () => { walking = false; state.t = Number(tIn.value); showTraveller(); if (live) render(); });
   liftIn.addEventListener('input', () => {
     if (state.repeat) setRepeat(false);
     waves.fill(-1); byWave = false;
@@ -1014,6 +1292,15 @@ export function mount(el, ctx) {
     const onDown = (e) => {
       if (e.target !== canvas || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const p = local(e);
+      if (state.path.kind === 'contour' && !state.armed && editor.pointerDown(p, e)) {   // a handle, a piece, or a new piece of the drawn path
+        drag = { kind: 'contour', id: e.pointerId };
+        view.controls.enabled = false;
+        cancelTween();
+        try { canvas.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
+        e.preventDefault();
+        wake();
+        return;
+      }
       if (state.armed) {
         const z = stage.pickZ(p.x, p.y, true);
         if (!z) return;
@@ -1031,6 +1318,7 @@ export function mount(el, ctx) {
       tap = { x: p.x, y: p.y, t: performance.now(), id: e.pointerId };
     };
     const onMove = (e) => {
+      if (drag && e.pointerId === drag.id && drag.kind === 'contour') { editor.pointerMove(local(e)); wake(); return; }
       if (drag && e.pointerId === drag.id) {
         const p = local(e), z = stage.pickZ(p.x, p.y, true);
         if (!z) return;
@@ -1051,6 +1339,15 @@ export function mount(el, ctx) {
     };
     const onUp = (e) => {
       touches.delete(e.pointerId);
+      if (drag && e.pointerId === drag.id && drag.kind === 'contour') {
+        if (e.type === 'pointerup') editor.pointerUp(local(e)); else editor.cancel();
+        drag = null;
+        view.controls.enabled = !isFlat();
+        try { if (store) store.set(CONTOUR_KEY, contour.toJSON()); } catch { /* not saved */ }
+        if (contour.count && !editor.popoverOpen) startWalk();
+        wake();
+        return;
+      }
       if (drag && e.pointerId === drag.id) {
         finishSketch(drag.pts);
         drag = null;
@@ -1067,7 +1364,7 @@ export function mount(el, ctx) {
       tap = null;
     };
     // A finger that is sketching must not scroll the page.
-    const onTouch = (e) => { if (state.armed) e.preventDefault(); };
+    const onTouch = (e) => { if (state.armed || drawing()) e.preventDefault(); };
     viewHost.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -1111,7 +1408,6 @@ export function mount(el, ctx) {
     }
     if (inputDirty) { inputDirty = false; rebuildInput(); dirty = true; }
     // the waves: every one runs its own clock; the slice (and its slider) follows the youngest wave that is still rising
-    if (state.repeat) { repeatClock += dt; if (repeatClock >= REPEAT_SECONDS) { repeatClock = 0; pulse(); } }
     let flying = false, young = -1;
     for (let i = 0; i < 3; i++) {
       if (waves[i] < 0) continue;
@@ -1129,6 +1425,24 @@ export function mount(el, ctx) {
       stage.setWaves(waves[0], waves[1], waves[2], -1);
       dirty = true;
     }
+    // a pulse on the flow: its dots ride the Pólya field until they fade
+    if (flowPulse.count) { flowPulse.step(dt, { velocity: flowVelocity }); pulseAge += dt; dirty = true; }
+    const busy = flying || flowPulse.count > 0;
+    if (pulsing && !busy) { pulsing = false; syncCaption(); }
+    // Repeat: the next pulse starts from zero once this one has landed and rested (on the flow: every few seconds)
+    if (state.repeat) {
+      if (!busy) repeatClock += dt;
+      if ((!busy && repeatClock >= REST_SECONDS) || (flowPulse.count > 0 && pulseAge >= FLOW_REPEAT)) pulse();
+    }
+    // the walk along a path: the traveller goes from the start to the end once, and the sum in the box follows
+    if (walking) {
+      state.t = Math.min(1, state.t + dt / WALK_SECONDS);
+      tIn.value = String(state.t);
+      showTraveller();
+      if (state.t >= 1) walking = false;
+      dirty = true;
+    }
+    if (state.fluid && !reduced() && fluid.tick(dt)) dirty = true;
     if (sketchDirty && drag && drag.kind === 'sketch') {
       sketchDirty = false;
       state.sketch = drag.pts.slice();
@@ -1143,6 +1457,7 @@ export function mount(el, ctx) {
     view.camera.updateMatrixWorld();
     stage.placeLabels();
     placeHandles();
+    if (state.path.kind === 'contour' || flowPulse.count || overShown) drawOver();
     // Nothing moved in this frame and nothing is counting: the clock stops until wake().
     if (!dirty && !fresh && !state.repeat && stopFrame) { stopFrame(); stopFrame = null; }
   }
@@ -1183,16 +1498,20 @@ export function mount(el, ctx) {
   started = true;
   // a link with a formula that cannot be read opens the first function, and says why
   if (badLink) { customForm.hidden = false; customError.textContent = badLink; customError.hidden = false; customInput.setAttribute('aria-invalid', 'true'); }
-  goView('three', true);
+  goView(wantFluid && live ? 'top' : 'three', true);
   if (live) view.controls.saveState();
   syncRich();
-  if (live && !reduced()) pulse();
+  setCarry('up', true);
+  if (wantFluid) setFluid(true, true);
+  syncCaption();
+  if (state.path.kind === 'contour') startWalk(); else if (live && !reduced()) pulse();
 
   const mv = (window.__mv = window.__mv || {});
   mv.volume = {
     state, stage, view, waves, get path() { return path; }, get images() { return images; }, get facts() { return facts; }, get samples() { return sampleCount; },
     get handles() { return handles.map((hd) => ({ id: hd.def.id, x: hd.x, y: hd.y, shown: hd.shown })); },
-    setFn, chooseInput, choosePath: chooseInput, moveProbe, goView, pulse, setRepeat, setShade, zoomBy, panBy,
+    setFn, chooseInput, choosePath: chooseInput, moveProbe, goView, pulse, setRepeat, setShade, zoomBy, panBy, setFluid, setCarry, setTool, startWalk,
+    contour, editor, fluid, flowPulse, get report() { return loopNow(); },
   };
 
   return () => {
@@ -1205,6 +1524,7 @@ export function mount(el, ctx) {
     view.dispose();
     removeStyle();
     if (mv.volume && mv.volume.view === view) delete mv.volume;
+    over.remove(); captionEl.remove(); drawBox.remove();
     header.remove(); rows.remove(); customForm.remove(); customError.remove(); stageFig.remove(); under.remove(); links.remove();
     el.classList.remove('vol-armed', 'vol-flat');
   };

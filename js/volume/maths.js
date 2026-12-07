@@ -389,7 +389,7 @@ export function findSeams(f, R = 2, n = 48) {
 // ---------------------------------------------------------------- deep links
 
 const PATH_ALIASES = Object.freeze({ __proto__: null, circle: 'circle', line: 'vline', vline: 'vline', hline: 'hline', ray: 'ray', spiral: 'spiral', square: 'square', grid: 'grid', flight: 'flight', point: 'none', none: 'none',
-  patch: 'patch', disk: 'disk', disc: 'disk', annulus: 'annulus', ring: 'annulus' });
+  patch: 'patch', disk: 'disk', disc: 'disk', annulus: 'annulus', ring: 'annulus', draw: 'contour', contour: 'contour' });
 
 /**
  * A typed formula in the alphabet of a route ([A-Za-z0-9._~-]): letters and digits stay, every other character becomes
