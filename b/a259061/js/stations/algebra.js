@@ -465,8 +465,9 @@ export function mount(el, ctx) {
       return 20;
     },
     // What an expanded circle holds (../map/content.js says what, ../map/content-view.js draws it).
-    content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box }),
+    content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box, lazy: true }),
     onNav: (N) => { if (N) activate(N); else { closeCard(false); clearSel(false); } },
+    onOpen: () => panelFlush(),
     edgeLabel: (list) => {
       const d = h('div', { class: 'am-elabel' });
       if (list.length === 1) mini(d, EDGES[list[0]].op); else d.textContent = `${list.length} operations`;
@@ -519,7 +520,7 @@ export function mount(el, ctx) {
   // Links in the panel that lead to the mind map or the Wider Map dive into the form first (../map/through.js).
   // Loose: the circles inside each group push apart and settle (../map/loose.js). The wheel only: the set's places are fixed.
   const looseBtn = looseButton(map, { id: 'algebra', reduced, say: (t) => { status.textContent = t; } });
-  viewBox.append(looseBtn.el);
+  viewBox.append(looseBtn.el, looseBtn.dial);
   const offThrough = throughLinks(panel, map, { frame, here: 'algebra', reduced, from: () => (state.sel && state.sel.kind === 'node' ? map.node(state.sel.id) : null) });
   arrive(map, { reduced, frame });
 
@@ -589,7 +590,7 @@ export function mount(el, ctx) {
     state.layout = name;
     root.dataset.layout = name;
     layBtn.setAttribute('aria-pressed', name === 'mandel' ? 'true' : 'false');
-    looseBtn.el.hidden = name === 'mandel';
+    looseBtn.el.hidden = name === 'mandel'; looseBtn.sync();
     // The set is a flat picture: 3D steps aside while it is on, and comes back with the wheel if it was on before.
     d3Btn.hidden = name === 'mandel';
     apply3d(state.want3d && name !== 'mandel');
@@ -823,13 +824,21 @@ export function mount(el, ctx) {
     return state.morph && state.morph !== 'solve-linear' ? `morph.${state.morph}` : '';
   };
   const morphHome = (id) => { const m = getMorph(id); return m ? m.node : null; };
+  // The details below the map are a copy of what opens on the map. They are typeset after the circle has grown (the
+  // map says when), not in the frame of the tap: the growth starts at once.
+  let panelJob = null;
+  let panelTimer = 0;
+  const panelFlush = () => { clearTimeout(panelTimer); const job = panelJob; panelJob = null; if (job && !state.dead && state.sel === job.sel) { safe(job.fn); none.hidden = !!(state.card || !panel.hidden); } };
+  const panelLater = (fn) => { panelJob = { fn, sel: state.sel }; clearTimeout(panelTimer); panelTimer = setTimeout(panelFlush, 1500); };
+  const panelNowIfStill = () => { const F = map.field(); if (!(F && F.awake)) panelFlush(); };
   function selectNode(id, { fly = true, quiet = false } = {}) {
     const n = nodeById.get(id);
     if (!n) return;
     if (state.card && state.card.node !== id) closeCard(false);
     state.sel = { kind: 'node', id };
-    nodePanel(n);
+    panelLater(() => nodePanel(n));
     paint();
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${n.name}, in ${famById.get(n.family).name}.`; }
     setRoute(routeNow());
   }
@@ -838,8 +847,9 @@ export function mount(el, ctx) {
     if (!f) return;
     if (state.card) closeCard(false);
     state.sel = { kind: 'family', id };
-    familyPanel(f);
+    panelLater(() => familyPanel(f));
     paint();
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${f.name}: ${NODES.filter((n) => n.family === id).length} forms.`; }
     setRoute(routeNow());
   }

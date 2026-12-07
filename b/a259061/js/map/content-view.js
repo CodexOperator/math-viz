@@ -8,7 +8,10 @@
 //     edge(i), play(id, step),   an operation was picked (the station may light its line); a derivation was started
 //     hop(dir), out(),           the arrows and the way out (bubble mode)
 //     mountMorph(host, id, opts) -> Promise<{ destroy }>, mountMoment(host, ref, opts) -> Promise<{ destroy }>
+//     ladder(id) -> element,     a problem's step-by-step reveal (the One Map; js/core/reveal.js builds it)
 //     reduced(),                 is reduced motion on
+//     lazy,                      true: the live pieces (a derivation that moves, a moment) are mounted by view.start(),
+//                                not now. The map builds content ahead of a click and starts it when it is on show.
 //   })
 //   view.el · view.destroy() · view.tokens ([{ from, el }], what travels in along the lines) · view.land()   land: a value that travelled in along a line has arrived (a short flash)
 import { h, sv, addStyle, rich, safe } from '../core/rich.js';
@@ -109,10 +112,17 @@ export function renderContent(desc, env = {}) {
     Promise.resolve(env.mountMorph(playerHost, id, { step: step || undefined, compact: true, autoplay: !!auto && !(env.reduced && env.reduced()) })).then((p) => { if (dead) { try { p.destroy(); } catch { /* gone */ } } else { playing = p; live.push(p); } }).catch(() => {});
   };
   let hasPlayer = false;
-  for (const p of desc.players) {
-    if (p.type === 'moment' && env.mountMoment) { const host = h('div', { class: 'cv-player' }); main.append(host); keep(env.mountMoment(host, p.id, { compact: true })); }
-    else if (p.type === 'morph' && !hasPlayer) { hasPlayer = true; main.append(playerHost); playMorph(p.id, p.step, bubble && !desc.players.some((q) => q.type === 'moment')); }
-  }
+  let started = false;
+  const start = () => {
+    if (started || dead) return;
+    started = true;
+    for (const p of desc.players) {
+      if (p.type === 'ladder' && env.ladder) { const made = env.ladder(p.id); if (made) main.append(h('div', { class: 'cv-player cv-ladder' }, made)); }
+      else if (p.type === 'moment' && env.mountMoment) { const host = h('div', { class: 'cv-player' }); main.append(host); keep(env.mountMoment(host, p.id, { compact: true })); }
+      else if (p.type === 'morph' && !hasPlayer) { hasPlayer = true; main.append(playerHost); playMorph(p.id, p.step, bubble && !desc.players.some((q) => q.type === 'moment')); }
+    }
+  };
+  if (!env.lazy) start();
   for (const b of desc.blocks) {
     const sec = h('div', { class: 'cv-sec' }, b.title ? h('h4', null, b.title) : null);
     if (b.type === 'idents') for (const it of b.items) sec.append(h('div', { class: 'cv-ident' }, texBox(it.tex), it.note ? rich(h('small', null), it.note) : null));
@@ -149,6 +159,7 @@ export function renderContent(desc, env = {}) {
   return {
     el,
     tokens,
+    start,
     land() { const t = big || title; t.classList.add('is-landed'); clearTimeout(landT); landT = setTimeout(() => t.classList.remove('is-landed'), 700); },
     destroy() { dead = true; clearTimeout(landT); for (const p of live) { try { p.destroy(); } catch { /* gone */ } } live.length = 0; el.remove(); if (typeof off === 'function') off(); },
   };
