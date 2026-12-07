@@ -308,7 +308,7 @@ export const CONCEPTS = deepFreeze([
     'Inside its disk a power series behaves like a polynomial: differentiate each term. The radius stays the same.',
     { section: '4.4', cite: 'Theorem 4.4.7(1), (2)', book: 'Theorem 4.17(i), (ii)', sheet: true, formula: T`f'(z) = \sum_{n=1}^{\infty} n\,c_n (z - \alpha)^{n-1}`, needs: ['radius', 'derivative'], place: 'disk',
       traps: [T`The derivative series starts at $n = 1$: the constant term dies.`] }),
-  node('taylor-coeff', 5, 'theorem', T2, 'The coefficients are the derivatives', 'c_k = f⁽ᵏ⁾(α)/k!',
+  node('taylor-coeff', 5, 'theorem', T2, 'The coefficients are the derivatives', 'cₖ = f⁽ᵏ⁾(α)/k!',
     T`(3) $c_k = \dfrac{f^{(k)}(\alpha)}{k!}$, where $f^{(k)}$ denotes the $k$th derivative of $f$. Note: when $k = 0$, $f^{(k)}$ denotes the function $f$ itself.`,
     T`Two uses. Read a derivative off a series: $f^{(k)}(\alpha) = k!\,c_k$. And uniqueness: a function has only one power series about a given centre.`,
     { section: '4.4', cite: 'Theorem 4.4.7(3)', book: 'Theorem 4.17(iii)', sheet: true, formula: T`c_k = \frac{f^{(k)}(\alpha)}{k!}`, needs: ['term-by-term', 'factorial-cancel'], place: 'disk' }),
