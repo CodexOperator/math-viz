@@ -77,6 +77,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   let dirty = true; let settled = false; let raf = 0; let last = 0; let visible = true; let onScreen = true;
   let capture = null;
   let asleep = true;
+  let labelsMoving = false;
   let shift = 0;                                  // the middle of the view moves left while the panel covers the right
   const times = [];
   const reduced = () => !!(reducedQuery && reducedQuery.matches);
@@ -128,6 +129,8 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   const tanV = () => Math.tan((cam.fov * Math.PI) / 360);
   const frameDist = (r) => (r * 1.35) / Math.min(tanV(), tanV() * (W / H));
   const homeDist = () => frameDist(home.r);
+  // a body is framed to fill the view; a single statement is seen from further back, with its neighbours round it
+  const viewDist = (i) => frameDist(lay.rad[i]) * (N[i].children.length ? 1 : 2.3);
   const P3 = (i) => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
   const E3 = (i) => [lod.eff[3 * i], lod.eff[3 * i + 1], lod.eff[3 * i + 2]];
   function goHomeNow() {
@@ -142,7 +145,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
     stopJourney();
     ghost = null;
     const c = i === 0 ? home.c : P3(i);
-    const d1 = i === 0 ? homeDist() : frameDist(lay.rad[i]);
+    const d1 = i === 0 ? homeDist() : viewDist(i);
     let dir = [c[0] - cam.p[0], c[1] - cam.p[1], c[2] - cam.p[2]];
     let d0 = Math.hypot(dir[0], dir[1], dir[2]);
     if (d0 < 1e-9 || i === 0) { const f = i === 0 ? fwd(0, 0.33) : fwd(); dir = f; if (i !== 0) d0 = d1; } else dir = dir.map((v) => v / d0);
@@ -175,7 +178,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   }
 
   // ------------------------------------------------------------------ the journey (continuous zoom)
-  const poseOf = (i) => ({ c: P3(i), d: frameDist(lay.rad[i]) });
+  const poseOf = (i) => ({ c: P3(i), d: viewDist(i) });
   function buildSegs() {
     const segs = segments(J.chain, poseOf, J.first, lay.rad[J.stop], home.r, homeDist());
     if (J.lens) segs.forEach((s, k) => { s.len = J.lens[k]; }); else J.lens = segs.map((s) => s.len);
@@ -544,6 +547,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   const cand = [];
   function updateLabels(B, c) {
     const budget = narrow() ? 14 : 34;
+    labelsMoving = false;
     cand.length = 0;
     let best = -1; let bestD = Infinity; let inside = 0; let insideR = Infinity;
     const cx = W / 2 - shift; const cy = H / 2;
@@ -602,6 +606,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       if (L.texEl) L.texEl.style.display = withTex ? '' : 'none';
       const target = clamp(q.v * (q.isBody ? 1 - 0.3 * q.o : 1), 0, 1);
       L.op += (target - L.op) * 0.25;
+      if (Math.abs(target - L.op) > 0.03) labelsMoving = true;
       L.el.style.opacity = L.op.toFixed(2);
       L.el.style.transform = `translate3d(${(x - w / 2).toFixed(1)}px,${y.toFixed(1)}px,0)`;
       L.el.style.width = `${w}px`;
@@ -843,6 +848,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       scene.setEdges(epos, ecols);
       const B = basis(cam);
       updateLabels(B, cam);
+      if (labelsMoving) moving = true;
       syncCrumbs();
       fogD += (dScale - fogD) * (1 - Math.exp(-dt / 0.35));
       // 4. draw

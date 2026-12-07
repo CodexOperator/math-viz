@@ -20,8 +20,8 @@ export const CSS = `
 .cz-ui{position:absolute;z-index:3}
 .cz-top{left:.5rem;right:.5rem;top:.5rem;display:flex;gap:.4rem;align-items:flex-start;justify-content:space-between;pointer-events:none;flex-wrap:wrap-reverse}
 .cz-top>*{pointer-events:auto}
-.cz-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .15rem;min-width:0;max-width:100%;margin:0;padding:.15rem .4rem;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface) 82%,transparent);border:1px solid var(--border);font:500 .82rem/1.2 var(--font)}
-.cz-crumbs button{min-height:2rem;padding:0 .3rem;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;border-radius:4px;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cz-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 .15rem;min-width:0;max-width:100%;margin:0;padding:0 .4rem;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface) 82%,transparent);border:1px solid var(--border);font:500 .82rem/1.2 var(--font)}
+.cz-crumbs button{min-height:var(--tap);padding:0 .35rem;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;border-radius:4px;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cz-crumbs button:hover{text-decoration:underline}
 .cz-crumbs .cz-sep{color:var(--text-muted)}
 .cz-crumbs .cz-look{color:var(--text-muted);font-style:italic}
@@ -60,7 +60,7 @@ export const CSS = `
 .cz-links a,.cz-links button{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 .7rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:600 .82rem/1.1 var(--font);text-decoration:none;cursor:pointer}
 .cz-links a{border-color:var(--accent)}
 .cz-near{display:grid;gap:.2rem;margin:0;padding:0;list-style:none}
-.cz-near button{width:100%;min-height:2.4rem;text-align:left;padding:.2rem .5rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:none;color:var(--text);font:500 .82rem/1.25 var(--font);cursor:pointer}
+.cz-near button{width:100%;min-height:var(--tap);text-align:left;padding:.2rem .5rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:none;color:var(--text);font:500 .82rem/1.25 var(--font);cursor:pointer}
 .cz-near small{color:var(--text-muted)}
 .cz-axes{inset:0;pointer-events:none;font:600 .8rem/1.2 var(--font);color:#eef2fb;text-shadow:0 0 4px #060912,0 0 8px #060912}
 .cz-stage[data-stage="light"] .cz-axes{color:#1a2230;text-shadow:0 0 4px #f3f0e8,0 0 8px #f3f0e8}
