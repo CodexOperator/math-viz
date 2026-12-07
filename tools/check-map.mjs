@@ -728,7 +728,6 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     const bub = focusOf();
     const inner = S.q('.mp-content');
     const b = bub.length ? boxOf(bub[0]) : { w: 0, x0: 0, x1: 0 };
-    if (process.env.DBG) console.log('DBG', errors.slice(-2));
     ok(S.root.dataset.layout === 'mandel' && bub.length === 1 && !!inner && /algebra-exp-x/.test(g.location.hash) && !S.q('.am-panel').hidden, `on the set, a route to one form opens it on the map: one bubble, with its content inside, and the same details below the map (${g.location.hash})`);
     ok(b.w > 0.5 * Math.min(FRAME.w, FRAME.h) && b.x0 >= 0 && b.x1 <= FRAME.w && /h[\d.]+a/.test(bub[0].attrs.get('d')), `the bubble fills most of the frame and stays inside it (${b.w.toFixed(0)} px wide of ${FRAME.w})`);
     ok(count(inner, '.cv-title') === 1 && count(inner, '.cv-move') >= 1 && count(inner, '.cv-crumb') >= 2 && count(S.root, '.am-card:not([hidden])') === 0, 'inside it: the title, the way back out, and the moves from this form; no card floats over the map');
@@ -897,7 +896,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
       dragEl(node, 320, 0);
       const famAfter = famOfNode();
       const out = numsOf(node.style.transform);
-      const formR = circlesOf(S.root).filter((c) => c.depth === 2)[0].r;
+      const formR = circlesOf(S.root).find((c) => c.depth === 2 && c.el.attrs.get('data-n') === 'x-to-y').r;      // a form of the same family: the dragged one is off the frame by now
       ok(famAfter.r > famBefore.r + 100 && Math.hypot(out[0] - famAfter.x, out[1] - famAfter.y) + formR <= famAfter.r + 1, `wheel: a form dragged out of its family takes the family's outline with it (radius ${famBefore.r.toFixed(0)} -> ${famAfter.r.toFixed(0)} px)`);
     }
     S.click(S.root.querySelectorAll('.am-zoom button')[3]);

@@ -102,12 +102,15 @@ const CSS = `
 .mp-pill{position:absolute;left:0;top:0;display:inline-flex;align-items:center;white-space:nowrap;padding:5px 14px;border:2px solid var(--tone,var(--border-strong));border-radius:999px;
   background:var(--surface);color:var(--text);font:700 17px/1.1 var(--font-display);cursor:pointer;touch-action:none}
 .mp-pill.is-dim{filter:opacity(.35)}
-.mp-e{opacity:var(--ea,.45);transition:opacity .3s}
-.mp-e.is-dim{opacity:.07}
-.mp-e.is-lit{opacity:1}
-.mp-edge{fill:none;stroke:var(--tone,var(--text-muted));stroke-width:calc(var(--w,1)*2.2px);stroke-linecap:round}
+.mp-e{--o:var(--ea,.45)}
+.mp-e.is-dim{--o:.07}
+.mp-e.is-lit{--o:1}
+.mp-edge{fill:none;stroke:var(--tone,var(--text-muted));stroke-width:calc(var(--w,1)*2.2px);stroke-linecap:round;stroke-opacity:calc(var(--o)*var(--f,1));transition:stroke-opacity .3s}
 .mp-e.is-lit .mp-edge{stroke-width:calc(var(--w,1)*3.4px)}
-.mp-head{fill:var(--tone,var(--text-muted));stroke:none}
+.mp-head{fill:var(--tone,var(--text-muted));stroke:none;fill-opacity:calc(var(--o)*var(--f,1))}
+/* While the picture turns or floats, faint lines are drawn plain: no dashes, no arrowheads. They come back at rest. */
+.mp-svg.is-live .mp-e:not(.is-lit) .mp-edge{stroke-dasharray:none;transition:none}
+.mp-svg.is-live .mp-e:not(.is-lit) .mp-head{display:none}
 .mp-hit{fill:none;stroke:transparent;stroke-width:22px;cursor:pointer;pointer-events:stroke}
 .mp-e.is-flow .mp-edge{animation:mp-flow 1.6s linear infinite}
 @keyframes mp-flow{to{stroke-dashoffset:-56}}
@@ -117,7 +120,7 @@ const CSS = `
 .mp-label{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;border:1.5px solid var(--tone,var(--border-strong));background:var(--surface);color:var(--text);
   font:500 14px/1.25 var(--font);white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 .mp-label .katex{font-size:1.02em}
-@media (prefers-reduced-motion:reduce){.mp-e.is-flow .mp-edge{animation:none}.mp-c,.mp-e{transition:none}}
+@media (prefers-reduced-motion:reduce){.mp-e.is-flow .mp-edge{animation:none}.mp-c,.mp-edge{transition:none}}
 `;
 
 export function createMap(spec) {
@@ -500,7 +503,8 @@ export function createMap(spec) {
   const drawn = { k: 1, x: 0, y: 0, ok: false };
   let restTimer = 0;
   const slide = (t) => { if (t !== st.slide) { st.slide = t; svg.style.transform = t; html.style.transform = t; } };
-  const invalidate = () => { if (!st.raf && !st.dead) st.raf = requestAnimationFrame(render); };
+  // st.lazy: the frame that is waiting was asked for only to notice that the picture has come to rest.
+  const invalidate = () => { st.lazy = false; if (!st.raf && !st.dead) st.raf = requestAnimationFrame(render); };
   const toneOf = (N) => (N.toneCss == null ? (N.toneCss = (spec.tone && spec.tone(N)) || '') : N.toneCss);
   function hide(N) {
     if (N.c) { N.c.remove(); N.c = null; N.cd = ''; N.ccls = ''; N.cop = ''; N.cLayer = null; }
@@ -659,7 +663,7 @@ export function createMap(spec) {
     const B = pool.pop() || (() => { const g = sv('g', { class: 'mp-e' }); const path = sv('path', { class: 'mp-edge' }); const head = sv('path', { class: 'mp-head' }); const hit = sv('path', { class: 'mp-hit' }); g.append(path, head, hit); return { g, path, head, hit, count: null, label: null }; })();
     B.d = ''; B.hd = ''; B.bf = undefined; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
     B.g.setAttribute('class', 'mp-e');
-    B.g.style.opacity = '';
+    B.g.style.removeProperty('--f');
     B.head.setAttribute('d', '');
     return B;
   }
@@ -762,7 +766,8 @@ export function createMap(spec) {
       const chx = Z.x - A.x;
       const chy = Z.y - A.y;
       const ch2 = chx * chx + chy * chy || 1;
-      if (e >= 1 && (routeAll || B.lit)) {
+      if (st.moving && !stillNow) { tu = B.du; tv = B.dv; }
+      else if (e >= 1 && (routeAll || B.lit)) {
         const k = routeAround(A, Z, c, obstacles, clamp(small * 0.12, 2, 7), a.sh, b.sh);
         if (k && k !== c) { tu = ((k.x - c.x) * chx + (k.y - c.y) * chy) / ch2; tv = ((k.y - c.y) * chx - (k.x - c.x) * chy) / ch2; }
       }
@@ -784,7 +789,8 @@ export function createMap(spec) {
       const layer = kiss ? gKiss : B.lit ? gLit : gEdges;
       if (B.layer !== layer) { B.layer = layer; layer.append(B.g); }
       shownCount++;
-      if (g.d !== B.d || !!kiss !== B.kiss) { B.d = g.d; B.kiss = !!kiss; B.path.setAttribute('d', kiss ? '' : g.d); if (dense) { B.hitStale = true; staleHits = true; } else { B.hitStale = false; B.hit.setAttribute('d', g.d); } }
+      if (g.d !== B.d || !!kiss !== B.kiss) { B.d = g.d; B.kiss = !!kiss; B.path.setAttribute('d', kiss ? '' : g.d); if (dense || st.moving) { B.hitStale = true; staleHits = !st.moving; } else { B.hitStale = false; B.hit.setAttribute('d', g.d); } }
+      else if (B.hitStale && !st.moving && !dense) { B.hitStale = false; B.hit.setAttribute('d', B.d); }
       const len = clamp(4 + 6 * ek, 5, 13) * (B.lit ? 1.25 : 1);
       let hd = '';
       if (kiss) {
@@ -792,7 +798,8 @@ export function createMap(spec) {
         if (B.fwd.length) hd += headD({ x: kiss.mx + kiss.ux * kl * 0.5, y: kiss.my + kiss.uy * kl * 0.5 }, { x: kiss.mx - kiss.ux, y: kiss.my - kiss.uy }, kl, 0.5);
         if (B.back.length && !B.fwd.length) hd += headD({ x: kiss.mx - kiss.ux * kl * 0.5, y: kiss.my - kiss.uy * kl * 0.5 }, { x: kiss.mx + kiss.ux, y: kiss.my + kiss.uy }, kl, 0.5);
         if (B.back.length && B.fwd.length) hd = `M${(kiss.mx - kiss.ux * kl * 0.6).toFixed(1)} ${(kiss.my - kiss.uy * kl * 0.6).toFixed(1)}L${(kiss.mx - kiss.uy * kl * 0.45).toFixed(1)} ${(kiss.my + kiss.ux * kl * 0.45).toFixed(1)}L${(kiss.mx + kiss.ux * kl * 0.6).toFixed(1)} ${(kiss.my + kiss.uy * kl * 0.6).toFixed(1)}L${(kiss.mx + kiss.uy * kl * 0.45).toFixed(1)} ${(kiss.my - kiss.ux * kl * 0.45).toFixed(1)}Z`;
-      } else if ((!crowded || B.lit) && Math.hypot(g.q.x - g.p.x, g.q.y - g.p.y) > 2.2 * len) {
+      } else if (st.moving && !B.lit && !stillNow) hd = B.hd;
+      else if ((!crowded || B.lit) && Math.hypot(g.q.x - g.p.x, g.q.y - g.p.y) > 2.2 * len) {
         if (B.fwd.length) hd += headD(g.q, g.k, len);
         if (B.back.length) hd += headD(g.p, g.k, len);
       }
@@ -811,7 +818,7 @@ export function createMap(spec) {
       const cls = `mp-e${B.lit ? ' is-lit' : ''}${dimmed ? ' is-dim' : ''}${B.lit && K && K.dash && !stillNow && litCount <= 40 ? ' is-flow' : ''}`;
       if (cls !== B.cls) { B.cls = cls; B.g.setAttribute('class', cls); }
       const fade = inner && e < 1 ? e.toFixed(2) : '';
-      if (fade !== B.fade) { B.fade = fade; B.g.style.opacity = fade; }
+      if (fade !== B.fade) { B.fade = fade; if (fade) B.g.style.setProperty('--f', fade); else B.g.style.removeProperty('--f'); }
       const sig = `${B.fwd.join(',')}|${B.back.join(',')}`;
       if (sig !== B.sig) { B.sig = sig; B.hit.dataset.b = B.key; if (B.label) { B.label.remove(); B.label = null; } B.labelTried = false; }
       // ---- how many lines this one stands for
@@ -846,10 +853,15 @@ export function createMap(spec) {
     st.raf = 0;
     if (st.dead) return;
     now = now || performance.now();
+    // The picture is gliding as one layer: nothing to draw until the hand has rested.
+    if (st.lazy && st.slide && performance.now() < st.glideUntil) { st.raf = requestAnimationFrame(render); return; }
+    st.lazy = false;
     dtNow = clamp(now - (st.last || now), 0, 64);
     st.last = now;
     stillNow = reduced();
     busy = false;
+    // The picture has been still for a moment: this frame draws it at full detail again.
+    if (st.moving && now >= st.moveUntil) { st.moving = false; svg.classList.remove('is-live'); }
     if (spec.tick && spec.tick(dtNow)) busy = true;
     if ((fld.F && fld.F.awake) || homing.size || boxes.size) { if (fieldTick(dtNow, stillNow)) busy = true; }
     if (cam.v) {
@@ -872,7 +884,7 @@ export function createMap(spec) {
     const v = vp.get();
     st.viewSig = `${v.k},${v.x},${v.y}`;
     // A big picture is drawn with a wide margin, so a pan can slide it for a few frames before it is drawn again.
-    st.pad = st.heavy ? GLIDE + 20 : 40;
+    st.pad = st.heavy || (!st.d3 && st.t3 === 0) ? GLIDE + 20 : 40;
     drawn.k = v.k; drawn.x = v.x; drawn.y = v.y; drawn.ok = true;
     slide('');
     st.drawnAt = performance.now();
@@ -909,11 +921,13 @@ export function createMap(spec) {
       }
     }
     for (const N of prevLive) if (N.seen !== st.frame) hide(N);
+    const motion = busy;      // things are moving (a line easing its bend afterwards does not count)
     lines(w, fh);
     const bd = spec.layout && spec.layout.backdrop ? spec.layout.backdrop(P, w, fh) : '';
     if (bd !== st.backD) { st.backD = bd; back.setAttribute('d', bd); }
-    // In 3D nearer things paint over further ones.
-    if (!P.flat) {
+    // In 3D nearer things paint over further ones (sorted out again once the picture rests: re-stacking every face
+    // on every frame of a turn costs more than the turn itself).
+    if (!P.flat && st.moving && st.zOn && !stillNow) { /* keep the order while it moves */ } else if (!P.flat) {
       const order = live.filter((N) => N.faceOn).sort((a, b) => b.dz - a.dz);
       order.forEach((N, i) => { const z = String(10 + i); if (N.fz !== z) { N.fz = z; N.face.style.zIndex = z; } });
       // The discs too: put them back in the page in depth order, but only when that order has changed.
@@ -930,8 +944,16 @@ export function createMap(spec) {
     if (topDepth !== st.shown) { st.shown = topDepth; if (spec.onShown) spec.onShown(topDepth); }
     if (spec.after) spec.after(P, w, fh);
     const heavy = unitList.length > 140;
-    if (heavy !== st.heavy) { st.heavy = heavy; svg.style.willChange = html.style.willChange = heavy ? 'transform' : ''; }
+    if (heavy !== st.heavy) { st.heavy = heavy; svg.style.willChange = html.style.willChange = heavy || st.gliding ? 'transform' : ''; }
+    // While the picture moves: faces are their own layers (moved by the compositor, not painted again) and lines keep
+    // their bends. A moment after it stops, one more frame draws everything at full detail.
+    if ((motion || st.fromView) && !stillNow) {
+      if (!st.moving) { st.moving = true; svg.classList.add('is-live'); }
+      st.moveUntil = now + 150;
+    }
+    st.fromView = false;
     if (busy) invalidate();
+    else if (st.moving && !st.raf) { invalidate(); st.lazy = true; }
   }
 
   // ---------------------------------------------------------------- pointers
@@ -964,6 +986,7 @@ export function createMap(spec) {
       if (!st.d3 || e.ctrlKey || reduced() || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return false;
       cam.v = 0;
       cam.spin = cam.toSpin = cam.toSpin + clamp(e.deltaX, -120, 120) * 0.004;
+      st.fromView = true;
       fld.viewAt = performance.now();
       invalidate();
       return true;
@@ -971,23 +994,30 @@ export function createMap(spec) {
     onChange(v) {
       fld.viewAt = performance.now();
       if (spec.onView) spec.onView(v);
+      const pending = !!st.raf && !st.lazy;      // a frame was already asked for (a drag, a mark): it must still be drawn
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+      st.lazy = false;
       // The engine's own frame may have drawn this very view a moment ago (same animation frame): once is enough.
-      if (st.viewSig === `${v.k},${v.x},${v.y}` && performance.now() - st.drawnAt < 6) { if (busy) invalidate(); return; }
+      if (st.viewSig === `${v.k},${v.x},${v.y}` && performance.now() - st.drawnAt < 6) { if (busy || pending) invalidate(); return; }
       // Glide: a big flat picture that is only being panned or zoomed a little is moved as one layer (no drawing at
       // all) and drawn properly when it has gone far enough or the hand rests.
-      if (st.heavy && drawn.ok && !busy && P && P.flat && st.t3 === 0 && !reduced()) {
+      if (drawn.ok && !busy && P && P.flat && st.t3 === 0 && !reduced() && (st.heavy || v.k === drawn.k) && !pending) {
         const sc = v.k / drawn.k;
         const dx = v.x - sc * drawn.x;
         const dy = v.y - sc * drawn.y;
         const far = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + (sc - 1) * st.fw), Math.abs(dy + (sc - 1) * st.fh));
         if (sc > 0.9 && sc < 1.12 && far < GLIDE) {
+          if (!st.heavy && !st.gliding) { st.gliding = true; svg.style.willChange = html.style.willChange = 'transform'; }
           slide(`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(4)})`);
           clearTimeout(restTimer);
-          restTimer = setTimeout(() => { restTimer = 0; if (st.slide) invalidate(); }, 80);
+          restTimer = setTimeout(() => { restTimer = 0; if (st.gliding) { st.gliding = false; if (!st.heavy) svg.style.willChange = html.style.willChange = ''; } if (st.slide) invalidate(); }, 80);
+          st.glideUntil = performance.now() + 80;
+          st.lazy = true;
+          st.raf = requestAnimationFrame(render);
           return;
         }
       }
+      st.fromView = true;
       render(performance.now());
     },
     onGrab(target, ev) {
@@ -1055,6 +1085,7 @@ export function createMap(spec) {
             const now = performance.now();
             cam.spin = cam.toSpin = s0 - dx * 0.006;
             cam.pitch = cam.toPitch = clamp(p0 + dy * 0.006, -TILT_MAX, 0);
+            st.fromView = true;      // the picture is moving: lines keep it simple until it rests
             if (now > lastT) { vel = 0.6 * vel + 0.4 * ((cam.spin - lastS) / (now - lastT)); lastT = now; lastS = cam.spin; }
             invalidate();
           },
