@@ -197,5 +197,131 @@ ok('every preset opens with a probe and a path inside its window', M.VFUNCS.ever
   ok('parseToken: a name that only Object.prototype knows is not a path', t('sq-constructor').fn === null && t('sq-constructor').path === null && t('__proto__').path === null && t('constructor').path === null && t('sq-toString').fn === null);
 }
 
+// ---- a whole region as input
+{
+  const patch = { kind: 'patch', c: C(0.5, -0.25), a: 1, b: 0.5 }, disk = { kind: 'disk', c: C(0.3, 0.2), r: 1 }, ann = { kind: 'annulus', c: C(0, 0), r0: 0.5, r: 1.5 };
+  ok('region areas: patch 2, disk pi, annulus 2 pi', near(M.regionArea(patch), 2) && near(M.regionArea(disk), PI) && near(M.regionArea(ann), 2 * PI));
+  for (const [name, g] of [['patch', patch], ['disk', disk], ['annulus', ann]]) {
+    const pts = M.sampleRegion(g, 0.1);
+    ok(`${name}: every sample point lies in the region`, pts.length > 50 && pts.every((z) => M.inRegion(g, z)), `${pts.length} points`);
+    const want = M.regionArea(g) / 0.01;
+    ok(`${name}: about area / h^2 points`, pts.length > 0.8 * want && pts.length < 1.35 * want, `${pts.length} for ${want.toFixed(0)}`);
+    let closest = Infinity;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) closest = Math.min(closest, Math.hypot(pts[i].re - pts[j].re, pts[i].im - pts[j].im));
+    ok(`${name}: no two sample points crowd together`, closest > 0.07, closest.toFixed(4));
+    const h = M.regionSpacing(g, 400), n = M.sampleRegion(g, h).length;
+    ok(`${name}: regionSpacing aims at the asked count`, n > 300 && n < 560, `${n} for 400`);
+    const edge = M.regionOutline(g, 80);
+    ok(`${name}: the outline lies on the edge of the region`, edge.z.length > 80 && edge.z.every((z) => M.inRegion(g, z, 1e-9) && !M.inRegion({ ...g, a: g.a - 1e-6, b: g.b - 1e-6, r: g.r - 1e-6, r0: (g.r0 || 0) + 1e-6 }, z, 0)));
+  }
+  const p = M.sampleRegion(patch, 0.25);
+  ok('patch: a 9 by 5 lattice with the corners in it', p.length === 45 && p.some((z) => nearC(z, C(-0.5, -0.75))) && p.some((z) => nearC(z, C(1.5, 0.25))), `${p.length}`);
+  ok('disk: the centre is a sample point', M.sampleRegion(disk, 0.2).some((z) => nearC(z, disk.c)));
+  ok('annulus: nothing inside the hole, two circles in the outline', M.sampleRegion(ann, 0.1).every((z) => Math.hypot(z.re, z.im) >= 0.5 - 1e-9) && Array.from(M.regionOutline(ann, 60).pen).reduce((a, b) => a + b, 0) === 2);
+  ok('a circle path takes a centre', M.samplePath('circle', 0.5, 2, 64, C(1, -1)).z.every((z) => near(Math.hypot(z.re - 1, z.im + 1), 0.5, 1e-12)));
+  ok('no spacing, no points', M.sampleRegion(disk, 0).length === 0 && M.sampleRegion(null, 0.1).length === 0);
+}
+
+// ---- the derivative frame
+{
+  const f = (id) => (z) => fn(id).values(z)[0];
+  const d = (id, z) => M.derivAt(f(id), z);
+  ok("(z^2)' at 1 + i = 2 + 2i", nearC(d('sq', C(1, 1)), C(2, 2), 1e-7) && d('sq', C(1, 1)).ok);
+  ok("(z^3)' at i = -3", nearC(d('cube', C(0, 1)), C(-3, 0), 1e-6));
+  ok("(1/z)' at 2 = -1/4", nearC(d('recip', C(2, 0)), C(-0.25, 0), 1e-7));
+  ok("(e^z)' = e^z", nearC(d('exp', C(0.3, 1.1)), val('exp', C(0.3, 1.1)), 1e-6));
+  ok("(sin z)' at 0 = 1, at pi/2 = 0", nearC(d('sin', C(0, 0)), C(1, 0), 1e-7) && Math.hypot(d('sin', C(PI / 2, 0)).re, d('sin', C(PI / 2, 0)).im) < 1e-7);
+  ok("(Log z)' at 2i = 1/(2i) = -i/2", nearC(d('log', C(0, 2)), C(0, -0.5), 1e-7));
+  ok('conj z is not complex-differentiable: ok is false', M.derivAt((z) => C(z.re, -z.im), C(0.4, 0.7)).ok === false);
+  ok('across the seam of Log the derivative is not trusted', M.derivAt(f('log'), C(-1, 0)).ok === false);
+  ok('no value around the point: null', M.derivAt(() => C(NaN, NaN), C(0, 0)) === null);
+  ok('the slice derivative is 1 at the bottom and f\' at the top', nearC(M.sliceDeriv(C(2, 2), 0), C(1, 0)) && nearC(M.sliceDeriv(C(2, 2), 1), C(2, 2)) && nearC(M.sliceDeriv(C(2, 2), 0.5), C(1.5, 1)));
+  // the slice map g_t(z) = (1 - t) z + t f(z): its derivative by differences is the slice derivative
+  { const t = 0.3, z = C(0.7, -0.4), g = (q) => { const w = val('sq', q); return C((1 - t) * q.re + t * w.re, (1 - t) * q.im + t * w.im); };
+    ok('the slice derivative is the derivative of (1 - t) z + t f(z)', nearC(M.derivAt(g, z), M.sliceDeriv(d('sq', z), t), 1e-7)); }
+  const fr = M.frameAt(C(0, 2), 1);
+  ok("frame at the top: f' = 2i turns a quarter turn and doubles", near(fr.turn, PI / 2) && near(fr.scale, 2));
+  ok('frame at the bottom: no turn, scale 1', near(M.frameAt(C(0, 2), 0).turn, 0) && near(M.frameAt(C(0, 2), 0).scale, 1));
+  ok("f' = -1 squashes the frame to nothing half way up", near(M.frameAt(C(-1, 0), 0.5).scale, 0, 1e-12));
+}
+
+// ---- singular points: a pole with its order, an essential singularity, a branch point
+{
+  const kindOf = (src, z0, rho) => { const cf = M.customFunc(src); return M.classifySingularity((z) => cf.fn.values(z)[0], z0, rho); };
+  const is = (src, z0, kind, order) => { const c = kindOf(src, z0); ok(`${src} at ${z0.re}${z0.im ? ' + ' + z0.im + 'i' : ''}: ${kind}${order ? ' of order ' + order : ''}`, c.kind === kind && (!order || c.order === order), `${c.kind} ${c.order}`); return c; };
+  is('1/z', C(0, 0), 'pole', 1);
+  is('1/z^2', C(0, 0), 'pole', 2);
+  is('1/z^5', C(0, 0), 'pole', 5);
+  is('1/(z^2 + 1)^2', C(0, 1), 'pole', 2);
+  is('1/sin(z)', C(0, 0), 'pole', 1);
+  is('(z + 2)/(z - 0.31 - 0.47i)^3', C(0.31, 0.47), 'pole', 3);
+  is('exp(1/z)', C(0, 0), 'essential');
+  is('sin(1/z)', C(0, 0), 'essential');
+  is('z^2 exp(1/z)', C(0, 0), 'essential');
+  is('exp(1/z^2)', C(0, 0), 'essential');
+  is('exp(1/(z - 1))', C(1, 0), 'essential');
+  is('sqrt(z)', C(0, 0), 'branch');
+  is('log(z)', C(0, 0), 'branch');
+  is('1/sqrt(z)', C(0, 0), 'branch');
+  is('sin(z)/z', C(0, 0), 'removable');
+  is('z^2 + 1', C(0.3, 0.3), 'regular');
+  { const c = kindOf('1/z^5', C(-0.012, -0.012)); ok('a rough guess is re-centred on the pole', c.kind === 'pole' && c.order === 5 && Math.hypot(c.at.re, c.at.im) < 1e-6, `${c.kind} at ${c.at.re}, ${c.at.im}`); }
+  { const c = kindOf('exp(1/z)', C(0.036, 0)); ok('a rough guess is walked to the essential singularity', c.kind === 'essential' && Math.hypot(c.at.re, c.at.im) < 0.004, `${c.kind} at ${c.at.re.toFixed(4)}, ${c.at.im.toFixed(4)}`); }
+  for (const f of M.VFUNCS) for (const p of f.poles) {
+    const c = M.classifySingularity((z) => f.values(z)[0], p);
+    ok(`preset ${f.id}: its marked point is a ${f.seam ? 'branch point' : 'simple pole'}`, f.seam ? c.kind === 'branch' : c.kind === 'pole' && c.order === 1, `${c.kind} ${c.order}`);
+  }
+  const marked = (src, want) => {
+    const cf = M.customFunc(src);
+    const sp = M.singularPoints((z) => cf.fn.values(z)[0], cf.fn.R, 56);
+    ok(`singularPoints(${src}): ${want.map((w) => w[0]).join(', ') || 'none'}`, sp.points.length === want.length && want.every(([kind, at]) => sp.points.some((q) => q.kind === kind && Math.hypot(q.at.re - at.re, q.at.im - at.im) < 0.01)),
+      sp.points.map((q) => `${q.kind}@${q.at.re.toFixed(3)},${q.at.im.toFixed(3)}`).join(' '));
+  };
+  marked('exp(1/z)', [['essential', C(0, 0)]]);
+  marked('exp(1/z^2)', [['essential', C(0, 0)]]);
+  marked('cos(1/z)', [['essential', C(0, 0)]]);
+  marked('1/(z^2 + 1)', [['pole', C(0, 1)], ['pole', C(0, -1)]]);
+  marked('exp(1/z) + 1/(z - 1)', [['essential', C(0, 0)], ['pole', C(1, 0)]]);
+  marked('z^3 - z', []);
+}
+
+// ---- critical points: where f' = 0
+{
+  const crit = (name, f, R, want, avoid) => {
+    const got = M.findCritical(f, R, 36, avoid);
+    ok(`critical points of ${name}: ${want.length ? want.map((q) => `${+q.re.toFixed(3)}${q.im ? ' + ' + +q.im.toFixed(3) + 'i' : ''}`).join(', ') : 'none'}`,
+      got.length === want.length && want.every((q) => got.some((z) => Math.hypot(z.re - q.re, z.im - q.im) < 1e-4)), got.map((z) => `${z.re.toFixed(4)},${z.im.toFixed(4)}`).join(' '));
+  };
+  const known = { sq: [C(0, 0)], cube: [C(0, 0)], recip: [], exp: [], log: [], sqrt: [], sin: [C(PI / 2, 0), C(-PI / 2, 0)], mobius: [], jouk: [C(1, 0), C(-1, 0)] };
+  for (const f of M.VFUNCS) crit(f.id, (z) => f.values(z)[0], f.R, known[f.id]);
+  const cf = (src) => { const c = M.customFunc(src); return [(z) => c.fn.values(z)[0], c.fn.R]; };
+  crit('z^3 - 3z', ...cf('z^3 - 3z'), [C(1, 0), C(-1, 0)]);
+  crit('z^2 + 1', ...cf('z^2 + 1'), [C(0, 0)]);
+  crit('z^4 + 1 (a zero of order 3 of f\')', ...cf('z^4 + 1'), [C(0, 0)]);
+  crit('conj z', (z) => C(z.re, -z.im), 2, []);
+  crit('z exp(1/z), away from its singular point', ...cf('z*exp(1/z)'), [C(1, 0)], [C(0, 0)]);
+  const z = M.newtonZero((q) => ({ v: C(q.re * q.re - q.im * q.im + 1, 2 * q.re * q.im), dv: C(2 * q.re, 2 * q.im) }), C(0.2, 0.8), 1);
+  ok('newtonZero: z^2 + 1 from near i lands on i', z && nearC(z, C(0, 1), 1e-9));
+  const z5 = M.newtonZero((q) => { const p2 = C(q.re * q.re - q.im * q.im, 2 * q.re * q.im), p4 = C(p2.re * p2.re - p2.im * p2.im, 2 * p2.re * p2.im); return { v: C(p4.re * q.re - p4.im * q.im, p4.re * q.im + p4.im * q.re), dv: C(5 * p4.re, 5 * p4.im) }; }, C(0.3, 0.2), 1);
+  ok('newtonZero: a zero of order 5 is still reached', z5 && Math.hypot(z5.re, z5.im) < 1e-8, z5 ? `${z5.re}, ${z5.im}` : 'null');
+}
+
+// ---- a typed formula in a route
+{
+  const A = /^[A-Za-z0-9._~-]*$/;
+  for (const src of ['z^2 + 1', 'exp(1/z) - 0.5i', '(z - 1)/(z + 1)', 'sin(z)*cos(2z)', 'Log(z)']) {
+    const code = M.encodeFormula(src);
+    ok(`formula ${src}: the code fits a route and decodes to the same formula`, A.test(code) && M.decodeFormula(code) === src.replace(/\s+/g, ''), code);
+  }
+  ok("encodeFormula: 'z^2 + 1' is z.5e2.2b1", M.encodeFormula('z^2 + 1') === 'z.5e2.2b1');
+  ok('decodeFormula: not a code is null', M.decodeFormula('z^2') === null && M.decodeFormula('') === null && M.decodeFormula('a.zz') === null);
+  const t = M.parseToken;
+  ok('parseToken: custom~<formula>', t('custom~z.5e2.2b1').fn === 'custom' && t('custom~z.5e2.2b1').src === 'z^2+1' && t('custom~z.5e2.2b1').path === null);
+  ok('parseToken: custom-disk~<formula> keeps the capitals of the formula', t('custom-disk~Log.28z.29').path === 'disk' && t('custom-disk~Log.28z.29').src === 'Log(z)');
+  ok('parseToken: region inputs', t('sq-patch').path === 'patch' && t('exp-disk').path === 'disk' && t('recip-annulus').path === 'annulus' && t('recip-annulus').fn === 'recip');
+  ok('parseToken: custom alone still opens the stored formula', t('custom').fn === 'custom' && t('custom').src === null && t('custom-circle').path === 'circle');
+  ok('parseToken: a bad formula code is ignored', t('custom~z^2').fn === 'custom' && t('custom~z^2').src === null);
+}
+
 console.log(`\ncheck-volume: ${count - failures} of ${count} passed`);
 process.exit(failures ? 1 : 0);
