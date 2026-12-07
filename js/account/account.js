@@ -107,6 +107,7 @@ function paintButton() {
   if (signedIn) btn.append(h('span', { class: 'acct-btn-bal', 'aria-hidden': 'true', text: credits(state.balances.available) }));
   mountEl.append(btn);
   mountEl.hidden = false;
+  document.documentElement.dataset.account = 'on';
 }
 
 // ---- the sheet ----------------------------------------------------------------------------------
@@ -313,7 +314,7 @@ function viewGift() {
   return [
     h('p', { class: 'acct-lead', text: `You can gift ${credits(b.giftable)} credits right now.` }),
     form,
-    h('p', { class: 'acct-note', text: `Only credits you bought yourself can be gifted, and only after they have cleared (${L.clearingDays} days after purchase). Limits: ${credits(L.giftDay)} a day, ${credits(L.giftMonth)} a month. A gift cannot be undone, cannot be passed on by the person who gets it, and is never worth money.` }),
+    h('p', { class: 'acct-note', text: `Only credits you bought yourself can be gifted, and only after they have cleared (${L.clearingDays} days after purchase). Limits: ${credits(L.giftDay)} credits a day, ${credits(L.giftMonth)} a month. A gift cannot be undone, cannot be passed on by the person who gets it, and is never worth money.` }),
   ];
 }
 

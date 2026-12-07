@@ -56,6 +56,15 @@ export async function call(env, method, target, opts = {}) {
   if (opts.json !== undefined) { headers.set('content-type', 'application/json'); body = JSON.stringify(opts.json); }
   if (opts.raw !== undefined) body = opts.raw;
   const request = new Request(url, { method, headers, body });
+  const res = await handle(env, request);
+  if (opts.jar) opts.jar.take(res);
+  return res;
+}
+
+// Route one Request the way Pages would. Returns the Response (with .waits = waitUntil promises).
+export async function handle(env, request) {
+  const url = new URL(request.url);
+  const method = request.method;
   const hit = routes.find((r) => r.re.test(url.pathname));
   const waits = [];
   const context = { request, env, params: {}, waitUntil: (p) => waits.push(p), next: async () => new Response('not found', { status: 404 }) };
@@ -73,7 +82,6 @@ export async function call(env, method, target, opts = {}) {
     const mw = await import(pathToFileURL(path.join(FN, top, '_middleware.js')).href);
     res = await mw.onRequest({ ...context, next: handler });
   } else res = await handler();
-  if (opts.jar) opts.jar.take(res);
   res.waits = waits;
   return res;
 }

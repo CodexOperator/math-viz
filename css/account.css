@@ -9,7 +9,16 @@
 .acct-btn svg { flex: none; }
 .acct-btn[data-signed-in="true"] svg { stroke: var(--input, currentColor); }
 .acct-btn-bal { font: 600 0.8125rem/1 var(--font-mono, monospace); color: var(--text); max-width: 5.5ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 26rem) { .acct-btn-bal { display: none; } }
+/* Phones: the button joins the title row (after the theme and settings buttons) and leaves with it,
+   the same way css/shell.css places the settings button. Only in force once the button exists. */
+@media (max-width: 34.99rem) {
+  .acct-btn-bal { display: none; }
+  .acct-btn { width: var(--tap, 2.75rem); height: var(--tap, 2.75rem); padding: 0; }
+  :root[data-account="on"] .brand { flex-basis: calc(100% - 9.95rem); }
+  #account-mount { order: 2; transition: opacity 140ms; }
+  :root[data-compact="true"] #account-mount { opacity: 0; visibility: hidden; }
+}
+@media print { #account-mount, .acct-sheet { display: none !important; } }
 
 .acct-sheet {
   box-sizing: border-box;
