@@ -1,4 +1,4 @@
-# Handoff: through loop 4 (written 2026-12-07)
+# Handoff: through loop 5 (written 2026-12-07)
 
 Read this first if you are a new session picking up this work.
 
@@ -41,6 +41,13 @@ Read this first if you are a new session picking up this work.
 - **Still slow:** the Parts level in 3D and in Loose (16 to 23 fps): about 510 SVG circles, 193 HTML faces, 100 lines. The fix is drawing circles and lines on a canvas.
 - **Parity gaps:** no Tour on the Wider Map; no Graph lens or Tour on the mind map's Circles. The single slider that morphs between maps is not built; the engine treats maps as node sets so it can be.
 - **Two Planes hosts the fluid** (`js/volume/fluid.js`, shared `js/field/{loop,drift,icons}.js`): a Fluid chip paints the z-plane, "Draw a path" brings the contour builder and the running integral, one pulse with two modes that always starts clean. Routes `volume-<fn>-draw` and a trailing `-fluid`. Integral readouts match the fluid page on six test contours. The fluid page stays until Two Planes has its GPU particles, Flow and Newton fields, zeta, the f'(z) pulse and keyboard drawing. The Lab tank is not joined (its pulse now starts from flat water).
+
+## Loop 5 (2026-12-07), on `main`
+
+- **One-canvas map.** `js/map/paint.js` and `js/map/raster.js` draw circles, hulls, lines, counts, names and node faces on one Canvas 2D surface; the engine does its own hit-testing (`hitAt`). The SVG path is gone (last commit with it: `ad18d0d`). Still real elements: the open bubble's content, lit-line labels, travelling tokens, and one unseen button per face for focus and screen readers.
+- **Speed.** Algebra Map holds about 16.7 ms a frame for drag, zoom, spin, Loose and opening a node at every level (Parts in 3D was 55 to 83 ms). Content is built on hover, pointer-down and focus, so the blow-up starts at once. Zero frames at rest.
+- **Loose is a hive.** Bubbles stay where they are, breathe slightly apart inside their family (travel at most 35% of a diameter), and spread evenly only round an opened node. No solver; it is analytic.
+- **Not done:** no WebGL painter (not needed so far; the painter takes plain numbers, so one can be swapped in), big faces are redrawn as vector text while zooming (occasional 33 ms frame on wide frames and on the Wider Map in 3D), a first tap with no hover still builds content on the click, context-loss recovery is untested, reduced motion only checked in Node.
 
 ## Next
 

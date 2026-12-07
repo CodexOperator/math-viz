@@ -96,6 +96,7 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
     faces.set(d.n.id, b);
     const at = state.path.indexOf(d.n.id);
     if (at >= 0) b.dataset.step = String(at + 1);
+    if (pic) pic.addEventListener('load', () => map.touch(d.n.id));      // the map paints the face from what is laid out: read it again with the picture in
     if (pic && !pic.getAttribute('src')) { want.add(d.n.id); if (!asked) asked = requestAnimationFrame(askPosters); }
     return b;
   }
@@ -158,7 +159,7 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
     const onLevels = new Set(graph.nodes.filter(bright).map((n) => n.level));
     map.mark({ any: !!(sel || members.size || sheet), isOn: (N) => (N.data.t === 'level' ? onLevels.has(N.data.L.level) : bright(N.data.n)), sel, ends: new Set([...members, ...onPath]), lit, edgeOn: () => !sel && !members.size });
     sync();
-    for (const [id, f] of faces) { const at = path.indexOf(id); if (at >= 0) f.dataset.step = String(at + 1); else if (f.dataset.step) f.removeAttribute('data-step'); }
+    for (const [id, f] of faces) { const at = path.indexOf(id); const was = f.dataset.step || ''; if (at >= 0) f.dataset.step = String(at + 1); else if (was) f.removeAttribute('data-step'); if ((f.dataset.step || '') !== was) map.touch(id); }
   }
   function fly({ sel = null, path = null, members = null, level = null, animate = true } = {}) {
     const ins = insetNow();
