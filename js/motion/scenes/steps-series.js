@@ -71,7 +71,7 @@ const seqTerms = defScene({
     const D = seqData(p);
     const { S, terms } = D;
     const shown = terms.slice(0, p.show).filter((z) => Number.isFinite(z[0]) && Number.isFinite(z[1]) && abs(z) < 1e3);
-    const frame = fit([...shown, [0, 0], ...(S.lim ? [S.lim] : [])], 1.3, 0.6);
+    const frame = fit([...shown, ...(p.mirror ? shown.map((z) => [z[0], -z[1]]) : []), [0, 0], ...(S.lim ? [S.lim] : [])], 1.3, 0.6);
     g.frame(frame).axes();
     const count = Math.min(shown.length, Math.floor(1 + ramp(t, 0, 2.8) * (shown.length - 1) + 1e-9));
     const eps = t >= 6.2 ? lerp(p.eps, p.eps / 2, seg(t, 6.2, 7)) : p.eps;
@@ -105,11 +105,11 @@ const seqTerms = defScene({
         g.dot(S.lim, { color: 'output', r: 3 });
         g.label(S.lim, `limit ${cnum(S.lim)}`, { color: 'output', dy: 18 });
         if (p.mirror) { g.circle([S.lim[0], -S.lim[1]], eps, { color: 'polar', width: 2, alpha: a }); }
-        g.note(0, 1, N != null ? `ε = ${num(eps, 3)}: from n = ${N + S.n0} on, every term is inside` : `ε = ${num(eps, 3)}`, { color: 'output' });
+        if (!p.zero) g.note(0, 1, N != null ? `ε = ${num(eps, 3)}: from n = ${N + S.n0} on, every term is inside` : `ε = ${num(eps, 3)}`, { color: 'output' });
         if (p.zero) {
           const r0 = abs(S.lim) / 2;
           g.circle([0, 0], r0, { color: 'bad', width: 1.8, dash: [4, 4], alpha: a });
-          g.label([0, -r0], 'the later terms stay out of this disk round 0', { color: 'bad', size: 11, dy: 16, align: 'center', dx: 0 });
+          g.note(0, 1, `the limit is ${cnum(S.lim)}, not 0: the later terms stay out of the dashed disk round 0`, { color: 'bad' });
         }
       } else if (S.clusters) {
         const r = Math.min(p.eps, 0.3);

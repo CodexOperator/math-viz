@@ -15,6 +15,9 @@ export const CLAIMS = {
   abs: (w, r) => abs(w) - r,
   arg: (w, th) => Math.atan2(w[1], w[0]) - th,
   parab: (w, a, k) => w[0] - (a - (w[1] * w[1]) / k),
+  // ['circle', c, r] the circle |w − c| = r; ['lin', [a, b], c] the line au + bv = c
+  circle: (w, c, r) => abs(sub(w, c)) - r,
+  lin: (w, n, c) => n[0] * w[0] + n[1] * w[1] - c,
 };
 export function curveImageData(p) {
   return memo('curve-image', p, () => {
@@ -53,6 +56,8 @@ const curveImage = defScene({
       else if (kind === 'im') g.line([fr.c[0] - R, v], [fr.c[0] + R, v], o);
       else if (kind === 'abs') g.circle([0, 0], v, o);
       else if (kind === 'arg') g.line([0, 0], polar(R, v), o);
+      else if (kind === 'circle') g.circle(v, k, o);
+      else if (kind === 'lin') { const d = [-v[1], v[0]], n2 = v[0] * v[0] + v[1] * v[1], b = [(v[0] * k) / n2, (v[1] * k) / n2]; g.line(sub(b, scl(d, R)), add(b, scl(d, R)), o); }
       else if (kind === 'parab') { const pts = []; for (let i = -60; i <= 60; i++) { const y = (R * i) / 60; pts.push([v - (y * y) / k, y]); } g.path(pts, o); }
       g.note(0, 1, p.say, { color: 'polar' });
     }
@@ -77,6 +82,8 @@ export const QUOT = {
   // (x² − y² + 2ixy)/(x² + y²) = z²/|z|²
   zOverConj: { q: (h) => scl(mul(h, h), 1 / (h[0] * h[0] + h[1] * h[1])), tex: '(x² − y² + 2ixy)/(x² + y²)' },
   // (Re(1 + z) − 1)/z = x/z
+  // z̄/z
+  conjOverZ: { q: (h) => div(conj(h), h), tex: 'z̄/z' },
   xOverZ: { q: (h) => div([X(h), 0], h), tex: '(Re(1 + z) − 1)/z = x/z' },
 };
 export const WAYS = {
@@ -84,6 +91,7 @@ export const WAYS = {
   imag: { at: (s) => [0, s], name: 'along the imaginary axis' },
   diag: { at: (s) => [s * Math.SQRT1_2, s * Math.SQRT1_2], name: 'along y = x' },
   parab: { at: (s) => [s, s * s], name: 'along y = x²' },
+  slope2: { at: (s) => [s / Math.sqrt(5), (2 * s) / Math.sqrt(5)], name: 'along y = 2x' },
   spiral: { at: (s) => polar(s, 6 * s + 0.9), name: 'along a spiral' },
 };
 // The value at the end of a path: Q at a very small step.
@@ -116,7 +124,7 @@ const approach = defScene({
       const cut = upTo(T.qs, prog[i]);
       g.path(cut, { color: WCOL[i], width: 2.6 });
       g.dot(cut[cut.length - 1], { color: WCOL[i], r: 5 });
-      if (prog[i] >= 1) { g.ring(p.lims[i], { color: WCOL[i], r: 9 }); g.label(p.lims[i], `→ ${cnum(p.lims[i])}`, { color: WCOL[i], size: 12, dy: -10 - 14 * i }); }
+      if (prog[i] >= 1) { g.ring(p.lims[i], { color: WCOL[i], r: 9 }); if (!p.lims.slice(0, i).some((l) => abs(sub(l, p.lims[i])) < 1e-9)) g.label(p.lims[i], `→ ${cnum(p.lims[i])}`, { color: WCOL[i], size: 12, dy: -10 - 14 * i }); }
     });
     if (t >= 6.4 || (n < 3 && t >= 2.2 * n)) {
       const same = p.lims.every((l) => abs(sub(l, p.lims[0])) < 1e-9);

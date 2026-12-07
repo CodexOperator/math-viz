@@ -55,6 +55,8 @@ export const FN = {
   rotSlide: { f: (z) => sub(mul(I, z), [0, 2]), tex: 'iz − 2i' },
   onePlusI: { f: (z) => mul([1, 1], z), tex: '(1 + i)z' },
   z3: { f: ccube, tex: 'z³' },
+  lin34: { f: (z) => add(mul([3, 4], z), [-2, 1]), tex: '(3 + 4i)z − 2 + i' },
+  lin2i: { f: (z) => sub(mul([2, 1], z), [0, 2]), tex: '(2 + i)z − 2i' },
   Log: { f: cLog, tex: 'Log z' },
 };
 export const fnOf = (name) => { const F = FN[name]; if (!F) throw new Error(`no function "${name}"`); return F; };
