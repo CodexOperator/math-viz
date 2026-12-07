@@ -236,6 +236,7 @@ export function mount(host, ctx) {
   function wake(ms) { awakeUntil = Math.max(awakeUntil, performance.now() + ms); redraw(); }
   function pulse(auto) {
     if (!tank || !tank.simOK) return;
+    tank.clear();                                            // every pulse starts from flat, clean water, so repeats read the same
     if (state.drive === 'flow') tank.ring(0.5, { ink: 1.6, hue: true });
     else tank.ring(0.5, { ink: 0.3, poke: 0.4, hue: false });
     if (!auto) lastTouch = performance.now();
