@@ -1,4 +1,4 @@
-# Handoff: through loop 5 (written 2026-12-07)
+# Handoff: through loop 6 (written 2026-12-07)
 
 Read this first if you are a new session picking up this work.
 
@@ -48,6 +48,12 @@ Read this first if you are a new session picking up this work.
 - **Speed.** Algebra Map holds about 16.7 ms a frame for drag, zoom, spin, Loose and opening a node at every level (Parts in 3D was 55 to 83 ms). Content is built on hover, pointer-down and focus, so the blow-up starts at once. Zero frames at rest.
 - **Loose is a hive.** Bubbles stay where they are, breathe slightly apart inside their family (travel at most 35% of a diameter), and spread evenly only round an opened node. No solver; it is analytic.
 - **Not done:** no WebGL painter (not needed so far; the painter takes plain numbers, so one can be swapped in), big faces are redrawn as vector text while zooming (occasional 33 ms frame on wide frames and on the Wider Map in 3D), a first tap with no hover still builds content on the click, context-loss recovery is untested, reduced motion only checked in Node.
+
+## Loop 6 (2026-12-07), on `main`
+
+- **Entropy dial** beside Loose (`looseButton` in `js/map/controls.js` returns `{ el, dial }`; `map.setEntropy(0..1)`; `mix`/`mixPlan` in `js/map/loose.js`). The groups two levels down leave their families and head for one golden-angle sunflower over the whole map; family outlines and name tags fade. Remembered per map in `mv:map-entropy`.
+- **One Map** (`#<focus>/one`, `js/stations/one.js`, `js/one/items.js`, `tools/check-one.mjs`). 447 items (100 concepts, 16 tricks, 18 procedures, 16 proof formats, 241 problems, 56 forms) and 2,042 relations, one id each. Four layers (Ideas, Moves, Forms, Practice), a Flat/Layered switch, five projections (topic, kind, source, form, what it uses); `map.reproject()` flies the same nodes to their new places. Layers stack as planes in 3D. 275 walk-throughs (1,065 steps) step through the map with the step's morph and moment players. Deep link: `one-<proj>[~<layers>][.<item>[.<step>]]`.
+- **Rough:** an open item shows no lit lines outside a walk-through; a step's bubble has two sets of next/back controls; 811 of 1,065 steps have no animation of their own (501 borrow the idea's); forms carry no focus tag, so all 56 show under Test 1; no Tour or Graph lens on the One Map; only checked at a 466 px wide frame; reduced motion, touch and screen reader not exercised; the RH tables are not on it.
 
 ## Next
 
