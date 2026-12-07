@@ -68,8 +68,8 @@ const DOT = 7;            // below this radius a closed node is a bare dot
 const SEE = 1.2;          // below this radius nothing is drawn
 
 const CSS = `
-.mp-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mp-html{position:absolute;left:0;top:0;width:0;height:0}
+.mp-svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;transform-origin:0 0}
+.mp-html{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 .mp-back{fill:color-mix(in srgb,var(--text) 5%,transparent);stroke:var(--text);stroke-opacity:.3;stroke-width:1;pointer-events:none}
 .mp-c{fill:color-mix(in srgb,var(--tone,var(--seam)) 15%,var(--surface));stroke:var(--tone,var(--seam));stroke-width:2;cursor:pointer;transition:fill .25s,stroke-width .2s}
 .mp-c.is-dot{fill:color-mix(in srgb,var(--tone,var(--seam)) 45%,var(--surface));stroke-width:1}
@@ -208,6 +208,10 @@ export function createMap(spec) {
   }
 
   // ---------------------------------------------------------------- drawing one node
+  const GLIDE = 200;
+  const drawn = { k: 1, x: 0, y: 0, ok: false };
+  let restTimer = 0;
+  const slide = (t) => { if (t !== st.slide) { st.slide = t; svg.style.transform = t; html.style.transform = t; } };
   const invalidate = () => { if (!st.raf && !st.dead) st.raf = requestAnimationFrame(render); };
   const toneOf = (N) => (N.toneCss == null ? (N.toneCss = (spec.tone && spec.tone(N)) || '') : N.toneCss);
   function hide(N) {
@@ -288,7 +292,7 @@ export function createMap(spec) {
     const fresh = N.seen !== st.frame - 1 || !N.on;
     N.stamp = st.frame;
     const reach = spec.layout ? spec.layout.reach || 1 : 1;
-    const ext = rho * reach + 40;
+    const ext = rho * reach + st.pad;
     const on = p.ok && p.x > -ext && p.x < w + ext && p.y > -ext && p.y < fh + ext;
     const sh = N.sh;
     sh.x = p.x; sh.y = p.y; sh.hw = sh.hh = sh.r = Math.max(rho, 0.5);
@@ -355,6 +359,9 @@ export function createMap(spec) {
   }
   const unitFor = (id) => { let x = byId.get(id); while (x && x.stamp !== st.frame) x = x.parent; return x && x.parent ? x : null; };
   const coarse = (U) => (U.parent && U.parent.parent && U.parent.o < 1 ? U.parent : U);
+  const obstacles_n = () => { let c = 0; for (const U of unitList) if (U.rho >= 4) c++; return c; };
+  let hitTimer = 0;
+  const flushHits = () => { hitTimer = 0; if (st.dead) return; for (const B of bundleList) if (B.hitStale && B.layer) { B.hitStale = false; B.hit.setAttribute('d', B.d); } };
   function lines(w, fh) {
     const m = st.mark;
     for (const B of bMap.values()) { B.n = 0; B.fwd.length = 0; B.back.length = 0; B.kindNow = undefined; }
@@ -385,6 +392,13 @@ export function createMap(spec) {
     let litCount = 0;
     for (const B of bMap.values()) { if (!B.n) { bMap.delete(B.key); freeBundle(B); } else { bundleList.push(B); if (B.lit) litCount++; } }
     const showCounts = bundleList.length <= 90;
+    // Many lines at once: the wide invisible path that takes taps is brought up to date when the picture rests, and
+    // arrowheads (a few pixels each at this density) are left to the lit lines.
+    const dense = bundleList.length > 60;
+    // Routing costs lines x nodes. Past a budget only the lit lines are routed; the faint ones run straight behind.
+    const routeAll = bundleList.length * obstacles_n() <= 6000;
+    const crowded = st.shownEdges > 160;
+    let staleHits = false;
     obstacles.length = 0;
     for (const U of unitList) if (U.rho >= 4) obstacles.push(U.sh);
     for (const B of bundleList) {
@@ -393,7 +407,7 @@ export function createMap(spec) {
       const A = a.eff;
       const Z = b.eff;
       const far = Math.min(a.rho, b.rho) < SEE && !B.lit;
-      const mg = 60;
+      const mg = st.pad + 20;
       const out = Math.max(A.x, Z.x) < -mg || Math.min(A.x, Z.x) > w + mg || Math.max(A.y, Z.y) < -mg || Math.min(A.y, Z.y) > fh + mg;
       if (far || out || !a.ok || !b.ok) { if (B.layer) { B.g.remove(); B.layer = null; } if (B.count) { B.count.remove(); B.count = null; } if (B.label) { B.label.remove(); B.label = null; } continue; }
       // How far the opening of a group has gone at either end: 0 = still one line with its neighbours, 1 = its own line.
@@ -415,7 +429,7 @@ export function createMap(spec) {
       const chx = Z.x - A.x;
       const chy = Z.y - A.y;
       const ch2 = chx * chx + chy * chy || 1;
-      if (e >= 1 && unitList.length <= 420) {
+      if (e >= 1 && (routeAll || B.lit)) {
         const k = routeAround(A, Z, c, obstacles, clamp(small * 0.12, 2, 7), a.sh, b.sh);
         if (k && k !== c) { tu = ((k.x - c.x) * chx + (k.y - c.y) * chy) / ch2; tv = ((k.y - c.y) * chx - (k.x - c.x) * chy) / ch2; }
       }
@@ -436,7 +450,7 @@ export function createMap(spec) {
       const layer = kiss ? gKiss : B.lit ? gLit : gEdges;
       if (B.layer !== layer) { B.layer = layer; layer.append(B.g); }
       shownCount++;
-      if (g.d !== B.d || !!kiss !== B.kiss) { B.d = g.d; B.kiss = !!kiss; B.path.setAttribute('d', kiss ? '' : g.d); B.hit.setAttribute('d', g.d); }
+      if (g.d !== B.d || !!kiss !== B.kiss) { B.d = g.d; B.kiss = !!kiss; B.path.setAttribute('d', kiss ? '' : g.d); if (dense) { B.hitStale = true; staleHits = true; } else { B.hitStale = false; B.hit.setAttribute('d', g.d); } }
       const len = clamp(4 + 6 * ek, 5, 13) * (B.lit ? 1.25 : 1);
       let hd = '';
       if (kiss) {
@@ -444,7 +458,7 @@ export function createMap(spec) {
         if (B.fwd.length) hd += headD({ x: kiss.mx + kiss.ux * kl * 0.5, y: kiss.my + kiss.uy * kl * 0.5 }, { x: kiss.mx - kiss.ux, y: kiss.my - kiss.uy }, kl, 0.5);
         if (B.back.length && !B.fwd.length) hd += headD({ x: kiss.mx - kiss.ux * kl * 0.5, y: kiss.my - kiss.uy * kl * 0.5 }, { x: kiss.mx + kiss.ux, y: kiss.my + kiss.uy }, kl, 0.5);
         if (B.back.length && B.fwd.length) hd = `M${(kiss.mx - kiss.ux * kl * 0.6).toFixed(1)} ${(kiss.my - kiss.uy * kl * 0.6).toFixed(1)}L${(kiss.mx - kiss.uy * kl * 0.45).toFixed(1)} ${(kiss.my + kiss.ux * kl * 0.45).toFixed(1)}L${(kiss.mx + kiss.ux * kl * 0.6).toFixed(1)} ${(kiss.my + kiss.uy * kl * 0.6).toFixed(1)}L${(kiss.mx + kiss.uy * kl * 0.45).toFixed(1)} ${(kiss.my - kiss.ux * kl * 0.45).toFixed(1)}Z`;
-      } else if (Math.hypot(g.q.x - g.p.x, g.q.y - g.p.y) > 2.2 * len) {
+      } else if ((!crowded || B.lit) && Math.hypot(g.q.x - g.p.x, g.q.y - g.p.y) > 2.2 * len) {
         if (B.fwd.length) hd += headD(g.q, g.k, len);
         if (B.back.length) hd += headD(g.p, g.k, len);
       }
@@ -487,6 +501,8 @@ export function createMap(spec) {
       } else if (B.label) { B.label.remove(); B.label = null; B.labelTried = false; }
     }
     // The more lines there are, the fainter each one is: a fine level may look tangled, but cleanly so.
+    st.shownEdges = shownCount;
+    if (staleHits) { clearTimeout(hitTimer); hitTimer = setTimeout(flushHits, 140); }
     const ea = clamp(5.2 / Math.sqrt(shownCount + 1), 0.2, 0.55).toFixed(2);
     if (ea !== st.ea) { st.ea = ea; gEdges.style.setProperty('--ea', ea); gKiss.style.setProperty('--ea', '.9'); }
   }
@@ -510,6 +526,12 @@ export function createMap(spec) {
     const t3 = st.d3 ? 1 : 0;
     if (st.t3 !== t3) { st.t3 = stillNow ? t3 : approach(st.t3, t3, dtNow / 500); if (st.t3 !== t3) busy = true; }
     const v = vp.get();
+    st.viewSig = `${v.k},${v.x},${v.y}`;
+    // A big picture is drawn with a wide margin, so a pan can slide it for a few frames before it is drawn again.
+    st.pad = st.heavy ? GLIDE + 20 : 40;
+    drawn.k = v.k; drawn.x = v.x; drawn.y = v.y; drawn.ok = true;
+    slide('');
+    st.drawnAt = performance.now();
     const w = st.fw;
     const fh = st.fh;
     P = projector({ k: v.k, x: v.x, y: v.y, w, h: fh, yaw: cam.yaw, pitch: cam.pitch });
@@ -544,6 +566,8 @@ export function createMap(spec) {
     }
     if (topDepth !== st.shown) { st.shown = topDepth; if (spec.onShown) spec.onShown(topDepth); }
     if (spec.after) spec.after(P, w, fh);
+    const heavy = unitList.length > 140;
+    if (heavy !== st.heavy) { st.heavy = heavy; svg.style.willChange = html.style.willChange = heavy ? 'transform' : ''; }
     if (busy) invalidate();
   }
 
@@ -575,6 +599,22 @@ export function createMap(spec) {
     onChange(v) {
       if (spec.onView) spec.onView(v);
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+      // The engine's own frame may have drawn this very view a moment ago (same animation frame): once is enough.
+      if (st.viewSig === `${v.k},${v.x},${v.y}` && performance.now() - st.drawnAt < 6) return;
+      // Glide: a big flat picture that is only being panned or zoomed a little is moved as one layer (no drawing at
+      // all) and drawn properly when it has gone far enough or the hand rests.
+      if (st.heavy && drawn.ok && !busy && P && P.flat && st.t3 === 0 && !reduced()) {
+        const sc = v.k / drawn.k;
+        const dx = v.x - sc * drawn.x;
+        const dy = v.y - sc * drawn.y;
+        const far = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + (sc - 1) * st.fw), Math.abs(dy + (sc - 1) * st.fh));
+        if (sc > 0.9 && sc < 1.12 && far < GLIDE) {
+          slide(`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(4)})`);
+          clearTimeout(restTimer);
+          restTimer = setTimeout(() => { restTimer = 0; if (st.slide) invalidate(); }, 80);
+          return;
+        }
+      }
       render(performance.now());
     },
     onGrab(target, ev) {
@@ -701,6 +741,7 @@ export function createMap(spec) {
     projector: () => P,
     destroy() {
       st.dead = true;
+      clearTimeout(restTimer); clearTimeout(hitTimer);
       if (st.raf) cancelAnimationFrame(st.raf);
       vp.destroy();
       svg.remove();

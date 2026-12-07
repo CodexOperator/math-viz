@@ -139,7 +139,19 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const pts = new Map();
   let tap = null;
   let pinch = null;
-  const local = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Where the picture sits on the page. Asking the browser forces a layout, so one answer serves a whole gesture:
+  // it is asked again on a new press, after a pause, and after the page scrolls or resizes.
+  let box = null;
+  let boxAt = 0;
+  const dropBox = () => { box = null; };
+  const win = typeof window !== 'undefined' && window.addEventListener ? window : null;
+  if (win) { win.addEventListener('scroll', dropBox, { passive: true, capture: true }); win.addEventListener('resize', dropBox, { passive: true }); }
+  const local = (e, fresh = false) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (fresh || !box || now - boxAt > 400) box = svg.getBoundingClientRect();
+    boxAt = now;
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
   const startPinch = () => {
     const [a, b] = [...pts.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: { ...view } };
@@ -147,7 +159,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const down = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     stopAnim();
-    const p = local(e);
+    const p = local(e, true);
     pts.set(e.pointerId, p);
     try { svg.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     if (pts.size === 1) tap = { id: e.pointerId, x: p.x, y: p.y, target: e.target, moved: false, t: performance.now(), grab: onGrab ? onGrab(e.target, e) || null : null };
@@ -234,6 +246,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       svg.removeEventListener('pointerup', up);
       svg.removeEventListener('pointercancel', up);
       svg.removeEventListener('wheel', wheel);
+      if (win) { win.removeEventListener('scroll', dropBox, { capture: true }); win.removeEventListener('resize', dropBox); }
     },
   };
 }
