@@ -40,6 +40,8 @@ import { createContour, decodeContour, circleContour } from '../field/contour.js
 import { createContourEditor } from '../field/contour-editor.js';
 import { loopReport, loopLines, drawWalkArrows, drawWalkBox } from '../field/loop.js';
 import { createDrift } from '../field/drift.js';
+import { icon } from '../field/icons.js';
+import { encodeFormula } from '../volume/maths.js';
 import { createPulse, pulseShape } from '../field/pulse.js';
 import { createDial } from '../field/dial.js';
 
@@ -74,30 +76,6 @@ const FIELDS = Object.freeze([
 ]);
 const COLOUR_LINE = 'Colour is the angle of f(z), brightness is its size. A zero is a dark point where every colour meets; a pole is a bright point where the colours run the other way round.';
 const WALK_LINE = 'The path: cut it into small steps Δz. At each step take f(z)·Δz, a small arrow. Laid tip to tail the arrows walk to the integral ∫ f dz; the small box shows the walk. Around a closed loop the walk ends at 2πi times the sum of the residues inside.';
-
-const ICON = {
-  look: '<path d="M10 2v16M2 10h16M10 2 7.5 4.5M10 2l2.5 2.5M10 18l-2.5-2.5M10 18l2.5-2.5M2 10l2.5-2.5M2 10l2.5 2.5M18 10l-2.5-2.5M18 10l-2.5 2.5"/>',
-  draw: '<path d="M3.5 15.5C7 4 11 17 16.5 4.5"/><circle cx="3.5" cy="15.5" r="1.8" fill="currentColor"/><circle cx="16.5" cy="4.5" r="1.8" fill="currentColor"/>',
-  pulse: '<circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="5"/><circle cx="10" cy="10" r="8.3" stroke-dasharray="2.5 2.5"/>',
-  line: '<path d="M4 16 16 4"/><circle cx="4" cy="16" r="1.7" fill="currentColor"/><circle cx="16" cy="4" r="1.7" fill="currentColor"/>',
-  bend: '<path d="M3 15.5Q10 -4 17 15.5"/><circle cx="10" cy="5.8" r="1.7" fill="currentColor"/>',
-  arc: '<path d="M3 14.5a7 7 0 0 1 14 0"/><circle cx="3" cy="14.5" r="1.7" fill="currentColor"/><circle cx="17" cy="14.5" r="1.7" fill="currentColor"/>',
-  circle: '<circle cx="10" cy="10" r="7"/><circle cx="17" cy="10" r="1.7" fill="currentColor"/>',
-  undo: '<path d="M7.5 4.5 3.5 8.5l4 4M3.5 8.5h8a4.5 4.5 0 0 1 0 9H9"/>',
-  gear: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.4M10 15.1v2.4M2.5 10h2.4M15.1 10h2.4M4.7 4.7l1.7 1.7M13.6 13.6l1.7 1.7M4.7 15.3l1.7-1.7M13.6 6.4l1.7-1.7"/>',
-  home: '<path d="M3 10 10 3.5 17 10M5.5 8.5V16h9V8.5"/>',
-  nums: '<path d="M4 6h12M4 10h12M4 14h7"/>',
-  pause: '<path d="M7 4.5v11M13 4.5v11" stroke-width="2.6"/>',
-  play: '<path d="M6.5 4v12l9.5-6z" fill="currentColor"/>',
-};
-function icon(name) {
-  const span = document.createElement('span');
-  span.className = 'flow-ico';
-  span.setAttribute('aria-hidden', 'true');
-  // a fixed string from the table above, never data
-  span.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
-  return span;
-}
 
 const CSS = `
 .flow-stage { display: grid; gap: var(--space-3); }
@@ -373,6 +351,7 @@ export function mount(el, ctx) {
   const lineWalk = h('li', { 'data-kind': 'walk', id: 'flow-line-walk' }, WALK_LINE);
   const lineFn = h('li', { 'data-kind': 'fn', id: 'flow-line-fn' });
   const modeHint = h('p', { class: 'flow-hint', id: 'flow-mode-hint' });
+  const planesLink = h('a', { class: 'station-link', id: 'flow-link-volume', href: '#volume' }, 'This function and path in 3D: Two Planes, One Volume');
 
   el.append(
     h('header', { class: 'station-header' },
@@ -385,7 +364,8 @@ export function mount(el, ctx) {
       h('div', { class: 'flow-row' }, modeHint, richBtn)),
     h('section', { class: 'panel', 'aria-label': 'What the picture means' },
       h('h2', { class: 'panel-title' }, 'What you are looking at'),
-      h('ul', { class: 'flow-lines' }, lineColour, lineField, lineWalk, lineFn)));
+      h('ul', { class: 'flow-lines' }, lineColour, lineField, lineWalk, lineFn)),
+    h('nav', { class: 'station-links', 'aria-label': 'Related places' }, planesLink));
 
   const chips = new Map();
   for (const f of fns) {
@@ -824,6 +804,7 @@ export function mount(el, ctx) {
   function readLoop(audible) {
     loopDirty = false;
     wrap.dataset.contour = contour.encode();
+    syncPlanesLink();
     const it = integral();
     const lines = loopLines(it, contour, { fname: fName(), name: zName() });
     outLoop.textContent = lines.loop;
@@ -842,6 +823,16 @@ export function mount(el, ctx) {
     // The total around a loop changes only when a pole crosses it: mark the moment.
     if (audible && contour.closed && lastLoop && Math.hypot(val.re - lastLoop.re, val.im - lastLoop.im) > 1e-3 * (1 + Math.hypot(val.re, val.im))) cue('snap');
     lastLoop = contour.closed ? val : null;
+  }
+  // The same function and path in Two Planes: the path travels in the shared store, the function in the route.
+  const PLANES_IDS = { sq: 'sq', recip: 'recip', exp: 'exp', sin: 'sin', mobius: 'mobius' };
+  function syncPlanesLink() {
+    try { if (contour.count && ctx && ctx.store) ctx.store.set('field.contour', contour.toJSON()); } catch { /* not saved */ }
+    const id = PLANES_IDS[state.fn.id];
+    const code = id || state.fn.id === 'zeta' ? '' : encodeFormula(state.fn.src);
+    const route = id ? `volume-${id}-draw-fluid` : code ? `volume-custom-draw-fluid~${code}` : '';
+    planesLink.hidden = !route;
+    if (route) planesLink.setAttribute('href', ctx && ctx.href ? ctx.href(route) : `#${route}`);
   }
   function syncDrawUi() {
     undoBtn.disabled = contour.empty && !prevContour;
