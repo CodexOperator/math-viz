@@ -60,16 +60,24 @@ import { h, sv, addStyle } from '../core/rich.js';
 import { createViewport } from '../mindmap/viewport.js';
 import { projector, poseFor, circleD } from './project.js';
 import { hexPack, hcpPack, hug } from './pack.js';
-import { curveGeom, ctrlOf, headD, lerpShape, labelSpot } from './edges.js';
+import { curveGeom, ctrlOf, headD, lerpShape, labelSpot, sdf } from './edges.js';
 import { bundleWeight, bendOf } from './bundle.js';
 import { routeAround } from './route.js';
 import { approach } from './levels.js';
-import { createGroup, setOffset, offsetHere, pin, unpin, release, gather, advance, settle, shrink } from './loose.js';
+import { LOOSE, createField, advance, settle, pin, unpin, wake, backFactor } from './loose.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => t * t * (3 - 2 * t);
 const DOT = 7;            // below this radius a closed node is a bare dot
 const SEE = 1.2;          // below this radius nothing is drawn
+const TILT_MAX = 1.45;    // 3D: the furthest tilt, just short of edge on
+const f1 = (v) => Math.round(v * 10) / 10;
+// A rounded box { x, y, hw, hh, r } as a path: the outline of an expanded node.
+const boxD = (b, w, h) => {
+  if (b.x + b.hw < 0 || b.x - b.hw > w || b.y + b.hh < 0 || b.y - b.hh > h) return '';
+  const r = Math.min(b.r, b.hw, b.hh); const ex = f1(2 * (b.hw - r)); const ey = f1(2 * (b.hh - r)); const q = f1(r);
+  return `M${f1(b.x - b.hw + r)} ${f1(b.y - b.hh)}h${ex}a${q} ${q} 0 0 1 ${q} ${q}v${ey}a${q} ${q} 0 0 1 ${-q} ${q}h${-ex}a${q} ${q} 0 0 1 ${-q} ${-q}v${-ey}a${q} ${q} 0 0 1 ${q} ${-q}Z`;
+};
 
 const CSS = `
 .mp-svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;transform-origin:0 0}
@@ -81,6 +89,9 @@ const CSS = `
 .mp-c.is-near{stroke-width:3}
 .mp-c.is-sel{stroke-width:4.5;fill:color-mix(in srgb,var(--tone,var(--seam)) 28%,var(--surface))}
 .mp-c.is-open.is-sel{stroke-opacity:1;stroke-width:3;fill:color-mix(in srgb,var(--tone,var(--seam)) 12%,transparent)}
+.mp-c.is-hull{fill:none;stroke-opacity:.22;stroke-width:1.2;stroke-dasharray:3 5;pointer-events:none}
+.mp-c.is-focus,.mp-c.is-focus:hover{fill:color-mix(in srgb,var(--tone,var(--seam)) 6%,var(--surface));stroke-width:3;cursor:default}
+.mp-content{position:absolute;left:0;top:0;z-index:4000;transform-origin:0 0;overflow:auto;overscroll-behavior:contain;color:var(--text);cursor:auto;user-select:text;-webkit-user-select:text;touch-action:pan-y;scrollbar-width:thin}
 .mp-c.is-dim{opacity:.28}
 .mp-c:hover{fill:color-mix(in srgb,var(--tone,var(--seam)) 24%,var(--surface))}
 .mp-c.is-open:hover{fill:color-mix(in srgb,var(--tone,var(--seam)) 10%,transparent)}
@@ -134,7 +145,9 @@ export function createMap(spec) {
 
   const st = { raf: 0, dead: false, last: 0, frame: 0, fw: 1, fh: 1, force: null, d3: false, t3: 0, shown: -1, backD: '', zOn: false,
     loose: false, mark: { any: false, isOn: () => true, sel: null, ends: new Set(), lit: new Set() } };
-  const cam = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
+  // The camera in 3D is a turntable: spin about the map's own upright axis, and a tilt. No roll, ever.
+  const TILT = -0.8;
+  const cam = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, spin: 0, toSpin: 0, v: 0 };
   const byId = new Map();
   let live = [];
   let prevLive = [];
@@ -143,7 +156,7 @@ export function createMap(spec) {
 
   // ---------------------------------------------------------------- the tree
   function make(data, parent, index) {
-    const N = { id: spec.id(data, parent), data, parent, depth: parent ? parent.depth + 1 : 0, index, kids: null, rel: { x: 0, y: 0, r: 1, x3: 0, y3: 0, z3: 0, r3: 1 }, off: null, lo: null, lg: null, hugF: 1, kidR: 1,
+    const N = { id: spec.id(data, parent), data, parent, depth: parent ? parent.depth + 1 : 0, index, kids: null, rel: { x: 0, y: 0, r: 1, x3: 0, y3: 0, z3: 0, r3: 1 }, off: null, fb: null, fd: null, fk: 1, box: null, hull: null, cEl: null, cMade: null, cW: 1, ct: '', co: '', hugF: 1, kidR: 1,
       wx: R0, wy: R0, wz: 0, wr: R0, ox: 0, oy: 0, sx: 0, sy: 0, rho: 0, ps: 1, dz: 0, ok: true, on: false, o: 0, want: false, stamp: -1, seen: -1,
       sh: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, eff: null, effOwn: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, alpha: 1,
       c: null, cd: '', ccls: '', cop: '', cLayer: null, face: null, faceOn: false, fcls: '', ft: '', fop: '', fz: '', pill: null, pillOn: false, pt: '', toneCss: null, xcls: null };
@@ -179,23 +192,6 @@ export function createMap(spec) {
   // The outline of a node hugs its children, even after one of them has been dragged out.
   function rehug(N) {
     if (!N.kids || spec.layout) { N.hugF = 1; return; }
-    if (N.lg) {
-      // Let loose: the outline follows the children where they are now.
-      const t = st.t3;
-      let out = 1;
-      for (const K of N.kids) {
-        const r = K.rel; const lo = K.lo;
-        const x2 = r.x + (lo ? lo.x : 0); const y2 = r.y + (lo ? lo.y : 0);
-        const x = x2 + (r.x3 + (lo ? lo.x3 : 0) - x2) * t + (K.off ? K.off.dx : 0);
-        const y = y2 + (r.y3 + (lo ? lo.y3 : 0) - y2) * t + (K.off ? K.off.dy : 0);
-        const z = (r.z3 + (lo ? lo.z3 : 0)) * t;
-        const ra = r.r * (lo ? lo.s : 1);
-        const d = Math.hypot(x, y, z) + ra + (r.r3 * (lo ? lo.s3 : 1) - ra) * t;
-        if (d > out) out = d;
-      }
-      N.hugF = out;
-      return;
-    }
     N.hugF = hug(N.kids.map((K) => ({ x: K.rel.x + (K.off ? K.off.dx : 0), y: K.rel.y + (K.off ? K.off.dy : 0), r: K.rel.r })), 1);
   }
   const root = make(spec.root, null, 0);
@@ -211,85 +207,246 @@ export function createMap(spec) {
       N.ox = Q.ox + (N.off ? N.off.dx : 0);
       N.oy = Q.oy + (N.off ? N.off.dy : 0);
       N.wx = c.x + N.ox; N.wy = c.y + N.oy; N.wz = c.z || 0; N.wr = c.r;
-      return;
+    } else {
+      const t = st.t3;
+      const r = N.rel;
+      N.wx = Q.wx + Q.wr * (r.x + (r.x3 - r.x) * t + (N.off ? N.off.dx : 0));
+      N.wy = Q.wy + Q.wr * (r.y + (r.y3 - r.y) * t + (N.off ? N.off.dy : 0));
+      N.wz = Q.wz + Q.wr * r.z3 * t;
+      N.wr = Q.wr * (r.r + (r.r3 - r.r) * t);
     }
-    const t = st.t3;
-    const r = N.rel;
-    const dx = N.off ? N.off.dx : 0;
-    const dy = N.off ? N.off.dy : 0;
-    const lo = N.lo;
-    if (lo) {
-      const x2 = r.x + lo.x; const y2 = r.y + lo.y;
-      N.wx = Q.wx + Q.wr * (x2 + (r.x3 + lo.x3 - x2) * t + dx);
-      N.wy = Q.wy + Q.wr * (y2 + (r.y3 + lo.y3 - y2) * t + dy);
-      N.wz = Q.wz + Q.wr * (r.z3 + lo.z3) * t;
-      N.wr = Q.wr * (r.r * lo.s + (r.r3 * lo.s3 - r.r * lo.s) * t);
-      return;
-    }
-    N.wx = Q.wx + Q.wr * (r.x + (r.x3 - r.x) * t + dx);
-    N.wy = Q.wy + Q.wr * (r.y + (r.y3 - r.y) * t + dy);
-    N.wz = Q.wz + Q.wr * r.z3 * t;
-    N.wr = Q.wr * (r.r + (r.r3 - r.r) * t);
+    // In the field (let loose, or floating round an expanded node): a body that is moving is where the solver has it;
+    // one at rest keeps its distance from its own place, and loses it smoothly on the way home.
+    const b = N.fb;
+    if (b) { N.wx = b.x; N.wy = b.y; N.wr = b.r / N.hugF; }
+    else if (N.fd) { const f = N.fk; N.wx += N.fd.x * f; N.wy += N.fd.y * f; N.wr *= 1 + (N.fd.s - 1) * f; }
   }
   function circleOf(N) {
     const chain = [];
     for (let x = N; x; x = x.parent) chain.push(x);
-    for (let i = chain.length - 1; i >= 0; i--) { const x = chain[i]; if (st.loose && x.kids && !x.lg) looseBuild(x, false); if (x.lg && (st.t3 > 0 || st.d3)) space(x); world(x); }
+    for (let i = chain.length - 1; i >= 0; i--) world(chain[i]);
     return { x: N.wx, y: N.wy, z: N.wz, r: N.wr * N.hugF };
   }
 
-  // ---------------------------------------------------------------- let loose (./loose.js)
-  // A node whose children are loose has N.lg = { g2, g3 }: the flat group and the group in space (the same one when
-  // the arrangement is flat anyway). Each child's K.lo is how far it is from its packed place. Only groups that are
-  // awake are in `stirring`, and only those on screen move a step at a time: the rest settle at once. Nothing awake,
-  // nothing done.
-  const stirring = new Set();
-  const strSeed = (id) => { let x = 2166136261; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619); return x | 0; };
-  // Where the bodies are now -> each child's K.lo. The group is drawn a little smaller (shrink) so that, at rest, it
-  // fits the parent's own outline: the parent does not grow, and no other group feels it.
-  function looseWrite(N) {
-    const a = N.lg.g2;
-    const b = N.lg.g3;
-    const sa = shrink(a);
-    const sb = b === a ? sa : shrink(b);
-    for (let i = 0; i < N.kids.length; i++) {
-      const K = N.kids[i];
-      const lo = K.lo || (K.lo = { x: 0, y: 0, s: 1, x3: 0, y3: 0, z3: 0, s3: 1 });
-      const dx = K.off ? K.off.dx : 0;
-      const dy = K.off ? K.off.dy : 0;
-      lo.x = a.x[i] * sa - K.rel.x - dx; lo.y = a.y[i] * sa - K.rel.y - dy; lo.s = sa;
-      lo.x3 = b.x[i] * sb - K.rel.x3 - dx; lo.y3 = b.y[i] * sb - K.rel.y3 - dy; lo.z3 = b.z[i] * sb - K.rel.z3; lo.s3 = sb;
+  // ---------------------------------------------------------------- the field (./loose.js)
+  // One soft-body field at a time, in map units, over the part of the map the frame shows. It serves two things:
+  //   Loose: the units in view repel each other and spread over the whole frame.
+  //   An expanded node (map.expand): it grows into a rounded bubble that fills most of the frame, with its content in
+  //   it; what is related to it floats round its rim, the rest further out and smaller.
+  // A body that is moving has N.fb (where the solver has it). At rest it keeps N.fd, its distance from its own packed
+  // place, so it still follows its parent. Sent home, N.fk eases that distance to nothing. Parents never move for their
+  // children: an open group is only drawn as a faint hull round them (N.hull), so nothing cascades up the tree.
+  const TAU = 2 * Math.PI;
+  const adj = new Map();
+  for (const e of edges) { for (const [a, b] of [[e.from, e.to], [e.to, e.from]]) { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); } }
+  const fld = { F: null, nodes: [], at: new Map(), kind: '', dirty: false, now: false, still: false, backT: 0, viewAt: 0, timer: 0 };
+  const homing = new Set();       // bodies on their way back to their own places
+  const boxes = new Set();        // nodes whose outline is (still) a rounded box
+  const openSet = new Set();      // while a node is expanded: the groups that are open whatever their size
+  let focus = null;
+  const area = () => { const i = insetOf(); return { x0: i.l + 6, y0: i.t + 6, x1: Math.max(i.l + 80, st.fw - i.r - 6), y1: Math.max(i.t + 80, st.fh - i.b - 6) }; };
+  const rectPlanes = (x0, y0, x1, y1) => [{ nx: 1, ny: 0, c: x0 }, { nx: -1, ny: 0, c: -x1 }, { nx: 0, ny: 1, c: y0 }, { nx: 0, ny: -1, c: -y1 }];
+  const discPlanes = (cx, cy, r, n = 16) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; const nx = -Math.cos(a); const ny = -Math.sin(a); return { nx, ny, c: nx * cx + ny * cy - r }; });
+  // A body at rest: its distance from its own place, so that it follows its parent from now on.
+  function freeze(N) {
+    const b = N.fb;
+    if (!b) return;
+    N.fb = null; N.fd = null;
+    const c = circleOf(N);
+    N.fd = { x: b.x - c.x, y: b.y - c.y, s: b.r / c.r };
+    N.fk = 1;
+  }
+  // What the eased distance is worth now becomes the distance itself (before a new easing starts).
+  const bake = (N) => { if (N.fd && N.fk !== 1) { const f = N.fk; N.fd.x *= f; N.fd.y *= f; N.fd.s = 1 + (N.fd.s - 1) * f; N.fk = 1; } };
+  function sendHome(list, still) {
+    for (const N of homing) bake(N);
+    for (const N of list) { freeze(N); if (N.fd) homing.add(N); }
+    fld.backT = 0;
+    if (still) { for (const N of homing) { N.fd = null; N.fk = 1; } homing.clear(); }
+  }
+  function dropContent(N) {
+    if (N.cMade && typeof N.cMade.destroy === 'function') { try { N.cMade.destroy(); } catch { /* already gone */ } }
+    if (N.cEl) N.cEl.remove();
+    N.cEl = null; N.cMade = null; N.ct = ''; N.co = '';
+  }
+  function install(F, nodes, still) {
+    if (fld.F) for (const N of fld.nodes) freeze(N);
+    fld.F = F; fld.nodes = nodes; fld.at = new Map(nodes.map((N, i) => [N, i]));
+    if (still) settle(F);
+    for (let i = 0; i < nodes.length; i++) {
+      const N = nodes[i];
+      if (F.fixed[i]) continue;
+      bake(N); homing.delete(N);
+      N.fb = { x: F.x[i], y: F.y[i], r: F.r[i] };
     }
-    rehug(N);
+    if (F.bx) { const B = F.bx; const N = nodes[B.i]; const r = Math.max(B.hw, B.hh); N.box = { a: B.hw / r, b: B.hh / r, c: B.rr / r }; boxes.add(N); }
+    if (still) { for (const N of nodes) freeze(N); }
   }
-  // Make N's children a loose group, starting exactly where the packing (and any drag) has them.
-  function looseBuild(N, animate) {
-    if (!N.kids || N.kids.length < 2 || spec.layout) return;
-    const kids = N.kids;
-    const seed = strSeed(N.id);
-    const g2 = createGroup({ pts: kids.map((K) => ({ x: K.rel.x, y: K.rel.y, r: K.rel.r })), seed, dim: 2 });
-    N.lg = { g2, g3: g2, held: false };
-    kids.forEach((K, i) => { if (K.off) { g2.x[i] += K.off.dx; g2.y[i] += K.off.dy; setOffset(g2, i, K.off.dx, K.off.dy, true); } });
-    release(g2);
-    if (st.t3 > 0 || st.d3) space(N, animate);
-    if (!animate) { settle(g2); looseWrite(N); } else stirring.add(N);
+  // ---- Loose: the units in view, as they are drawn in this frame
+  function buildLoose(still) {
+    const v = vp.get();
+    const k = v.k;
+    const a = area();
+    const x0 = (a.x0 - v.x) / k; const x1 = (a.x1 - v.x) / k; const y0 = (a.y0 - v.y) / k; const y1 = (a.y1 - v.y) / k;
+    const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+    const flatNow = !st.d3;
+    const R = Math.min(x1 - x0, y1 - y0) / 2;
+    let planes = flatNow ? rectPlanes(x0, y0, x1, y1) : discPlanes(cx, cy, R);
+    let room = flatNow ? (x1 - x0) * (y1 - y0) : Math.PI * R * R;
+    const inside = (x, y, m) => { for (const p of planes) if (p.nx * x + p.ny * y - p.c < -m) return false; return true; };
+    const bodies = [];
+    const nodes = [];
+    let disc = 0; let moving = 0; let sum = 0;
+    for (const N of unitList) {
+      if (!N.parent) continue;
+      const r = N.wr * N.hugF;
+      if (!inside(N.wx, N.wy, 3 * r)) continue;
+      const big = r > 0.42 * R;
+      const fixed = big || !inside(N.wx, N.wy, 0.3 * r);
+      if ((big || !fixed) && !N.fd && !N.fb) N.fd = { x: 0, y: 0, s: 1 };      // seen to: it does not ask for another burst
+      bodies.push({ x: N.wx, y: N.wy, r, fixed });
+      nodes.push(N);
+      if (!fixed) { disc += Math.PI * r * r; moving++; sum += r; }
+    }
+    if (moving < 2) return false;
+    // Too full to fit: the boundary gives, so that nothing has to overlap.
+    if (disc > 0.62 * room) { const g = Math.sqrt(disc / (0.62 * room)); planes = planes.map((p) => { const d = p.nx * cx + p.ny * cy - p.c; return { nx: p.nx, ny: p.ny, c: p.nx * cx + p.ny * cy - d * g }; }); room *= g * g; }
+    fld.kind = 'loose';
+    install(createField({ bodies, planes, unit: sum / moving, px: 1 / k, area: room, charge: true }), nodes, still);
+    return true;
   }
-  // The group in space (spheres, from the close packing) is only made when the map is in 3D: already at rest.
-  function space(N, animate = false) {
-    const L = N.lg;
-    if (N.flat3 || L.g3 !== L.g2) return;
-    const g3 = createGroup({ pts: N.kids.map((K) => ({ x: K.rel.x3, y: K.rel.y3, z: K.rel.z3, r: K.rel.r3 })), seed: strSeed(N.id), dim: 3 });
-    N.kids.forEach((K, i) => { if (K.off) { g3.x[i] += K.off.dx; g3.y[i] += K.off.dy; setOffset(g3, i, K.off.dx, K.off.dy, true); } });
-    release(g3);
-    if (!animate) settle(g3);
-    if (L.g2.mode === 'back') gather(g3);
-    L.g3 = g3;
-    looseWrite(N);
+  // ---- an expanded node: what is related to it, nearest first
+  function relevance(N) {
+    const one = [];
+    const two = [];
+    const seen = new Set([N]);
+    for (let q = N.parent; q; q = q.parent) seen.add(q);
+    const add = (list, X, cap) => { if (X && X.parent && !seen.has(X) && list.length < cap) { seen.add(X); list.push(X); } };
+    for (const K of kidsOf(N)) add(one, K, 18);
+    let anchor = N;
+    while (anchor && !adj.has(anchor.id)) anchor = anchor.parent;
+    if (anchor === N) for (const id of adj.get(N.id)) add(one, byId.get(id), 24);
+    else if (N.parent) for (const S of N.parent.kids) add(one, S, 24);
+    if (anchor && anchor !== N) for (const id of adj.get(anchor.id)) add(two, byId.get(id), 24);
+    else if (anchor) for (const X of [...one]) for (const id of adj.get(X.id) || []) add(two, byId.get(id), 24);
+    return { one, two };
   }
-  function looseDrop(N) {
-    N.lg = null;
-    for (const K of N.kids) K.lo = null;
-    rehug(N);
+  function buildFocus(still) {
+    const N = focus;
+    const v = vp.get();
+    const k = v.k;
+    const a = area();
+    const W = a.x1 - a.x0;
+    const H = a.y1 - a.y0;
+    const short = Math.min(W, H);
+    const C = { x: ((a.x0 + a.x1) / 2 - v.x) / k, y: ((a.y0 + a.y1) / 2 - v.y) / k };
+    const { one, two } = relevance(N);
+    const taken = new Set([N, ...one, ...two]);
+    openSet.clear();
+    for (const X of taken) for (let q = X.parent; q && q.parent; q = q.parent) if (!taken.has(q)) openSet.add(q);
+    const others = [];
+    (function walk(Q) { for (const K of kidsOf(Q)) { if (taken.has(K)) continue; if (openSet.has(K)) walk(K); else others.push(K); } })(root);
+    // Sizes, in pixels: the bubble leaves room for one ring of related circles round it.
+    const r1 = clamp(short * 0.045, 14, 30);
+    const r2 = r1 * 0.66;
+    const r3 = clamp(r1 * 0.3, 4.5, 9);
+    const m1 = one.length ? 2 * r1 + 8 : 10;
+    let hw = Math.max(40, W / 2 - m1);
+    let hh = Math.max(40, H / 2 - m1);
+    hw = Math.min(hw, hh * 1.35); hh = Math.min(hh, hw * 1.35);
+    let rr = Math.min(hw, hh) * 0.42;
+    if (st.d3) { hw = hh = rr = Math.min(hw, hh); if (cam.toPitch < -0.3) { if (st.tiltWas == null) st.tiltWas = cam.toPitch; cam.toPitch = -0.3; } }      // turned in space only a circle looks the same from every side; and it is shown nearly face on
+    const shape = { x: 0, y: 0, hw, hh, r: rr };
+    const rim = (t, out) => { const cs = Math.cos(t); const sn = Math.sin(t); let lo = 0; let hi = hw + hh + out + 10; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (sdf(m * cs, m * sn, shape) < out) lo = m; else hi = m; } return { x: C.x + (hi * cs) / k, y: C.y + (hi * sn) / k }; };
+    const c0 = circleOf(N);
+    const angled = (list) => list.map((X, i) => { const c = circleOf(X); const dx = c.x - c0.x; const dy = c.y - c0.y; return { X, c, t: Math.hypot(dx, dy) > 1e-7 * R0 ? Math.atan2(dy, dx) : (i / list.length) * TAU - Math.PI / 2 }; });
+    const fan = (list, sep) => {
+      list.sort((p, q) => p.t - q.t);
+      const n = list.length;
+      if (n < 2) return list;
+      sep = Math.min(sep, (TAU / n) * 0.98);
+      for (let it = 0; it < 80; it++) {
+        let moved = false;
+        for (let i = 0; i < n; i++) { const A = list[i]; const B = list[(i + 1) % n]; const g = B.t - A.t + (i === n - 1 ? TAU : 0); if (g < sep - 1e-6) { const d = (sep - g) / 2; A.t -= d; B.t += d; moved = true; } }
+        if (!moved) break;
+      }
+      return list;
+    };
+    const bodies = [];
+    const nodes = [];
+    const far = Math.hypot(st.fw, st.fh) / k;
+    const put = (X, c, tx, ty, tr, kh, box) => {
+      let x = c.x; let y = c.y;
+      const dx = x - C.x; const dy = y - C.y; const d = Math.hypot(dx, dy);
+      if (d > far) { x = C.x + (dx / d) * far; y = C.y + (dy / d) * far; }      // from far out of sight: it comes in from just outside the frame
+      bodies.push({ x, y, r: box ? Math.max(box.hw, box.hh) : c.r, tx, ty, tr, kh, box });
+      nodes.push(X);
+    };
+    const mean = (hw + hh) / 2;
+    const o = N.box || { a: 1, b: 1, c: 1 };
+    put(N, c0, C.x, C.y, Math.max(hw, hh) / k, 3, { hw: c0.r * o.a, hh: c0.r * o.b, rr: c0.r * o.c, thw: hw / k, thh: hh / k, trr: rr / k });
+    for (const q of fan(angled(one), (2 * r1 + 6) / (mean + r1))) { const p = rim(q.t, r1 + 5); put(q.X, q.c, p.x, p.y, r1 / k, 1); }
+    const d2 = (one.length ? 2 * r1 + 6 : 0) + r2 + 6;
+    for (const q of fan(angled(two), (2 * r2 + 5) / (mean + d2))) { const p = rim(q.t, d2); put(q.X, q.c, p.x, p.y, r2 / k, 0.45); }
+    const d3 = d2 + r2 + 8;
+    for (const q of angled(others)) { const big = q.X.depth === 1 ? 2.2 : 1; const p = rim(q.t, d3 + r3 * big); put(q.X, q.c, p.x, p.y, (r3 * big) / k, 0.22); }
+    const planes = rectPlanes((2 - v.x) / k, (2 - v.y) / k, (st.fw - 2 - v.x) / k, (st.fh - 2 - v.y) / k);
+    // What was floating round the last expanded node and is no part of this picture goes home.
+    const keep = new Set(nodes);
+    const gone = fld.nodes.filter((X) => !keep.has(X) && (X.fb || X.fd));
+    fld.kind = 'focus';
+    install(createField({ bodies, planes, unit: r1 / k, px: 1 / k, charge: false }), nodes, still);
+    if (gone.length && !st.loose) sendHome(gone, still);
+    N.cLayer = null;      // drawn last: on top of the other discs
+    if (spec.content) {
+      dropContent(N);
+      const cw = Math.round(2 * (hw - 0.29 * rr));
+      const ch = Math.round(2 * (hh - 0.29 * rr));
+      const made = spec.content(N, { w: cw, h: ch });
+      if (made) {
+        N.cMade = made;
+        N.cW = 2 * hw;
+        N.cEl = h('div', { class: 'mp-content', 'data-content': N.id, style: `width:${cw}px;max-height:${ch}px;${toneOf(N) || ''}` }, made.el || made);
+        // What is inside the bubble is the page's own: buttons, sliders and text work as anywhere, and a drag that
+        // starts here does not move the map.
+        N.cEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+        N.cEl.addEventListener('wheel', (e) => { const el = N.cEl; if (el && el.scrollHeight > el.clientHeight + 1) e.stopPropagation(); }, { passive: true });
+        html.append(N.cEl);
+      }
+    }
+  }
+  // The node that fills the frame. null steps out. The station calls this from its own selection.
+  function expand(N, { animate = true } = {}) {
+    N = N && N.parent ? N : null;
+    if (N === focus) return;
+    const still = !animate || reduced();
+    focus = N;
+    if (N) buildFocus(still);
+    else {
+      openSet.clear();
+      if (st.tiltWas != null) { if (st.d3) cam.toPitch = st.tiltWas; st.tiltWas = null; }
+      sendHome(fld.nodes.concat([...boxes]), still);
+      fld.F = null; fld.nodes = []; fld.at = new Map();
+      if (st.loose) { fld.dirty = true; fld.now = true; fld.still = still; }
+    }
+    if (!st.raf) st.last = 0;
+    invalidate();
+  }
+  // Next or previous at the same depth (on into the neighbouring group at the ends), or out to the parent.
+  function beside(N, dir) {
+    if (!N.parent) return null;
+    const ks = N.parent.kids;
+    const i = N.index + dir;
+    if (i >= 0 && i < ks.length) return ks[i];
+    for (let Q = beside(N.parent, dir); Q; Q = beside(Q, dir)) { const kk = kidsOf(Q); if (kk.length) return dir > 0 ? kk[0] : kk[kk.length - 1]; }
+    return null;
+  }
+  function nav(how) {
+    if (!focus) return false;
+    const to = how === 'out' ? (focus.parent && focus.parent.parent ? focus.parent : null) : beside(focus, how === 'next' ? 1 : -1);
+    if (how !== 'out' && !to) return true;
+    if (spec.onNav) spec.onNav(to, how); else expand(to);
+    return true;
   }
   function setLoose(on, { animate = true } = {}) {
     on = !!on;
@@ -297,40 +454,44 @@ export function createMap(spec) {
     st.loose = on;
     if (spec.layout) return;
     const still = !animate || reduced();
-    // Only the groups on screen are let loose now, a step at a time. The others are made, already settled, when they
-    // are first met (visit, circleOf), so the switch costs the same however big the map is.
-    for (const N of byId.values()) {
-      if (!N.kids || N.kids.length < 2) continue;
-      if (!on) { if (N.lg) { gather(N.lg.g2); gather(N.lg.g3); stirring.add(N); } }
-      else if (N.lg) { release(N.lg.g2); release(N.lg.g3); stirring.add(N); }
-      else if (N === root || (N.on && N.o > 0 && N.seen === st.frame)) looseBuild(N, !still);
+    if (on) { fld.dirty = true; fld.now = true; fld.still = still; }
+    else if (!focus) {
+      const all = [];
+      for (const N of byId.values()) if (N.fb || N.fd) all.push(N);
+      sendHome(all, still);
+      fld.F = null; fld.nodes = []; fld.at = new Map(); fld.dirty = false;
     }
-    if (still) looseTick(0, true);
     if (!st.raf) st.last = 0;      // the motion starts now: the first frame is a frame long, not as long as the map sat idle
     invalidate();
   }
-  // One frame of every group that is awake.
-  function looseTick(dt, still) {
-    if (!stirring.size) return false;
-    const list = [...stirring];
-    const flatNow = st.t3 <= 0;
-    const spaceNow = st.t3 >= 1;
-    for (const N of list) {
-      const L = N.lg;
-      if (!L) { stirring.delete(N); continue; }
-      const seen = !still && (N === root || (N.on && N.o > 0 && N.seen === st.frame));
-      const a = L.g2;
-      const b = L.g3;
-      let movedNow = false;
-      if (a.awake) { movedNow = true; if (seen && (b === a || !spaceNow)) advance(a, dt); else settle(a); }
-      if (b !== a && b.awake) { movedNow = true; if (seen && !flatNow) advance(b, dt); else settle(b); }
-      if (movedNow) looseWrite(N);
-      if (!a.awake && !b.awake) {
-        stirring.delete(N);
-        if (a.mode === 'packed' && b.mode === 'packed') looseDrop(N);
+  // One frame of the field: the solver, the way home, and boxes easing back into circles.
+  function fieldTick(dt, still) {
+    let moving = false;
+    const F = fld.F;
+    if (F && F.awake) {
+      if (still) settle(F); else advance(F, dt);
+      for (let i = 0; i < fld.nodes.length; i++) { const b = fld.nodes[i].fb; if (b) { b.x = F.x[i]; b.y = F.y[i]; b.r = F.r[i]; } }
+      if (F.bx) { const B = F.bx; const N = fld.nodes[B.i]; const r = Math.max(B.hw, B.hh); if (N.box) { N.box.a = B.hw / r; N.box.b = B.hh / r; N.box.c = B.rr / r; } }
+      if (!F.awake) for (const N of fld.nodes) freeze(N);
+      moving = true;
+    }
+    if (homing.size) {
+      fld.backT += dt / 1000;
+      const f = still ? 0 : backFactor(fld.backT);
+      for (const N of homing) { if (N.fb || !N.fd) { homing.delete(N); continue; } N.fk = f; if (f === 0) { N.fd = null; N.fk = 1; homing.delete(N); } }
+      moving = true;
+    }
+    if (boxes.size) {
+      const g = still ? 1 : 1 - Math.exp(-LOOSE.GROW * dt / 1000);
+      for (const N of boxes) {
+        if (N === focus) continue;
+        const o = N.box;
+        o.a += (1 - o.a) * g; o.b += (1 - o.b) * g; o.c += (1 - o.c) * g;
+        if (Math.abs(1 - o.a) + Math.abs(1 - o.b) + Math.abs(1 - o.c) < 0.012) { N.box = null; boxes.delete(N); dropContent(N); }
+        moving = true;
       }
     }
-    return stirring.size > 0;
+    return moving;
   }
 
   // ---------------------------------------------------------------- drawing one node
@@ -357,19 +518,30 @@ export function createMap(spec) {
     const sel = m.sel === N.id;
     const end = m.ends.has(N.id);
     // ---- the circle
-    let d = spec.layout && spec.layout.outline ? spec.layout.outline(N, P, w, fh) : null;
+    const boxed = !!N.box && !N.hull;
+    let d = boxed ? boxD(N.sh, w, fh) : spec.layout && spec.layout.outline && !N.hull && !N.fb && !N.fd ? spec.layout.outline(N, P, w, fh) : null;
     if (d == null) d = circleD(N.sx, N.sy, rho, w, fh);
     if (!N.c) { N.c = sv('path', { class: 'mp-c', 'data-n': N.id, style: toneOf(N) || null }); }
     const layer = open ? gOpen : gUnit;
     if (N.cLayer !== layer) { N.cLayer = layer; layer.append(N.c); }
     if (d !== N.cd) { N.cd = d; N.c.setAttribute('d', d); }
     if (N.xcls == null) N.xcls = spec.cls ? ` ${spec.cls(N) || ''}` : '';
-    const cls = `mp-c d${N.depth}${N.xcls}${open ? ' is-open' : ''}${dot ? ' is-dot' : ''}${dim ? ' is-dim' : ''}${sel ? ' is-sel' : ''}${end || (m.any && !dim && !sel) ? ' is-near' : ''}`;
+    const cls = `mp-c d${N.depth}${N.xcls}${open ? ' is-open' : ''}${open && N.hull ? ' is-hull' : ''}${boxed ? ' is-focus' : ''}${dot ? ' is-dot' : ''}${dim ? ' is-dim' : ''}${sel ? ' is-sel' : ''}${end || (m.any && !dim && !sel) ? ' is-near' : ''}`;
     if (cls !== N.ccls) { N.ccls = cls; N.c.setAttribute('class', cls); }
     const op = N.alpha >= 0.995 ? '' : N.alpha.toFixed(2);
     if (op !== N.cop) { N.cop = op; N.c.style.opacity = op; }
     // ---- the face of a closed node
-    const faceA = N.alpha * (1 - ease(N.o));
+    // ---- what an expanded node holds: the station's content, scaled with the bubble
+    let inner = 0;
+    if (N.cEl) {
+      const sc = (2 * N.sh.hw) / N.cW;
+      inner = clamp((sc - 0.45) / 0.4, 0, 1);
+      const t = `translate(${N.sx.toFixed(1)}px,${N.sy.toFixed(1)}px) scale(${sc.toFixed(4)}) translate(-50%,-50%)`;
+      if (t !== N.ct) { N.ct = t; N.cEl.style.transform = t; }
+      const co = inner >= 0.995 ? '' : inner.toFixed(2);
+      if (co !== N.co) { N.co = co; N.cEl.style.opacity = co; N.cEl.style.pointerEvents = inner > 0.8 ? '' : 'none'; }
+    }
+    const faceA = N.alpha * (1 - ease(N.o)) * (1 - inner);
     const wantFace = !dot && N.o < 1 && faceA > 0.02 && rho < 3 * Math.max(w, fh);
     if (wantFace) {
       if (!N.face && spec.face) { N.face = spec.face(N); if (N.face) { N.face.classList.add('mp-face'); N.face.dataset.n = N.id; const tone = toneOf(N); if (tone) N.face.setAttribute('style', tone); } }
@@ -389,14 +561,14 @@ export function createMap(spec) {
       }
     } else if (N.faceOn) { N.faceOn = false; N.face.remove(); }
     // ---- the name on an open node's outline
-    const wantPill = open && rho >= 34 && rho < 0.9 * small && N.sy - rho > -30 && !!spec.pill;
+    const wantPill = open && !(focus && N.hull) && rho >= (N.hull ? 60 : 34) && rho < 0.9 * small && N.sy - rho > -30 && !!spec.pill;
     if (wantPill) {
       if (!N.pill) {
         const text = spec.pill(N);
         if (text) { N.pill = h('div', { class: 'mp-pill', 'data-n': N.id, style: toneOf(N) || null }, text); html.append(N.pill); N.pillOn = true; }
       }
       if (N.pill) {
-        const s = clamp(rho / 150, 0.6, 1);
+        const s = N.hull ? 0.62 : clamp(rho / 150, 0.6, 1);
         const t = `translate(${N.sx.toFixed(1)}px,${(N.sy - rho).toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;
         if (t !== N.pt) { N.pt = t; N.pill.style.transform = t; }
         const pd = dim ? '1' : '';
@@ -418,14 +590,20 @@ export function createMap(spec) {
     const fresh = N.seen !== st.frame - 1 || !N.on;
     N.stamp = st.frame;
     const reach = spec.layout ? spec.layout.reach || 1 : 1;
-    const ext = rho * reach + st.pad;
-    const on = p.ok && p.x > -ext && p.x < w + ext && p.y > -ext && p.y < fh + ext;
     const sh = N.sh;
     sh.x = p.x; sh.y = p.y; sh.hw = sh.hh = sh.r = Math.max(rho, 0.5);
+    if (N.box) { sh.hw *= N.box.a; sh.hh *= N.box.b; sh.r *= N.box.c; }
+    const held = N === focus || !!N.box;      // expanded (or on its way back): its children float round it
+    const ext = Math.max(sh.hw, sh.hh) * reach + st.pad;
+    let on = p.ok && p.x > -ext && p.x < w + ext && p.y > -ext && p.y < fh + ext;
+    // A group whose children have floated off is in sight when its hull is.
+    if (!on && p.ok && (held || openSet.has(N))) on = true;
+    else if (!on && N.hull) { const q = P(N.hull.x, N.hull.y, N.wz); const e2 = N.hull.r * q.s + st.pad; on = q.ok && q.x > -e2 && q.x < w + e2 && q.y > -e2 && q.y < fh + e2; }
     const Q = N.parent;
-    N.eff = Q && Q.parent && Q.o < 1 ? lerpShape(Q.eff, sh, ease(Q.o), N.effOwn) : sh;
+    N.eff = Q && Q.parent && Q.o < 1 && Q !== focus && !Q.box ? lerpShape(Q.eff, sh, ease(Q.o), N.effOwn) : sh;
     let want = false;
-    if (on && rho >= 6) {
+    if (focus) want = openSet.has(N) && kidsOf(N).length > 0;
+    else if (on && rho >= 6) {
       const kids = kidsOf(N);
       if (kids.length) {
         const kr = rho * N.kidR / N.hugF;
@@ -442,12 +620,29 @@ export function createMap(spec) {
     }
     N.on = on;
     if (on) { N.seen = st.frame; live.push(N); }
-    if (N.o > 0 && on) {
-      if (st.loose && !N.lg) looseBuild(N, false);      // a group met for the first time while loose: already settled
-      if (N.lg && st.t3 > 0) space(N);
-      const a = alpha * (N.o < 1 ? ease(N.o) : 1);
-      for (const K of N.kids) visit(K, a, w, fh, small);
-    }
+    if ((N.o > 0 || held) && on) {
+      const a = held && N.o <= 0 ? alpha : alpha * (N.o < 1 ? ease(N.o) : 1);
+      let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity; let any = false;
+      for (const K of kidsOf(N)) {
+        visit(K, a, w, fh, small);
+        const kr = K.hull ? K.hull.r : K.wr * K.hugF * (K.box ? Math.hypot(K.box.a, K.box.b) : 1);
+        const kx = K.hull ? K.hull.x : K.wx; const ky = K.hull ? K.hull.y : K.wy;
+        if (K.fb || K.fd || K.hull) any = true;
+        if (kx - kr < x0) x0 = kx - kr; if (kx + kr > x1) x1 = kx + kr; if (ky - kr < y0) y0 = ky - kr; if (ky + kr > y1) y1 = ky + kr;
+      }
+      // The children have left their places: the group is drawn as a hull round where they are now.
+      if (any && N.o >= 0.5 && !held) {
+        const hx = (x0 + x1) / 2; const hy = (y0 + y1) / 2;
+        let hr = 0;
+        for (const K of N.kids) { const kr = K.hull ? K.hull.r : K.wr * K.hugF; const dd = Math.hypot((K.hull ? K.hull.x : K.wx) - hx, (K.hull ? K.hull.y : K.wy) - hy) + kr; if (dd > hr) hr = dd; }
+        hr *= 1.03;
+        const H0 = N.hull || (N.hull = { x: N.wx, y: N.wy, r: N.wr * N.hugF });
+        const g = stillNow || fresh ? 1 : Math.min(1, dtNow / 120);
+        H0.x += (hx - H0.x) * g; H0.y += (hy - H0.y) * g; H0.r += (hr - H0.r) * g;
+        const q = P(H0.x, H0.y, N.wz);
+        N.sx = q.x; N.sy = q.y; N.rho = H0.r * q.s;
+      } else N.hull = null;
+    } else if (N.hull && !on) { /* out of sight: the hull is kept, to know when it comes back */ } else N.hull = null;
     if (on && rho >= SEE && N.o < 0.5) { unitList.push(N); if (N.depth > topDepth) topDepth = N.depth; }
     draw(N, w, fh, small);
   }
@@ -581,7 +776,8 @@ export function createMap(spec) {
       let g = curveGeom(A, Z, c, 0.5, 0.5);
       // Two units that touch (packed neighbours) leave no room for a line: the operation is a small arrowhead where they kiss.
       const gapAZ = Math.hypot(Z.x - A.x, Z.y - A.y) - A.r - Z.r;
-      const kiss = e >= 1 && (!g.ok || gapAZ < 3) ? kissGeom(A, Z, small) : null;
+      const round = A.hw === A.r && Z.hw === Z.r;
+      const kiss = round && e >= 1 && (!g.ok || gapAZ < 3) ? kissGeom(A, Z, small) : null;
       if (kiss) g = kiss;
       else if (!g.ok) { if (B.layer) { B.g.remove(); B.layer = null; } if (B.count) { B.count.remove(); B.count = null; } continue; }
       const layer = kiss ? gKiss : B.lit ? gLit : gEdges;
@@ -654,10 +850,15 @@ export function createMap(spec) {
     stillNow = reduced();
     busy = false;
     if (spec.tick && spec.tick(dtNow)) busy = true;
-    if (stirring.size && looseTick(dtNow, stillNow)) busy = true;
-    if (cam.yaw !== cam.toYaw || cam.pitch !== cam.toPitch) {
+    if ((fld.F && fld.F.awake) || homing.size || boxes.size) { if (fieldTick(dtNow, stillNow)) busy = true; }
+    if (cam.v) {
+      // Let go while spinning: it coasts and slows down.
+      if (stillNow || !st.d3) cam.v = 0;
+      else { cam.spin = cam.toSpin = cam.spin + cam.v * dtNow; cam.v *= Math.exp(-dtNow / 300); if (Math.abs(cam.v) < 2e-5) cam.v = 0; busy = true; }
+    }
+    if (cam.spin !== cam.toSpin || cam.pitch !== cam.toPitch) {
       const s = stillNow ? 9 : dtNow * 0.0026;
-      cam.yaw = approach(cam.yaw, cam.toYaw, s);
+      cam.spin = approach(cam.spin, cam.toSpin, s * 1.6);
       cam.pitch = approach(cam.pitch, cam.toPitch, s * 1.8);
       busy = true;
     }
@@ -665,8 +866,7 @@ export function createMap(spec) {
     if (st.t3 !== t3) {
       st.t3 = stillNow ? t3 : approach(st.t3, t3, dtNow / 500);
       if (st.t3 !== t3) busy = true;
-      // Loose groups have a flat rest and a rest in space: outlines follow as one turns into the other.
-      if (st.loose && !spec.layout) for (const N of byId.values()) if (N.lg) rehug(N);
+      if (st.t3 === t3) { if (focus) buildFocus(false); else if (st.loose) fld.dirty = true; }      // sizes differ flat and in space: make room again
     }
     const v = vp.get();
     st.viewSig = `${v.k},${v.x},${v.y}`;
@@ -677,17 +877,36 @@ export function createMap(spec) {
     st.drawnAt = performance.now();
     const w = st.fw;
     const fh = st.fh;
-    P = projector({ k: v.k, x: v.x, y: v.y, w, h: fh, yaw: cam.yaw, pitch: cam.pitch });
-    st.frame++;
-    prevLive = live;
-    live = [];
-    unitList.length = 0;
-    topDepth = 0;
-    root.stamp = st.frame;
-    world(root);
-    root.eff = root.sh;
+    // The map turns about the middle of the part of the frame the controls leave free.
+    const fa = area();
+    st.ox = (fa.x0 + fa.x1) / 2; st.oy = (fa.y0 + fa.y1) / 2;
+    P = projector({ k: v.k, x: v.x, y: v.y, w, h: fh, spin: cam.spin, pitch: cam.pitch, ox: st.ox, oy: st.oy });
     const small = Math.min(w, fh);
-    for (const K of kidsOf(root)) visit(K, 1, w, fh, small);
+    prevLive = live;
+    const pass = () => {
+      st.frame++;
+      live = [];
+      unitList.length = 0;
+      topDepth = 0;
+      root.stamp = st.frame;
+      world(root);
+      root.eff = root.sh;
+      for (const K of kidsOf(root)) visit(K, 1, w, fh, small);
+    };
+    pass();
+    // Loose: units in view that have not been let loose yet burst apart, once the view has come to rest.
+    if (st.loose && !spec.layout && !focus && !homing.size && !(fld.F && fld.F.awake)) {
+      if (!fld.dirty) { const a = area(); for (const N of unitList) if (!N.fd && !N.fb && N.parent && N.sx > a.x0 && N.sx < a.x1 && N.sy > a.y0 && N.sy < a.y1) { fld.dirty = true; break; } }
+      if (fld.dirty) {
+        const wait = fld.now || stillNow ? 0 : 170 - (now - fld.viewAt);
+        if (wait > 0) { clearTimeout(fld.timer); fld.timer = setTimeout(invalidate, wait + 5); }
+        else {
+          const still = fld.still || stillNow;
+          fld.dirty = false; fld.now = false; fld.still = false;
+          if (buildLoose(still)) { if (still) pass(); else busy = true; }
+        }
+      }
+    }
     for (const N of prevLive) if (N.seen !== st.frame) hide(N);
     lines(w, fh);
     const bd = spec.layout && spec.layout.backdrop ? spec.layout.backdrop(P, w, fh) : '';
@@ -739,11 +958,21 @@ export function createMap(spec) {
   const moved = () => { for (const N of byId.values()) if (N.off) return true; return false; };
   const vp = createViewport(frame, null, {
     reduced, maxK: spec.maxK || 400, deep: true,
+    // In 3D a sideways scroll (two fingers on a trackpad) spins the turntable; up and down still zooms.
+    onWheel(e) {
+      if (!st.d3 || e.ctrlKey || reduced() || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return false;
+      cam.v = 0;
+      cam.spin = cam.toSpin = cam.toSpin + clamp(e.deltaX, -120, 120) * 0.004;
+      fld.viewAt = performance.now();
+      invalidate();
+      return true;
+    },
     onChange(v) {
+      fld.viewAt = performance.now();
       if (spec.onView) spec.onView(v);
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
       // The engine's own frame may have drawn this very view a moment ago (same animation frame): once is enough.
-      if (st.viewSig === `${v.k},${v.x},${v.y}` && performance.now() - st.drawnAt < 6) return;
+      if (st.viewSig === `${v.k},${v.x},${v.y}` && performance.now() - st.drawnAt < 6) { if (busy) invalidate(); return; }
       // Glide: a big flat picture that is only being panned or zoomed a little is moved as one layer (no drawing at
       // all) and drawn properly when it has gone far enough or the hand rests.
       if (st.heavy && drawn.ok && !busy && P && P.flat && st.t3 === 0 && !reduced()) {
@@ -771,43 +1000,32 @@ export function createMap(spec) {
         const w0 = P.inv(sx, sy, N.wz);
         const unit = spec.layout ? 1 : N.parent.wr;
         const Q = N.parent;
-        if (Q.lg) {
-          // Let loose: the circle in the hand is a body like the others. It follows the finger and shoves its
-          // neighbours; they wake, make room and settle again. Where it is dropped becomes its resting place.
-          const L = Q.lg;
-          const g = st.d3 ? L.g3 : L.g2;
-          const i = N.index;
-          const x0 = g.x[i];
-          const y0 = g.y[i];
-          return {
-            move(dx, dy) {
-              const w1 = P.inv(sx + dx, sy + dy, N.wz);
-              L.held = true;
-              const sk = shrink(g);
-              pin(g, i, x0 + (w1.x - w0.x) / unit / sk, y0 + (w1.y - w0.y) / unit / sk);
-              if (!st.raf && !stirring.size) st.last = 0;
-              stirring.add(Q);
-              frame.classList.add('is-moving');
-              if (spec.onDrag) spec.onDrag(N);
-              invalidate();
-            },
-            end() {
-              frame.classList.remove('is-moving');
-              if (L.held && Q.lg === L) {
-                const o = offsetHere(g, i);
-                unpin(g);
-                L.held = false;
-                N.off = { dx: o.ox, dy: o.oy };
-                setOffset(L.g2, i, o.ox, o.oy, true);
-                if (L.g3 !== L.g2) setOffset(L.g3, i, o.ox, o.oy, true);
-                looseWrite(Q);
-                stirring.add(Q);
-                drop();
+        if ((N.fb || N.fd) && N.o < 0.5 && N !== focus) {
+          // In the field the circle in the hand is a body like the others: it follows the finger and shoves its
+          // neighbours. Let loose, it stays where it is dropped; round an expanded node it floats back to its place.
+          if (!fld.at.has(N) && st.loose && !focus) buildLoose(false);
+          const F = fld.F;
+          const i = fld.at.has(N) ? fld.at.get(N) : -1;
+          if (F && i >= 0 && !F.fixed[i]) {
+            const x0 = N.wx;
+            const y0 = N.wy;
+            return {
+              move(dx, dy) {
+                const w1 = P.inv(sx + dx, sy + dy, N.wz);
+                if (!F.awake || F.pinI !== i) for (let j = 0; j < fld.nodes.length; j++) { const X = fld.nodes[j]; if (!F.fixed[j] && !X.fb) { const c = circleOf(X); F.x[j] = c.x; F.y[j] = c.y; X.fb = { x: c.x, y: c.y, r: F.r[j] }; } }
+                pin(F, i, x0 + w1.x - w0.x, y0 + w1.y - w0.y);
+                if (!st.raf) st.last = 0;
+                frame.classList.add('is-moving');
+                if (spec.onDrag) spec.onDrag(N);
                 invalidate();
-              }
-              if (spec.onDrop) spec.onDrop(N);
-            },
-          };
+              },
+              end() {
+                frame.classList.remove('is-moving');
+                if (fld.F === F) { if (F.has[i]) unpin(F); else { F.tx[i] = F.x[i]; F.ty[i] = F.y[i]; unpin(F); } invalidate(); }
+                if (spec.onDrop) spec.onDrop(N);
+              },
+            };
+          }
         }
         return {
           move(dx, dy) {
@@ -822,17 +1040,32 @@ export function createMap(spec) {
         };
       }
       if (st.d3 && !reduced() && !(ev && ev.shiftKey)) {
-        // In 3D a drag on the background turns the map. Two fingers, or a drag with Shift held, still pan.
-        const y0 = cam.toYaw;
+        // In 3D a drag on the background works a turntable. Sideways spins the map about its own upright axis,
+        // whatever the tilt (the near side follows the hand); up and down only tilts it, from face on to edge on.
+        // Two fingers, or a drag with Shift held, still pan.
+        const s0 = cam.toSpin;
         const p0 = cam.toPitch;
-        return { move(dx, dy) { cam.yaw = cam.toYaw = clamp(y0 + dx * 0.006, -1.35, 1.35); cam.pitch = cam.toPitch = clamp(p0 + dy * 0.006, -1.25, -0.06); invalidate(); }, end() {} };
+        let lastT = performance.now();
+        let lastS = s0;
+        let vel = 0;
+        cam.v = 0;
+        return {
+          move(dx, dy) {
+            const now = performance.now();
+            cam.spin = cam.toSpin = s0 - dx * 0.006;
+            cam.pitch = cam.toPitch = clamp(p0 + dy * 0.006, -TILT_MAX, 0);
+            if (now > lastT) { vel = 0.6 * vel + 0.4 * ((cam.spin - lastS) / (now - lastT)); lastT = now; lastS = cam.spin; }
+            invalidate();
+          },
+          end() { if (performance.now() - lastT < 90 && Math.abs(vel) > 2e-4) { cam.v = clamp(vel, -0.012, 0.012); invalidate(); } },
+        };
       }
       return null;
     },
     onTap(target, ev) {
       if (!(target instanceof Element)) return;
       const N = nodeAt(target);
-      if (N) { if (spec.onTap) spec.onTap(N, ev); return; }
+      if (N) { if (N !== focus && spec.onTap) spec.onTap(N, ev); return; }
       const hitEl = target.closest('[data-b]');
       const B = hitEl ? bMap.get(hitEl.dataset.b) : null;
       if (B) {
@@ -847,12 +1080,18 @@ export function createMap(spec) {
         const y = ev.clientY - r.top;
         let best = null;
         for (const L of live) if (L.rho >= SEE && Math.hypot(x - L.sx, y - L.sy) <= L.rho && (!best || L.rho < best.rho)) best = L;
-        if (best) { if (spec.onTap) spec.onTap(best, ev); return; }
+        if (best && best !== focus) { if (spec.onTap) spec.onTap(best, ev); return; }
+        if (best) return;
       }
+      if (nav('out')) return;      // a tap outside the expanded node steps back out
       if (spec.onMiss) spec.onMiss(ev);
     },
   });
   vp.setContent(2 * R0, 2 * R0);
+  // 3D: a double click on the background brings the tilt back to where 3D starts.
+  const level = () => { if (!st.d3) return; cam.v = 0; cam.toPitch = TILT; invalidate(); };
+  const onDbl = (e) => { if (st.d3 && !nodeAt(e.target) && !(e.target instanceof Element && e.target.closest('.mp-content'))) level(); };
+  frame.addEventListener('dblclick', onDbl);
 
   // ---------------------------------------------------------------- flights (the same maths flat and in 3D)
   function flyCircle(c, { rho = null, fill = 0.92, inset = insetOf(), animate = true, keep = null, maxRho = Infinity, maxK = null } = {}) {
@@ -863,7 +1102,7 @@ export function createMap(spec) {
     const at = { x: inset.l + aw / 2, y: inset.t + ah / 2 };
     const v0 = vp.get();
     let want = rho != null ? rho : Math.min((fill * Math.min(aw, ah)) / 2, maxRho);
-    const view = { k: v0.k, x: v0.x, y: v0.y, w, h: fh, yaw: cam.toYaw, pitch: cam.toPitch };
+    const view = { k: v0.k, x: v0.x, y: v0.y, w, h: fh, spin: cam.toSpin, pitch: cam.toPitch, ox: st.ox, oy: st.oy };
     if (keep) { const now = c.r * projector(view)(c.x, c.y, c.z || 0).s; if (now >= keep[0] && now <= keep[1]) want = now; }
     if (maxK != null) want = Math.min(want, maxK * c.r);
     view.k = want / c.r;
@@ -888,6 +1127,19 @@ export function createMap(spec) {
     return flyCircle(hm || { x: R0, y: R0, z: 0, r: R0 }, { fill: 0.97, ...opts });
   };
 
+  // Keys while a node is expanded: Escape steps out, the arrows hop to the one beside it.
+  const onKey = (e) => {
+    if (!focus || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (e.key !== 'Escape' && t && t.closest('input, textarea, select, [role="slider"], .mo, .mom')) return;
+    if (e.key === 'Escape') nav('out');
+    else if (e.key === 'ArrowRight') nav('next');
+    else if (e.key === 'ArrowLeft') nav('prev');
+    else return;
+    e.preventDefault();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  };
+  frame.addEventListener('keydown', onKey);
   function size() { st.fw = frame.clientWidth || 1; st.fh = frame.clientHeight || 1; }
   size();
   loadPlaces();
@@ -900,18 +1152,30 @@ export function createMap(spec) {
     setForce(d) { st.force = d; invalidate(); },
     force: () => st.force,
     shown: () => st.shown,
-    set3d(on) { st.d3 = !!on; vp.setSlack(on ? 4 * Math.max(st.fw, st.fh) : 0); cam.toYaw = on ? 0.42 : 0; cam.toPitch = on ? -0.8 : 0; invalidate(); },
-    is3d: () => st.d3,
-    pose() { const v = vp.get(); return { x: (st.fw / 2 - v.x) / v.k, y: (st.fh / 2 - v.y) / v.k, k: v.k, yaw: cam.toYaw, pitch: cam.toPitch }; },
-    setPose(z, o) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }, o); },
-    relayout() {
-      size();
-      stirring.clear();
-      for (const N of byId.values()) { N.lg = null; N.lo = null; if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; }
-      loadPlaces();
+    set3d(on) {
+      st.d3 = !!on;
+      vp.setSlack(on ? 4 * Math.max(st.fw, st.fh) : 0);
+      cam.v = 0;
+      // Leaving 3D the map turns back the short way round and lies flat.
+      if (!on) { cam.spin = cam.toSpin = Math.atan2(Math.sin(cam.spin), Math.cos(cam.spin)); cam.toSpin = 0; cam.toPitch = 0; }
+      else { cam.toSpin = cam.spin + 0.35; cam.toPitch = focus ? -0.3 : TILT; }
       invalidate();
     },
-    resize() { size(); vp.setContent(2 * R0, 2 * R0); invalidate(); },
+    level,
+    is3d: () => st.d3,
+    pose() { const v = vp.get(); return { x: (st.fw / 2 - v.x) / v.k, y: (st.fh / 2 - v.y) / v.k, k: v.k, yaw: cam.toSpin, pitch: cam.toPitch }; },
+    setPose(z, o) { if (z.yaw != null && st.d3) { cam.v = 0; cam.spin = cam.toSpin = z.yaw; } vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }, o); },
+    relayout() {
+      size();
+      fld.F = null; fld.nodes = []; fld.at = new Map(); homing.clear(); fld.dirty = st.loose;
+      for (const N of boxes) dropContent(N);
+      boxes.clear();
+      for (const N of byId.values()) { N.fb = null; N.fd = null; N.fk = 1; N.box = null; N.hull = null; if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; }
+      loadPlaces();
+      if (focus) buildFocus(true);
+      invalidate();
+    },
+    resize() { size(); vp.setContent(2 * R0, 2 * R0); if (focus) buildFocus(true); else if (st.loose) fld.dirty = true; invalidate(); },
     // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.
     refresh() {
       for (const N of byId.values()) {
@@ -926,20 +1190,24 @@ export function createMap(spec) {
       for (const N of byId.values()) N.off = null;
       for (const N of byId.values()) {
         if (!N.kids) continue;
-        if (N.lg) { for (let i = 0; i < N.kids.length; i++) { setOffset(N.lg.g2, i, 0, 0, false); if (N.lg.g3 !== N.lg.g2) setOffset(N.lg.g3, i, 0, 0, false); } stirring.add(N); }
         rehug(N);
       }
       drop(); invalidate();
     },
     setLoose, isLoose: () => st.loose,
-    stirring: () => stirring.size,
+    stirring: () => (fld.F && fld.F.awake ? 1 : 0) + homing.size,
+    expand, expanded: () => focus, nav,
+    field: () => fld.F,
     units: () => unitList.map((N) => ({ N, shape: N.sh })),
     bundles: () => bundleList.filter((B) => B.layer).map((B) => ({ a: B.a, b: B.b, n: B.n, edges: [...B.fwd, ...B.back], lit: B.lit })),
     frameSize: () => ({ w: st.fw, h: st.fh }),
     projector: () => P,
     destroy() {
       st.dead = true;
-      clearTimeout(restTimer); clearTimeout(hitTimer);
+      clearTimeout(restTimer); clearTimeout(hitTimer); clearTimeout(fld.timer);
+      frame.removeEventListener('keydown', onKey);
+      frame.removeEventListener('dblclick', onDbl);
+      for (const N of byId.values()) if (N.cEl) dropContent(N);
       if (st.raf) cancelAnimationFrame(st.raf);
       vp.destroy();
       svg.remove();
