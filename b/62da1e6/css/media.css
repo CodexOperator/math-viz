@@ -1,0 +1,176 @@
+/* css/media.css — the Watch panels (js/core/media.js): a narrated video or a short film on a place.
+   Uses the tokens in theme.css and the panel, btn, chip, slider-row and readout patterns in components.css. */
+
+.media-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.media-item {
+  padding: 0 var(--space-3);
+  border-left: 4px solid var(--accent);
+}
+
+.media-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--tap) + var(--space-2));
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.media-summary::-webkit-details-marker { display: none; }
+
+.media-summary::after {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0 0.25rem 0 auto;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 160ms;
+}
+
+.media-item[open] > .media-summary::after { transform: rotate(225deg); }
+
+.media-icon-wrap { flex: none; display: inline-flex; }
+
+.media-icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--accent);
+}
+
+.media-icon circle { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.media-icon path { fill: currentColor; }
+.media-item[open] .media-icon circle { fill: var(--surface-2); }
+
+.media-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.media-kind {
+  flex: 0 0 100%;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.media-title { font-weight: 700; line-height: 1.25; }
+.media-meta { color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }
+
+.media-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0 0 var(--space-3);
+}
+
+.media-lede { max-width: 70ch; margin: 0; }
+
+.media-video {
+  display: block;
+  width: 100%;
+  max-width: 60rem;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #0d121c;
+}
+
+/* The caption line under the picture. It keeps room for a few lines so the page below does not jump much. */
+.media-caption {
+  max-width: 60rem;
+  min-height: 4.5em;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface-2);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.media-caption:empty::before { content: "Captions show here while the video plays."; color: var(--text-muted); }
+
+.media-error { margin: 0; }
+
+/* The film: a 1280 x 720 page, scaled to the stage on a wide screen, stacked by itself on a narrow one. */
+.film-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.film-scaler { overflow: hidden; }
+
+.film-frame {
+  display: block;
+  max-width: none;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.film-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.film-probe {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.film-controls { --tone: var(--accent); }
+.film-controls .film-play { min-width: 7.5rem; }
+
+.film-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.film-links-label { font-size: 0.9rem; }
+
+@media (max-width: 30rem) {
+  .media-item { padding: 0 var(--space-2); }
+  .media-summary { gap: var(--space-2); }
+  .media-meta { white-space: normal; }
+  /* slider-row drops the range to its own row here; keep Play and the time on the first one. */
+  .film-controls { grid-template-columns: auto minmax(0, 1fr); }
+  .film-controls output { grid-column: 2; grid-row: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-summary::after { transition: none; }
+}
+
+@media print {
+  .media-block { display: none; }
+}

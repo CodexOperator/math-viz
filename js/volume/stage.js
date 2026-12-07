@@ -32,7 +32,7 @@ const token = (name) => {
   try { c.setStyle(cssVar(name) || FALLBACK[name] || '#808080'); } catch { c.set('#808080'); }
   return c;
 };
-const isDark = () => {
+export const isDark = () => {
   const t = document.documentElement.getAttribute('data-theme');
   if (t === 'dark') return true;
   if (t === 'light') return false;
@@ -389,7 +389,7 @@ export function createStage(view, { coarse = false } = {}) {
     return m;
   });
   const painted = [null, null];                            // the domain-colouring sheets, made on demand
-  let paintOn = false;
+  let paintOn = false, floorOpacity = 0.86;
 
   function paintTexture(which) {
     const N = coarse ? 160 : 256;
@@ -418,7 +418,7 @@ export function createStage(view, { coarse = false } = {}) {
       if (painted[i]) { disposeObject(painted[i]); painted[i] = null; }
       sheets[i].visible = !paintOn;
       if (!paintOn || !fn) continue;
-      const m = new THREE.Mesh(sheetGeo(), new THREE.MeshBasicMaterial({ map: paintTexture(i), transparent: true, opacity: i === 0 ? 0.86 : 0.7, depthWrite: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(sheetGeo(), new THREE.MeshBasicMaterial({ map: paintTexture(i), transparent: true, opacity: i === 0 ? floorOpacity : 0.7, depthWrite: false, side: THREE.DoubleSide }));
       m.position.y = i === 0 ? 0 : H;
       m.renderOrder = -3;
       painted[i] = m;
@@ -986,7 +986,8 @@ export function createStage(view, { coarse = false } = {}) {
     syncPaint();
     if (field) setField(field.userData.m);
   }
-  function setPaint(on) { paintOn = !!on; if (fn) syncPaint(); }
+  /** Colour both planes. floor is the opacity of the z-plane's colour: lower it when dots are drawn over it. */
+  function setPaint(on, floor = 0.86) { paintOn = !!on; floorOpacity = floor; if (fn) syncPaint(); }
 
   function refreshTheme() {
     for (const t of themed) t.mat.color.copy(token(t.token));
