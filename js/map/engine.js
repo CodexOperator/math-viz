@@ -18,7 +18,8 @@
 //     face(N), faceR(N)            the HTML shown on a closed node (built when first needed), and the radius in px it is
 //                                  designed for: the engine scales it to the node. The element gets .is-brief while small.
 //     pill(N)                      text for the label on an open node's outline ('' for none)
-//     tone(N)                      inline style (custom properties such as --tone) for the node's circle, face and pill
+//     tone(N), cls(N)              inline style (custom properties such as --tone) for the node's circle, face and pill;
+//                                  extra class names for its circle (a status, say)
 //     arrange(N, n)                optional: how N's n children sit, as { pts: [{ x, y, r? }], R } (see pack.js), or null
 //                                  for the hexagonal packing
 //     layout                       optional: another arrangement altogether: { circle(N) -> { x, y, r, z }, reach,
@@ -37,8 +38,9 @@
 //   map.kidsOf(N) -> [N]                    builds them if need be
 //   map.circleOf(N) -> { x, y, z, r }       where it is in map units, right now
 //   map.fitAll({ animate }) · map.flyNode(N, { rho, fill, inset, animate }) · map.flyBox([N...], opts)
-//   map.mark({ any, isOn(N), sel, ends, lit })   highlighting: any = something is picked; isOn(N) = stays bright;
-//                                           sel = id of the picked node; ends = Set of ids; lit = Set of edge indices
+//   map.mark({ any, isOn(N), sel, ends, lit, edgeOn })   highlighting: any = something is picked; isOn(N) = stays
+//                                           bright; sel = id of the picked node; ends = Set of ids; lit = Set of edge
+//                                           indices; edgeOn(i) = a line that is not lit but is not dimmed either
 //   map.setForce(depth | null)              force the units to be the nodes at that depth (null: follow the zoom)
 //   map.set3d(on) · map.is3d() · map.cam    the 3D projection; cam = { yaw, pitch, toYaw, toPitch }
 //   map.pose() / map.setPose(p)             the camera as { x, y, k, yaw, pitch } (x, y: map point at the frame's middle)
@@ -139,7 +141,7 @@ export function createMap(spec) {
     const N = { id: spec.id(data, parent), data, parent, depth: parent ? parent.depth + 1 : 0, index, kids: null, rel: { x: 0, y: 0, r: 1, x3: 0, y3: 0, z3: 0, r3: 1 }, off: null, hugF: 1, kidR: 1,
       wx: R0, wy: R0, wz: 0, wr: R0, ox: 0, oy: 0, sx: 0, sy: 0, rho: 0, ps: 1, dz: 0, ok: true, on: false, o: 0, want: false, stamp: -1, seen: -1,
       sh: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, eff: null, effOwn: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, alpha: 1,
-      c: null, cd: '', ccls: '', cop: '', cLayer: null, face: null, faceOn: false, fcls: '', ft: '', fop: '', fz: '', pill: null, pillOn: false, pt: '', toneCss: null };
+      c: null, cd: '', ccls: '', cop: '', cLayer: null, face: null, faceOn: false, fcls: '', ft: '', fop: '', fz: '', pill: null, pillOn: false, pt: '', toneCss: null, xcls: null };
     byId.set(N.id, N);
     return N;
   }
@@ -230,7 +232,8 @@ export function createMap(spec) {
     const layer = open ? gOpen : gUnit;
     if (N.cLayer !== layer) { N.cLayer = layer; layer.append(N.c); }
     if (d !== N.cd) { N.cd = d; N.c.setAttribute('d', d); }
-    const cls = `mp-c d${N.depth}${open ? ' is-open' : ''}${dot ? ' is-dot' : ''}${dim ? ' is-dim' : ''}${sel ? ' is-sel' : ''}${end || (m.any && !dim && !sel) ? ' is-near' : ''}`;
+    if (N.xcls == null) N.xcls = spec.cls ? ` ${spec.cls(N) || ''}` : '';
+    const cls = `mp-c d${N.depth}${N.xcls}${open ? ' is-open' : ''}${dot ? ' is-dot' : ''}${dim ? ' is-dim' : ''}${sel ? ' is-sel' : ''}${end || (m.any && !dim && !sel) ? ' is-near' : ''}`;
     if (cls !== N.ccls) { N.ccls = cls; N.c.setAttribute('class', cls); }
     const op = N.alpha >= 0.995 ? '' : N.alpha.toFixed(2);
     if (op !== N.cop) { N.cop = op; N.c.style.opacity = op; }
@@ -362,18 +365,19 @@ export function createMap(spec) {
       if (!ua || !ub || ua === ub) continue;
       const lit = m.lit.has(i);
       if (!ua.on && !ub.on && !lit) continue;
+      const tag = lit ? '~L' : m.any && !(m.edgeOn && m.edgeOn(i)) ? '~D' : '';
       const flip = ua.id > ub.id;
       const a = flip ? ub : ua;
       const b = flip ? ua : ub;
-      const key = `${a.id}~${b.id}${lit ? '~L' : ''}`;
+      const key = `${a.id}~${b.id}${tag}`;
       let B = bMap.get(key);
-      if (!B) { B = bundleEl(); B.key = key; B.a = a; B.b = b; B.lit = lit; B.fwd = []; B.back = []; B.n = 0; B.kindNow = undefined; bMap.set(key, B); }
+      if (!B) { B = bundleEl(); B.key = key; B.a = a; B.b = b; B.lit = lit; B.dim = tag === '~D'; B.tag = tag; B.fwd = []; B.back = []; B.n = 0; B.kindNow = undefined; bMap.set(key, B); }
       (flip ? B.back : B.fwd).push(i);
       B.n++;
       B.kindNow = B.kindNow === undefined ? e.kind : B.kindNow === e.kind ? e.kind : null;
       const ca = coarse(a);
       const cb = coarse(b);
-      if (ca !== cb) { const ck = `${ca.id}~${cb.id}${lit ? '~L' : ''}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
+      if (ca !== cb) { const ck = `${ca.id}~${cb.id}${tag}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
     }
     bundleList = [];
     let shownCount = 0;
@@ -444,7 +448,7 @@ export function createMap(spec) {
         if (B.back.length) hd += headD(g.p, g.k, len);
       }
       if (hd !== B.hd) { B.hd = hd; B.head.setAttribute('d', hd); }
-      const coarseN = inner ? B.n : cMap.get(`${ca.id}~${cb.id}${B.lit ? '~L' : ''}`) || B.n;
+      const coarseN = inner ? B.n : cMap.get(`${ca.id}~${cb.id}${B.tag}`) || B.n;
       const wv = ((bundleWeight(coarseN) * (1 - e) + bundleWeight(B.n) * e) * ek).toFixed(2);
       if (wv !== B.w) { B.w = wv; B.g.style.setProperty('--w', wv); }
       if (B.kindNow !== B.kind) {
@@ -453,7 +457,7 @@ export function createMap(spec) {
         B.g.style.setProperty('--tone', K ? K.tone : 'var(--text-muted)');
         if (K && K.dash) B.path.setAttribute('stroke-dasharray', K.dash); else B.path.removeAttribute('stroke-dasharray');
       }
-      const dimmed = m.any && !B.lit;
+      const dimmed = B.dim;
       const K = B.kind != null ? kinds[B.kind] : null;
       const cls = `mp-e${B.lit ? ' is-lit' : ''}${dimmed ? ' is-dim' : ''}${B.lit && K && K.dash && !stillNow && litCount <= 40 ? ' is-flow' : ''}`;
       if (cls !== B.cls) { B.cls = cls; B.g.setAttribute('class', cls); }
@@ -669,7 +673,7 @@ export function createMap(spec) {
     vp, cam, root,
     node: (id) => byId.get(id),
     kidsOf, circleOf, invalidate, fitAll, flyNode, flyBox, flyCircle, moved,
-    mark(m) { st.mark = { any: !!m.any, isOn: m.isOn || (() => true), sel: m.sel == null ? null : m.sel, ends: m.ends || new Set(), lit: m.lit || new Set() }; invalidate(); },
+    mark(m) { st.mark = { any: !!m.any, isOn: m.isOn || (() => true), sel: m.sel == null ? null : m.sel, ends: m.ends || new Set(), lit: m.lit || new Set(), edgeOn: m.edgeOn || null }; invalidate(); },
     setForce(d) { st.force = d; invalidate(); },
     force: () => st.force,
     shown: () => st.shown,

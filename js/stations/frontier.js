@@ -1,28 +1,25 @@
 // js/stations/frontier.js — station "The Wider Map": mathematics beyond the course, field by field, with the status
 // of every statement. Owner: the atlas agent. Data: ../data/atlas/ (schema at the top of its index.js).
 //
-// A first, thin view. The data is the rich part; a later round moves the drawing into the shared map engine.
-//   All fields     a grid of field cards. Each card carries one small mark per result, so the gaps show at a glance.
-//   One field      its results in rows by area, on a pan/zoom drawing. Status is a shape AND a colour. Links are
-//                  drawn border to border. A list of the field's gaps sits under the drawing.
-//   What follows   from one statement, the chain of 'would-imply' / 'implies' links across every field.
+// One picture for all of it, drawn by the shared map engine (../map/engine.js): the map -> 17 fields -> the areas of a
+// field -> its statements, as circles packed inside circles. Far out, the links between two fields are one line with
+// a count; zoom into a field and the line fans out to the statements. Status is a shape AND a colour.
+//   All fields     the whole map, and under it a card per field with one small mark per statement.
+//   One field      the map flies to the field and opens it. A list of the field's gaps sits under the drawing.
+//   What follows   from one statement, the chain of 'would-imply' / 'implies' links across every field, lit in place,
+//                  with the chain listed step by step under the drawing.
 // A side panel (a bottom sheet on a phone) gives the statement, the status note, the sources and the links.
 //
 // Routes: #<focus>/frontier · frontier-gaps · frontier-<field>[.gaps] · frontier-<node>[.gaps] · frontier-<node>.follow
 import { h, sv, addStyle, rich, texBlock, plainOf } from '../core/rich.js';
-import { createViewport } from '../mindmap/viewport.js';
+import { createMap } from '../map/engine.js';
+import { mapControls } from '../map/controls.js';
+import { hexPack } from '../map/pack.js';
 import { FIELDS, STATUSES, GAP_STATUSES, RELS, fieldById, loadAll } from '../data/atlas/index.js';
 import { CHECKED } from '../data/atlas/_h.js';
 import { get as courseGet, routeOf } from '../data/index.js';
 
 const PHONE = '(max-width: 47.99rem)';
-const W = 178;          // a result's box, in drawing units
-const H = 78;
-const GX = 26;
-const GY = 30;
-const HEAD = 40;        // the height of an area's heading row
-const PAD = 18;
-const RADIUS = 11;
 const STATUS = new Map(STATUSES.map((s) => [s.id, s]));
 const REL = new Map(RELS.map((r) => [r.id, r]));
 const FOLLOW_RELS = new Set(['would-imply', 'implies', 'equivalent']);
@@ -99,8 +96,36 @@ const CSS = `
 .fr-head h2{margin:0;font:700 1.3rem/1.2 var(--font-display)}
 .fr-head p{margin:0;flex:1 1 16rem;color:var(--text-muted);font-size:.95rem}
 .fr-wrap{position:relative;height:clamp(24rem,68vh,46rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg)}
-.fr-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.fr-svg.is-dragging{cursor:grabbing}
+.fr-frame{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.fr-frame.is-dragging,.fr-frame.is-moving{cursor:grabbing}
+.fr-frame:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.fr-frame .mp-c.d3{stroke-width:2.4}
+.fr-frame .mp-c.s-proved,.fr-frame .mp-c.s-proved-formalized{fill:color-mix(in srgb,var(--tone) 24%,var(--surface))}
+.fr-frame .mp-c.s-conjecture{stroke-dasharray:7 5;fill:var(--surface)}
+.fr-frame .mp-c.s-open{fill:var(--surface);stroke-width:3.2}
+.fr-frame .mp-c.s-heuristic{stroke-dasharray:1.5 5;stroke-linecap:round;stroke-width:3;fill:var(--surface)}
+.fr-frame .mp-c.s-not-a-theorem{stroke-width:1.3;fill:var(--surface)}
+.fr-frame .mp-c.s-refuted{fill:var(--surface-2)}
+.fr-frame .mp-c.s-disputed{stroke-dasharray:3 3;fill:color-mix(in srgb,var(--tone) 10%,var(--surface))}
+.fr-frame .mp-c.is-dot.s-open,.fr-frame .mp-c.is-dot.s-conjecture{stroke-width:1.6}
+.fr-f{gap:4px;text-align:center}
+.fr-f b{display:block;font:700 30px/1.08 var(--font-display);max-width:270px;text-wrap:balance;overflow-wrap:normal;word-break:normal;hyphens:none}
+.fr-f span{display:block;font:500 19px/1.15 var(--font);color:var(--text-muted)}
+.fr-f-field{width:292px}
+.fr-f-gaps{display:inline-flex !important;align-items:center;gap:7px}
+.fr-f-field.is-brief span{display:none}
+.fr-f-field.is-brief b{font-size:36px;max-width:292px}
+.fr-f-area{width:176px}
+.fr-f-area b{font-size:21px;max-width:168px}
+.fr-f-area span{font-size:13.5px}
+.fr-f-area.is-brief span{display:none}
+.fr-f-area.is-brief b{font-size:30px}
+.fr-f-node{width:112px;gap:3px}
+.fr-f-node .fr-mark{width:15px;height:15px;border-width:2.5px;border-radius:4px}
+.fr-f-node b{font:600 12.4px/1.14 var(--font);max-width:104px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fr-f-node .fr-f-status{font:700 8.6px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--st)}
+.fr-f-node.is-brief b,.fr-f-node.is-brief .fr-f-status{display:none}
+.fr-f-node.is-brief .fr-mark{width:44px;height:44px;border-width:7px;border-radius:11px}
 .fr-zoom{display:flex;align-items:center;justify-content:flex-end;gap:.3rem;margin-bottom:-.3rem}
 .fr-zoom-hint{margin-right:auto;font-size:.88rem;color:var(--text-muted)}
 .fr-zoom button{min-width:var(--tap);min-height:var(--tap);padding:0 .6rem;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:600 1rem/1 var(--font);cursor:pointer}
@@ -171,47 +196,6 @@ const CSS = `
 }
 `;
 
-// Greedy word wrap for SVG text: at most `max` lines, the last one ending in an ellipsis when cut.
-function wrap(text, chars, max) {
-  const words = String(text).split(/\s+/);
-  const lines = [];
-  let cur = '';
-  for (const w of words) {
-    if (!cur) cur = w;
-    else if ((cur + ' ' + w).length <= chars) cur += ' ' + w;
-    else { lines.push(cur); cur = w; }
-  }
-  if (cur) lines.push(cur);
-  if (lines.length > max) { lines.length = max; lines[max - 1] = lines[max - 1].replace(/[\s,.;:]*$/, '') + '…'; }
-  return lines;
-}
-
-// Where the segment from the centre of a rounded box towards (tx, ty) crosses the box's border. Exact, corners included.
-function borderPoint(b, tx, ty, grow = 0) {
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  const hw = b.w / 2 + grow;
-  const hh = b.h / 2 + grow;
-  const r = RADIUS + grow;
-  const dx = tx - cx;
-  const dy = ty - cy;
-  if (!dx && !dy) return { x: cx, y: cy };
-  let t = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
-  const px = Math.abs(dx * t);
-  const py = Math.abs(dy * t);
-  if (px > hw - r && py > hh - r) {
-    // In a corner: cross the quarter circle instead. Solve |t·d − c| = r for the corner centre c.
-    const ccx = (hw - r) * Math.sign(dx);
-    const ccy = (hh - r) * Math.sign(dy);
-    const a = dx * dx + dy * dy;
-    const bq = -2 * (dx * ccx + dy * ccy);
-    const c = ccx * ccx + ccy * ccy - r * r;
-    const disc = bq * bq - 4 * a * c;
-    if (disc >= 0) t = (-bq + Math.sqrt(disc)) / (2 * a);
-  }
-  return { x: cx + dx * t, y: cy + dy * t };
-}
-
 export async function mount(el, ctx = {}) {
   const removeStyle = addStyle('frontier', CSS);
   const href = ctx.href || ((r) => `#${r}`);
@@ -232,7 +216,6 @@ export async function mount(el, ctx = {}) {
   el.append(root);
 
   let dead = false;
-  let vp = null;
   let cleanupMap = () => {};
   const off = [];
   const on = (target, type, fn, opt) => { target.addEventListener(type, fn, opt); off.push(() => target.removeEventListener(type, fn, opt)); };
@@ -357,7 +340,15 @@ export async function mount(el, ctx = {}) {
 
   // ---- the panel
   const panel = h('aside', { class: 'fr-panel', hidden: true, 'aria-label': 'About this statement' });
-  const closePanel = () => { if (!state.sel) return; const id = state.sel; state.sel = null; panel.hidden = true; markSelection(); setRoute(); const g = view.querySelector(`.fr-node[data-id="${id}"]`); if (g) g.focus({ preventScroll: true }); };
+  const closePanel = () => {
+    if (!state.sel) return;
+    const N = map.node(state.sel);
+    state.sel = null;
+    panel.hidden = true;
+    markSelection();
+    setRoute();
+    try { if (N && N.face && N.face.parentNode) N.face.focus({ preventScroll: true }); else frame.focus({ preventScroll: true }); } catch { /* nothing to focus */ }
+  };
   const linkBtn = (e, other, label) => {
     const o = byId.get(other);
     const b = h('button', { type: 'button', class: 'fr-link', 'data-rel': e.rel }, mark(o.status), h('span', null, h('b', null, `${label} `), o.name), h('small', null, `${fieldById(o.field).name}${e.note ? ' · ' : ''}`));
@@ -400,200 +391,160 @@ export async function mount(el, ctx = {}) {
     status.textContent = `${n.name}. ${st.label}.`;
   }
 
-  // ---- drawing
-  // On a phone the gaps between boxes are tighter, so two columns fill the width at a readable size.
-  const gaps = () => (isPhone() ? { gx: 14, pad: 11 } : { gx: GX, pad: PAD });
-  const cols = (wide) => { const { gx, pad } = gaps(); return Math.max(2, Math.min(6, Math.floor((wide - 2 * pad + gx) / (W + gx)))); };
-  function drawNode(n, b) {
-    const f = fieldById(n.field);
-    const st = STATUS.get(n.status);
-    const g = sv('g', { class: 'fr-node', 'data-id': n.id, 'data-s': n.status, 'data-level': n.level, tabindex: '0', role: 'button', 'aria-label': `${n.name}. ${KIND_WORD[n.kind]}. ${st.label}. ${f.name}.`, transform: `translate(${b.x} ${b.y})` });
-    tone(g, f.hue);
-    g.append(sv('rect', { class: 'fr-halo', x: -6, y: -6, width: W + 12, height: H + 12, rx: RADIUS + 6 }));
-    g.append(sv('rect', { class: 'fr-box', x: 0, y: 0, width: W, height: H, rx: RADIUS }));
-    if (n.status === 'proved-formalized') g.append(sv('rect', { class: 'fr-ring', x: 5, y: 5, width: W - 10, height: H - 10, rx: RADIUS - 4 }));
-    if (n.status === 'conditional') g.append(sv('path', { class: 'fr-half', d: `M${RADIUS} 1.3 H${W / 2} V${H - 1.3} H${RADIUS} A${RADIUS - 1.3} ${RADIUS - 1.3} 0 0 1 1.3 ${H - RADIUS} V${RADIUS} A${RADIUS - 1.3} ${RADIUS - 1.3} 0 0 1 ${RADIUS} 1.3 Z` }));
-    if (n.status === 'disputed') {
-      // Hatching: 45° strokes, each clipped to the inside of the box.
-      let d = '';
-      for (let x = 20 - H; x < W - 8; x += 11) {
-        const x0 = Math.max(x, 7);
-        const x1 = Math.min(x + H - 14, W - 7);
-        if (x1 > x0) d += `M${x0} ${H - 7 - (x0 - x)} L${x1} ${H - 7 - (x1 - x)} `;
-      }
-      g.append(sv('path', { class: 'fr-hatch', d }));
-    }
-    if (n.status === 'refuted') g.append(sv('path', { class: 'fr-strike', d: `M8 ${H - 8} L${W - 8} 8` }));
-    if (state.follow) g.append(sv('rect', { class: 'fr-fieldbar', x: 7, y: 9, width: 4, height: H - 18, rx: 2 }));
-    const lines = wrap(n.name, 24, state.follow ? 2 : 3);
-    const top = (H - 17 - lines.length * 14.5) / 2 + 11.5;
-    const name = sv('text', { class: 'fr-name', x: W / 2, 'text-anchor': 'middle' });
-    lines.forEach((ln, i) => name.append(sv('tspan', { x: W / 2, y: (top + i * 14.5).toFixed(1) }, ln)));
-    g.append(name, sv('text', { class: 'fr-status', x: W / 2, y: H - 9, 'text-anchor': 'middle' }, st.short));
-    if (state.follow) g.append(sv('text', { class: 'fr-out', x: 17, y: 15 }, wrap(f.name, 27, 1)[0]));
-    if (!state.follow) {
-      const away = [...(outE.get(n.id) || []), ...(inE.get(n.id) || [])].filter((e) => byId.get(e.from).field !== byId.get(e.to).field).length;
-      if (away) g.append(sv('text', { class: 'fr-out', x: W - 9, y: 14, 'text-anchor': 'end' }, `↗${away}`));
-    }
-    return g;
-  }
-  // groups: [{ title, blurb, hue, items: [node] }] -> boxes, bands, size. Items flow left to right and wrap.
-  function layout(groups, ncol) {
-    const { gx, pad } = gaps();
-    const pos = new Map();
-    const bands = [];
-    let y = pad;
-    for (const gr of groups) {
-      const rows = Math.max(1, Math.ceil(gr.items.length / ncol));
-      const bandH = HEAD + rows * (H + GY) - GY + 16;
-      bands.push({ ...gr, x: pad - 8, y, w: ncol * (W + gx) - gx + 16, h: bandH });
-      gr.items.forEach((n, i) => pos.set(n.id, { x: pad + (i % ncol) * (W + gx), y: y + HEAD + Math.floor(i / ncol) * (H + GY), w: W, h: H }));
-      y += bandH + 18;
-    }
-    return { pos, bands, w: 2 * pad + ncol * (W + gx) - gx, h: y - 18 + pad };
-  }
-  function drawMap(groups, links, hue) {
-    cleanupMap();
-    const wrapEl = h('div', { class: 'fr-wrap' });
-    tone(wrapEl, hue);
-    const svg = sv('svg', { class: 'fr-svg', role: 'group', 'aria-label': 'The map. Drag to move, pinch or scroll to zoom.' });
-    const layer = sv('g');
-    svg.append(sv('defs', null,
-      sv('marker', { id: 'fr-m-thin', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, sv('path', { class: 'fr-arrow-thin', d: 'M0 1 L10 5 L0 9 Z' })),
-      sv('marker', { id: 'fr-m-imp', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, sv('path', { class: 'fr-arrow-imp', d: 'M0 0.5 L10 5 L0 9.5 Z' })),
-      sv('marker', { id: 'fr-m-would', viewBox: '0 0 10 10', refX: 9.4, refY: 5, markerWidth: 12, markerHeight: 12, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, sv('path', { class: 'fr-arrow-would', d: 'M1 1 L9 5 L1 9' })),
-    ), layer);
-    const zIn = h('button', { type: 'button', 'aria-label': 'Zoom in' }, '+');
-    const zOut = h('button', { type: 'button', 'aria-label': 'Zoom out' }, '−');
-    const zFit = h('button', { type: 'button', 'aria-label': 'Show the whole map' }, 'All');
-    wrapEl.append(svg, panel);
-    // The zoom buttons sit above the drawing, not on it, so they never cover a box.
-    view.append(h('div', { class: 'fr-zoom', role: 'group', 'aria-label': 'Zoom' }, h('span', { class: 'fr-zoom-hint' }, 'Drag to move. Tap a box to read about it.'), zIn, zOut, zFit), wrapEl);
+  // ---- the map: every field, area and statement in one picture (js/map/engine.js)
+  // The tree is the atlas's own: the map -> 17 fields -> the areas of a field -> its statements. A detail of a statement
+  // (level 3) sits next to its statement, joined to it by a plain line. Lines are the atlas's links; far out, all the
+  // links between two fields are one line with a count.
+  const STATUS_TONE = { proved: '--ok', 'proved-formalized': '--ok', conditional: '--cart', conjecture: '--warn', open: '--danger', disputed: '--output', refuted: '--text-muted', heuristic: '--polar', 'not-a-theorem': '--seam' };
+  const KINDS = {
+    implies: { tone: 'var(--text)', dash: '' }, equivalent: { tone: 'var(--text)', dash: '' }, 'would-imply': { tone: 'var(--warn)', dash: '9 6' },
+    analogy: { tone: 'var(--output)', dash: '1.5 6' }, tree: { tone: 'var(--border-strong)', dash: '' },
+    uses: { tone: 'var(--text-muted)', dash: '' }, generalizes: { tone: 'var(--text-muted)', dash: '' }, 'special-case': { tone: 'var(--text-muted)', dash: '' }, applies: { tone: 'var(--text-muted)', dash: '' },
+  };
+  const links = [
+    ...edges.filter((e) => byId.has(e.from) && byId.has(e.to)),
+    ...nodes.filter((n) => n.level === 3 && !edges.some((e) => (e.from === n.id && e.to === n.parent) || (e.to === n.id && e.from === n.parent))).map((n) => ({ from: n.parent, to: n.id, rel: 'tree' })),
+  ];
+  const linksOf = new Map();
+  links.forEach((e, i) => { for (const id of [e.from, e.to]) { if (!linksOf.has(id)) linksOf.set(id, []); linksOf.get(id).push(i); } });
+  const inArea = (a) => (kids.get(a.id) || []).flatMap((n) => [n, ...(kids.get(n.id) || [])]);
+  const countsOf = (list) => ({ all: list.length, gaps: list.filter((n) => GAP_STATUSES.includes(n.status)).length });
+  const head = h('div', { class: 'fr-head' });
+  const frame = h('div', { class: 'fr-frame', id: 'frontier-frame', tabindex: '0', role: 'application', 'aria-label': 'The wider map. Drag to move, pinch or scroll to zoom. A field opens into its areas and an area into its statements as you zoom in. Tab moves through what is on screen, Enter opens it, 0 shows the whole map.' });
+  const wrapEl = h('div', { class: 'fr-wrap' }, frame, panel);
+  const under = h('div', { class: 'fr-view' });
+  view.append(head, wrapEl, under);
 
-    let lay = null;
-    let ncol = 0;
-    const edgeEls = [];
-    const build = () => {
-      const full = svg.clientWidth || 800;
-      ncol = cols(full - panelInset({ w: full, h: svg.clientHeight || 600 }).r);
-      lay = layout(groups, ncol);
-      layer.replaceChildren();
-      edgeEls.length = 0;
-      for (const b of lay.bands) {
-        const band = sv('g', null, sv('rect', { class: 'fr-area-band', x: b.x, y: b.y, width: b.w, height: b.h, rx: 14 }), sv('text', { class: 'fr-area-name', x: b.x + 14, y: b.y + 20 }, b.title));
-        if (b.hue != null) tone(band, b.hue);
-        if (b.blurb) band.append(sv('text', { class: 'fr-area-blurb', x: b.x + 14, y: b.y + 34 }, wrap(plainOf(b.blurb), Math.floor(b.w / 6.1), 1)[0]));
-        layer.append(band);
-      }
-      const eg = sv('g', { 'aria-hidden': 'true' });
-      for (const e of links) {
-        const a = lay.pos.get(e.from);
-        const b = lay.pos.get(e.to);
-        if (!a || !b) continue;
-        const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
-        const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-        // Lines end exactly on the borders; an arrow head stops 1.5 units short so its tip touches the stroke.
-        const p = borderPoint(a, cb.x, cb.y, e.rel === 'equivalent' ? 1.5 : 0);
-        const q = borderPoint(b, ca.x, ca.y, e.rel === 'analogy' || e.rel === 'tree' ? 0 : 1.5);
-        const head = e.rel === 'analogy' || e.rel === 'tree' ? null : e.rel === 'would-imply' ? 'fr-m-would' : e.rel === 'implies' || e.rel === 'equivalent' ? 'fr-m-imp' : 'fr-m-thin';
-        const path = sv('path', { class: 'fr-edge', 'data-rel': e.rel, 'data-from': e.from, 'data-to': e.to, d: `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${q.x.toFixed(1)} ${q.y.toFixed(1)}`, 'marker-end': head ? `url(#${head})` : null, 'marker-start': e.rel === 'equivalent' ? 'url(#fr-m-imp)' : null });
-        eg.append(path);
-        edgeEls.push(path);
-      }
-      layer.append(eg);
-      for (const gr of groups) for (const n of gr.items) layer.append(drawNode(n, lay.pos.get(n.id)));
-      vp.setContent(lay.w, lay.h);
-      markSelection();
-    };
-    const fitAll = (animate) => {
-      const s = vp.size();
-      const inset = panelInset(s);
-      const room = s.w - inset.r;
-      const k = Math.min(1, (room - 12) / lay.w);
-      // Fit the width; a tall field starts at its top and is panned down.
-      if (lay.h * k <= s.h - inset.b) vp.fit({ x: 0, y: 0, w: lay.w, h: lay.h }, { pad: 6, maxK: 1, animate, inset });
-      else vp.set({ k, x: (room - lay.w * k) / 2, y: 6 }, { animate });
-    };
-    vp = createViewport(svg, layer, { reduced, maxK: 2.4, onTap: (target) => { const g = target.closest && target.closest('.fr-node'); if (g) select(g.dataset.id); } });
-    build();
-    fitAll(false);
-    const key = (e) => {
-      const g = e.target.closest && e.target.closest('.fr-node');
-      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.id); }
-      else if (e.key === 'Escape' && state.sel) closePanel();
-    };
-    svg.addEventListener('keydown', key);
-    zIn.addEventListener('click', () => vp.zoomBy(1.3));
-    zOut.addEventListener('click', () => vp.zoomBy(1 / 1.3));
-    zFit.addEventListener('click', () => fitAll(true));
-    let lastW = svg.clientWidth;
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-      const wNow = svg.clientWidth;
-      if (!wNow || wNow === lastW) return;
-      lastW = wNow;
-      if (cols(wNow) !== ncol) { build(); fitAll(false); } else vp.setContent(lay.w, lay.h);
-    }) : null;
-    if (ro) ro.observe(svg);
-    reveal = (id) => {
-      const b = lay.pos.get(id);
-      if (!b) return;
-      const inset = panelInset(vp.size());
-      vp.reveal({ x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 }, { inset, pad: 10, animate: true });
-    };
-    paintEdges = () => {
-      const sel = state.sel;
-      for (const p of edgeEls) {
-        const a = byId.get(p.dataset.from);
-        const b = byId.get(p.dataset.to);
-        const lit = state.follow ? true : sel && (p.dataset.from === sel || p.dataset.to === sel);
-        const offEdge = !shown(a) || !shown(b);
-        p.classList.toggle('is-lit', !!lit && !offEdge);
-        p.classList.toggle('is-dim', offEdge || (!!sel && !lit));
-      }
-    };
-    cleanupMap = () => { if (ro) ro.disconnect(); if (vp) vp.destroy(); vp = null; reveal = () => {}; paintEdges = () => {}; cleanupMap = () => {}; };
-    paintEdges();
-  }
-  let reveal = () => {};
-  let paintEdges = () => {};
-  // The part of the drawing an open panel covers: the right side on a wide screen, the lower part on a phone.
-  function panelInset(size) {
-    if (panel.hidden || !panel.isConnected) return { l: 0, t: 0, r: 0, b: 0 };
-    if (isPhone()) return { l: 0, t: 0, r: 0, b: Math.round(size.h * 0.62) };
-    const r = Math.min(400, size.w - 12);
-    return { l: 0, t: 0, r: size.w - r < 200 ? 0 : r, b: 0 };
-  }
-  function markSelection() {
-    const near = new Set();
-    if (state.sel && !state.follow) for (const e of [...(outE.get(state.sel) || []), ...(inE.get(state.sel) || [])]) { near.add(e.from); near.add(e.to); }
-    for (const g of view.querySelectorAll('.fr-node')) {
-      const n = byId.get(g.dataset.id);
-      g.classList.toggle('is-sel', g.dataset.id === state.sel);
-      g.classList.toggle('is-off', !shown(n));
-      g.classList.toggle('is-dim', !!state.sel && !state.follow && shown(n) && !near.has(n.id) && n.id !== state.sel);
-      g.setAttribute('aria-pressed', g.dataset.id === state.sel ? 'true' : 'false');
+  function faceOf(N) {
+    const n = N.data.n;
+    let b;
+    if (n.level === 0) {
+      const c = countsOf(results.filter((x) => x.field === n.field));
+      b = h('button', { type: 'button', class: 'fr-f fr-f-field', 'aria-label': `${n.name}: ${c.all} statements, ${c.gaps} gaps` }, h('b', null, n.name), h('span', null, `${c.all} statements`), h('span', { class: 'fr-f-gaps' }, mark('open'), `${c.gaps} ${c.gaps === 1 ? 'gap' : 'gaps'}`));
+    } else if (n.level === 1) {
+      const c = countsOf(inArea(n));
+      b = h('button', { type: 'button', class: 'fr-f fr-f-area', 'aria-label': `${n.name}: ${c.all} statements` }, h('b', null, n.name), h('span', null, `${c.all} statements${c.gaps ? `, ${c.gaps} ${c.gaps === 1 ? 'gap' : 'gaps'}` : ''}`));
+    } else {
+      const st = STATUS.get(n.status);
+      b = h('button', { type: 'button', class: 'fr-f fr-f-node', 'data-s': n.status, 'data-id': n.id, 'aria-label': `${n.name}. ${KIND_WORD[n.kind]}. ${st.label}. ${fieldById(n.field).name}.` }, mark(n.status), h('b', null, n.name), h('span', { class: 'fr-f-status' }, st.short));
     }
-    paintEdges();
+    b.addEventListener('click', (ev) => { if (ev.detail === 0) tapNode(N); });      // the keyboard; pointers go through the map
+    return b;
+  }
+  const hueTone = (hue) => `--fr-h:${hue};--tone:hsl(${hue} var(--fr-s) var(--fr-l))`;
+  const smallSide = () => { const s = map.frameSize(); return Math.min(s.w, s.h); };
+  let controls = null;
+  let pinnedIds = new Set();
+  const inset = () => {
+    const c = controls ? controls.inset() : { l: 0, t: 0, r: 0, b: 0 };
+    const s = map.frameSize();
+    if (panel.hidden) return c;
+    if (isPhone()) return { ...c, b: Math.round(s.h * 0.58) };
+    const r = Math.min(400, s.w - 12);
+    return { ...c, r: s.w - r < 260 ? 0 : r };
+  };
+  const map = createMap({
+    frame, root: { t: 'root' }, eager: 3, keep: 1,
+    id: (d) => (d.t === 'root' ? 'root' : d.n.id),
+    kids: (d) => (d.t === 'root' ? FIELDS.map((f) => ({ n: byId.get(f.id) })) : d.n.level === 0 ? (kids.get(d.n.id) || []).map((n) => ({ n })) : d.n.level === 1 ? inArea(d.n).map((n) => ({ n })) : []),
+    edges: links.map((e) => ({ from: e.from, to: e.to, kind: e.rel })), kinds: KINDS,
+    face: faceOf, faceR: (N) => (N.depth === 1 ? 150 : N.depth === 2 ? 96 : 60), briefAt: (N) => (N.depth === 1 ? 38 : N.depth === 2 ? 30 : 31),
+    pill: (N) => (N.depth <= 2 ? N.data.n.name : ''),
+    tone: (N) => (N.data.n.level <= 1 ? hueTone(fieldById(N.data.n.field).hue) : `--tone:var(${STATUS_TONE[N.data.n.status] || '--seam'})`),
+    cls: (N) => (N.data.n.level >= 2 ? `s-${N.data.n.status}` : ''),
+    // Fields keep a gap between them, so the lines from field to field can be seen; inside a field everything is packed.
+    arrange: (N, n) => (N.depth === 0 ? hexPack(n, { overlap: -0.2 }) : null),
+    openAt: (N) => (N.depth === 1 ? Math.max(30, 0.17 * smallSide() * N.kidR) : Math.max(24, 96 * N.kidR)),      // an area opens at about 96 px, however many statements it holds
+    edgeLabel: (list) => { const d = h('div', null); if (list.length === 1) { const e = links[list[0]]; d.textContent = e.rel === 'tree' ? 'a detail of' : REL.get(e.rel).label; } else d.textContent = `${list.length} links`; return d; },
+    // In the what-follows view the fields and areas that hold the chain stay open, however small, so the chain is seen whole.
+    pinned: (N) => !!state.follow && N.data.n.level <= 1 && pinnedIds.has(N.data.n.id),
+    draggable: (N) => N.depth >= 1,
+    reduced, inset, maxK: 40, storeKey: 'mv:frontier-places',
+    onTap: (N) => tapNode(N),
+    onEdge: (i) => { const e = links[i]; go({ field: byId.get(e.from).field, sel: e.from, follow: null }); },
+    onBundle: (list, a, b) => { status.textContent = `${list.length} links between ${a.data.n.name} and ${b.data.n.name}. Zoom in to see each one.`; map.flyBox([a, b], { fill: 0.86, inset: inset() }); },
+    onShown: (depth) => { if (controls) controls.shown(depth); },
+    onDrop: () => { if (controls) controls.tidy(); },
+  });
+  controls = mapControls(map, { levels: ['Fields', 'Areas', 'Statements'], reduced, say: (t) => { status.textContent = t; }, id: 'frontier', onAll: () => go({ field: null, sel: null, follow: null }) });
+  wrapEl.append(controls.el);
+  function tapNode(N) {
+    const n = N.data.n;
+    if (n.level === 0) go({ field: n.field, sel: null, follow: null });
+    else if (n.level === 1) { state.field = n.field; state.sel = null; state.follow = null; render({ fly: false }); setRoute(); map.flyNode(N, { fill: 0.9, inset: inset() }); }
+    else if (state.sel === n.id && !state.follow) closePanel();
+    else go({ field: n.field, sel: n.id, follow: state.follow });
+  }
+  on(frame, 'keydown', (e) => {
+    if (e.key === 'Escape' && state.sel) { closePanel(); e.preventDefault(); return; }
+    if (e.target !== frame) return;
+    if (e.key === '+' || e.key === '=') map.vp.zoomBy(1.35);
+    else if (e.key === '-' || e.key === '_') map.vp.zoomBy(1 / 1.35);
+    else if (e.key === '0') go({ field: null, sel: null, follow: null });
+    else if (e.key.startsWith('Arrow')) map.vp.panBy(e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0, e.key === 'ArrowUp' ? 60 : e.key === 'ArrowDown' ? -60 : 0);
+    else return;
+    e.preventDefault();
+  });
+  let lastSize = '';
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    const key = `${frame.clientWidth}x${frame.clientHeight}`;
+    if (key === lastSize || dead) return;
+    lastSize = key;
+    map.resize();
+    fly(false);
+  }) : null;
+  if (ro) ro.observe(frame);
+  cleanupMap = () => { if (ro) ro.disconnect(); controls.destroy(); map.destroy(); };
+
+  // What follows from a statement: breadth first along 'would-imply', 'implies' and 'equivalent' links, across every field.
+  function followLayers(start) {
+    const layers = [[start]];
+    const seen = new Set([start.id]);
+    for (let d = 0; d < 6 && layers[d].length; d++) {
+      const next = [];
+      for (const n of layers[d]) for (const { to } of followOut(n.id)) if (!seen.has(to)) { seen.add(to); next.push(byId.get(to)); }
+      if (!next.length) break;
+      layers.push(next);
+    }
+    return { layers, seen };
+  }
+  // Highlighting: the selection and its neighbours, or the chain that follows, and whatever the filter leaves.
+  function markSelection() {
+    const sel = state.sel;
+    const follow = state.follow ? followLayers(byId.get(state.follow)) : null;
+    const near = new Set();
+    const lit = new Set();
+    if (follow) links.forEach((e, i) => { if (FOLLOW_RELS.has(e.rel) && follow.seen.has(e.from) && follow.seen.has(e.to)) lit.add(i); });
+    else if (sel) for (const i of linksOf.get(sel) || []) { const e = links[i]; near.add(e.from); near.add(e.to); if (shown(byId.get(e.from)) && shown(byId.get(e.to))) lit.add(i); }
+    const bright = (n) => shown(n) && (follow ? follow.seen.has(n.id) : sel ? n.id === sel || near.has(n.id) : true);
+    const onIds = new Set();
+    for (const n of results) if (bright(n)) { onIds.add(n.id); onIds.add(n.field); for (let p = n.parent; p; p = byId.get(p).parent) onIds.add(p); }
+    pinnedIds = follow ? onIds : new Set();
+    const any = !!(sel || follow || state.filter.size);
+    map.mark({ any, isOn: (N) => onIds.has(N.data.n.id), sel, lit, ends: new Set(), edgeOn: (i) => !sel && !follow && shown(byId.get(links[i].from)) && shown(byId.get(links[i].to)) });
+  }
+  function fly(animate = true) {
+    const sel = state.sel ? map.node(state.sel) : null;
+    if (state.follow) { const { seen } = followLayers(byId.get(state.follow)); map.flyBox([...seen].map((id) => map.node(id)).filter(Boolean), { fill: 0.9, inset: inset(), animate, maxK: 62 / map.circleOf(map.node(state.follow)).r }); }
+    else if (sel) map.flyNode(sel, { rho: Math.max(50, Math.min(68, 0.15 * smallSide())), keep: [44, 90], inset: inset(), animate });
+    else if (state.field) map.flyNode(map.node(state.field), { fill: 0.92, inset: inset(), animate });
+    else map.fitAll({ inset: inset(), animate });
   }
   function select(id) {
     const n = byId.get(id);
     if (!n) return;
-    if (state.sel === id) { closePanel(); return; }
-    state.sel = id;
-    fillPanel(n);
-    markSelection();
-    reveal(id);
-    setRoute();
+    go({ field: n.field, sel: id, follow: state.follow });
   }
 
-  // ---- the three views
-  function fieldsView() {
+  // ---- what stands above and below the map in each view
+  const chip = (n) => { const b = h('button', { type: 'button', class: 'fr-gap' }, mark(n.status), n.name); b.addEventListener('click', () => { go({ field: n.field, sel: n.id, follow: state.follow }); wrapEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }); return h('li', null, b); };
+  function fieldsGrid() {
     const grid = h('div', { class: 'fr-grid' });
     for (const f of FIELDS) {
       const mine = results.filter((n) => n.field === f.id);
       const count = (s) => mine.filter((n) => n.status === s).length;
       const openBtn = h('button', { type: 'button', class: 'fr-card-open' }, h('b', null, f.name), h('span', null, f.blurb));
-      openBtn.addEventListener('click', () => go({ field: f.id, sel: null, follow: null }));
+      openBtn.addEventListener('click', () => { go({ field: f.id, sel: null, follow: null }); wrapEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); });
       const cells = h('div', { class: 'fr-cells', role: 'img', 'aria-label': STATUSES.filter((s) => count(s.id)).map((s) => `${count(s.id)} ${s.label.toLowerCase()}`).join(', ') },
         mine.map((n) => { const m = mark(n.status, shown(n) ? '' : 'is-off'); m.title = n.name; return m; }));
       const proved = count('proved') + count('proved-formalized');
@@ -603,67 +554,52 @@ export async function mount(el, ctx = {}) {
         h('p', { class: 'fr-count' }, h('b', null, String(mine.length)), ' statements: ', h('b', null, String(proved)), ' proved, ', h('b', null, String(gaps.length)), gaps.length === 1 ? ' gap' : ' gaps', contested ? `, ${contested} contested` : '', '.')), f.hue);
       if (state.filter.size) {
         const list = mine.filter(shown);
-        if (list.length) card.append(h('ul', { class: 'fr-gaps' }, list.map((n) => { const b = h('button', { type: 'button', class: 'fr-gap' }, mark(n.status), n.name); b.addEventListener('click', () => go({ field: f.id, sel: n.id, follow: null })); return h('li', null, b); })));
+        if (list.length) card.append(h('ul', { class: 'fr-gaps' }, list.map(chip)));
         else card.append(h('p', { class: 'fr-count' }, 'Nothing of that kind here.'));
       }
       grid.append(card);
     }
-    view.append(grid);
+    return grid;
   }
-  function fieldView(f) {
-    const back = h('button', { type: 'button', class: 'btn' }, '← All fields');
-    back.addEventListener('click', () => go({ field: null, sel: null, follow: null }));
-    view.append(tone(h('div', { class: 'fr-head' }, back, h('h2', null, f.name), rich(h('p', null), byId.get(f.id).blurb)), f.hue));
-    const groups = (kids.get(f.id) || []).map((a) => ({ title: a.name, blurb: a.blurb, items: (kids.get(a.id) || []).flatMap((n) => [n, ...(kids.get(n.id) || [])]) })).filter((g) => g.items.length);
-    const here = new Set(groups.flatMap((g) => g.items.map((n) => n.id)));
-    const links = [
-      ...edges.filter((e) => here.has(e.from) && here.has(e.to)),
-      ...groups.flatMap((g) => g.items.filter((n) => n.level === 3 && !edges.some((e) => (e.from === n.id && e.to === n.parent) || (e.to === n.id && e.from === n.parent))).map((n) => ({ from: n.parent, to: n.id, rel: 'tree' }))),
-    ];
-    drawMap(groups, links, f.hue);
-    const mine = results.filter((n) => n.field === f.id);
-    const gaps = mine.filter((n) => GAP_STATUSES.includes(n.status));
-    const contested = mine.filter((n) => n.status === 'disputed');
-    const chip = (n) => { const b = h('button', { type: 'button', class: 'fr-gap' }, mark(n.status), n.name); b.addEventListener('click', () => { select(n.id); view.querySelector('.fr-wrap').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }); return h('li', null, b); };
-    const under = h('section', { class: 'fr-under', 'aria-label': 'Gaps in this field' }, h('h3', null, gaps.length ? `Gaps in this field (${gaps.length})` : 'No open questions are listed for this field'));
-    if (gaps.length) under.append(h('p', null, 'Open problems and conjectures. Nobody knows a proof of these; some may be false.'), h('ul', { class: 'fr-gaps' }, gaps.map(chip)));
-    if (contested.length) under.append(h('h3', null, `Contested (${contested.length})`), h('p', null, 'A proof or a disproof has been claimed and is not confirmed, or experts disagree.'), h('ul', { class: 'fr-gaps' }, contested.map(chip)));
-    view.append(under);
-  }
-  function followView(start) {
-    const f = fieldById(start.field);
-    const unsettled = UNSETTLED.has(start.status);
-    const back = h('button', { type: 'button', class: 'btn' }, `← ${f.name}`);
-    back.addEventListener('click', () => go({ field: start.field, sel: start.id, follow: null }));
-    // Breadth first along 'would-imply', 'implies' and 'equivalent' links, across every field.
-    const layers = [[start]];
-    const seen = new Set([start.id]);
-    for (let d = 0; d < 6 && layers[d].length; d++) {
-      const next = [];
-      for (const n of layers[d]) for (const { to } of followOut(n.id)) if (!seen.has(to)) { seen.add(to); next.push(byId.get(to)); }
-      if (!next.length) break;
-      layers.push(next);
-    }
-    const links = edges.filter((e) => FOLLOW_RELS.has(e.rel) && seen.has(e.from) && seen.has(e.to));
-    view.append(tone(h('div', { class: 'fr-head' }, back, h('h2', null, unsettled ? `If “${start.name}” were true` : `What follows from “${start.name}”`),
-      h('p', null, unsettled
-        ? 'Nothing below is established by this map. Every arrow starts from a statement that is not proved; a box marked proved was proved another way.'
-        : 'Arrows are implications and equivalences. Read the status of the starting statement first: an arrow is only as strong as where it starts.')), f.hue));
-    const groups = layers.map((items, d) => ({ title: d === 0 ? 'Start here' : d === 1 ? (unsettled ? 'Would follow directly' : 'Follows directly') : `${d} steps on`, blurb: '', hue: f.hue, items }));
-    drawMap(groups, links, f.hue);
-  }
-
-  function render() {
-    cleanupMap();
-    view.replaceChildren();
-    panel.hidden = true;
+  function render({ fly: doFly = true, animate = true } = {}) {
     const sel = state.sel ? byId.get(state.sel) : null;
-    if (sel) fillPanel(sel);          // first, so the drawing is laid out in the room the panel leaves
-    if (state.follow) followView(byId.get(state.follow));
-    else if (state.field) fieldView(fieldById(state.field));
-    else fieldsView();
-    if (sel) { markSelection(); requestAnimationFrame(() => { if (!dead) reveal(sel.id); }); }
+    if (sel) fillPanel(sel); else panel.hidden = true;
+    head.replaceChildren();
+    under.replaceChildren();
+    head.removeAttribute('data-hue');
+    if (state.follow) {
+      const start = byId.get(state.follow);
+      const f = fieldById(start.field);
+      const unsettled = UNSETTLED.has(start.status);
+      const back = h('button', { type: 'button', class: 'btn' }, `← ${f.name}`);
+      back.addEventListener('click', () => go({ field: start.field, sel: start.id, follow: null }));
+      tone(head, f.hue);
+      head.append(back, h('h2', null, unsettled ? `If “${start.name}” were true` : `What follows from “${start.name}”`),
+        h('p', null, unsettled
+          ? 'Nothing lit here is established by this map. Every lit arrow starts from a statement that is not proved; a statement marked proved was proved another way.'
+          : 'The lit arrows are implications and equivalences. Read the status of the starting statement first: an arrow is only as strong as where it starts.'));
+      const { layers } = followLayers(start);
+      layers.forEach((items, d) => under.append(h('section', { class: 'fr-under' }, h('h3', null, d === 0 ? 'Start here' : d === 1 ? (unsettled ? 'Would follow directly' : 'Follows directly') : `${d} steps on`), h('ul', { class: 'fr-gaps' }, items.map(chip)))));
+    } else if (state.field) {
+      const f = fieldById(state.field);
+      const back = h('button', { type: 'button', class: 'btn' }, '← All fields');
+      back.addEventListener('click', () => go({ field: null, sel: null, follow: null }));
+      tone(head, f.hue);
+      head.append(back, h('h2', null, f.name), rich(h('p', null), byId.get(f.id).blurb));
+      const mine = results.filter((n) => n.field === f.id);
+      const gaps = mine.filter((n) => GAP_STATUSES.includes(n.status));
+      const contested = mine.filter((n) => n.status === 'disputed');
+      const sec = h('section', { class: 'fr-under', 'aria-label': 'Gaps in this field' }, h('h3', null, gaps.length ? `Gaps in this field (${gaps.length})` : 'No open questions are listed for this field'));
+      if (gaps.length) sec.append(h('p', null, 'Open problems and conjectures. Nobody knows a proof of these; some may be false.'), h('ul', { class: 'fr-gaps' }, gaps.map(chip)));
+      if (contested.length) sec.append(h('h3', null, `Contested (${contested.length})`), h('p', null, 'A proof or a disproof has been claimed and is not confirmed, or experts disagree.'), h('ul', { class: 'fr-gaps' }, contested.map(chip)));
+      under.append(sec);
+    } else {
+      head.append(h('p', null, 'Seventeen fields. A line between two fields stands for the links between their statements; the number says how many. Tap a field, or zoom in.'));
+      under.append(fieldsGrid());
+    }
+    markSelection();
     paintFilter();
+    if (doFly) fly(animate);
   }
   function paintFilter() {
     const g = gapsOn();
@@ -672,24 +608,20 @@ export async function mount(el, ctx = {}) {
     keyBtns.forEach((b) => b.setAttribute('aria-pressed', state.filter.has(b.dataset.s) ? 'true' : 'false'));
     root.dataset.filter = state.filter.size ? 'on' : 'off';
   }
-  // The filter changed: the field grid is rebuilt (its lists change); a drawing only re-marks its boxes.
+  // The filter changed: the lists under the map change, the map only re-marks what it draws.
   function refresh() {
-    if (!state.field) render(); else { markSelection(); paintFilter(); }
+    render({ fly: false });
     setRoute();
     status.textContent = state.filter.size ? `Showing only: ${STATUSES.filter((s) => state.filter.has(s.id)).map((s) => s.label.toLowerCase()).join(', ')}.` : 'Showing everything.';
   }
   function go(next) {
-    const sameView = next.field === state.field && !next.follow && !state.follow;
     Object.assign(state, next);
-    if (sameView && state.field && state.sel && view.querySelector(`.fr-node[data-id="${state.sel}"]`)) { const id = state.sel; state.sel = null; select(id); return; }
     render();
     setRoute();
-    const wrapEl = view.querySelector('.fr-wrap');
-    if (next.sel && wrapEl) wrapEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-    else window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  render();
+  lastSize = `${frame.clientWidth}x${frame.clientHeight}`;
+  render({ animate: false });
   setRoute();
   return unmount;
 }

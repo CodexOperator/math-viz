@@ -425,8 +425,10 @@ export function mount(el, ctx) {
   // ---------------------------------------------------------------- the map
   const inset = () => {
     const l = isPhone() ? 0 : lodBox.offsetWidth + 14;   // the Detail slider sits over the left edge
+    // On a phone the slider, the zoom buttons and the picture buttons sit over the left edge and the top.
+    if (isPhone()) return { l: 50, t: 56, r: 6, b: panel.hidden ? 34 : Math.min(panel.offsetHeight, frame.clientHeight * 0.54) };
     if (panel.hidden) return { l, t: 0, r: 0, b: 0 };
-    return isPhone() ? { l: 0, t: 0, r: 0, b: Math.min(panel.offsetHeight, frame.clientHeight * 0.54) } : { l, t: 0, r: panel.offsetWidth + 12, b: 0 };
+    return { l, t: 0, r: panel.offsetWidth + 12, b: 0 };
   };
   const small = () => { const s = map.frameSize(); return Math.min(s.w, s.h); };
   function showLevel(level) {
