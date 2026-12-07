@@ -150,9 +150,13 @@ const CSS = `
   .flow-caption span { font-size: 0.8rem; }
   .flow-modes { top: 6rem; }
   .flow-dock, .flow-modes { left: 0.3rem; }
-  .flow-dock { right: 0.3rem; bottom: 0.3rem; gap: 0.2rem; }
+  .flow-dock { right: 0.3rem; bottom: 0.3rem; }
   .flow-side { right: 0.3rem; }
-  .flow-dock .flow-tool { padding: 0 0.18rem; }
+  .flow-dock { gap: 0; }
+  .flow-dock > * + * { margin-left: -1.5px; }
+  .flow-dock .fd-dial { margin-left: 0.2rem; }
+  .flow-dock .flow-tool { padding: 0 0.18rem; position: relative; }
+  .flow-dock .flow-tool[aria-pressed="true"], .flow-dock .flow-tool:focus-visible { z-index: 1; }
 }
 `;
 
