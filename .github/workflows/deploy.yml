@@ -11,6 +11,9 @@
 #    CLOUDFLARE_PRODUCTION_BRANCH (default main; set it to the project's production branch).
 #    Without the secrets the step is skipped and the run still passes.
 #
+# Every deploy gets its own folder for the code, b/<commit>/, and index.html loads everything from it, so a visitor
+# never runs modules from two deploys at once (see the "Stamp the build" step and tools/stamp-build.mjs).
+#
 # Not deployed: .github/, tools/ (build and check scripts), docs/, the account service's server code
 # (functions/, migrations/, tests/, wrangler.jsonc: GitHub Pages cannot run it) and README.md.
 name: Deploy site
@@ -48,12 +51,27 @@ jobs:
           ref: gh-pages
           path: out
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Build the site folder
         run: |
           mkdir -p site
           rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'functions/' --exclude 'migrations/' --exclude 'tests/' --exclude 'wrangler.jsonc' --exclude 'README.md' src/ site/
           touch site/.nojekyll
-          printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/version.json
+
+      # One page, one build. The code folders are copied into site/b/<commit>/ and index.html is pointed there, so a
+      # browser can never run an old module under a new one, whatever its cache holds (tools/stamp-build.mjs says
+      # how). The builds published now (out/b/) are carried over, so a page opened before this deploy keeps finding
+      # its own files; the four newest are kept. The stamp also writes site/version.json.
+      # The check runs first, on a copy: if any import would not resolve inside the build folder, nothing is published.
+      - name: Check the stamp
+        run: node src/tools/check-build.mjs --quiet
+
+      - name: Stamp the build
+        run: node src/tools/stamp-build.mjs site --id "${GITHUB_SHA::7}" --keep 4 --previous out/b
 
       - name: Commit and push to gh-pages
         run: |

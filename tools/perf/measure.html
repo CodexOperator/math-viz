@@ -1,0 +1,178 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>First-load measurement</title>
+<!-- tools/perf/measure.html — first-load cost per route, in a real browser tab (no Playwright).
+     Serve the repo (python3 -m http.server 8164), open /tools/perf/measure.html, then in the console:
+       await measure()                                  // the default course routes, 3 runs each
+       await measure({ routes: ['t2/home'], runs: 5, base: '/' })
+     Each route is loaded as a fresh document in the frame below. Reported per route:
+       ready     ms from the frame's navigation start to data-state="ready" on #view (median of the runs)
+       req / kb  requests and bytes as served (decoded body, fonts left out) up to "ready"; reqAll / kbAll after a settle
+       gz        the same files after gzip (GitHub Pages and Cloudflare compress; a local server does not)
+       data      files and bytes under js/data/ among them
+     `base` is the site root to load ('/' for the repo, or a stamped copy). The tab must be in front. -->
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+  #out { padding: 8px 12px; white-space: pre; font: 12px/1.35 ui-monospace, monospace; max-height: 34vh; overflow: auto; }
+  iframe { width: 100%; height: 64vh; border: 0; border-top: 1px solid #999; }
+</style>
+<div id="out">Run  await measure()  in the console.</div>
+<iframe id="frame" title="The page being measured"></iframe>
+<script>
+  const ROUTES = ['t1/home', 't1/roots', 't2/home', 't2/series', 't2/cif', 't2/tricks', 't2/procedures', 't2/proofs', 't2/bank', 't2/guide',
+    'all/home', 'all/tricks', 'all/procedures', 'all/bank', 'all/guide', 'rh/home'];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const gzCache = new Map();
+  // Sizes come from our own fetch of each file, not from resource timing: a memory-cached entry reports 0 bytes there.
+  async function sizes(url) {
+    if (gzCache.has(url)) return gzCache.get(url);
+    let out = { raw: 0, gz: 0 };
+    try {
+      const buf = await (await fetch(url, { cache: 'force-cache' })).arrayBuffer();
+      const gz = await new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+      out = { raw: buf.byteLength, gz: gz.byteLength };
+    } catch { /* leave zeros */ }
+    gzCache.set(url, out);
+    return out;
+  }
+  async function loadOnce(base, route, n, settle = 700) {
+    const frame = document.getElementById('frame');
+    frame.src = 'about:blank';
+    await sleep(60);
+    const url = `${base}?m=${Date.now()}-${n}#${route}`;
+    frame.src = url;
+    const t0 = performance.now();
+    let win = null; let ready = null; let state = null;
+    while (performance.now() - t0 < 20000) {
+      try {
+        win = frame.contentWindow;
+        const v = win.document.getElementById('view');
+        if (win.location.href !== 'about:blank' && v && ['ready', 'error', 'nosuchplace'].includes(v.dataset.state)) { ready = win.performance.now(); state = v.dataset.state; break; }
+      } catch { /* not there yet */ }
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    if (ready == null) return { state: 'timeout' };
+    // Fonts are left out: which KaTeX fonts a page fetches, and when, depends on what is on screen at that moment.
+    const pick = () => win.performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin) && !/\.woff2?(?:\?|$)/.test(e.name))
+      .map((e) => ({ url: e.name.split('?')[0], end: e.responseEnd, size: e.decodedBodySize || e.encodedBodySize || 0 }));
+    const early = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick().filter((e) => e.end <= ready + 1)];
+    await sleep(settle);
+    const all = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick()];
+    const doc = win.performance.getEntriesByType('navigation')[0];
+    return { state, ready, early, all, docSize: doc ? doc.decodedBodySize : 0, errors: win.document.querySelectorAll('[data-station-error],[data-boot-error]').length };
+  }
+  async function sum(list) {
+    const seen = new Set(list.map((e) => e.url));
+    let kb = 0; let gz = 0; let dataN = 0; let dataKb = 0;
+    for (const u of seen) {
+      const s = await sizes(u);
+      kb += s.raw; gz += s.gz;
+      if (/\/js\/data\//.test(u)) { dataN++; dataKb += s.raw; }
+    }
+    return { n: seen.size, kb: Math.round(kb / 1024), gz: Math.round(gz / 1024), dataN, dataKb: Math.round(dataKb / 1024) };
+  }
+  window.measure = async function measure({ routes = ROUTES, runs = 3, base = '/', settle = 700 } = {}) {
+    window.__measure = null;
+    const out = document.getElementById('out');
+    const rows = [];
+    out.textContent = 'route            ready ms | to ready: req  kB  gz  data(files kB) | settled: req  kB  gz  data(files kB)\n';
+    for (const route of routes) {
+      const times = []; let last = null;
+      for (let i = 0; i < runs; i++) { const r = await loadOnce(base, route, i, settle); if (r.ready != null) { times.push(r.ready); last = r; } }
+      if (!last) { rows.push({ route, state: 'timeout' }); out.textContent += `${route.padEnd(16)} timeout\n`; continue; }
+      const a = await sum(last.early); const b = await sum(last.all);
+      const row = { route, state: last.state, errors: last.errors, ready: Math.round(median(times)), req: a.n, kb: a.kb, gz: a.gz, data: `${a.dataN}/${a.dataKb}`,
+        reqAll: b.n, kbAll: b.kb, gzAll: b.gz, dataAll: `${b.dataN}/${b.dataKb}` };
+      rows.push(row);
+      out.textContent += `${route.padEnd(16)} ${String(row.ready).padStart(7)}  | ${String(row.req).padStart(4)} ${String(row.kb).padStart(5)} ${String(row.gz).padStart(4)}  ${row.data.padStart(8)} | ${String(row.reqAll).padStart(4)} ${String(row.kbAll).padStart(5)} ${String(row.gzAll).padStart(4)}  ${row.dataAll.padStart(8)}  ${row.state}${row.errors ? ' ERRORS' : ''}\n`;
+    }
+    window.__measure = rows;
+    return rows.map((r) => `${r.route} ${r.state} ready=${r.ready} req=${r.req} kb=${r.kb} gz=${r.gz} data=${r.data} | all req=${r.reqAll} kb=${r.kbAll} gz=${r.gzAll} data=${r.dataAll}`).join('\n');
+  };
+
+  // await compare()   every station of the course focuses, drawn twice: once the way a visitor gets it (only the data
+  // groups its plan names, js/data/plan.js) and once more in the same page after every group was loaded. The text of
+  // the two pages must be the same: a difference means the plan left out something the page shows.
+  // Also collected per route: console errors and warnings, failed requests, lookups that missed while a group was absent.
+  window.compare = async function compare({ foci = ['t1', 't2', 'all'], extra = ['t2/tricks-ml', 't2/procedures-ratio-test', 't2/proofs', 't2/guide', 't1/problem-hw-1-2-4a', 't1/problem-1-4-2', 't1/topic-T2-4',
+    'all/bank-t1-1-4-2', 't2/tricks-rh-mirror', 'rh/home', 'rh/tricks', 'rh/proofs', 'rh/guide', 'rh/rh-zeta'], routes = null, base = '/', settle = 900 } = {}) {
+    window.__compare = null;
+    const out = document.getElementById('out');
+    const frame = document.getElementById('frame');
+    if (!routes) {
+      const f = await import(`${base}js/data/focus.js`);
+      routes = [];
+      for (const id of foci) for (const st of f.focusStations(id)) routes.push(`${id}/${st}`);
+      routes.push(...extra);
+    }
+    const norm = (t) => t.replace(/\s+/g, ' ').trim();
+    const waitReady = async (win, max = 20000) => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < max) {
+        try { const v = win.document.getElementById('view'); if (v && ['ready', 'error', 'nosuchplace'].includes(v.dataset.state)) return v.dataset.state; } catch { /* loading */ }
+        await sleep(25);
+      }
+      return 'timeout';
+    };
+    const rows = [];
+    out.textContent = `comparing ${routes.length} routes\n`;
+    let n = 0;
+    for (const route of routes) {
+      frame.src = 'about:blank';
+      await sleep(40);
+      frame.src = `${base}?c=${Date.now()}-${n++}#${route}`;
+      const log = [];
+      let hooked = false;
+      const hook = () => {
+        try {
+          const win = frame.contentWindow;
+          if (hooked || !win || win.location.href === 'about:blank') return;
+          hooked = true;
+          for (const kind of ['error', 'warn']) { const native = win.console[kind].bind(win.console); win.console[kind] = (...a) => { log.push(`console.${kind}: ${a.map((x) => (x && x.message) || String(x)).join(' ').slice(0, 200)}`); native(...a); }; }
+          win.addEventListener('error', (e) => log.push(`error: ${e.target && e.target !== win ? (e.target.src || e.target.href || e.target.tagName) : e.message}`), true);
+          win.addEventListener('unhandledrejection', (e) => log.push(`rejection: ${String(e.reason && e.reason.message ? e.reason.message : e.reason).slice(0, 200)}`));
+        } catch { /* not yet */ }
+      };
+      const t0 = performance.now();
+      while (!hooked && performance.now() - t0 < 5000) { hook(); await sleep(2); }
+      const win = frame.contentWindow;
+      const state1 = await waitReady(win);
+      // Settled: the late parts are in (the homework fold, the Watch panel) and no picture is still loading.
+      const settled = async () => {
+        await sleep(settle);
+        const t0 = performance.now();
+        while (performance.now() - t0 < 6000 && /Loading the picture|Loading\.\.\./.test(win.document.getElementById('view').textContent)) await sleep(100);
+      };
+      await settled();
+      const view = win.document.getElementById('view');
+      const text1 = norm(view.textContent);
+      const data = await win.eval(`import('${base}js/data/index.js')`).catch(() => null);
+      const dataFiles = win.performance.getEntriesByType('resource').filter((e) => /\/js\/data\//.test(e.name)).length;
+      const groups = data ? ['t2p', 't1', 'guide', 'rh'].filter((g) => data.hasData(g)).join('+') || 'core' : '';
+      // A lookup that missed on the plan and hits once everything is loaded is a real gap.
+      let gaps = [];
+      let text2 = text1; let state2 = state1;
+      if (data) {
+        const missed = data.dataMisses();
+        await data.ensureData('all');
+        gaps = missed.filter((m) => { const i = m.indexOf(':'); return !!data.get(m.slice(0, i), m.slice(i + 1)); });
+        await win.__mv.app.render();
+        state2 = await waitReady(win);
+        await settled();
+        text2 = norm(win.document.getElementById('view').textContent);
+      }
+      const failed = win.performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => `http ${e.responseStatus} ${e.name.replace(location.origin, '')}`);
+      let diffAt = -1;
+      if (text1 !== text2) { diffAt = 0; while (diffAt < text1.length && text1[diffAt] === text2[diffAt]) diffAt++; }
+      const row = { route, state: state1, state2, groups, dataFiles, chars: text1.length, chars2: text2.length, same: text1 === text2, gaps, log: [...log, ...failed],
+        diff: diffAt < 0 ? null : { at: diffAt, lazy: text1.slice(Math.max(0, diffAt - 60), diffAt + 100), full: text2.slice(Math.max(0, diffAt - 60), diffAt + 100) } };
+      rows.push(row);
+      out.textContent += `${route.padEnd(26)} ${state1.padEnd(6)} ${String(row.chars).padStart(7)} chars  data ${groups.padEnd(10)} ${row.same ? 'same' : 'DIFFERENT'}${gaps.length ? ` GAPS ${gaps.length}` : ''}${row.log.length ? ` LOG ${row.log.length}` : ''}\n`;
+      out.scrollTop = out.scrollHeight;
+    }
+    window.__compare = rows;
+    const bad = rows.filter((r) => !r.same || r.gaps.length || r.log.length || r.state !== 'ready');
+    return `${rows.length} routes, ${bad.length} to look at\n` + bad.map((r) => JSON.stringify(r).slice(0, 900)).join('\n');
+  };
+</script>
