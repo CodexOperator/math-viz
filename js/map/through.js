@@ -70,12 +70,17 @@ export function arrive(map, { reduced = () => false, frame = null } = {}) {
   if (frame) frame.style.opacity = '0';
   // Wait until the station has put the camera where its route says (the pose holds still for a few frames), then
   // start close in and rise to that place. The picture stays hidden while it settles: a few frames, no more.
-  let last = '', still = 0, n = 0;
+  // If the station is already flying the camera somewhere (it opened on a form, say), that flight is the arrival:
+  // show the picture at once and leave the camera alone.
+  let last = '', still = 0, moving = 0, n = 0;
+  const show = () => { if (frame) { frame.style.transition = `opacity ${SHOW_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, SHOW_MS + 40); } };
   const step = () => {
     const p = map.pose();
     const key = `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.k.toFixed(4)}`;
     still = key === last ? still + 1 : 0;
+    moving = last && key !== last ? moving + 1 : 0;
     last = key;
+    if (moving >= 3) { show(); return; }
     if (still < STILL && ++n < 45) { raf(step); return; }
     map.setPose({ x: p.x, y: p.y, k: p.k * 3.2 });
     if (frame) { frame.style.transition = `opacity ${SHOW_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, SHOW_MS + 40); }
