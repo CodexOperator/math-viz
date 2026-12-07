@@ -21,23 +21,22 @@ const PHONE = '(max-width: 47.99rem)';
 const CSS = `
 .mc{position:absolute;inset:0;pointer-events:none;z-index:6}
 .mc>*{pointer-events:auto}
-.mc-lod{position:absolute;left:.6rem;top:.6rem;display:grid;justify-items:center;gap:.3rem;padding:.4rem .25rem;border:1px solid var(--border-strong);border-radius:999px;
+.mc-lod{position:absolute;left:.6rem;top:.6rem;max-height:calc(100% - 4.6rem);display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.4rem .25rem;border:1px solid var(--border-strong);border-radius:999px;
   background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:var(--shadow)}
-.mc-lod-name{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .72rem/1 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);min-height:4.4rem;text-align:center}
-.mc-lod-range{writing-mode:vertical-lr;direction:rtl;width:1.9rem;height:6.5rem;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:none}
+.mc-lod-name{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .72rem/1 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);min-height:4.4rem;text-align:center;flex:none}
+.mc-lod .mc-btn{flex:none}
+.mc-lod-range{writing-mode:vertical-lr;direction:rtl;width:1.9rem;height:6.5rem;min-height:2.5rem;flex:0 1 6.5rem;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:none}
 .mc-btn{min-width:2.6rem;min-height:2.6rem;padding:0 .6rem;border:1px solid var(--border-strong);border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--text);font:600 .82rem/1 var(--font);cursor:pointer}
 .mc-btn:hover{background:var(--surface-2)}
 .mc-btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent)}
 .mc-btn[hidden]{display:none}
 .mc-zoom{position:absolute;left:.6rem;bottom:.6rem;display:flex;flex-wrap:wrap;gap:.3rem;max-width:calc(100% - 1.2rem)}
 .mc-zoom .mc-btn{border-radius:var(--radius-sm);font-size:1rem}
-.mc-row{position:absolute;left:.6rem;bottom:3.6rem;display:flex;gap:.3rem}
 @media ${PHONE}{
   .mc-btn{min-width:var(--tap);min-height:var(--tap)}
-  .mc-lod{left:.4rem;top:.5rem}
+  .mc-lod{left:.4rem;top:.5rem;max-height:calc(100% - 1rem)}
   .mc-lod-range{height:5.5rem}
   .mc-zoom{left:auto;right:.5rem;top:.5rem;bottom:auto;justify-content:flex-end}
-  .mc-row{left:auto;right:.5rem;top:calc(.5rem + var(--tap) + .35rem);bottom:auto;flex-direction:column;align-items:flex-end}
 }
 `;
 
@@ -54,9 +53,8 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const auto = h('button', { type: 'button', class: 'mc-btn', id: `${id}-lod-auto`, 'aria-pressed': 'true', title: 'Let the zoom choose the detail' }, 'Auto');
   const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D') : null;
   const lod = h('div', { class: 'mc-lod', role: 'group', 'aria-label': 'Detail' }, name, range, auto);
-  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom' }, zIn, zOut, zFit, zTidy);
-  const row = h('div', { class: 'mc-row', role: 'group', 'aria-label': 'Picture' }, d3Btn, extra);
-  const el = h('div', { class: 'mc' }, lod, zoom, row);
+  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, extra);
+  const el = h('div', { class: 'mc' }, lod, zoom);
 
   const show = (level) => {
     range.value = String(level);

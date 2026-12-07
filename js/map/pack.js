@@ -13,6 +13,9 @@
 //   ringPack(n, gap)           a wheel: one hub and n - 1 equal circles round it, `gap` apart (0: touching). The hub
 //                              fills the hole less the gap, so it is the largest circle when n - 1 > 6.
 //       -> { pts: [{ x, y, r }], R }        r in the same units (the ring circles have r = 1)
+//   stripPack(n, perRow)       rows of a hexagonal lattice filled bottom to top, left to right: for children that are a
+//                              ladder (levels), packed like racked balls but still in order
+//       -> { pts: [{ x, y }], R }
 //   hug(kids, R)               the radius of the outline that hugs circles [{ x, y, r }] about the origin, never less than R
 //   SPACING(overlap)           the distance between neighbours
 const TAU = 2 * Math.PI;
@@ -25,8 +28,7 @@ const byDistance = (a, b) => (Math.abs(a.d - b.d) > 1e-7 ? a.d - b.d : (a.z || 0
 
 // Move a chosen group so the smallest circle (or ball) that holds it is centred on the origin, and list it again from
 // the middle outwards. A group that is not a full ring (five of the flower's seven, say) would otherwise sit off-centre.
-function recentre(pts) {
-  if (!pts.length) return { pts, R: 0 };
+function middle(pts) {
   let cx = 0; let cy = 0; let cz = 0;
   for (const p of pts) { cx += p.x; cy += p.y; cz += p.z || 0; }
   cx /= pts.length; cy /= pts.length; cz /= pts.length;
@@ -44,8 +46,12 @@ function recentre(pts) {
   for (const p of touch) { mx += p.x / touch.length; my += p.y / touch.length; mz += (p.z || 0) / touch.length; }
   if (far(mx, my, mz) <= r0 + 1e-9) { cx = mx; cy = my; cz = mz; }
   const snap = (v) => (Math.abs(v) < 1e-9 ? 0 : v);
-  cx = snap(cx); cy = snap(cy); cz = snap(cz);
-  const out = pts.map((p) => { const q = { x: p.x - cx, y: p.y - cy }; if (p.z !== undefined) q.z = p.z - cz; q.d = Math.hypot(q.x, q.y, q.z || 0); return q; }).sort(byDistance);
+  return { x: snap(cx), y: snap(cy), z: snap(cz) };
+}
+function recentre(pts) {
+  if (!pts.length) return { pts, R: 0 };
+  const c = middle(pts);
+  const out = pts.map((p) => { const q = { x: p.x - c.x, y: p.y - c.y }; if (p.z !== undefined) q.z = p.z - c.z; q.d = Math.hypot(q.x, q.y, q.z || 0); return q; }).sort(byDistance);
   const R = out[out.length - 1].d + 1;
   for (const q of out) delete q.d;
   return { pts: out, R };
@@ -107,6 +113,24 @@ export function ringPack(n, gap = 0) {
   const pts = [{ x: 0, y: 0, r: Math.max(1, ring - 1 - gap) }];
   for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + (i * TAU) / m; pts.push({ x: ring * Math.cos(a), y: ring * Math.sin(a), r: 1 }); }
   return { pts, R: ring + 1 };
+}
+
+// Rows of a hexagonal lattice, filled from the bottom row up and left to right: perRow, perRow - 1, perRow, ...
+// Children keep their order as a ladder (the first at the bottom left), yet sit as tightly as racked balls.
+export function stripPack(n, perRow = 4, { overlap = 0.06 } = {}) {
+  n = Math.max(0, Math.floor(n));
+  perRow = Math.max(2, Math.floor(perRow));
+  const s = SPACING(overlap);
+  const pts = [];
+  for (let row = 0; pts.length < n; row++) {
+    const len = row % 2 ? perRow - 1 : perRow;
+    for (let i = 0; i < len && pts.length < n; i++) pts.push({ x: s * (i - (len - 1) / 2), y: (-row * s * Math.sqrt(3)) / 2 });
+  }
+  if (!n) return { pts, R: 0 };
+  // Centre the smallest circle that holds them, without changing the order.
+  const c = middle(pts);
+  const out = pts.map((q) => ({ x: q.x - c.x, y: q.y - c.y }));
+  return { pts: out, R: Math.max(...out.map((q) => Math.hypot(q.x, q.y))) + 1 };
 }
 
 export function hug(kids, R = 0) {

@@ -45,6 +45,7 @@
 //   map.set3d(on) · map.is3d() · map.cam    the 3D projection; cam = { yaw, pitch, toYaw, toPitch }
 //   map.pose() / map.setPose(p)             the camera as { x, y, k, yaw, pitch } (x, y: map point at the frame's middle)
 //   map.relayout()                          the arrangement changed (layout swapped, frame resized): place things again
+//   map.refresh()                           nodes look different now (a lens changed): rebuild colours and faces
 //   map.tidy() · map.moved()                forget dragged places · has anything been dragged?
 //   map.units() -> [{ N, shape }]           what is drawn as a unit right now (for a station's own overlays)
 //   map.bundles() -> [{ a, b, n, edges }]   the lines as drawn right now
@@ -683,6 +684,16 @@ export function createMap(spec) {
     setPose(z) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }); },
     relayout() { size(); for (const N of byId.values()) { if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; } loadPlaces(); invalidate(); },
     resize() { size(); vp.setContent(2 * R0, 2 * R0); invalidate(); },
+    // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.
+    refresh() {
+      for (const N of byId.values()) {
+        if (N.c) { N.c.remove(); N.c = null; N.cd = ''; N.ccls = ''; N.cop = ''; N.cLayer = null; }
+        if (N.face) { N.face.remove(); N.face = null; N.faceOn = false; N.fcls = ''; N.ft = ''; N.fop = ''; N.fz = ''; }
+        if (N.pill) { N.pill.remove(); N.pill = null; N.pillOn = false; N.pt = ''; }
+        N.toneCss = null; N.xcls = null;
+      }
+      invalidate();
+    },
     tidy() { for (const N of byId.values()) N.off = null; for (const N of byId.values()) if (N.kids) rehug(N); drop(); invalidate(); },
     units: () => unitList.map((N) => ({ N, shape: N.sh })),
     bundles: () => bundleList.filter((B) => B.layer).map((B) => ({ a: B.a, b: B.b, n: B.n, edges: [...B.fwd, ...B.back], lit: B.lit })),

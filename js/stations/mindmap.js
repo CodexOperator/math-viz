@@ -1,6 +1,8 @@
 // js/stations/mindmap.js — the mind-map: how every concept feeds the next (ARCHITECTURE 4.10, BRIEF item 6).
 // Owner: UI-C. Pieces: ../mindmap/graph.js (which concepts a focus draws), layout.js (deterministic layered layout),
 // viewport.js (pan, zoom, fly-to), contrasts.js (pairs that get mixed up), panel.js (side panel / bottom sheet).
+// Three views of the same concepts: Graph (the layered drawing below), Circles (../mindmap/circles.js: the shared map
+// engine of ../map/, with packed groups, bundled lines, a Detail slider and 3D) and List. The view used last is stored.
 // Routes: #<focus>/mindmap · #<focus>/mindmap-<conceptId> · #<focus>/mindmap-vs-<pairId> ·
 //         #<focus>/mindmap-<top>.to.<bottom>[.via.<firstNeed>][.at.<rung>]   (a traced chain)
 // Lenses (../mindmap/lenses.js): Ideas, Motion, Algebra. A route with a concept may end in ~motion or ~algebra;
@@ -15,6 +17,7 @@ import { createViewport } from '../mindmap/viewport.js';
 import { contrastsFor } from '../mindmap/contrasts.js';
 import { renderConcept, renderPair, renderEmpty, renderHidden, KIND_WORD } from '../mindmap/panel.js';
 import { CSS } from '../mindmap/style.js';
+import { createCircles } from '../mindmap/circles.js';
 import { onThemeChange } from '../core/theme.js';
 import { LENSES, isLens, splitLens, withLens, NODE_H_MOTION, POSTER, hasMoment, algebraOf, algebraFamilies, toneVar, createPosters, createLive, lensBlock } from '../mindmap/lenses.js';
 
@@ -151,7 +154,8 @@ export function mount(el, ctx) {
   const sheetBtn = h('button', { type: 'button', class: 'chip mm-tool', id: 'mindmap-sheet', 'aria-pressed': 'false', title: 'Light up what is on the professor’s Definitions and Theorems sheet' }, 'Sheet', h('span', { class: 'mm-tool-n' }, ` · ${sheetCount}`));
   const viewMap = h('button', { type: 'button', id: 'mindmap-view-map', 'aria-pressed': 'true', title: 'The dependency graph: drag, pinch, zoom' }, 'Graph');
   const viewList = h('button', { type: 'button', id: 'mindmap-view-list', 'aria-pressed': 'false', title: 'The same concepts as a plain list, level by level' }, 'List');
-  const viewSeg = h('div', { class: 'seg mm-view', id: 'mindmap-view', role: 'group', 'aria-label': 'Graph or list' }, viewMap, viewList);
+  const viewCircles = h('button', { type: 'button', id: 'mindmap-view-circles', 'aria-pressed': 'false', title: 'The same concepts as circles inside circles: zoom into a level to open it' }, 'Circles');
+  const viewSeg = h('div', { class: 'seg mm-view', id: 'mindmap-view', role: 'group', 'aria-label': 'Graph, circles or list' }, viewMap, viewCircles, viewList);
   const pairsBtn = h('button', { type: 'button', class: 'chip mm-tool mm-pairs-toggle', id: 'mindmap-pairs-toggle', 'aria-expanded': 'false', 'aria-controls': 'mindmap-pairs', title: 'Pairs that are easy to mix up' }, h('span', { class: 'mm-neq-mark', 'aria-hidden': 'true' }, '≠'), h('span', { class: 'mm-pairs-word' }, ' Mix-ups'));
   const bar = h('div', { class: 'mm-bar' }, h('div', { class: 'mm-search' }, search, results), viewSeg);
   // The lens switch: the same map read three ways.
@@ -201,7 +205,9 @@ export function mount(el, ctx) {
   const listHost = h('div', { class: 'mm-list', id: 'mindmap-list', hidden: true });
   const levelSel = h('select', { class: 'mm-level-select', id: 'mindmap-level-select', 'aria-label': 'Jump to a level' });
   const side = h('div', { class: 'mm-side' }, zoom, rail, levelSel, pairs.length ? pairsBtn : null);
-  const main = h('div', { class: 'mm-main' }, frame, listHost);
+  const circlesHost = h('div', { class: 'mm-circles', id: 'mindmap-circles', hidden: true });
+  let circles = null;
+  const main = h('div', { class: 'mm-main' }, frame, circlesHost, listHost);
   const stage = h('div', { class: 'mm-stage', 'data-view': 'map', 'data-focus': focus, 'data-panel': 'closed', 'data-lens': state.lens }, side, main, panel);
   live = createLive(frame, { reduced });
   off.push(() => live.destroy());
@@ -491,6 +497,7 @@ export function mount(el, ctx) {
     state.lens = lens;
     state.hover = null;
     paintLens();
+    if (circles) circles.setLens();
     if (reflow) {
       draw();
       const p = anchor ? state.lay.pos.get(anchor) : null;
@@ -547,6 +554,7 @@ export function mount(el, ctx) {
       });
       placeSteps();
     }
+    if (circles) circles.mark({ sel, anc, desc, path: tr ? tr.path : [], members, sheet: state.sheet });
     for (const link of gVs.children) link.classList.toggle('is-on', !!pair && link.getAttribute('data-pair') === pair.id);
     for (const [id, b] of pairBtns) b.setAttribute('aria-pressed', String(!!pair && pair.id === id));
     for (const b of listHost.querySelectorAll('[data-concept]')) {
@@ -631,6 +639,7 @@ export function mount(el, ctx) {
       else if (fly) vp.centerOn(p.cx, p.cy, { k: Math.max(vp.get().k, isPhone() ? LOD_NEAR : 0.95), inset: insets(), animate: true });
       else vp.reveal(p, { inset: insets(), pad: 18, animate: true });
     }
+    if (state.view === 'circles' && circles && !keepScroll) circles.fly(tr ? { path: tr.path } : { sel: id });
     if (focusPanel) { const t = panel.querySelector('#mindmap-panel-title'); if (t) t.focus({ preventScroll: true }); }
     placeLive();
   }
@@ -648,6 +657,7 @@ export function mount(el, ctx) {
     panel.scrollTop = 0;
     if (!quiet) setHash(`mindmap-vs-${pair.id}`);
     status.textContent = `Comparing ${pair.label}.`;
+    if (state.view === 'circles' && circles) circles.fly({ members: pair.members.map((m) => m.id) });
     const boxes = pair.members.map((m) => state.lay.pos.get(m.id)).filter(Boolean);
     if (state.view === 'map' && boxes.length) {
       const x0 = Math.min(...boxes.map((b) => b.x));
@@ -670,6 +680,7 @@ export function mount(el, ctx) {
   function showLevel(level) {
     const b = state.lay.bands.find((x) => x.level === level);
     if (!b) return;
+    if (state.view === 'circles') { if (circles) circles.fly({ level }); return; }
     if (state.view !== 'map') {
       scrollListTo(listHost.querySelector(`[data-level="${level}"]`), 'start');
       return;
@@ -901,6 +912,7 @@ export function mount(el, ctx) {
     sheetBtn.setAttribute('aria-pressed', String(state.sheet));
     svg.setAttribute('data-sheet', state.sheet ? 'on' : 'off');
     listHost.dataset.sheet = state.sheet ? 'on' : 'off';
+    if (circles) paintSelection();
   });
   function buildList() {
     listHost.replaceChildren();
@@ -929,15 +941,33 @@ export function mount(el, ctx) {
     }
   }
   function setView(view, persist = true) {
-    state.view = view === 'list' ? 'list' : 'map';
-    stage.dataset.view = state.view;
+    state.view = view === 'list' ? 'list' : view === 'circles' ? 'circles' : 'map';
+    // The stage's own styles know two layouts: the list, and a picture. Circles is a picture.
+    stage.dataset.view = state.view === 'list' ? 'list' : 'map';
+    stage.dataset.picture = state.view;
     viewMap.setAttribute('aria-pressed', String(state.view === 'map'));
     viewList.setAttribute('aria-pressed', String(state.view === 'list'));
+    viewCircles.setAttribute('aria-pressed', String(state.view === 'circles'));
     if (state.view === 'list' && !listHost.childElementCount) buildList();
     listHost.hidden = state.view !== 'list';
-    frame.hidden = state.view === 'list';
-    zoom.hidden = state.view === 'list';
+    frame.hidden = state.view !== 'map';
+    zoom.hidden = state.view !== 'map';
+    circlesHost.hidden = state.view !== 'circles';
+    if (state.view === 'circles' && !circles) {
+      circles = createCircles(circlesHost, {
+        graph, toneOf, posters, reduced, lens: () => state.lens,
+        // Only the phone sheet covers the picture; a docked panel has its own column.
+        inset: (elx) => { const out = { l: 0, t: 0, r: 0, b: 0 }; if (panel.hidden || !isPhone()) return out; const fr = elx.getBoundingClientRect(); out.b = Math.max(0, Math.min(fr.height - 80, fr.bottom - panel.getBoundingClientRect().top)); return out; },
+        onPick: (id) => select(id, { fly: true }),
+        say: (t) => { status.textContent = t; },
+      });
+    }
     paintSelection();
+    if (state.view === 'circles') {
+      const pair = state.pair ? pairs.find((p) => p.id === state.pair) : null;
+      const tr = state.trace;
+      requestAnimationFrame(() => safe(() => { circles.resize(); circles.fly(tr ? { path: tr.path, animate: false } : pair ? { members: pair.members.map((m) => m.id), animate: false } : { sel: state.sel, animate: false }); }));
+    }
     placeLive();
     if (state.lens === 'motion') requestPosters();
     if (state.view === 'map' && state.lay) {
@@ -962,6 +992,7 @@ export function mount(el, ctx) {
   }
   viewMap.addEventListener('click', () => setView('map'));
   viewList.addEventListener('click', () => setView('list'));
+  viewCircles.addEventListener('click', () => setView('circles'));
   levelSel.addEventListener('change', () => showLevel(Number(levelSel.value)));
   let listTick = 0;
   listHost.addEventListener('scroll', () => {
@@ -1076,9 +1107,9 @@ export function mount(el, ctx) {
   // Phones start in the list (readable at once); the graph is one tap away. A stored choice wins.
   let storedView = null;
   try { storedView = ctx.store.get('mindmap.view', null); } catch { storedView = null; }
-  if (storedView !== 'map' && storedView !== 'list') storedView = isPhone() ? 'list' : 'map';
+  if (storedView !== 'map' && storedView !== 'list' && storedView !== 'circles') storedView = isPhone() ? 'list' : 'map';
   state.viewed = storedView === 'map';
-  if (storedView === 'list') setView('list', false);
+  if (storedView !== 'map') setView(storedView, false);
 
   const mem = memory.get(focus);
   const sameFrame = mem && mem.perRow === state.perRow && (mem.lens || 'ideas') === state.lens && Math.abs(mem.w - vp.size().w) < 2 && Math.abs(mem.h - vp.size().h) < 2;
@@ -1133,6 +1164,7 @@ export function mount(el, ctx) {
 
   return () => {
     if (panelBlock) { safe(() => panelBlock.destroy()); panelBlock = null; }
+    if (circles) { safe(() => circles.destroy()); circles = null; }
     if (ro) ro.disconnect();
     svg.removeEventListener('keydown', onKey);
     stage.removeEventListener('click', onLink);
