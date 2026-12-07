@@ -12,7 +12,7 @@ What the site gets wrong when it is run, as opposed to read. Done on 2026-12-07 
 | Every station, every focus, desktop, standard mode, light | `tools/audit/inpage.js` | **the owner's Chrome 158, real GPU** | 139 routes, 0 console errors, 0 warnings, 0 unhandled rejections, 0 failed requests |
 | Same, rich mode, WebGPU, dark | `tools/audit/inpage.js` | **real Chrome, real WebGPU** | 139 routes, 0 / 0 / 0 / 0 |
 | Same, rich mode, `?gpu=webgl2`, light | `tools/audit/inpage.js` | **real Chrome, real WebGL2** | 139 routes, 0 / 0 / 0 / 0 |
-| Same, `?gpu=none`, dark | `tools/audit/inpage.js` | **real Chrome** | see "Real Chrome runs" below |
+| Same, `?gpu=none`, dark | `tools/audit/inpage.js` | **real Chrome** | 139 routes, 0 / 0 / 0 / 0 |
 | Phone (390 by 844, touch), standard light and dark, rich, `?gpu=webgl2`, `?gpu=none` | `tools/audit/sweep.cjs` | Playwright shim (headless Chromium) | 0 site errors; one headless-only GPU crash, below |
 | Desktop standard light and dark, with a Tab-key walk | `tools/audit/sweep.cjs --tab` | Playwright shim | 0 site errors, 0 focus traps |
 | Leaks: every station mounted and unmounted 10 times | `tools/audit/leaks.cjs` | Playwright shim (needs CDP for a forced GC and listener counts) | nothing grows |
@@ -113,7 +113,7 @@ None of these was changed in this audit: each is a visible design change and the
 | desktop, light | standard | 139 | 0 | 0 | 0 | 0 | 90, 7.5 s, 267 ms (`t1/staircase`) | 75 |
 | desktop, dark | rich / WebGPU | 139 | 0 | 0 | 0 | 0 | 30, 2.4 s, 131 ms (`algebra-morph.geo-sum`) | 37 |
 | desktop, light | rich / WebGL2 (`?gpu=webgl2`) | 139 | 0 | 0 | 0 | 0 | 60, 5.6 s, 354 ms (`all/guide`) | 75 |
-| desktop, dark | `?gpu=none` | RUN4 |
+| desktop, dark | standard, `?gpu=none` (no backend) | 139 | 0 | 0 | 0 | 0 | 70, 6.3 s, 434 ms (`all/guide`) | 95 |
 
 Long tasks are main-thread blocks over 50 ms while a route mounts. The worst mounts are the Study Guide (`all/guide`, up to 354 ms in one block, 844 ms in all), the flow station on ζ (`rh/flow-zeta`, 651 ms in nine blocks), the staircase (267 ms) and the Mapping Lab (206 ms).
 

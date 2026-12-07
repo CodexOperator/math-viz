@@ -39,7 +39,7 @@ Status: **fixed** means fixed on `agent/audit` (commit in brackets). **open** me
 | 16 | Med | `js/stations/algebra.js:1276-1284` | Algebra Map: cards are not in the route; a line with no morph is written as its `from` form. | owner (B6) |
 | 17 | Med, unverified | `js/mindmap/viewport.js:195-198` | Map viewport: no `lostpointercapture` listener; a touch that ends with no up or cancel leaves a ghost pointer and every later drag reads as a pinch. | owner (B4) |
 | 18 | Med | `js/core/sound.js:191-194` | Sound: the audio context is never suspended when sound is switched off, so the audio thread runs for the rest of the visit. | owner (A11) |
-| 19 | Med | `js/core/domaincolor.js:390-403` | Rich mode: the colour drift loop asked for every frame while its canvas was off screen. | **fixed** (see performance.md): it now looks four times a second while out of sight, and stops when reduced motion is turned on |
+| 19 | Med | `js/core/domaincolor.js:390-403` | Rich mode: the colour drift loop asked for every frame while its canvas was off screen. | **fixed** (`2e5085b`): it now looks four times a second while out of sight, and stops when reduced motion is turned on |
 | 20 | Low | `js/gpu/shared.js:30, 65`, `js/gpu/view.js:70-74` | A GPU loss while a view is being built left a dead shared view; rich mode then drew on the CPU for the visit with no message. | **fixed** (`10b4bb1`) |
 | 21 | Low | `js/core/step-extras.js:77-87` | A player that finished loading after its card left the page was never cleaned up. | **fixed** (`077dcf7`) |
 | 22 | Low | `js/motion/index.js:250`, `:175-178`, `:314` | Moment player: a scrub during the end hold snapped back; `aria-valuetext` was rewritten every frame. | **fixed** (`077dcf7`) |
