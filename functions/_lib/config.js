@@ -38,18 +38,39 @@ export function cfg(env) {
     // 'ethereum' for wallets) stay in the code and are switched on by naming them here.
     authProviders: list(env, 'AUTH_PROVIDERS', ['google', 'github']).map((s) => s.toLowerCase()),
 
+    // Who may use the paid side (accounts, purchases, gifts, invites, the metered proxy): adults,
+    // in the listed countries. AGE_GATE=0 switches the age screen off (tests only: leave it on).
+    // ALLOWED_COUNTRIES is a comma list of ISO codes checked against Cloudflare's country header;
+    // 'ANY' allows every country. Study content needs no account and is never gated.
+    ageGate: !(env && env.AGE_GATE === '0'),
+    adultAge: int(env, 'ADULT_AGE', 18, 13, 25),
+    countries: list(env, 'ALLOWED_COUNTRIES', ['US']).map((s) => s.toUpperCase()),
+
     // Purchases. One-off payments only. Reasoning for the defaults: docs/platform/ECONOMICS.md.
-    //   Margin on a purchase is 1 - 1/1.10 = 9.09%; Stripe keeps about 2.9% + 30c. Below about
-    //   $4.85 a purchase loses money, and $5 only breaks even, so the smallest pack is $10.
+    //   A pack is a number of credits; the buyer pays that plus Stripe's fee, shown as one all-in
+    //   price: $10 / $20 / $50 of credits cost $10.61 / $20.91 / $51.80. So the site keeps the whole
+    //   markup share of what is spent (1 - 1/1.10 = 9.09%) and no pack loses money. No $5 pack.
     currency: (env && env.CURRENCY) || 'usd',
-    packsCents: list(env, 'PACKS_CENTS', ['1000', '2000', '5000', '10000']).map(Number).filter((n) => n > 0),
+    packsCents: list(env, 'PACKS_CENTS', ['1000', '2000', '5000']).map(Number).filter((n) => n > 0),   // credits, in cents
     minPurchaseCents: int(env, 'MIN_PURCHASE_CENTS', 1000, 50),
     maxPurchaseCents: int(env, 'MAX_PURCHASE_CENTS', 20000, 100),
     maxPurchaseDayCents: int(env, 'MAX_PURCHASE_DAY_CENTS', 50000, 100),
-    //   Clearing: how long a payment must stand before a bounty is paid on it (and before gifting,
-    //   if gifts are ever switched on). 30 days covers one full card statement cycle; disputes can
-    //   still arrive for about 120 days, which is why a late dispute also takes the bounty back.
-    clearingSec: int(env, 'CLEARING_DAYS', 30, 0, 180) * day,
+    stripeFeeBps: int(env, 'STRIPE_FEE_BPS', 290, 0, 2000),                    // added on top; 0 and 0 = the site absorbs the fee
+    stripeFeeFixedCents: int(env, 'STRIPE_FEE_FIXED_CENTS', 30, 0, 500),
+    //   New accounts: the first purchase is one of the small packs, and at most $100 a day for the
+    //   first 30 days. This bounds what a stolen card can buy before anyone notices.
+    firstPurchaseMaxCents: int(env, 'FIRST_PURCHASE_MAX_CENTS', 2000, 50),
+    newAccountSec: int(env, 'NEW_ACCOUNT_DAYS', 30, 0, 365) * day,
+    newAccountDayCents: int(env, 'NEW_ACCOUNT_DAY_CENTS', 10000, 100),
+    maxBalanceMicro: int(env, 'MAX_BALANCE_CENTS', 100000, 100) * microPerCent,   // $1,000 of credits per account, however they arrive
+    //   On an early fraud warning from Stripe, purchases up to this size are refunded at once
+    //   (a refund is cheaper than the dispute that would follow). 0 switches it off.
+    efwRefundMaxCents: int(env, 'EFW_AUTO_REFUND_MAX_CENTS', 2000, 0),
+    //   Clearing: bought credits can be SPENT at once (under the daily spend cap) but cannot be
+    //   gifted, and earn nobody a referral reward, until the payment has stood this long. 21 days
+    //   covers most fraud disputes; they can still arrive for about 120 days, which is why a late
+    //   refund or dispute also takes gifts and rewards back.
+    clearingSec: int(env, 'CLEARING_DAYS', 21, 0, 180) * day,
     checkoutPerHour: int(env, 'CHECKOUT_PER_HOUR', 6, 1),
     failedPaymentsPerDay: int(env, 'FAILED_PAYMENTS_PER_DAY', 3, 1),
 
@@ -62,10 +83,14 @@ export function cfg(env) {
     giftMaxMicro: int(env, 'GIFT_MAX_CENTS', 1000, 1) * microPerCent,          // one gift: at most $10 of credits
     giftDayMicro: int(env, 'GIFT_DAY_CENTS', 2000, 0) * microPerCent,          // per sender per day
     giftMonthMicro: int(env, 'GIFT_MONTH_CENTS', 5000, 0) * microPerCent,      // per sender per 30 days
+    giftInMonthMicro: int(env, 'GIFT_IN_MONTH_CENTS', 10000, 0) * microPerCent, // per RECIPIENT per 30 days
     giftSenderAgeSec: int(env, 'GIFT_SENDER_AGE_DAYS', 7, 0) * day,
     giftRecipientAgeSec: int(env, 'GIFT_RECIPIENT_AGE_DAYS', 7, 0) * day,      // direct gifts only; a link can be claimed by a new account
     giftsPerDay: int(env, 'GIFTS_PER_DAY', 5, 1),
-    giftLinkSec: int(env, 'GIFT_LINK_DAYS', 7, 1, 90) * day,                   // an unclaimed link returns to the sender
+    // Claim links (a gift to whoever opens a single-use link first) are built but OFF: at launch a
+    // gift goes to a named, existing account only. GIFT_LINKS=1 switches them on.
+    giftLinksOn: !!env && env.GIFT_LINKS === '1',
+    giftLinkSec: int(env, 'GIFT_LINK_DAYS', 30, 1, 90) * day,                  // an unclaimed link returns to the sender
     giftOpenLinks: int(env, 'GIFT_OPEN_LINKS', 3, 0, 100),                     // unclaimed links one sender may have at once
 
     // "Spread the knowledge", part 2: trial invites. ON unless TRIAL_INVITES=0. A signed-in user who has
@@ -83,12 +108,13 @@ export function cfg(env) {
     inviterMustHavePaid: !(env && env.INVITER_MUST_HAVE_PAID === '0'),
     promoBudget30dMicro: int(env, 'PROMO_BUDGET_30D_CENTS', 2000, 0) * microPerCent,   // $20 of trial credit per 30 days
 
-    // Referral bounty: one level, once per referee, paid in promo credits (spend-only).
-    //   $10 of promo credit costs the site about $9.09 at the provider when it is spent. The site
-    //   nets about 6.2% of a purchase minus 30c, so the referee's cleared purchases must reach
-    //   about $300 before that margin covers the reward. See docs/platform/ECONOMICS.md.
-    bountyThresholdCents: int(env, 'BOUNTY_THRESHOLD_CENTS', 30000, 0),   // the referee's cleared purchases must total AT LEAST this
+    // Referral reward: one level, once per referred person, paid in promo credit (spend-only,
+    // expires). $10 of promo credit costs the site about $9.09 at the provider when it is spent,
+    // and the site keeps 9.09% of what a customer spends, so the reward is covered once the
+    // referred person's cleared purchases reach $100. See docs/platform/ECONOMICS.md.
+    bountyThresholdCents: int(env, 'BOUNTY_THRESHOLD_CENTS', 10000, 0),   // the referred person's cleared purchases must total AT LEAST this
     bountyMicro: int(env, 'BOUNTY_CENTS', 1000, 0) * microPerCent,
+    bountySec: int(env, 'BOUNTY_EXPIRY_DAYS', 90, 1, 3650) * day,         // the reward expires if unused
     bountyPer30d: int(env, 'BOUNTY_PER_30_DAYS', 10, 0),
     bountyLifetime: int(env, 'BOUNTY_LIFETIME', 100, 0),
     referrerAgeSec: int(env, 'REFERRER_AGE_DAYS', 1, 0) * day,

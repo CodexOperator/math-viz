@@ -8,14 +8,16 @@
 import { siteOrigin } from './config.js';
 import { HttpError } from './http.js';
 import { limit, requireTurnstile } from './guardrails.js';
+import { requirePaidSide } from './age.js';
 import * as L from './ledger.js';
 import { randomCode, sha256Hex } from './util.js';
 
 const fx = (env) => env.__fetch || fetch;
 const CODE_RE = /^[A-Z2-9]{20}$/;
 
-export function requireGifts(c) {
+export function requireGifts(c, links = false) {
   if (!c.giftsOn) throw new HttpError(404, 'gifts_off', 'Gifts are switched off.');
+  if (links && !c.giftLinksOn) throw new HttpError(404, 'gift_links_off', 'Gift links are switched off.');
 }
 
 // Reads { credits, key, note?, turnstile? } and refuses anything else, so no free text can ride along.
@@ -29,29 +31,30 @@ function parse(value, allowed) {
   return { amount: Math.round(credits * 1e6), key, note: value.note || null };
 }
 
-async function guard(env, request, session, value, now) {
+async function guard(env, request, c, session, value, now) {
+  requirePaidSide(request, session, c);
   await limit(env, `gift:${session.userId}`, 20, 3600, now);
   await requireTurnstile(env, request, value.turnstile, fx(env));
 }
 
 export function giftRules(c) {
-  return { min: c.giftMinMicro, max: c.giftMaxMicro, day: c.giftDayMicro, month: c.giftMonthMicro, perDay: c.giftsPerDay, clearingDays: c.clearingSec / 86400, linkDays: c.giftLinkSec / 86400, openLinks: c.giftOpenLinks, senderAgeDays: c.giftSenderAgeSec / 86400, notes: L.GIFT_NOTES };
+  return { min: c.giftMinMicro, max: c.giftMaxMicro, day: c.giftDayMicro, month: c.giftMonthMicro, inMonth: c.giftInMonthMicro, maxBalance: c.maxBalanceMicro, links: c.giftLinksOn, fee: 0, perDay: c.giftsPerDay, clearingDays: c.clearingSec / 86400, linkDays: c.giftLinkSec / 86400, openLinks: c.giftOpenLinks, senderAgeDays: c.giftSenderAgeSec / 86400, notes: L.GIFT_NOTES };
 }
 
 // POST /api/gift { to, credits, key, note?, turnstile? }
 export async function sendGift(env, request, c, session, value, now) {
   requireGifts(c);
   const g = parse(value, ['to', 'credits', 'key', 'note', 'turnstile']);
-  await guard(env, request, session, value, now);
+  await guard(env, request, c, session, value, now);
   const out = await L.gift(env.DB, c, { fromId: session.userId, toCode: String(value.to || '').trim().toUpperCase(), amount: g.amount, idem: g.key, note: g.note, now });
   return { sent: g.amount, duplicate: !!out.duplicate, balances: await L.getBalances(env.DB, session.userId, now) };
 }
 
 // POST /api/gift/link { credits, key, note?, turnstile? } -> { link, expiresAt }. Shown this once.
 export async function makeGiftLink(env, request, c, session, value, now) {
-  requireGifts(c);
+  requireGifts(c, true);
   const g = parse(value, ['credits', 'key', 'note', 'turnstile']);
-  await guard(env, request, session, value, now);
+  await guard(env, request, c, session, value, now);
   const code = randomCode(20);
   const out = await L.giftLink(env.DB, c, { fromId: session.userId, amount: g.amount, idem: g.key, codeHash: await sha256Hex(`gift:${code}`), note: g.note, now });
   if (out.duplicate) return { duplicate: true, balances: await L.getBalances(env.DB, session.userId, now) };
@@ -59,8 +62,9 @@ export async function makeGiftLink(env, request, c, session, value, now) {
 }
 
 // POST /api/gift/claim { code } -> { received, note, balances }
-export async function claimGift(env, c, session, value, now) {
-  requireGifts(c);
+export async function claimGift(env, request, c, session, value, now) {
+  requireGifts(c, true);
+  requirePaidSide(request, session, c);
   await limit(env, `giftclaim:${session.userId}`, 10, 3600, now);
   const code = String(value.code || '').trim().toUpperCase();
   if (!CODE_RE.test(code)) throw new HttpError(404, 'bad_link', 'That gift link is not valid any more.');

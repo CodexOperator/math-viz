@@ -10,6 +10,7 @@
 import { cfg, siteOrigin } from './config.js';
 import { HttpError, ipHash } from './http.js';
 import { hit, limit, requireTurnstile } from './guardrails.js';
+import { requirePaidSide } from './age.js';
 import * as L from './ledger.js';
 import { hmacHex, keyedHash, randomToken, safeEqual } from './util.js';
 
@@ -48,13 +49,22 @@ async function stripe(env, method, path, params, idemKey) {
   return data;
 }
 
+// The all-in price of `cents` worth of credits: the credits plus the card-processing fee, so that
+// after Stripe takes its share the site receives `cents`. $10 -> $10.61, $20 -> $20.91, $50 -> $51.80.
+export function chargeFor(c, cents) {
+  return Math.round((cents + c.stripeFeeFixedCents) / (1 - c.stripeFeeBps / 10000));
+}
+
 export function packs(env) {
   const c = cfg(env);
   return {
     currency: c.currency,
     creditsPerUsd: c.creditsPerUsd,
-    packs: c.packsCents.filter((n) => n >= c.minPurchaseCents && n <= c.maxPurchaseCents).map((cents) => ({ cents, credits: (cents * c.microPerCent) / 1e6 })),
+    // cents: the credits, as money. chargeCents: what the button says and the card pays (fee included).
+    packs: c.packsCents.filter((n) => n >= c.minPurchaseCents && n <= c.maxPurchaseCents).map((cents) => ({ cents, credits: (cents * c.microPerCent) / 1e6, chargeCents: chargeFor(c, cents) })),
     custom: { minCents: c.minPurchaseCents, maxCents: c.maxPurchaseCents },
+    fee: { bps: c.stripeFeeBps, fixedCents: c.stripeFeeFixedCents },
+    firstPurchaseMaxCents: c.firstPurchaseMaxCents,
     clearingDays: c.clearingSec / 86400,
   };
 }
@@ -63,24 +73,31 @@ export function packs(env) {
 export async function createCheckout(env, request, session, body, now) {
   if (!stripeReady(env)) throw new HttpError(503, 'payments_off', 'Buying credits is not set up yet.');
   const c = cfg(env);
-  const cents = Number(body.cents);
+  requirePaidSide(request, session, c);
+  const cents = Number(body.cents);                    // how many cents' worth of credits; the card pays chargeFor(c, cents)
   if (!Number.isSafeInteger(cents) || cents < c.minPurchaseCents || cents > c.maxPurchaseCents) {
     throw new HttpError(400, 'bad_amount', 'Choose an amount inside the limits.', { minCents: c.minPurchaseCents, maxCents: c.maxPurchaseCents });
   }
   if (session.user.frozen) throw new HttpError(403, 'frozen', 'Purchases are paused on this account. Contact support.');
+  const paidBefore = await env.DB.prepare("SELECT COUNT(*) AS n FROM purchases WHERE user_id = ? AND status = 'paid'").bind(session.userId).first();
+  if (paidBefore.n === 0 && cents > c.firstPurchaseMaxCents) throw new HttpError(400, 'first_purchase', 'A first purchase is one of the smaller packs.', { maxCents: c.firstPurchaseMaxCents });
+  const head = await env.DB.prepare('SELECT avail, held FROM ledger_heads WHERE user_id = ?').bind(session.userId).first();
+  if ((head ? head.avail + head.held : 0) + cents * c.microPerCent > c.maxBalanceMicro) throw new HttpError(409, 'balance_cap', 'That would put more credits on this account than an account may hold.');
   const fails = await env.DB.prepare('SELECT n FROM rate WHERE key = ? AND win = ?').bind(`payfail:${session.userId}:86400`, Math.floor(now / 86400)).first();
   if (fails && fails.n >= c.failedPaymentsPerDay) throw new HttpError(429, 'too_many_failures', 'Several payments failed today. Try again tomorrow.');
   await limit(env, `checkout:${session.userId}`, c.checkoutPerHour, 3600, now);
   const iph = await ipHash(env, request);
   if (iph) await limit(env, `checkoutip:${iph}`, c.checkoutPerHour * 2, 3600, now);
-  const today = await env.DB.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM purchases WHERE user_id = ? AND status = 'paid' AND created_at > ?").bind(session.userId, now - 86400).first();
-  if (today.s + cents > c.maxPurchaseDayCents) throw new HttpError(429, 'daily_purchase_limit', 'That is over the daily purchase limit.');
+  const today = await env.DB.prepare("SELECT COALESCE(SUM(credits), 0) AS s FROM purchases WHERE user_id = ? AND status = 'paid' AND created_at > ?").bind(session.userId, now - 86400).first();
+  const dayCap = now - session.user.createdAt < c.newAccountSec ? Math.min(c.maxPurchaseDayCents, c.newAccountDayCents) : c.maxPurchaseDayCents;
+  if (today.s / c.microPerCent + cents > dayCap) throw new HttpError(429, 'daily_purchase_limit', 'That is over the daily purchase limit.');
   await requireTurnstile(env, request, body.turnstile, fx(env));
 
   const id = randomToken(16);
   const credits = cents * c.microPerCent;
+  const charge = chargeFor(c, cents);                  // amount_cents is what the card pays, before tax
   await env.DB.prepare('INSERT INTO purchases (id, user_id, amount_cents, currency, credits, status, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, session.userId, cents, c.currency, credits, 'created', iph, now).run();
+    .bind(id, session.userId, charge, c.currency, credits, 'created', iph, now).run();
   const origin = siteOrigin(env, request);
   const params = {
     mode: 'payment',                                   // never 'subscription'
@@ -93,9 +110,10 @@ export async function createCheckout(env, request, session, body, now) {
       quantity: 1,
       price_data: {
         currency: c.currency,
-        unit_amount: cents,
+        unit_amount: charge,
         tax_behavior: env.STRIPE_TAX_BEHAVIOR || undefined,
-        product_data: { name: `${credits / 1e6} credits`, description: 'Prepaid credits for metered features on this site. Not redeemable for cash.', tax_code: env.STRIPE_TAX_CODE || undefined },
+        // What is sold is the site's own study tools, metered in credits; never "tokens".
+        product_data: { name: `${credits / 1e6} credits`, description: 'Credits for this site\'s own study tools (growing a map, making an explainer). The price includes card processing. For use on this site only; no cash value except where the law requires.', tax_code: env.STRIPE_TAX_CODE || undefined },
       },
     } },
     metadata: { purchase_id: id, user_id: session.userId },
@@ -299,6 +317,16 @@ export async function handleEvent(env, event, now) {
       await noteFacts(env, pi, { warning: 1 }, now);
       const p = await purchaseByPi(env, pi);
       if (p) await reconcile(env, p.id, now);
+      // Small purchases are refunded at once: cheaper than the dispute that usually follows. The
+      // refund comes back as charge.refunded, which takes the credits back like any refund.
+      const c = cfg(env);
+      if (p && p.status === 'paid' && p.credits <= c.efwRefundMaxCents * c.microPerCent) {
+        const f = await db.prepare('SELECT refunded_cents, dispute_status FROM pi_facts WHERE payment_intent = ?').bind(pi).first();
+        if (f && f.refunded_cents === 0 && !f.dispute_status) {
+          await stripe(env, 'POST', '/refunds', { payment_intent: pi, reason: 'fraudulent', metadata: { purchase_id: p.id, why: 'early_fraud_warning' } }, `efw-refund-${p.id}`);
+          return 'refund_requested';
+        }
+      }
       return p ? 'reconciled' : 'noted';
     }
     default:

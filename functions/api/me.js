@@ -10,8 +10,9 @@ import { packs, settleDue, stripeReady } from '../_lib/stripe.js';
 import { walletOn } from '../_lib/config.js';
 import { llmOn } from '../_lib/llm.js';
 import { giftRules } from '../_lib/gifts.js';
+import { regionAllowed } from '../_lib/age.js';
 
-export const onRequestGet = route(async ({ env, session, now, c }) => {
+export const onRequestGet = route(async ({ request, env, session, now, c }) => {
   const flags = providerFlags(env);
   const base = {
     platform: 1,
@@ -20,7 +21,9 @@ export const onRequestGet = route(async ({ env, session, now, c }) => {
     turnstileSitekey: turnstileOn(env) ? env.TURNSTILE_SITEKEY : null,
     payments: stripeReady(env) ? packs(env) : null,
     llm: llmOn(env),                       // false: the site pays for no model calls; use your own key
-    features: { gifts: c.giftsOn, invites: c.invitesOn, referral: c.bountyMicro > 0 },
+    features: { gifts: c.giftsOn, giftLinks: c.giftsOn && c.giftLinksOn, invites: c.invitesOn, referral: c.bountyMicro > 0 },
+    // the paid side is for adults in the listed countries; `region` false means this visitor is outside them
+    age: { required: c.ageGate, adultAge: c.adultAge }, region: regionAllowed(request, c),
     unit: { microPerCredit: 1_000_000, creditsPerUsd: c.creditsPerUsd },
   };
   if (!session) return { ...base, signedIn: false };
@@ -32,7 +35,7 @@ export const onRequestGet = route(async ({ env, session, now, c }) => {
     ...base,
     signedIn: true,
     csrf: session.csrf,
-    user: { name: session.user.name, code: session.user.code, createdAt: session.user.createdAt, frozen: session.user.frozen || null, trial: await isTrialAccount(env.DB, session.userId) },
+    user: { name: session.user.name, code: session.user.code, createdAt: session.user.createdAt, frozen: session.user.frozen || null, adult: !c.ageGate || session.user.adult, trial: await isTrialAccount(env.DB, session.userId) },
     identities: await listIdentities(env, session.userId),
     confirmedRecently: recentlyReauthed(env, session, now),
     balances: await getBalances(env.DB, session.userId, now),

@@ -11,6 +11,7 @@
 
 import { cfg, siteOrigin } from './config.js';
 import { HttpError, clientIp } from './http.js';
+import { ageBlocked } from './age.js';
 import { limit, requireTurnstile } from './guardrails.js';
 import { openAttempt, resolveIntent, takeAttempt } from './oauth.js';
 import { completeLogin } from './users.js';
@@ -86,6 +87,7 @@ export function checkMessage(env, request, fields, nowMs) {
 
 // POST /auth/siwe/nonce  { address, chainId, intent?, ref?, turnstile? }  ->  { message }
 export async function issueNonce(context, body) {
+  if (cfg(context.env).ageGate && ageBlocked(context.request)) throw new HttpError(403, 'age_blocked', 'Accounts are for adults.');
   const { request, env } = context;
   const c = cfg(env);
   const now = Math.floor(Date.now() / 1000);

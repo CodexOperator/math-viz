@@ -320,7 +320,7 @@ test('pricing: tiers, cache tokens, markup, and the maximum really is a maximum'
   eq(costMicro({ ...c, upstreamPriceBps: 10000 }, sonnet, { input_tokens: 1_000_000 }), 220 * CENT, 'global price: cost plus exactly 10%');
   eq(cfg({}).llmMarkupBps, 11000, 'the default markup is a flat 10%');
   eq(findModel({}, 'bedrock', 'constructor'), null);
-  eq(findModel({ PRICES_JSON: JSON.stringify({ bedrock: { models: { 'm-x': { input: 1, output: 1, cacheRead: 1, cacheWrite5m: 1, cacheWrite1h: 1 } } } }) }, 'anthropic', 'm-x').input, 1);
+  eq(findModel({ PRICES_JSON: JSON.stringify({ bedrock: { models: { 'm-x': { input: 1, output: 1, cacheRead: 1, cacheWrite5m: 1, cacheWrite1h: 1 } } } }) }, 'bedrock', 'm-x').input, 1);
   const rand = rng(42);
   for (const model of [haiku, sonnet, findModel({}, 'bedrock', 'claude-opus-5-5')]) {
     for (let i = 0; i < 300; i += 1) {

@@ -6,7 +6,11 @@
 ALTER TABLE users ADD COLUMN trial_at INTEGER;        -- when an invite was redeemed (NULL: never)
 ALTER TABLE users ADD COLUMN invited_by TEXT;         -- users.id of the inviter (for abuse review only; earns nothing)
 
--- Promo lots (kind 'trial') stop being spendable at expires_at; what is left goes back to sys:promo.
+-- The age screen stores ONE bit: 1 = said to be an adult. Never the birth year. An under-age
+-- answer deletes the account instead of storing anything (see functions/_lib/age.js).
+ALTER TABLE users ADD COLUMN adult INTEGER;           -- NULL: not asked yet; 1: adult
+
+-- Promo lots (kinds 'trial' and 'bounty') stop being spendable at expires_at; what is left goes back to sys:promo.
 ALTER TABLE lots ADD COLUMN expires_at INTEGER;       -- NULL: never expires
 
 -- One row per trial invite. Only the hash of the code is stored: the link is shown once, when minted.

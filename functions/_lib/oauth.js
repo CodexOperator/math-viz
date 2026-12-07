@@ -5,6 +5,7 @@
 
 import { cfg, providerOn, siteOrigin } from './config.js';
 import { BIND_COOKIE, HttpError, clientIp, readCookie, redirect, safeReturn, setCookie } from './http.js';
+import { ageBlocked } from './age.js';
 import { limit, requireTurnstile } from './guardrails.js';
 import { readSession, recentlyReauthed } from './session.js';
 import { completeLogin } from './users.js';
@@ -167,6 +168,7 @@ export async function beginOAuth(context, provider) {
   if (!p) throw new HttpError(404, 'no_provider', 'That sign-in is not available.');
   const now = Math.floor(Date.now() / 1000);
   const url = new URL(request.url);
+  if (cfg(env).ageGate && ageBlocked(request)) return redirect('/?account=age_blocked');
   await limit(env, `signin:${await keyedHash(env, 'ip', clientIp(request))}`, cfg(env).signinPerIp10m, 600, now);
   await requireTurnstile(env, request, url.searchParams.get('ts'), fx(env));
   const { intent, userId, refCode } = await resolveIntent(env, request, url, now);

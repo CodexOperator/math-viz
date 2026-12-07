@@ -19,6 +19,7 @@
 import { siteOrigin } from './config.js';
 import { HttpError, ipHash } from './http.js';
 import { limit, requireTurnstile } from './guardrails.js';
+import { requirePaidSide } from './age.js';
 import * as L from './ledger.js';
 import { randomCode, sha256Hex } from './util.js';
 
@@ -60,6 +61,7 @@ export async function inviteStatus(env, c, session, now) {
 // POST /api/invite { turnstile? } -> { link, expiresAt, left }. The link is shown this once.
 export async function mintInvite(env, request, c, session, body, now) {
   if (!c.invitesOn) throw off();
+  requirePaidSide(request, session, c);
   const db = env.DB;
   await limit(env, `invite:${session.userId}`, 10, 3600, now);
   const st = await inviteStatus(env, c, session, now);
@@ -92,6 +94,7 @@ export async function mintInvite(env, request, c, session, body, now) {
 // POST /api/invite/redeem { code, turnstile? } -> { granted, expiresAt, balances }
 export async function redeemInvite(env, request, c, session, body, now) {
   if (!c.invitesOn) throw off();
+  requirePaidSide(request, session, c);
   const db = env.DB;
   const bad = () => new HttpError(404, 'bad_invite', 'That invite is not valid any more.');   // one answer for unknown, used and expired
   await limit(env, `redeem:${session.userId}`, 10, 3600, now);
