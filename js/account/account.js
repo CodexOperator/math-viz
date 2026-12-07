@@ -371,7 +371,7 @@ function spreadGift() {
   const kids = [
     h('p', { class: 'acct-lead', text: b.giftable ? `You can send ${credits(b.giftable)} credits right now.` : `Nothing to send yet. Credits you buy can be sent ${G.clearingDays} days after the purchase.` }),
     form,
-    h('p', { class: 'acct-note', text: `The rules, plainly: only credits you bought yourself can be sent, ${G.clearingDays} days after you bought them, to someone who already has an account here. Free, trial and reward credits cannot be sent. Limits: ${credits(G.max)} credits at a time, ${credits(G.day)} a day, ${credits(G.month)} a month; nobody can receive more than ${credits(G.inMonth)} a month. There is no fee. Sent credits cannot be undone or passed on by the person who gets them. If the purchase behind them is refunded or disputed, they are taken back.` }),
+    h('p', { class: 'acct-note', text: `The rules, plainly: only credits you bought yourself can be sent${G.clearingDays ? `, ${G.clearingDays} days after you bought them,` : ''} to someone who already has an account here. Free, trial and reward credits cannot be sent. Limits: ${credits(G.max)} credits at a time, ${credits(G.day)} a day, ${credits(G.month)} a month; nobody can receive more than ${credits(G.inMonth)} a month. There is no fee. Sent credits cannot be undone or passed on by the person who gets them. If the purchase behind them is refunded or disputed, they are taken back.` }),
   ];
   if (G.links) kids.push(spreadLinks());
   return section('Send credits to a friend', ...kids);
@@ -435,7 +435,7 @@ function spreadTrial() {
     if (!r.ok) { wrap.replaceChildren(h('p', { class: 'acct-note', text: r.error.message })); return; }
     const R = r.rules;
     const box = r.canMint ? turnstileBox(() => {}) : null;
-    wrap.replaceChildren(
+    wrap.replaceChildren(...[
       h('p', { class: 'acct-lead', text: `Give a friend ${credits(R.trialCredits * MICRO)} free credits to try the tools. It costs you nothing: the site pays for the trial.` }),
       r.canMint
         ? h('div', { class: 'acct-row' }, busyButton('Make a trial link', async () => {
@@ -447,7 +447,8 @@ function spreadTrial() {
         : h('p', { class: 'acct-note', text: INVITE_WHY[r.why] || 'Not available right now.' }),
       box, made,
       h('p', { class: 'acct-note', text: `Left to share: ${r.left}. Waiting to be opened: ${r.open}. Used: ${r.redeemed}.` }),
-      h('p', { class: 'acct-note', text: `The rules, plainly: you can share ${R.perUser} trials in all, ${R.perDay} a day. A trial is for a brand-new account, once. Trial credits last ${R.trialDays} days, cannot be sent to anyone, and a trial account cannot share trials or earn invite rewards. You earn nothing from sharing one.` }));
+      h('p', { class: 'acct-note', text: `The rules, plainly: you can share ${R.perUser} trials in all, ${R.perDay} a day. A trial is for a brand-new account, once. Trial credits last ${R.trialDays} days, cannot be sent to anyone, and a trial account cannot share trials or earn invite rewards. You earn nothing from sharing one.` }),
+    ].filter(Boolean));
   });
   load();
   return section('Share a free trial', wrap);
@@ -487,7 +488,7 @@ function viewHistory() {
         h('span', { class: `acct-hist-n ${row.delta < 0 ? 'neg' : 'pos'}`, text: `${row.delta < 0 ? '−' : '+'}${credits(Math.abs(row.delta))}` })));
     }
     const receipts = r.purchases.filter((p) => typeof p.receipt_url === 'string' && p.receipt_url.startsWith('https://'));
-    wrap.replaceChildren(list, receipts.length ? section('Receipts', h('ul', { class: 'acct-links' }, receipts.map((p) => h('li', {}, h('a', { href: p.receipt_url, target: '_blank', rel: 'noopener noreferrer', text: `${money(p.amount_cents, p.currency)} on ${new Date(p.created_at * 1000).toLocaleDateString()}` }))))) : null);
+    wrap.replaceChildren(list, receipts.length ? section('Receipts', h('ul', { class: 'acct-links' }, receipts.map((p) => h('li', {}, h('a', { href: p.receipt_url, target: '_blank', rel: 'noopener noreferrer', text: `${money(p.amount_cents, p.currency)} on ${new Date(p.created_at * 1000).toLocaleDateString()}` }))))) : '');
   });
   return [wrap];
 }
