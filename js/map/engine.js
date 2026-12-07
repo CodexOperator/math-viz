@@ -139,7 +139,8 @@ export function createMap(spec) {
   const gUnit = sv('g', null);
   const gKiss = sv('g', null);
   const gCount = sv('g', null);
-  svg.append(back, gOpen, gEdges, gLit, gUnit, gKiss, gCount);
+  const gTop = sv('g', null);      // the expanded node: over every line and count, so nothing shows through its content
+  svg.append(back, gOpen, gEdges, gLit, gUnit, gKiss, gCount, gTop);
   const html = h('div', { class: 'mp-html' });
   frame.append(svg, html);
 
@@ -522,7 +523,7 @@ export function createMap(spec) {
     let d = boxed ? boxD(N.sh, w, fh) : spec.layout && spec.layout.outline && !N.hull && !N.fb && !N.fd ? spec.layout.outline(N, P, w, fh) : null;
     if (d == null) d = circleD(N.sx, N.sy, rho, w, fh);
     if (!N.c) { N.c = sv('path', { class: 'mp-c', 'data-n': N.id, style: toneOf(N) || null }); }
-    const layer = open ? gOpen : gUnit;
+    const layer = boxed ? gTop : open ? gOpen : gUnit;
     if (N.cLayer !== layer) { N.cLayer = layer; layer.append(N.c); }
     if (d !== N.cd) { N.cd = d; N.c.setAttribute('d', d); }
     if (N.xcls == null) N.xcls = spec.cls ? ` ${spec.cls(N) || ''}` : '';
@@ -916,7 +917,7 @@ export function createMap(spec) {
       const order = live.filter((N) => N.faceOn).sort((a, b) => b.dz - a.dz);
       order.forEach((N, i) => { const z = String(10 + i); if (N.fz !== z) { N.fz = z; N.face.style.zIndex = z; } });
       // The discs too: put them back in the page in depth order, but only when that order has changed.
-      const discs = unitList.filter((N) => N.c).sort((a, b) => b.dz - a.dz);
+      const discs = unitList.filter((N) => N.c && !N.box).sort((a, b) => b.dz - a.dz);
       let sig = '';
       for (const N of discs) sig += `${N.id},`;
       if (sig !== st.zSig) { st.zSig = sig; for (const N of discs) gUnit.append(N.c); }

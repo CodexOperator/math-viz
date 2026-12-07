@@ -54,7 +54,7 @@ const CSS = `
 .mm-cl.is-brief small{font-size:60px;letter-spacing:0;color:var(--text)}
 `;
 
-export function createCircles(host, { graph, toneOf, lens, posters, reduced, inset, onPick, say = () => {} }) {
+export function createCircles(host, { graph, toneOf, lens, posters, reduced, inset, onPick, onClear = () => {}, content = null, say = () => {} }) {
   const off = addStyle('mindmap-circles', CSS);
   const frame = h('div', { class: 'mm-cframe', id: 'mindmap-circles-frame', tabindex: '0', role: 'application', 'aria-label': 'The concept map as circles. Drag to move, pinch or scroll to zoom. A level opens into its concepts as you zoom in. Tab moves through what is on screen, Enter opens it, 0 shows the whole map.' });
   host.append(frame);
@@ -63,6 +63,9 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
   const edges = graph.edges.map((e) => ({ from: e.from, to: e.to, kind: 'needs' }));
   const faces = new Map();
   let state = { sel: null, anc: new Set(), desc: new Set(), path: [], members: new Set(), sheet: false };
+  let lvl = null;      // a level that was picked: it is expanded while no concept is
+  // What is picked opens on the map itself (engine.js, map.expand): its circle grows and the related ones float round it.
+  const sync = () => { if (state.sel || state.members.size) lvl = null; map.expand(state.sel && state.path.length < 2 && !state.members.size ? map.node(state.sel) || null : lvl); };
   let want = new Set();
   let asked = 0;
   // Posters arrive a few per frame; ask once for every concept whose face was built since the last time.
@@ -121,7 +124,9 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
     labelMax: 1,
     draggable: () => true,
     reduced, inset: insetNow, maxK: 30, storeKey: 'mv:mindmap-places', posKey: () => graph.focus || 'all',
-    onTap: (N) => { if (N.data.t === 'level') map.flyNode(N, { fill: 0.9, inset: insetNow() }); else onPick(N.data.n.id); },
+    content,
+    onNav: (N) => { if (N && N.data.t !== 'level') { onPick(N.data.n.id); return; } lvl = N || null; if (state.sel) onClear(); else sync(); },
+    onTap: (N) => { if (N.data.t === 'level') { lvl = N; if (state.sel) onClear(); else sync(); } else onPick(N.data.n.id); },
     onEdge: (i) => onPick(edges[i].to),
     onBundle: (list, a, b) => { say(`${list.length} links between these two. Zoom in to see each one.`); map.flyBox([a, b], { fill: 0.86, inset: insetNow() }); },
     onShown: (depth) => { if (controls) controls.shown(depth); },
@@ -152,6 +157,7 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
     const bright = (n) => (sheet ? !!n.c.sheet : true) && (members.size ? members.has(n.id) : sel ? n.id === sel || onPath.has(n.id) || anc.has(n.id) || desc.has(n.id) : true);
     const onLevels = new Set(graph.nodes.filter(bright).map((n) => n.level));
     map.mark({ any: !!(sel || members.size || sheet), isOn: (N) => (N.data.t === 'level' ? onLevels.has(N.data.L.level) : bright(N.data.n)), sel, ends: new Set([...members, ...onPath]), lit, edgeOn: () => !sel && !members.size });
+    sync();
     for (const [id, f] of faces) { const at = path.indexOf(id); if (at >= 0) f.dataset.step = String(at + 1); else if (f.dataset.step) f.removeAttribute('data-step'); }
   }
   function fly({ sel = null, path = null, members = null, level = null, animate = true } = {}) {
@@ -159,7 +165,7 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
     const nodes = (ids) => ids.map((id) => map.node(id)).filter(Boolean);
     if (path && path.length > 1) map.flyBox(nodes(path), { fill: 0.86, inset: ins, animate });
     else if (members && members.length) map.flyBox(nodes(members), { fill: 0.8, inset: ins, animate, maxK: 80 / map.circleOf(map.node(members[0])).r });
-    else if (sel && map.node(sel)) map.flyNode(map.node(sel), { rho: Math.max(52, Math.min(74, 0.15 * small())), keep: [46, 96], inset: ins, animate });
+    else if (sel && map.node(sel)) { /* the picked circle grows where the map is: no flight */ }
     else if (level != null && map.node(`L:${level}`)) map.flyNode(map.node(`L:${level}`), { fill: 0.9, inset: ins, animate });
     else map.fitAll({ inset: ins, animate });
   }

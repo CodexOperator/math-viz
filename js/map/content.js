@@ -109,11 +109,10 @@ export function atlasContent(n, ctx, level = 2) {
   out.crumbs = up;
   const f = ctx.fieldOf(n);
   out.kicker = n.level === 0 ? 'Field' : `${f ? f.name : ''}${ctx.kindWord(n) ? ` · ${ctx.kindWord(n)}` : ''}`;
-  out.summary = n.statement || n.blurb || n.note || '';
+  out.summary = ctx.blurb ? ctx.blurb(n) : n.blurb || '';
   const st = ctx.statusOf(n);
   if (st) { out.badge = { text: st.word, cls: st.cls }; out.note = st.note || ''; }
   if (level < 2) return out;
-  if (n.plain && n.plain !== out.summary) block('In plain words', 'prose', [{ text: n.plain }]);
   const kids = ctx.kids(n);
   block(n.level === 0 ? 'Areas' : n.level === 1 ? 'Statements' : 'Inside', 'moves', kids.map((k) => ({ text: k.name, sub: ctx.statusOf(k) ? ctx.statusOf(k).word : '', go: k.id })));
   block('Linked statements', 'moves', ctx.linksOf(n).map((l) => ({ text: l.name, sub: l.verb || '', go: l.id })));

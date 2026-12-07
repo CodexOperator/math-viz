@@ -117,7 +117,7 @@ export function renderContent(desc, env = {}) {
     const sec = h('div', { class: 'cv-sec' }, b.title ? h('h4', null, b.title) : null);
     if (b.type === 'idents') for (const it of b.items) sec.append(h('div', { class: 'cv-ident' }, texBox(it.tex), it.note ? rich(h('small', null), it.note) : null));
     else if (b.type === 'prose') for (const it of b.items) sec.append(rich(h('p', null), String(it.text)));
-    else if (b.type === 'links') sec.append(h('div', { class: 'cv-links' }, b.items.map((it) => h('a', { class: 'cv-link', href: it.href, title: it.title || null }, it.text))));
+    else if (b.type === 'links') sec.append(h('div', { class: 'cv-links' }, b.items.map((it) => h('a', { class: 'cv-link', href: it.href, title: it.title || null, target: it.ext ? '_blank' : null, rel: it.ext ? 'noopener noreferrer' : null }, it.text))));
     else if (b.type === 'moves') {
       for (const it of b.items) {
         const label = rich(h('span', null), String(it.text));
