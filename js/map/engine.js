@@ -527,7 +527,7 @@ export function createMap(spec) {
         if (!still) N.cEl.style.willChange = 'transform, opacity';
         html.append(N.cEl);
         if (still) begin(N);
-        if (made.tokens && made.tokens.length && !reduced()) tok = { N, made, list: made.tokens, i: 0, t0: 0, el: null };
+        if (made.tokens && made.tokens.length && !reduced()) { dropTokens(); tok = { N, made, list: made.tokens, i: 0, t0: 0, el: null }; }
       }
     }
   }
