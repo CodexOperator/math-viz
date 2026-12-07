@@ -152,7 +152,7 @@ const CSS = `
   .flow-dock, .flow-modes { left: 0.3rem; }
   .flow-dock { right: 0.3rem; bottom: 0.3rem; gap: 0.2rem; }
   .flow-side { right: 0.3rem; }
-  .flow-dock .flow-tool { padding: 0 0.3rem; }
+  .flow-dock .flow-tool { padding: 0 0.18rem; }
 }
 `;
 

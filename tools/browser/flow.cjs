@@ -244,12 +244,12 @@ const { chromium } = require('playwright');
     let v = await loop(page);
     ok('#rh/flow-zeta opens ζ with a loop around its first zero: 0', v.closed === 'true' && near(v, 0, 0, 1e-6), v.text);
     await page.evaluate(() => { location.hash = '#t2/flow-lorentz~M0~2_O0~1~1'; });
-    await page.waitForTimeout(700);
+    await page.waitForFunction(() => { const w = document.querySelector('#flow-wrap[data-renderer]'); return !!w && w.dataset.contour === 'M0~2_O0~1~1'; }, null, { timeout: 30000 }).catch(() => {});
     v = await loop(page);
     ok('#flow-lorentz~<contour> opens the contour: the circle about i collects π', near(v, Math.PI, 0, 1e-6), v.text);
     await page.evaluate(() => { location.hash = '#flow'; });
-    await page.waitForTimeout(700);
-    ok('#flow mounts', await page.locator('#flow-wrap').count() === 1);
+    const plain = await page.waitForFunction(() => { const w = document.querySelector('#flow-wrap[data-renderer]'); return !!w && /^M/.test(w.dataset.contour || '') && w.dataset.contour !== 'M0~2_O0~1~1'; }, null, { timeout: 30000 }).then(() => true, () => false);
+    ok('#flow mounts with its own loop', plain);
     await ctx.close();
   }
 
