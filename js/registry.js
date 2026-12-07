@@ -179,6 +179,8 @@ export const STATIONS_T2 = [
   tool2(41, 'flow', 'The Function as a Fluid', './stations/flow.js', [], 'A function drawn on the GPU: live domain colouring and thousands of particles carried by its flow.'),
   tool2(42, 'frontier', 'The Wider Map', './stations/frontier.js', [], 'Mathematics beyond the course, field by field: what is proved, what is conjectured and what is still open.'),
   tool2(43, 'xlab', 'The Experimental Lab', './stations/xlab.js', [], 'Experiments that load only when you open them: a fluid tank, true stereo sound, touch feedback and a walk-through star map.'),
+  tool2(44, 'cosmos', 'Inside the Map', './stations/cosmos.js', [], 'Every map of the site as one space to drift through: families, ideas and open questions, near and far at once.'),
+  tool2(45, 'grow', 'Grow a Map', './stations/grow.js', [], 'Pick a starting idea and your own directions of meaning, and let a language model grow the map as you zoom. Needs your own API key.'),
 ];
 // The Riemann Hypothesis focus (experimental): eleven places, all drawn by the generic place page.
 const plainTex = (t) => String(t || '').replace(/\$/g, '').replace(/\\operatorname\{([^}]*)\}/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
