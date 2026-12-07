@@ -219,7 +219,7 @@ for (const t of trajectories(data.threads)) {
   const chain = chainOf(graph, stop).slice(1);
   const poseOf = (i) => ({ c: P(i), d: lay.rad[i] * 3 });
   const home = { c: [lay.home.x, lay.home.y, lay.home.z], d: 4 };
-  const segs = segments(chain, poseOf, home, lay.rad[stop], lay.home.r);
+  const segs = segments(chain, poseOf, home, lay.rad[stop], lay.home.r, home.d);
   ok(segs.length === chain.length + 1 && segs[segs.length - 1].inner, 'segments');
   let prev = Infinity;
   let mono = true;

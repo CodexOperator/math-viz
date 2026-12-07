@@ -118,7 +118,7 @@ export function layout(graph) {
       set(c, cx + p[0] * unit, cy + p[1] * unit, cz + z, unit * FILL);
     });
   }
-  return { pos, rad, bulbs, home: { x: CENTRE.x, y: CENTRE.y, z: CENTRE.z, r: 1.5 } };
+  return { pos, rad, bulbs, home: { x: CENTRE.x, y: CENTRE.y, z: CENTRE.z, r: 1.12 } };
 }
 
 // out[3i..] = the plan turned in 5D. valsA, valsB: one number in -1..1 per node (or null). a, b: angles in radians.

@@ -8,7 +8,7 @@
 //   TRAJECTORIES                    [{ id, label, note }]   plus one 'thread.<id>' per thread, added by trajectories()
 //   trajectories(threads)           the full list for a select
 //   makeStops(graph, id, rnd?)      -> next() -> node index      the endless list of stops for one trajectory
-//   segments(chain, poseOf, home, innerScale) -> [{ c0, d0, c1, d1, len, node }]
+//   segments(chain, poseOf, first, stopRadius, homeRadius, homeD) -> [{ c0, d0, c1, d1, len, node, inner, scale }]
 //   poseAt(seg, u)                  -> { c: [x, y, z], d }        log-distance linear, the centre moving evenly on screen
 //   INNER                           the inner plan is this fraction of the stop's radius, over the home radius
 import { chainOf } from './graph.js';
@@ -68,13 +68,13 @@ export function makeStops(graph, id, rnd = Math.random) {
 }
 
 // chain: node indices from below the root down to the stop. poseOf(i) -> { c: [x, y, z], d } the view that frames
-// body i. home: { c, d } the view of the whole plan. Returns the legs of the dive, the last one into the inner plan.
-export function segments(chain, poseOf, home, stopRadius, homeRadius) {
-  const poses = [{ c: home.c, d: home.d, node: 0 }];
+// body i. first: { c, d } the view the dive starts from. homeD: the distance that frames the whole plan. Returns the legs of the dive, the last one into the inner plan.
+export function segments(chain, poseOf, first, stopRadius, homeRadius, homeD) {
+  const poses = [{ c: first.c, d: first.d, node: 0 }];
   for (const i of chain) poses.push({ ...poseOf(i), node: i });
   const last = poses[poses.length - 1];
   const s = (INNER * stopRadius) / homeRadius;
-  poses.push({ c: last.c, d: home.d * s, node: last.node, inner: true, scale: s });
+  poses.push({ c: last.c, d: homeD * s, node: last.node, inner: true, scale: s });
   const segs = [];
   for (let k = 0; k + 1 < poses.length; k++) {
     const a = poses[k];
