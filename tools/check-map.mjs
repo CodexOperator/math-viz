@@ -13,7 +13,7 @@ import { poseFor } from '../js/map/project.js';
 import { isMapRoute } from '../js/map/through.js';
 import { degrees, components, bridgesAndCuts, eulerTrail, crossings, planarBound } from '../js/map/graph.js';
 import { stripPack } from '../js/map/pack.js';
-import { LOOSE, HIVE, createField, step, advance, settle, pin, unpin, worstOverlap, outside, backFactor, breath, hive } from '../js/map/loose.js';
+import { LOOSE, HIVE, createField, step, advance, settle, pin, unpin, worstOverlap, outside, backFactor, breath, hive, mix, mixPlan, MIX } from '../js/map/loose.js';
 import { NODES } from '../js/data/algebra/index.js';
 import { ALGEBRA_FAMILIES, MORPH_LINKS } from '../js/data/morph-links.js';
 
@@ -334,6 +334,18 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const pts = new Map([['a', { x: 0, y: 0 }], ['b', { x: 1, y: 1 }], ['c', { x: 0, y: 1 }], ['d', { x: 1, y: 0 }]]);
   ok(crossings(pts, E([['a', 'b'], ['c', 'd'], ['a', 'c']])) === 1 && crossings(pts, E([['a', 'c'], ['c', 'b'], ['b', 'd']])) === 0, 'crossings: the two diagonals of a square cross once; edges that share an end do not count');
   ok(planarBound(5, 10).over && planarBound(5, 10).max === 9 && !planarBound(4, 6).over, 'five points with all ten edges are too many to draw flat (at most 3v - 6 = 9); four points with six are within the limit');
+}
+
+// ---- entropy: the sunflower every group heads for (z_k = sqrt(k + 1/2) e^{ikγ}, γ the golden angle)
+{
+  let worst = Infinity; let out = 0; let fill = 1;
+  for (let n = 2; n <= 600; n += n < 80 ? 1 : 37) {
+    const P = []; for (let k = 0; k < n; k++) P.push(mix(k, n, {}));
+    for (let a = 0; a < n; a++) { out = Math.max(out, Math.hypot(P[a].x, P[a].y) + P[a].r); for (let b = a + 1; b < n; b++) worst = Math.min(worst, Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y) - P[a].r - P[b].r); }
+    if (n >= 20) fill = Math.min(fill, n * mixPlan(n).r ** 2);
+  }
+  ok(worst > 0 && out <= 1 + 1e-9, `entropy: in the sunflower no two circles touch and none leaves the disc (2 to 600 circles; the tightest pair is ${worst.toFixed(4)} apart)`);
+  ok(fill > 0.3 && Math.abs(MIX.GOLD - 2 * Math.PI / (((1 + Math.sqrt(5)) / 2) ** 2)) < 1e-12, `entropy: the turn is the golden angle 2π/φ² and the circles cover at least ${(fill * 100).toFixed(0)}% of the disc`);
 }
 
 // ---- loose: a hive (every circle has a loose place close to its packed one), and the float round an expanded node
