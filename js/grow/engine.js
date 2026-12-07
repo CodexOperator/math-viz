@@ -331,7 +331,7 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
     if (graph.asked[key]) return Promise.resolve({ cached: true, ids: graph.asked[key].filter((id) => node(id)) });
     if (inflight.has(key)) return inflight.get(key).promise;
     if (meter.spent()) {
-      notice('budget', 'The session budget is used up. Raise it under Model to go on.');
+      notice('budget', 'The session budget is used up. Raise it under “More options” to go on.');
       return Promise.resolve({ stopped: 'budget', ids: [] });
     }
     const ac = new AbortController();
@@ -343,17 +343,23 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
       const errors = validate(req.schema.schema, value);
       return errors.length ? { errors } : { value, errors: check(value) };
     };
-    const call = (r) => provider.call({ ...r, maxTokens: Math.max(512, Math.min(r.maxTokens, meter.left())) }, { signal: ac.signal, onDelta: (t) => { entry.chars = t.length; bus.emit('progress', entry); } });
+    const used = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };      // what this one run really cost, repair included
+    let paid = 0;
+    const call = async (r) => {
+      const out = await provider.call({ ...r, maxTokens: Math.max(512, Math.min(r.maxTokens, meter.left())) }, { signal: ac.signal, onDelta: (t) => { entry.chars = t.length; bus.emit('progress', entry); } });
+      meter.add(out.usage, provider.price);
+      for (const k of Object.keys(used)) used[k] += Math.max(0, Number(out.usage && out.usage[k]) || 0);
+      paid++;
+      return out;
+    };
     entry.promise = (async () => {
       try {
         let out = await call(req);
-        meter.add(out.usage, provider.price);
         let got = read(out);
         if (got.errors.length && !meter.spent()) {
           const fix = { ...req, messages: [...req.messages, { role: 'assistant', content: String(out.text).slice(0, 4000) || '(empty)' },
             { role: 'user', content: `That answer was not usable: ${got.errors.slice(0, 6).join('; ')}. Send the whole answer again as one JSON object that fits the schema. No other text.` }] };
           out = await call(fix);
-          meter.add(out.usage, provider.price);
           got = read(out);
         }
         if (got.errors.length) {
@@ -365,7 +371,7 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
         const ids = apply(got.value, out) || [];
         graph.asked[key] = ids;
         touch();
-        return { ids };
+        return { ids, usage: used };
       } catch (err) {
         if (err && err.name === 'AbortError') return { aborted: true, ids: [] };
         failed.add(key);
@@ -374,6 +380,7 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
         return { error: text, code: err && err.code, ids: [] };
       } finally {
         inflight.delete(key);
+        if (paid) bus.emit('spent', { op, usage: used, sample: !!provider.sample, price: provider.price });
         changed();
       }
     })();
