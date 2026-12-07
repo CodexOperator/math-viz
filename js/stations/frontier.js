@@ -16,6 +16,9 @@ import { createMap } from '../map/engine.js';
 import { mapControls } from '../map/controls.js';
 import { hexPack } from '../map/pack.js';
 import { throughLinks, arrive } from '../map/through.js';
+import { atlasContent } from '../map/content.js';
+import { renderContent } from '../map/content-view.js';
+import { graphLens } from '../map/lens.js';
 import { FIELDS, STATUSES, GAP_STATUSES, RELS, fieldById, loadAll } from '../data/atlas/index.js';
 import { CHECKED } from '../data/atlas/_h.js';
 import { get as courseGet, routeOf } from '../data/index.js';
@@ -96,7 +99,7 @@ const CSS = `
 .fr-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
 .fr-head h2{margin:0;font:700 1.3rem/1.2 var(--font-display)}
 .fr-head p{margin:0;flex:1 1 16rem;color:var(--text-muted);font-size:.95rem}
-.fr-wrap{position:relative;height:clamp(24rem,68vh,46rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg)}
+.fr-wrap{position:relative;height:clamp(27rem,78vh,52rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg)}
 .fr-frame{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .fr-frame.is-dragging,.fr-frame.is-moving{cursor:grabbing}
 .fr-frame:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -167,14 +170,16 @@ const CSS = `
 .fr-arrow-thin{fill:var(--text-muted)}
 .fr-arrow-imp{fill:var(--text)}
 .fr-arrow-would{fill:none;stroke:var(--warn);stroke-width:1.6}
-.fr-panel{position:absolute;z-index:8;top:.6rem;right:.6rem;bottom:.6rem;width:min(24rem,calc(100% - 1.2rem));display:flex;flex-direction:column;border:1px solid var(--border-strong);border-top:6px solid var(--tone,var(--border-strong));border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}
+.fr-panel{display:flex;flex-direction:column;border:1px solid var(--border-strong);border-top:6px solid var(--tone,var(--border-strong));border-radius:var(--radius);background:var(--surface);min-width:0}
+.fr-lens{padding:.7rem .8rem;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface)}
+.fr-lens[hidden]{display:none}
 .fr-panel[hidden]{display:none}
 .fr-panel-head{display:flex;align-items:flex-start;gap:.5rem;padding:.6rem .75rem .3rem}
 .fr-panel-head > div{flex:1;min-width:0}
 .fr-panel-head .kicker{margin:0 0 .15rem}
 .fr-panel-title{margin:0;font:700 1.16rem/1.2 var(--font-display)}
 .fr-close{flex:none;min-width:var(--tap);min-height:var(--tap);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:600 1.1rem/1 var(--font);cursor:pointer}
-.fr-panel-body{overflow:auto;padding:0 .75rem .9rem;display:grid;gap:.65rem;align-content:start;overscroll-behavior:contain}
+.fr-panel-body{padding:0 .75rem .9rem;display:grid;gap:.65rem;align-content:start;min-width:0}
 .fr-panel-body p{margin:0}
 .fr-panel-body h4{margin:.2rem 0 0;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
 .fr-badge{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border-radius:var(--radius-sm);border:1.5px solid var(--st);background:color-mix(in srgb,var(--st) 8%,var(--surface));font-weight:700}
@@ -190,8 +195,7 @@ const CSS = `
 .fr-under h3{margin:0;font-size:1.02rem}
 .fr-under p{margin:0;color:var(--text-muted);font-size:.92rem;max-width:66ch}
 @media ${PHONE}{
-  .fr-wrap{height:min(74vh,38rem)}
-  .fr-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
+  .fr-wrap{height:min(82vh,40rem)}
   .fr-grid{grid-template-columns:1fr}
   .fr-keys{grid-template-columns:1fr}
 }
@@ -251,7 +255,7 @@ export async function mount(el, ctx = {}) {
 
   // ---- state and route
   // follow is null, or the id of the statement whose consequences are on show.
-  const state = { field: null, sel: null, follow: null, filter: new Set() };
+  const state = { field: null, area: null, sel: null, follow: null, filter: new Set() };
   const gapsOn = () => state.filter.size === GAP_STATUSES.length && GAP_STATUSES.every((s) => state.filter.has(s));
   {
     const token = ctx.preset && ctx.preset.kind === 'token' ? String(ctx.preset.token) : '';
@@ -340,7 +344,9 @@ export async function mount(el, ctx = {}) {
   body.replaceChildren(bar, legend, view);
 
   // ---- the panel
-  const panel = h('aside', { class: 'fr-panel', hidden: true, 'aria-label': 'About this statement' });
+  // What is picked opens inside its own circle on the map; the same details are repeated here, below the map.
+  const panel = h('section', { class: 'fr-panel', hidden: true, 'aria-label': 'About this statement' });
+  const lensBox = h('section', { class: 'fr-lens', hidden: true, 'aria-label': 'The map as a graph' });
   const closePanel = () => {
     if (!state.sel) return;
     const N = map.node(state.sel);
@@ -412,9 +418,9 @@ export async function mount(el, ctx = {}) {
   const countsOf = (list) => ({ all: list.length, gaps: list.filter((n) => GAP_STATUSES.includes(n.status)).length });
   const head = h('div', { class: 'fr-head' });
   const frame = h('div', { class: 'fr-frame', id: 'frontier-frame', tabindex: '0', role: 'application', 'aria-label': 'The wider map. Drag to move, pinch or scroll to zoom. A field opens into its areas and an area into its statements as you zoom in. Tab moves through what is on screen, Enter opens it, 0 shows the whole map.' });
-  const wrapEl = h('div', { class: 'fr-wrap' }, frame, panel);
+  const wrapEl = h('div', { class: 'fr-wrap' }, frame);
   const under = h('div', { class: 'fr-view' });
-  view.append(head, wrapEl, under);
+  view.append(head, wrapEl, panel, lensBox, under);
 
   function faceOf(N) {
     const n = N.data.n;
@@ -436,13 +442,33 @@ export async function mount(el, ctx = {}) {
   const smallSide = () => { const s = map.frameSize(); return Math.min(s.w, s.h); };
   let controls = null;
   let pinnedIds = new Set();
-  const inset = () => {
-    const c = controls ? controls.inset() : { l: 0, t: 0, r: 0, b: 0 };
-    const s = map.frameSize();
-    if (panel.hidden) return c;
-    if (isPhone()) return { ...c, b: Math.round(s.h * 0.58) };
-    const r = Math.min(400, s.w - 12);
-    return { ...c, r: s.w - r < 260 ? 0 : r };
+  const inset = () => (controls ? controls.inset() : { l: 0, t: 0, r: 0, b: 0 });      // only the small controls sit over the picture
+  // What an expanded circle holds (../map/content.js says what, ../map/content-view.js draws it).
+  const focusOf = (id) => (/^rh-/.test(id) ? 'rh' : 'all');
+  const contentCtx = {
+    parentOf: (n) => (n.parent ? byId.get(n.parent) : null),
+    fieldOf: (n) => fieldById(n.field),
+    blurb: (n) => n.blurb || (byId.get(n.id) || {}).blurb || '',
+    statusOf: (n) => { const st = n.level >= 2 && n.status ? STATUS.get(n.status) : null; return st ? { word: `${st.label}${n.since ? ` · since ${n.since}` : ''}`, cls: `s-${n.status}`, note: n.statusNote || '' } : null; },
+    kindWord: (n) => KIND_WORD[n.kind] || '',
+    kids: (n) => (n.level === 0 ? kids.get(n.id) || [] : n.level === 1 ? inArea(n) : (kids.get(n.id) || []).filter((k) => k.level === 3)),
+    linksOf: (n) => [...(outE.get(n.id) || []).map((e) => ({ id: e.to, name: byId.get(e.to).name, verb: REL.get(e.rel).label })), ...(inE.get(n.id) || []).map((e) => ({ id: e.from, name: byId.get(e.from).name, verb: REL.get(e.rel).back, into: true, tex: byId.get(e.from).tex || '' }))],
+    sources: (n) => (n.sources || []).map((x) => ({ text: `${x.title} (${x.year})`, href: x.url, ext: true })),
+    course: (n) => {
+      const out = [];
+      if (!n.course) return out;
+      if (n.course.concept) { const c = courseGet('concept', n.course.concept); if (c) out.push({ text: `Mind map: ${plainOf(c.title || c.name || c.id)}`, href: `#${focusOf(c.id)}/${routeOf('concept', c.id)}` }); }
+      if (n.course.algebra) out.push({ text: `Algebra Map: ${(algebraNames && algebraNames.get(n.course.algebra)) || n.course.algebra}`, href: `#all/algebra-${n.course.algebra}` });
+      if (n.course.station) { const x = (ctx.stations || []).find((y) => y.id === n.course.station); out.push({ text: `Place: ${x ? plainOf(x.title) : n.course.station}`, href: `#${focusOf(n.course.station)}/${n.course.station}` }); }
+      return out;
+    },
+    toneOf: (n) => (n.level <= 1 ? `hsl(${fieldById(n.field).hue} var(--fr-s) var(--fr-l))` : `var(${STATUS_TONE[n.status] || '--seam'})`),
+  };
+  const contentEnv = {
+    reduced,
+    go: (id) => { const N = id == null ? null : map.node(id); if (N) tapNode(N, true); else go({ field: null, area: null, sel: null, follow: null }); },
+    out: () => map.nav('out'),
+    hop: (dir) => map.nav(dir > 0 ? 'next' : 'prev'),
   };
   const map = createMap({
     frame, root: { t: 'root' }, eager: 3, keep: 1,
@@ -461,6 +487,8 @@ export async function mount(el, ctx = {}) {
     pinned: (N) => !!state.follow && N.data.n.level <= 1 && pinnedIds.has(N.data.n.id),
     draggable: (N) => N.depth >= 1,
     reduced, inset, maxK: 40, storeKey: 'mv:frontier-places',
+    content: (N, box) => renderContent({ ...atlasContent(N.data.n, contentCtx), where: N.parent && N.parent.kids ? `${N.index + 1} of ${N.parent.kids.length}` : '' }, { ...contentEnv, mode: 'bubble', box }),
+    onNav: (N) => { if (N) tapNode(N, true); else go({ field: null, area: null, sel: null, follow: null }); },
     onTap: (N) => tapNode(N),
     onEdge: (i) => { const e = links[i]; go({ field: byId.get(e.from).field, sel: e.from, follow: null }); },
     onBundle: (list, a, b) => { status.textContent = `${list.length} links between ${a.data.n.name} and ${b.data.n.name}. Zoom in to see each one.`; map.flyBox([a, b], { fill: 0.86, inset: inset() }); },
@@ -471,13 +499,28 @@ export async function mount(el, ctx = {}) {
   wrapEl.append(controls.el);
   const offThrough = throughLinks(panel, map, { frame, here: 'frontier', reduced, from: () => (state.sel ? map.node(state.sel) : null) });
   arrive(map, { reduced, frame });
-  function tapNode(N) {
+  function tapNode(N, keep = false) {
     const n = N.data.n;
-    if (n.level === 0) go({ field: n.field, sel: null, follow: null });
-    else if (n.level === 1) { state.field = n.field; state.sel = null; state.follow = null; render({ fly: false }); setRoute(); map.flyNode(N, { fill: 0.9, inset: inset() }); }
-    else if (state.sel === n.id && !state.follow) closePanel();
-    else go({ field: n.field, sel: n.id, follow: state.follow });
+    if (n.level === 0) go({ field: n.field, area: null, sel: null, follow: null });
+    else if (n.level === 1) go({ field: n.field, area: n.id, sel: null, follow: null });
+    else if (state.sel === n.id && !state.follow && !keep) closePanel();
+    else go({ field: n.field, area: null, sel: n.id, follow: state.follow });
   }
+  // The map as a graph (../map/lens.js): the same lens as on the Algebra Map, in a block below the map.
+  const lens = graphLens(map, {
+    name: (N) => N.data.n.name, reduced, say: (t) => { status.textContent = t; },
+    mark: (m) => map.mark({ any: true, isOn: (N) => { for (let x = N; x; x = x.parent) if (m.nodes.has(x.id)) return true; return false; }, sel: null, ends: m.nodes, lit: m.edges }),
+    unmark: () => { if (!dead) markSelection(); },
+  });
+  const graphBtn = h('button', { type: 'button', class: 'mc-btn', id: 'frontier-graph', 'aria-pressed': 'false', title: 'Read the picture as a graph: degrees, bridges, crossings, and one walk over every line' }, 'Graph');
+  const setLens = (on) => {
+    graphBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    lensBox.hidden = !on;
+    if (on) { if (state.sel || state.area || state.field) go({ field: null, area: null, sel: null, follow: null }); lensBox.replaceChildren(h('h3', null, 'The map as a graph'), lens.body()); status.textContent = 'The map as a graph. The counts are below the map.'; }
+    else { lens.stop(true); lensBox.replaceChildren(); }
+  };
+  graphBtn.addEventListener('click', () => setLens(graphBtn.getAttribute('aria-pressed') !== 'true'));
+  controls.el.querySelector('.mc-zoom').append(graphBtn);
   on(frame, 'keydown', (e) => {
     if (e.key === 'Escape' && state.sel) { closePanel(); e.preventDefault(); return; }
     if (e.target !== frame) return;
@@ -497,7 +540,7 @@ export async function mount(el, ctx = {}) {
     fly(false);
   }) : null;
   if (ro) ro.observe(frame);
-  cleanupMap = () => { if (ro) ro.disconnect(); offThrough(); controls.destroy(); map.destroy(); };
+  cleanupMap = () => { if (ro) ro.disconnect(); offThrough(); lens.destroy(); controls.destroy(); map.destroy(); };
 
   // What follows from a statement: breadth first along 'would-imply', 'implies' and 'equivalent' links, across every field.
   function followLayers(start) {
@@ -515,6 +558,9 @@ export async function mount(el, ctx = {}) {
   function markSelection() {
     const sel = state.sel;
     const follow = state.follow ? followLayers(byId.get(state.follow)) : null;
+    // What is picked opens on the map itself: its circle grows and the related ones float round it.
+    const openId = follow ? null : sel || state.area || state.field;
+    map.expand(openId ? map.node(openId) || null : null);
     const near = new Set();
     const lit = new Set();
     if (follow) links.forEach((e, i) => { if (FOLLOW_RELS.has(e.rel) && follow.seen.has(e.from) && follow.seen.has(e.to)) lit.add(i); });
@@ -529,9 +575,7 @@ export async function mount(el, ctx = {}) {
   function fly(animate = true) {
     const sel = state.sel ? map.node(state.sel) : null;
     if (state.follow) { const { seen } = followLayers(byId.get(state.follow)); map.flyBox([...seen].map((id) => map.node(id)).filter(Boolean), { fill: 0.9, inset: inset(), animate, maxK: 62 / map.circleOf(map.node(state.follow)).r }); }
-    else if (sel) map.flyNode(sel, { rho: Math.max(50, Math.min(68, 0.15 * smallSide())), keep: [44, 90], inset: inset(), animate });
-    else if (state.field) map.flyNode(map.node(state.field), { fill: 0.92, inset: inset(), animate });
-    else map.fitAll({ inset: inset(), animate });
+    else if (!sel && !state.area && !state.field) map.fitAll({ inset: inset(), animate });
   }
   function select(id) {
     const n = byId.get(id);
@@ -618,7 +662,7 @@ export async function mount(el, ctx = {}) {
     status.textContent = state.filter.size ? `Showing only: ${STATUSES.filter((s) => state.filter.has(s.id)).map((s) => s.label.toLowerCase()).join(', ')}.` : 'Showing everything.';
   }
   function go(next) {
-    Object.assign(state, next);
+    Object.assign(state, { area: null }, next);
     render();
     setRoute();
   }

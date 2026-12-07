@@ -721,14 +721,28 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   // and what is related to it floats round the rim.
   S.close();
   S = open('exp-x');
-  frames(200);
+  {
+    // What arrives along its lines rides in as small tokens, once each, and then the map sleeps again.
+    let seen = 0; let first = -1; let lastAt = -1; let inFrame = true; let jump = 0; let prev = null;
+    for (let i = 0; i < 520; i++) {
+      frames(1);
+      const t = S.q('.mp-token');
+      if (t) {
+        seen++; if (first < 0) first = i; lastAt = i;
+        const v = numsOf(t.style.transform);
+        if (v[0] < -20 || v[0] > FRAME.w + 20 || v[1] < -20 || v[1] > FRAME.h + 20) inFrame = false;
+        if (prev && prev.el === t) jump = Math.max(jump, Math.hypot(v[0] - prev.x, v[1] - prev.y));
+        prev = { el: t, x: v[0], y: v[1] };
+      }
+    }
+    ok(seen > 30 && first > 5 && inFrame && jump < 30 && !S.q('.mp-token') && queue.length === 0, `values travel in along the lines as small tokens (${seen} frames of flight, from frame ${first} to ${lastAt}, biggest step ${jump.toFixed(1)} px), and afterwards nothing runs`);
+  }
   const focusOf = () => S.root.querySelectorAll('.mp-c').filter((c) => c.classes.has('is-focus'));
   const boxOf = (c) => { const v = numsOf(c.attrs.get('d') || ''); return { x0: v[0] - v[4], x1: v[0] + v[2] + v[4], y0: v[1], w: v[2] + 2 * v[4] }; };
   {
     const bub = focusOf();
     const inner = S.q('.mp-content');
     const b = bub.length ? boxOf(bub[0]) : { w: 0, x0: 0, x1: 0 };
-    if (process.env.DBG) console.log('DBG', errors.slice(-2));
     ok(S.root.dataset.layout === 'mandel' && bub.length === 1 && !!inner && /algebra-exp-x/.test(g.location.hash) && !S.q('.am-panel').hidden, `on the set, a route to one form opens it on the map: one bubble, with its content inside, and the same details below the map (${g.location.hash})`);
     ok(b.w > 0.5 * Math.min(FRAME.w, FRAME.h) && b.x0 >= 0 && b.x1 <= FRAME.w && /h[\d.]+a/.test(bub[0].attrs.get('d')), `the bubble fills most of the frame and stays inside it (${b.w.toFixed(0)} px wide of ${FRAME.w})`);
     ok(count(inner, '.cv-title') === 1 && count(inner, '.cv-move') >= 1 && count(inner, '.cv-crumb') >= 2 && count(S.root, '.am-card:not([hidden])') === 0, 'inside it: the title, the way back out, and the moves from this form; no card floats over the map');
@@ -897,7 +911,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
       dragEl(node, 320, 0);
       const famAfter = famOfNode();
       const out = numsOf(node.style.transform);
-      const formR = circlesOf(S.root).filter((c) => c.depth === 2)[0].r;
+      const formR = circlesOf(S.root).find((c) => c.depth === 2 && c.el.attrs.get('data-n') === 'x-to-y').r;      // a form of the same family: the dragged one is off the frame by now
       ok(famAfter.r > famBefore.r + 100 && Math.hypot(out[0] - famAfter.x, out[1] - famAfter.y) + formR <= famAfter.r + 1, `wheel: a form dragged out of its family takes the family's outline with it (radius ${famBefore.r.toFixed(0)} -> ${famAfter.r.toFixed(0)} px)`);
     }
     S.click(S.root.querySelectorAll('.am-zoom button')[3]);
@@ -927,6 +941,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   S = open('euler');
   S.click(S.q('#algebra-3d'));
   ok(S.root.dataset.proj === 'flat', 'under reduced motion the map stays flat');
+  { let any = false; for (let i = 0; i < 200; i++) { frames(1); if (S.q('.mp-token')) any = true; } ok(!any && !!S.q('.mp-content'), 'under reduced motion the form is open and no tokens travel'); }
   S.click(S.q('#algebra-layout'));
   ok(S.root.dataset.layout === 'mandel' && !!S.root.querySelectorAll('.mp-c').find((c) => c.classes.has('is-sel')) && badWrites(S.root).length === 0, 'under reduced motion the set still opens, without flights');
   S.close();
@@ -1046,6 +1061,35 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
 {
   ok(isMapRoute('#t2/algebra-cif') === 'algebra' && isMapRoute('#all/frontier-fft.follow') === 'frontier' && isMapRoute('#rh/mindmap') === 'mindmap', 'a link to a map is recognised, with or without a place in it');
   ok(isMapRoute('#t2/cif') === null && isMapRoute('#t2/algebraic') === null && isMapRoute('https://en.wikipedia.org/wiki/Map') === null && isMapRoute('') === null, 'a link to anything else is left alone');
+}
+
+// ---- one content model: every node of the Wider Map has something to show when it is opened
+{
+  const { atlasContent } = await import('../js/map/content.js');
+  const { loadAll } = await import('../js/data/atlas/index.js');
+  const atlas = await loadAll();
+  const byId = new Map(atlas.nodes.map((x) => [x.id, x]));
+  const kidsOf = new Map();
+  for (const x of atlas.nodes) if (x.parent) { if (!kidsOf.has(x.parent)) kidsOf.set(x.parent, []); kidsOf.get(x.parent).push(x); }
+  const outE = new Map(); const inE = new Map();
+  for (const e of atlas.edges) { if (!outE.has(e.from)) outE.set(e.from, []); outE.get(e.from).push(e); if (!inE.has(e.to)) inE.set(e.to, []); inE.get(e.to).push(e); }
+  const ctx = {
+    parentOf: (x) => (x.parent ? byId.get(x.parent) : null), fieldOf: (x) => byId.get(x.field) || null, statusOf: (x) => (x.level >= 2 && x.status ? { word: x.status, cls: `s-${x.status}`, note: '' } : null),
+    kindWord: (x) => x.kind || '', kids: (x) => kidsOf.get(x.id) || [], toneOf: () => '',
+    linksOf: (x) => [...(outE.get(x.id) || []).map((e) => ({ id: e.to, name: byId.get(e.to).name, verb: e.rel })), ...(inE.get(x.id) || []).map((e) => ({ id: e.from, name: byId.get(e.from).name, verb: e.rel, into: true, tex: byId.get(e.from).tex || '' }))],
+    sources: (x) => (x.sources || []).map((q) => ({ text: q.title, href: q.url })), course: () => [],
+  };
+  let bad = 0; let tokens = 0; let moves = 0; let brief = 0;
+  for (const x of atlas.nodes) {
+    const d = atlasContent(x, ctx);
+    const d0 = atlasContent(x, ctx, 0);
+    if (!d.title || d.id !== x.id || !['field', 'area', 'statement'].includes(d.kind)) bad++;
+    for (const c of d.crumbs) if (!byId.has(c.id)) bad++;
+    for (const b of d.blocks) for (const it of b.items) { if (b.type === 'moves') { moves++; if (!byId.has(it.go)) bad++; } else if (b.type === 'links' && !it.href) bad++; }
+    for (const t of d.tokens) { tokens++; if (!byId.has(t.from) || !(t.tex || t.text)) bad++; }
+    if (d0.blocks.length === 0 && d0.title === d.title) brief++;
+  }
+  ok(atlas.nodes.length > 100 && bad === 0 && moves > atlas.nodes.length && tokens > 50 && brief === atlas.nodes.length, `the content model describes every node of the Wider Map (${atlas.nodes.length} nodes, ${moves} moves that all lead to a node, ${tokens} travelling values that all come from one; at level 0 a name only)`);
 }
 
 if (fails.length) { console.error(`check-map: ${fails.length} of ${n} checks FAILED`); for (const f of fails) console.error(`  FAIL ${f}`); process.exit(1); }
