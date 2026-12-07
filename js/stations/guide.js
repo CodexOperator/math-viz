@@ -141,7 +141,8 @@ const KEEP = new Map();      // section id -> { focus, at, done, nodes }
 const KEEP_MS = 20000;
 let keepTimer = 0;
 let guidesUp = 0;
-const label = (text) => h('b', null, text, ' ');
+// titleEl, not a bare text node: a label such as "To write e^z as u + iv" gets its exponent raised like the headings do.
+const label = (text) => { const b = titleEl('b', null, text); b.append(' '); return b; };
 const srcLabel = (p) => (p.source && p.source.label) || p.id;
 // The heading of a worked problem, exactly as tools/build-guide.mjs prints it (an h4 that carries the topic).
 const probHead = (p) => (p.topic ? `${srcLabel(p)}: ${p.topic}` : srcLabel(p));
@@ -278,7 +279,7 @@ export function mount(el, ctx) {
       if (s.why) { line.append(' ', label('Why:')); rich(line, s.why, { append: true }); }
       const because = (s.refs || []).map((r) => safe(() => resolveRef(r))).filter((x) => x && x.item)
         .map((x) => (x.kind === 'concept' && cite(x.item) ? `${x.item.title}, ${cite(x.item)}` : x.title));
-      if (because.length) line.append(` [${because.join('; ')}]`);
+      if (because.length) line.append(' ', titleEl('span', null, `[${because.join('; ')}]`));
       box.append(line);
     }
     if ((p.traps || []).length) box.append(h('ul', null, p.traps.map((tr) => { const li = h('li', { class: 'guide-trap' }, label('Trap:')); rich(li, tr, { append: true }); return li; })));
@@ -433,7 +434,7 @@ export function mount(el, ctx) {
   function markCurrent(id) {
     for (const a of toc.querySelectorAll('a[data-sec]')) a.setAttribute('aria-current', String(a.dataset.sec === id));
     const job = bodies.get(id);
-    whereEl.textContent = job ? job.sec.title : '';
+    whereEl.replaceChildren(...titleEl('span', null, job ? job.sec.title : '').childNodes);
   }
   function go(id, { focusTitle = false } = {}) {
     const job = bodies.get(id);

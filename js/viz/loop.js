@@ -111,14 +111,14 @@ function loop(root, P, id, reduced) {
     else {
       const b = inside[0];
       const pow = b.order === 1 ? 'power 1' : `power ${b.order} = n + 1, so n = ${b.order - 1}`;
-      prose(verdict, `Singular point ${b.name} is inside, ${pow}. Cauchy’s formula: ${dir > 0 ? '' : '−('}${b.rule}${dir > 0 ? '' : ') because the loop runs clockwise'}.`);
+      prose(verdict, `Singular point ${b.name} is inside, ${pow}. Cauchy’s formula: ${b.rule}${dir > 0 ? '' : ' for a counterclockwise loop. This loop runs clockwise, so the integral is the negative of that'}.`);
       verdict.dataset.tone = 'bad';
     }
     if (val) lines.push(`integral, computed numerically = ${fmt(val, 4)}`);
     if (P.around && !near) {
       const part = riemann(P.f, circlePath(c0, r, dir), 0, TAU * around, 800).total;
       lines.push(`walked ${Math.round(around * 100)}% of the loop: integral so far = log z − log z(start) = ${fmt(part, 4)}`);
-      lines.push(inside.length ? 'the angle of z has gained a full turn at 100%: log z gains 2πi' : 'the angle of z comes back to where it started: log z gains nothing');
+      lines.push(inside.length ? (dir > 0 ? 'the angle of z has gained a full turn at 100%: log z gains 2πi' : 'the angle of z has lost a full turn at 100%: log z changes by −2πi') : 'the angle of z comes back to where it started: log z gains nothing');
     }
     prose(readout, lines.join('\n'));
     plane.requestDraw();
