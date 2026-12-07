@@ -115,12 +115,26 @@ export function mountSettingsMenu() {
   syncSound();
   syncStereo();
   off.push(onStereoModeChange(syncStereo));
-  gpuSupport().then((s) => { support = s; syncRich(); }).catch(() => { support = { webgpu: false, webgl2: false }; syncRich(); });
+  // Asking what the GPU can do makes a WebGL2 context and requests a WebGPU adapter. A reader in standard mode who
+  // never opens this popover does not need the answer, so ask when rich mode is on, or the first time it matters.
+  let probed = false;
+  const probe = () => {
+    if (probed) return;
+    probed = true;
+    gpuSupport().then((s) => { support = s; syncRich(); }).catch(() => { support = { webgpu: false, webgl2: false }; syncRich(); });
+  };
+  if (getRenderMode() === 'rich') probe();
   off.push(onRenderModeChange(syncRich));
   off.push(onSoundChange(syncSound));
 
-  listen(rich.btn, 'click', () => {
+  listen(rich.btn, 'click', async () => {
     if (rich.btn.getAttribute('aria-disabled') === 'true') return;
+    if (!support) {            // pressed before the probe has answered: wait for it, so a browser with no GPU cannot be switched to rich
+      probed = true;
+      try { support = await gpuSupport(); } catch { support = { webgpu: false, webgl2: false }; }
+      syncRich();
+      if (!support.webgpu && !support.webgl2) return;
+    }
     setRenderMode(getRenderMode() === 'rich' ? 'standard' : 'rich');
     cue('flip');
   });
@@ -152,6 +166,16 @@ export function mountSettingsMenu() {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     if (open) cue('open', { gain: 0.6 }); else if (restoreFocus) toggle.focus();
+    // The note names the backend. A backend can fail during the visit (a shader that will not build, a device that
+    // keeps dying: js/gpu/device.js failBackend), so ask again each time the popover opens.
+    if (open) probe();
+    if (open && support) {
+      import('../gpu/device.js').then((d) => d.getBackend()).then((kind) => {
+        if (!support || (kind === 'webgpu') === support.webgpu) return;
+        support = { webgpu: kind === 'webgpu', webgl2: kind === 'webgl2' || support.webgl2 };
+        syncRich();
+      }).catch(() => { /* the note keeps what the probe said */ });
+    }
   };
   listen(toggle, 'click', () => setOpen(!isOpen()));
   listen(document, 'keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false, { restoreFocus: wrap.contains(document.activeElement) }); });

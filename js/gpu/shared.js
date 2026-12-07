@@ -21,13 +21,23 @@ const building = new Map();             // function key -> true while its shader
 const unusable = new Set();             // function keys whose shaders failed twice
 const strikes = new Set();              // function keys whose shaders failed once
 const checked = new WeakMap();          // f -> true when the source really is this function
+const gone = new WeakSet();             // views whose GPU was lost before they became `view`
 
 async function start() {
   for (let attempt = 0; attempt < 2; attempt++) {
     const canvas = document.createElement('canvas');
     canvas.width = 2;
     canvas.height = 2;
-    const v = await createFieldView(canvas, { flow: false, onLost: () => { if (view === v) { try { v.destroy(); } catch { /* gone */ } view = null; starting = null; } } });
+    // The GPU can be lost at any moment, also while the view is still being built or before paint() has taken it:
+    // then `v` is not `view` yet, so the loss is remembered here and acted on below (and in paint()).
+    let v = null;
+    let lost = false;
+    v = await createFieldView(canvas, { flow: false, onLost: () => {
+      lost = true;
+      if (v) gone.add(v);
+      if (v && view === v) { try { v.destroy(); } catch { /* gone */ } view = null; starting = null; }
+    } });
+    if (v && lost) { gone.add(v); try { v.destroy(); } catch { /* gone */ } continue; }
     if (v) return v;
     if (!(await getBackend())) break;
   }
@@ -62,7 +72,11 @@ export function paint(target, p, wake) {
     if (!starting) {
       if (restarts >= 5) { broken = true; return 'no'; }
       restarts += 1;
-      starting = start().then((v) => { view = v; if (!v) broken = true; });
+      starting = start().then((v) => {
+        if (v && gone.has(v)) { try { v.destroy(); } catch { /* gone */ } starting = null; return; }   // lost on the way here: the next paint() starts again
+        view = v;
+        if (!v) broken = true;
+      });
     }
     starting.then(again);
     return 'later';

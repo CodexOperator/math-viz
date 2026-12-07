@@ -26,7 +26,18 @@ export function watchRangeFill(root) {
   const events = ['input', 'change', 'click', 'keyup', 'pointerup'];
   for (const ev of events) root.addEventListener(ev, later, { capture: true, passive: true });
   // A value set from an animation clock fires nothing: look again a few times a second while the page is visible.
-  const tick = setInterval(() => { if (!document.hidden) later(); }, 400);
+  // The look itself asks for no animation frame: `inputs` is a live list, and a frame is requested only when some
+  // slider's value has in fact moved away from its painted fill. (The header's volume slider is always in the page,
+  // so asking for a frame on every look kept every page producing frames, 2.5 a second, for the whole visit.)
+  const inputs = root.getElementsByTagName('input');
+  const stale = () => {
+    for (let i = 0; i < inputs.length; i++) {
+      const input = inputs[i];
+      if (input.type === 'range' && input.dataset.fill !== fillOf(input).toFixed(4)) return true;
+    }
+    return false;
+  };
+  const tick = setInterval(() => { if (!document.hidden && !raf && stale()) later(); }, 400);
   later();
   return () => {
     mo.disconnect();
