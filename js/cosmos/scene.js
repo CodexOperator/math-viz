@@ -18,7 +18,7 @@
 //                                             -> { luma, gov } in Vertigo mode
 //   scene.readScreen()                        mean luminance and 8 x 6 tiles of the frame on screen (for checks)
 //   scene.dispose()                           frees every buffer and gives the GL context back
-import { createGovernor, tilesFromRGBA, PIXEL_CAP } from './governor.js';
+import { createGovernor, tilesFromRGBA, PIXEL_CAP, RISE_PER_S } from './governor.js';
 
 const BODY_VERT = /* glsl */ `
 attribute vec3 iPos;
@@ -62,22 +62,25 @@ void main() {
   // the dot of a statement, shaped by its status so colour is never the only code
   float core = 0.0;
   float m = vA.z;
-  float e = clamp(2.0 / max(vPx, 1.0), 0.04, 0.5);            // edge softness: about two pixels
-  float disc = smoothstep(0.5 + e, 0.5 - e, d);
-  float ang = atan(vUv.y, vUv.x);
+  float e = clamp(2.0 / max(vPx * 0.7, 1.0), 0.04, 0.5);     // edge softness: about two pixels
+  vec2 q = vUv / 0.7;                                         // the dot fills 35% of the leaf's sphere
+  float dd = length(q);
+  float disc = smoothstep(0.5 + e, 0.5 - e, dd);
+  float ang = atan(q.y, q.x);
   if (m < 0.5) core = disc;                                                        // proved, or a course result: solid
-  else if (m < 1.5) core = max(smoothstep(0.34 + e, 0.34 - e, d), ring(d, 0.56, 0.07 + e));   // machine-checked: dot in a ring
-  else if (m < 2.5) core = max(disc * step(vUv.x, 0.0), ring(d, 0.5, 0.05 + e));  // conditional: half filled
-  else if (m < 3.5) core = ring(d, 0.46, 0.07 + e) * step(0.0, sin(ang * 6.0));    // conjecture: dashed ring
-  else if (m < 4.5) core = ring(d, 0.46, 0.07 + e);                                // open: hollow
-  else if (m < 5.5) core = disc * (0.35 + 0.65 * step(0.0, sin((vUv.x + vUv.y) * 22.0)));   // contested: hatched
-  else if (m < 6.5) core = max(ring(d, 0.5, 0.05 + e), disc * max(smoothstep(0.09 + e, 0.0, abs(vUv.x - vUv.y)), smoothstep(0.09 + e, 0.0, abs(vUv.x + vUv.y))));   // refuted: crossed out
-  else if (m < 7.5) core = max(smoothstep(0.16 + e, 0.16 - e, d), 0.6 * ring(d, 0.5, 0.04 + e));          // heuristic: small dot, thin ring
-  else core = smoothstep(0.5 + e, 0.5 - e, abs(vUv.x) + abs(vUv.y));             // not a statement (a definition, a method): diamond
+  else if (m < 1.5) core = max(smoothstep(0.3 + e, 0.3 - e, dd), ring(dd, 0.52, 0.07 + e));   // machine-checked: dot in a ring
+  else if (m < 2.5) core = max(disc * step(q.x, 0.0), ring(dd, 0.5, 0.05 + e));   // conditional: half filled
+  else if (m < 3.5) core = ring(dd, 0.46, 0.07 + e) * smoothstep(-0.15, 0.15, sin(ang * 6.0));   // conjecture: dashed ring
+  else if (m < 4.5) core = ring(dd, 0.46, 0.07 + e);                               // open: hollow
+  else if (m < 5.5) core = disc * (0.35 + 0.65 * smoothstep(-0.2, 0.2, sin((q.x + q.y) * 22.0)));   // contested: hatched
+  else if (m < 6.5) core = max(ring(dd, 0.5, 0.05 + e), disc * max(smoothstep(0.09 + e, 0.0, abs(q.x - q.y)), smoothstep(0.09 + e, 0.0, abs(q.x + q.y))));   // refuted: crossed out
+  else if (m < 7.5) core = max(smoothstep(0.16 + e, 0.16 - e, dd), 0.6 * ring(dd, 0.5, 0.04 + e));        // heuristic: small dot, thin ring
+  else core = smoothstep(0.5 + e, 0.5 - e, abs(q.x) + abs(q.y));                 // not a statement (a definition, a method): diamond
+  core *= mix(0.9, 0.42, smoothstep(30.0, 220.0, vPx));       // a dot that fills the view turns to a soft lamp, so its label reads
   float halo = 0.22 * exp(-d * d * 5.0);
   float a = shell * vA.x + (core + halo) * vA.y;
   if (a < 0.003) discard;
-  vec3 col = mix(vCol + vec3(0.25) * core * vA.y, vCol, uInk);
+  vec3 col = mix(vCol + vec3(0.1) * core * vA.y, vCol, uInk);
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * mix(1.0, 0.85, uInk));
 }`;
 
@@ -121,12 +124,18 @@ const FS_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-// Trails: keep the brighter of the new frame and the last trail, zoomed out a little and turned, its colour drifting.
+// Trails, in linear light: keep the brighter of the new frame and the last trail (zoomed out a little and turned,
+// its colour drifting). THE RISE LIMIT: no pixel of the trail may brighten by more than uRise in one frame, measured
+// against what that same pixel held the frame before. uRise is set from RISE_PER_S, so a rise of one flash step
+// takes at least 350 ms at every pixel, and no pixel can flash three times in a second. Falls are bounded by uKeep.
 const TRAIL_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tScene, tPrev;
-uniform float uKeep, uWarp, uTwist, uHue;
+uniform float uKeep, uWarp, uTwist, uHue, uRise, uEnc, uTick;
 varying vec2 vUv;
+vec3 dec(vec3 c) { return uEnc > 0.5 ? pow(max(c, 0.0), vec3(2.2)) : c; }
+vec3 enc(vec3 c) { return uEnc > 0.5 ? pow(max(c, 0.0), vec3(1.0 / 2.2)) : c; }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 hueTurn(vec3 c, float a) {
   const vec3 k = vec3(0.57735);
   float ca = cos(a); float sa = sin(a);
@@ -136,9 +145,15 @@ void main() {
   vec2 p = vUv - 0.5;
   float ct = cos(uTwist); float st = sin(uTwist);
   p = mat2(ct, -st, st, ct) * p * (1.0 - uWarp);
-  vec3 prev = texture2D(tPrev, p + 0.5).rgb;
-  prev = max(hueTurn(prev, uHue), 0.0) * uKeep;
-  gl_FragColor = vec4(max(texture2D(tScene, vUv).rgb, prev), 1.0);
+  vec3 moved = max(hueTurn(dec(texture2D(tPrev, p + 0.5).rgb), uHue), 0.0) * uKeep;
+  vec3 here = dec(texture2D(tPrev, vUv).rgb);
+  vec3 scene = pow(max(texture2D(tScene, vUv).rgb, 0.0), vec3(2.2));
+  vec3 want = max(scene, moved);
+  // 8-bit fallback: a step smaller than one level cannot be stored, so a doubled step is taken on every other frame
+  float lim = luma(here) + ((uEnc > 0.5 && uTick < 0.5) ? 0.0 : uRise);
+  float lw = luma(want);
+  if (lw > lim) want *= lim / max(lw, 1e-6);
+  gl_FragColor = vec4(enc(want), 1.0);
 }`;
 
 // The last pass. Everything that reaches the screen in Vertigo mode goes through here.
@@ -146,9 +161,9 @@ const FINAL_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tTrail;
 uniform vec2 uTexel;
-uniform float uAspect, uFolds, uFoldMix, uFoldTurn, uCycles, uContrast, uDrift, uHueT, uGain, uFade, uCap;
+uniform float uAspect, uFolds, uFoldMix, uFoldTurn, uCycles, uContrast, uDrift, uHueT, uGain, uFade, uCap, uEnc;
 varying vec2 vUv;
-vec3 toLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
+vec3 dec(vec3 c) { return uEnc > 0.5 ? pow(max(c, 0.0), vec3(2.2)) : c; }
 vec3 toSrgb(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
 // No saturated red: where red is more than 60% of a colour's light, pull it towards grey.
 vec3 deRed(vec3 c) {
@@ -161,7 +176,7 @@ vec3 glow(vec2 uv) {
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 0.7853982;
     vec2 o = vec2(cos(a), sin(a));
-    s += texture2D(tTrail, uv + o * uTexel * 5.0).rgb + 0.6 * texture2D(tTrail, uv + o * uTexel * 13.0).rgb;
+    s += dec(texture2D(tTrail, uv + o * uTexel * 5.0).rgb) + 0.6 * dec(texture2D(tTrail, uv + o * uTexel * 13.0).rgb);
   }
   return s / 12.8;
 }
@@ -174,19 +189,19 @@ void main() {
   float af = abs(mod(a, sector) - 0.5 * sector);
   vec2 pf = r * vec2(cos(af - uFoldTurn * 0.5), sin(af - uFoldTurn * 0.5));
   vec2 uvF = pf / vec2(uAspect, 1.0) + 0.5;
-  vec3 straight = texture2D(tTrail, vUv).rgb + 0.45 * glow(vUv);
-  vec3 folded = texture2D(tTrail, uvF).rgb + 0.45 * glow(uvF);
-  vec3 col = mix(straight, folded, uFoldMix);
+  vec3 straight = dec(texture2D(tTrail, vUv).rgb) + 0.45 * glow(vUv);
+  vec3 folded = dec(texture2D(tTrail, uvF).rgb) + 0.45 * glow(uvF);
+  vec3 col = mix(straight, folded, uFoldMix);                 // linear light from here on
   // the colour field: broad, soft and slow. At most 2.5 cycles across the view and 22% contrast.
   float f1 = sin(dot(p, vec2(0.8, 0.6)) * uCycles * 3.14159 + uDrift * 6.2831853);
   float f2 = sin(dot(p, vec2(-0.5, 0.86)) * uCycles * 2.3 - uDrift * 4.1);
   float field = 0.5 + 0.25 * (f1 + f2);
   vec3 tint = 0.5 + 0.5 * cos(6.2831853 * (uHueT + vec3(0.55, 0.3, 0.0) + 0.25 * field));
-  col += tint * field * uContrast * 0.5;
-  col = 1.0 - exp(-col * 1.25);                               // soft shoulder: nothing clips to white
+  col += tint * field * uContrast * 0.16;
+  col = 1.0 - exp(-col * 1.25);                               // soft shoulder: nothing clips to white; slope at most 1.25
   col *= smoothstep(1.15, 0.35, r);                           // dark edges: the brightest part is small and central
   col = deRed(col);
-  col = toSrgb(toLin(col) * uGain * uFade);                   // the governor's gain, in linear light
+  col = toSrgb(col * uGain * uFade);                          // the governor's gain, in linear light
   gl_FragColor = vec4(min(col, vec3(uCap)), 1.0);
 }`;
 
@@ -247,19 +262,20 @@ export function createScene({ THREE, canvas, gl, graph, dust }) {
   function makePost() {
     const fsGeo = new THREE.PlaneGeometry(2, 2);
     const fsCam = new THREE.Camera();
-    const rt = (w, h) => new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
-    const trailMat = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: TRAIL_FRAG, depthTest: false, depthWrite: false, uniforms: { tScene: { value: null }, tPrev: { value: null }, uKeep: { value: 0.9 }, uWarp: { value: 0 }, uTwist: { value: 0 }, uHue: { value: 0 } } });
-    const finalMat = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false, uniforms: { tTrail: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uAspect: { value: 1 }, uFolds: { value: 2 }, uFoldMix: { value: 0 }, uFoldTurn: { value: 0 }, uCycles: { value: 1 }, uContrast: { value: 0 }, uDrift: { value: 0 }, uHueT: { value: 0 }, uGain: { value: 0 }, uFade: { value: 0 }, uCap: { value: PIXEL_CAP } } });
+    const floatOk = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+    const rt = (w, h, fl) => new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, type: fl && floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType });
+    const trailMat = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: TRAIL_FRAG, depthTest: false, depthWrite: false, uniforms: { tScene: { value: null }, tPrev: { value: null }, uKeep: { value: 0.9 }, uWarp: { value: 0 }, uTwist: { value: 0 }, uHue: { value: 0 }, uRise: { value: 0 }, uEnc: { value: floatOk ? 0 : 1 }, uTick: { value: 0 } } });
+    const finalMat = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false, uniforms: { tTrail: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uAspect: { value: 1 }, uFolds: { value: 2 }, uFoldMix: { value: 0 }, uFoldTurn: { value: 0 }, uCycles: { value: 1 }, uContrast: { value: 0 }, uDrift: { value: 0 }, uHueT: { value: 0 }, uGain: { value: 0 }, uFade: { value: 0 }, uCap: { value: PIXEL_CAP }, uEnc: { value: floatOk ? 0 : 1 } } });
     const fsScene = new THREE.Scene();
     const fsMesh = new THREE.Mesh(fsGeo, trailMat);
     fsMesh.frustumCulled = false;
     fsScene.add(fsMesh);
-    post = { fsGeo, fsCam, fsScene, fsMesh, trailMat, finalMat, rtScene: null, rtA: null, rtB: null, rtSmall: rt(small.w, small.h), rt, w: 0, h: 0, flip: false, fresh: true };
+    post = { tick: 0, floatOk, fsGeo, fsCam, fsScene, fsMesh, trailMat, finalMat, rtScene: null, rtA: null, rtB: null, rtSmall: rt(small.w, small.h), rt, w: 0, h: 0, flip: false, fresh: true };
   }
   function sizePost(w, h) {
     if (!post) makePost();
     if (post.w === w && post.h === h) return;
-    for (const k of ['rtScene', 'rtA', 'rtB']) { if (post[k]) post[k].dispose(); post[k] = post.rt(w, h); }
+    for (const k of ['rtScene', 'rtA', 'rtB']) { if (post[k]) post[k].dispose(); post[k] = post.rt(w, h, k !== 'rtScene'); }
     post.w = w; post.h = h; post.fresh = true;
   }
   function dropPost() {
@@ -376,6 +392,10 @@ export function createScene({ THREE, canvas, gl, graph, dust }) {
     tu.uWarp.value = fx.warp * k60;
     tu.uTwist.value = twist;
     tu.uHue.value = fx.hueHz * dt * 6.2831853 * 3;
+    // the last pass can multiply a trail value by up to 1.25 (shoulder) x 1.45 (glow): leave that much room
+    post.tick = 1 - post.tick;
+    tu.uTick.value = post.tick;
+    tu.uRise.value = ((RISE_PER_S * dt) / 1.9) * (post.floatOk ? 1 : 2);
     post.fresh = false;
     renderer.setRenderTarget(dst);
     renderer.render(post.fsScene, post.fsCam);
@@ -408,15 +428,23 @@ export function createScene({ THREE, canvas, gl, graph, dust }) {
   }
 
   // The frame on screen, read back right after render(): its mean relative luminance and 8 x 6 tiles.
-  let screenPx = null;
+  let screenPx = null; let subPx = null;
   function readScreen() {
     const g = renderer.getContext();
     renderer.setRenderTarget(null);
     if (!screenPx || screenPx.length !== W * H * 4) screenPx = new Uint8Array(W * H * 4);
     g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, screenPx);
-    const t = tilesFromRGBA(screenPx, W, H, 8, 6);
+    // every k-th pixel each way is plenty for a mean, and keeps the check from slowing the frames it measures
+    const k = Math.max(1, Math.floor(W / 320));
+    const w2 = Math.floor(W / k); const h2 = Math.floor(H / k);
+    if (!subPx || subPx.length !== w2 * h2 * 4) subPx = new Uint8Array(w2 * h2 * 4);
     let maxCh = 0;
-    for (let i = 0; i < screenPx.length; i += 4 * 7) maxCh = Math.max(maxCh, screenPx[i], screenPx[i + 1], screenPx[i + 2]);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+      const i = ((y * k) * W + x * k) * 4; const o = (y * w2 + x) * 4;
+      subPx[o] = screenPx[i]; subPx[o + 1] = screenPx[i + 1]; subPx[o + 2] = screenPx[i + 2];
+      if (screenPx[i] > maxCh) maxCh = screenPx[i]; if (screenPx[i + 1] > maxCh) maxCh = screenPx[i + 1]; if (screenPx[i + 2] > maxCh) maxCh = screenPx[i + 2];
+    }
+    const t = tilesFromRGBA(subPx, w2, h2, 8, 6);
     return { mean: t.mean, tiles: Array.from(t.lum), red: t.red.reduce((s, v) => s + v, 0), maxChannel: maxCh / 255 };
   }
 

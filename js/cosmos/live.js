@@ -76,6 +76,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   const J = { on: false, kind: 'branch', next: null, segs: null, lens: null, first: null, chain: null, k: 0, u: 0, stop: -1, speed: 0.3 };
   let dirty = true; let settled = false; let raf = 0; let last = 0; let visible = true; let onScreen = true;
   let capture = null;
+  let asleep = true;
   let shift = 0;                                  // the middle of the view moves left while the panel covers the right
   const times = [];
   const reduced = () => !!(reducedQuery && reducedQuery.matches);
@@ -190,7 +191,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       const D = Math.max(1e-6, Math.hypot(cam.p[0] - home.c[0], cam.p[1] - home.c[1], cam.p[2] - home.c[2]));
       J.first = { c: [cam.p[0] + f[0] * D, cam.p[1] + f[1] * D, cam.p[2] + f[2] * D], d: D };
     }
-    J.lens = null; J.k = 0; J.u = 0;
+    J.lens = null; J.k = 0; J.u = 0; J.swapped = false;
     buildSegs();
     select(J.stop, false, true);
   }
@@ -212,7 +213,10 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
     if (seg.inner) {
       const s = seg.scale;
       if (J.u < 0.5) ghost = { kind: 'inner', s, anchor: seg.c1, alpha: ss(0.08, 0.5, J.u) };
-      else { ghost = { kind: 'outer', s, anchor: seg.c1, alpha: 1 - ss(0.5, 0.95, J.u) }; c = home.c; d = pose.d / s; }
+      else {
+        if (!J.swapped) { J.swapped = true; fogD /= s; dScale /= s; }      // the eye now measures in the inner plan's units
+        ghost = { kind: 'outer', s, anchor: seg.c1, alpha: 1 - ss(0.5, 0.95, J.u) }; c = home.c; d = pose.d / s;
+      }
     }
     cam.p = [c[0] - f[0] * d, c[1] - f[1] * d, c[2] - f[2] * d];
   }
@@ -580,7 +584,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       const w = Math.min(208, 7.2 * nd.title.length + 10);
       const hgt = withTex ? 42 : 18;
       const x = clamp(q.sx, w / 2 + 4, W - w / 2 - 4);
-      const y = q.isBody ? Math.max(q.sy - Math.min(q.rpx, H * 0.46) - hgt - 3, 54) : q.sy + Math.max(q.rpx * 0.55, 4) + 3;
+      const y = q.isBody ? Math.max(q.sy - Math.min(q.rpx, H * 0.46) - hgt - 3, 54) : q.sy + Math.max(q.rpx * 0.4, 4) + 3;
       if (y > H - 10) continue;
       let clash = false;
       for (const p of placed) if (Math.abs(p.x - x) < (p.w + w) / 2 + 6 && y < p.y + p.h + 2 && p.y < y + hgt + 2) { clash = true; break; }
@@ -674,7 +678,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
         const r = canvas.getBoundingClientRect();
         const i = pick(ev.clientX - r.left, ev.clientY - r.top);
         if (i > 0) flyTo(i, { open: true }); else if (cardOpen) closeCard();
-      } else if (drag.moved && !reduced() && performance.now() - (drag.tm || 0) < 60) { vel.yaw = clamp(drag.vy || 0, -4, 4); vel.pitch = clamp(drag.vp || 0, -4, 4); }
+      } else if (drag.moved && !reduced() && performance.now() - (drag.tm || 0) < 60) { vel.yaw = clamp((drag.vy || 0) * 0.4, -1.2, 1.2); vel.pitch = clamp((drag.vp || 0) * 0.4, -1.2, 1.2); }
       drag = null;
     }
     if (pointers.size === 0) stage.classList.remove('is-drag');
@@ -771,17 +775,32 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   // ------------------------------------------------------------------ the loop
   const epos = new Float32Array(6 * graph.edges.length);
   const ecols = new Float32Array(8 * graph.edges.length);
+  // Fail safe: an error in a frame never leaves Vertigo mode running.
   function frame(now) {
+    try { frameBody(now); } catch (err) {
+      console.warn('cosmos frame', err);
+      if (mode === 'vertigo') stopVertigo('Vertigo mode stopped: something went wrong.');
+      if (capture) { const c = capture; capture = null; c.resolve(c.out); }
+    }
+  }
+  function frameBody(now) {
     raf = 0;
     if (dead) return;
     const dt = clamp((now - last) / 1000, 0.001, 0.1);
     last = now;
     const vertigo = mode === 'vertigo';
     let moving = vertigo;
+    let fx = null;
+    if (vertigo) {
+      vertigoT += dt;
+      intensityNow += (intensity - intensityNow) * (1 - Math.exp(-dt / 1.2));       // the dial eases in over a second or so
+      vfade = Math.min(1, vfade + (dt * 1000) / (EASE_MS * 2));
+      fx = clampEffects(intensityNow, lastGov ? lastGov.calm : 1);
+    }
 
     // 1. the eye
     if (fly) { stepFly(dt); moving = true; }
-    else if (J.on) { stepJourney(dt, vertigo ? fxNow().speed : J.speed); moving = true; }
+    else if (J.on) { stepJourney(dt, vertigo ? fx.speed : J.speed); moving = true; }
     else {
       if (Math.abs(vel.zoom) > 0.002) { moveAlong(vel.zoom * dt); vel.zoom *= Math.exp(-dt / 0.28); moving = true; } else vel.zoom = 0;
       if (!drag && (Math.abs(vel.yaw) > 0.002 || Math.abs(vel.pitch) > 0.002)) {
@@ -800,13 +819,8 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       syncAxes();
       moving = true;
     }
-    let fx = null;
     const view = { p: cam.p, yaw: cam.yaw, pitch: cam.pitch, roll: 0, fov: FOV };
     if (vertigo) {
-      vertigoT += dt;
-      intensityNow += (intensity - intensityNow) * (1 - Math.exp(-dt / 1.2));       // the dial eases in over a second or so
-      vfade = Math.min(1, vfade + (dt * 1000) / (EASE_MS * 2));
-      fx = clampEffects(intensityNow, lastGov ? lastGov.calm : 1);
       view.roll = fx.rollAmp * Math.sin(6.2831853 * fx.rollHz * vertigoT);
       view.fov = FOV + fx.fovSwing * (0.5 - 0.5 * Math.cos(6.2831853 * fx.fovHz * vertigoT));
       const sw = 0.5 - 0.5 * Math.cos((6.2831853 * vertigoT) / 46);                 // the view angles turn by themselves, slowly
@@ -849,7 +863,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       dirty = false;
       if (capture) {
         const shot = scene.readScreen();
-        capture.out.push({ mean: +shot.mean.toFixed(5), tiles: shot.tiles.map((v) => +v.toFixed(4)), red: shot.red, max: +shot.maxChannel.toFixed(3), dt: +(dt * 1000).toFixed(2), gain: lastGov ? +lastGov.gain.toFixed(4) : 1, calm: lastGov ? +lastGov.calm.toFixed(3) : 1, clamped: lastGov ? lastGov.clamped : false });
+        capture.out.push({ mean: +shot.mean.toFixed(5), tiles: shot.tiles.map((v) => +v.toFixed(4)), red: shot.red, max: +shot.maxChannel.toFixed(3), dt: +(dt * 1000).toFixed(2), gain: lastGov ? +lastGov.gain.toFixed(4) : 1, calm: lastGov ? +lastGov.calm.toFixed(3) : 1, clamped: lastGov ? lastGov.clamped : false, area: lastGov ? +lastGov.flashArea.toFixed(3) : 0, fl: lastGov ? lastGov.maxFlashes : 0, leg: J.segs ? `${J.k}:${J.u.toFixed(2)}` : '' });
         if (capture.out.length >= capture.n) { const c = capture; capture = null; c.resolve(c.out); }
       }
       // 5. quality: if frames are slow, draw fewer pixels
@@ -860,11 +874,11 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
       if (slowFrames > 45 && quality > 0.5) { quality = quality > 0.75 ? 0.75 : 0.5; slowFrames = 0; resize(); }
       void ms;
     }
-    if (visible && onScreen && (moving || dirty || !settled || capture)) raf = requestAnimationFrame(frame);
+    if (visible && onScreen && (moving || dirty || !settled || capture)) { if (!raf) raf = requestAnimationFrame(frame); } else asleep = true;
   }
   function wake() {
     if (dead || raf || !visible || !onScreen) return;
-    last = performance.now() - 16;
+    if (asleep) { last = performance.now() - 16; asleep = false; }
     raf = requestAnimationFrame(frame);
   }
 
@@ -885,7 +899,7 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   const hook = {
     gl,
     graph,
-    info: () => ({ mode, quality, W, H, pr: Math.min(window.devicePixelRatio || 1, 2) * quality, nodes: n, edges: graph.edges.length, drawCalls: scene.drawCalls(), sel: N[sel].key, journey: J.on, stop: J.stop >= 0 ? N[J.stop].key : null, labels: labelOf.size, turnA, turnB, cam: { p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch }, dScale, inside: N[insideOf].key, looking: lookAt >= 0 ? N[lookAt].key : null, raf: !!raf, intensity, intensityNow, gov: lastGov }),
+    info: () => ({ mode, quality, W, H, pr: Math.min(window.devicePixelRatio || 1, 2) * quality, nodes: n, edges: graph.edges.length, drawCalls: scene.drawCalls(), sel: N[sel].key, journey: J.on, stop: J.stop >= 0 ? N[J.stop].key : null, labels: labelOf.size, leg: J.segs ? `${J.k}/${J.segs.length} u=${J.u.toFixed(2)}` : null, ghost: ghost ? `${ghost.kind} ${ghost.alpha.toFixed(2)}` : null, turnA, turnB, cam: { p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch }, dScale, inside: N[insideOf].key, looking: lookAt >= 0 ? N[lookAt].key : null, raf: !!raf, intensity, intensityNow, gov: lastGov }),
     frameTimes: () => times.slice(),
     capture: (count) => new Promise((resolve) => { capture = { n: count, out: [], resolve }; invalidate(); }),
     flyTo: (key, open) => { const nd = graph.byKey.get(key); if (nd) flyTo(nd.i, { open: !!open }); wake(); },

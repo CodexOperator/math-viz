@@ -21,9 +21,9 @@
 //   dust(count, seed) -> Float32Array(3 * count)   fine points on the outline of the true set, for scale
 import { cardioid, cardioidBulb, subBulb, fractions, walkBulbs, TAU } from '../map/mandelbrot.js';
 
-export const MIN_BULB = 0.026;
+export const MIN_BULB = 0.033;
 export const FILL = 0.9;            // children fill this much of the room their parent gives them
-export const AXIS_SPAN = 1.15;      // a meaning axis runs this far either side of the centre
+export const AXIS_SPAN = 0.85;      // a meaning axis runs this far either side of the centre
 export const CENTRE = Object.freeze({ x: -0.45, y: 0, z: -0.3 });
 
 const lift = (r) => -0.8 * (1 - Math.min(0.5, r) / 0.5);
@@ -118,7 +118,7 @@ export function layout(graph) {
       set(c, cx + p[0] * unit, cy + p[1] * unit, cz + z, unit * FILL);
     });
   }
-  return { pos, rad, bulbs, home: { x: CENTRE.x, y: CENTRE.y, z: CENTRE.z, r: 1.12 } };
+  return { pos, rad, bulbs, home: { x: CENTRE.x, y: CENTRE.y, z: CENTRE.z, r: 0.9 } };
 }
 
 // out[3i..] = the plan turned in 5D. valsA, valsB: one number in -1..1 per node (or null). a, b: angles in radians.

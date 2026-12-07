@@ -6,6 +6,9 @@
 //   1. No flashing. A "general flash" is a pair of opposing changes in relative luminance of 10% or more of full
 //      scale, where the darker state is below 0.80 (WCAG 2.3.1, the Harding-style threshold). The standard allows up
 //      to 3 a second over at most a quarter of the view. This code allows far less:
+//        - in the trail buffer every pixel may brighten by at most 0.10 per 350 ms (the rise limit in the trail
+//          shader of scene.js, with room left for the gain of the last pass), so no pixel can flash three times
+//          in a second;
 //        - the mean luminance of the whole frame may RISE by at most 0.10 per 350 ms (RISE_PER_S). A flash needs a
 //          rise of 0.10, so the whole view cannot flash more than 2.86 times a second however the effects behave;
 //        - every tile of an 8 x 6 grid is watched for flashes. When tiles covering GUARD_AREA of the view (half of
@@ -201,7 +204,7 @@ export const LIMITS = Object.freeze({
   breathHz: 0.35,        // the graph breathes at most this fast
   breathAmp: 0.3,        // and by at most this fraction of a body's size
   trailKeep: 0.965,      // most of a trail kept per 1/60 s (a longer trail is a slower change)
-  trailKeepMin: 0.86,    // and the least: the picture always fades, never cuts
+  trailKeepMin: 0.9,    // and the least: the picture always fades, never cuts
   warp: 0.02,            // the trail zooms by at most this fraction per frame
   fovSwing: 22,          // degrees the field of view may swing
   fovHz: 0.07,
@@ -227,7 +230,7 @@ export function clampEffects(intensity, calm = 1) {
     fieldDriftHz: cl(0.02 + 0.1 * a, 0, LIMITS.fieldDriftHz),
     breathHz: cl(0.1 + 0.25 * a, 0, LIMITS.breathHz),
     breathAmp: cl(0.06 + 0.24 * a, 0, LIMITS.breathAmp),
-    trailKeep: cl(0.9 + 0.065 * k, LIMITS.trailKeepMin, LIMITS.trailKeep),
+    trailKeep: cl(0.925 + 0.04 * k, LIMITS.trailKeepMin, LIMITS.trailKeep),
     warp: cl(0.002 + 0.018 * a, 0, LIMITS.warp),
     fovSwing: cl(3 + 19 * a, 0, LIMITS.fovSwing),
     fovHz: cl(0.02 + 0.05 * a, 0, LIMITS.fovHz),

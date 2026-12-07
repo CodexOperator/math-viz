@@ -180,7 +180,7 @@ for (const ax of graph.axes) {
   // a rotation keeps lengths: x^2 + A^2 is the same before and after
   const i = th.i;
   const x0 = lay.pos[3 * i] + 0.45;
-  const A = a[i] * 1.15;
+  const A = a[i] * 0.85;
   const ang = 0.7;
   const tt = turn(lay, a, b, ang, 0);
   const x1 = tt[3 * i] + 0.45;
