@@ -488,8 +488,8 @@ export function mount(el, ctx) {
   function flyNode(id, animate = true) {
     const N = formNode(id);
     if (!N) return;
-    const want = clamp(0.16 * small(), 62, 92);
-    map.flyNode(N, { rho: want, keep: [56, 100], inset: inset(), animate, around: false });
+    const want = clamp(0.16 * small(), 62, 84);
+    map.flyNode(N, { rho: want, keep: [56, 90], inset: inset(), animate, around: false });
   }
   function flyFamily(id, animate = true) {
     const N = map.node(FID(id));
@@ -548,7 +548,7 @@ export function mount(el, ctx) {
     const stops = [];
     const sm = small();
     const turn = (i) => (state.d3 ? 0.5 * (i % 2 ? -1 : 1) : 0);
-    const atNode = (id, label, i) => stops.push({ label, get: () => { const c = map.circleOf(formNode(id)); return { x: c.x, y: c.y, k: clamp(0.16 * sm, 62, 92) / c.r, yaw: turn(i), pitch: map.cam.toPitch }; } });
+    const atNode = (id, label, i) => stops.push({ label, get: () => { const c = map.circleOf(formNode(id)); return { x: c.x, y: c.y, k: clamp(0.16 * sm, 62, 84) / c.r, yaw: turn(i), pitch: map.cam.toPitch }; } });
     if (state.thread) {
       const list = edgeEls.filter((ed) => ed.e.thread === state.thread).slice(0, 8);
       list.forEach((ed, i) => {

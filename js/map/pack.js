@@ -35,7 +35,15 @@ function recentre(pts) {
     for (const p of pts) { const d = Math.hypot(p.x - cx, p.y - cy, (p.z || 0) - cz); if (d > fd + 1e-12) { fd = d; far = p; } }
     cx += (far.x - cx) / (k + 1); cy += (far.y - cy) / (k + 1); cz += ((far.z || 0) - cz) / (k + 1);
   }
-  const snap = (v) => (Math.abs(v) < 2e-3 ? 0 : v);      // a symmetric group stays exactly centred
+  // The walk above only comes close. The points that touch the circle decide it: when their own middle does at least
+  // as well, take that (for a symmetric group it is the exact centre).
+  const far = (x, y, z) => { let m = 0; for (const p of pts) m = Math.max(m, Math.hypot(p.x - x, p.y - y, (p.z || 0) - z)); return m; };
+  const r0 = far(cx, cy, cz);
+  const touch = pts.filter((p) => Math.hypot(p.x - cx, p.y - cy, (p.z || 0) - cz) > r0 - 0.02);
+  let mx = 0; let my = 0; let mz = 0;
+  for (const p of touch) { mx += p.x / touch.length; my += p.y / touch.length; mz += (p.z || 0) / touch.length; }
+  if (far(mx, my, mz) <= r0 + 1e-9) { cx = mx; cy = my; cz = mz; }
+  const snap = (v) => (Math.abs(v) < 1e-9 ? 0 : v);
   cx = snap(cx); cy = snap(cy); cz = snap(cz);
   const out = pts.map((p) => { const q = { x: p.x - cx, y: p.y - cy }; if (p.z !== undefined) q.z = p.z - cz; q.d = Math.hypot(q.x, q.y, q.z || 0); return q; }).sort(byDistance);
   const R = out[out.length - 1].d + 1;

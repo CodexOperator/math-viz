@@ -63,19 +63,15 @@ export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
 }
 
 export function poseFor(view, target, at) {
-  let { x, y } = view;
-  // Sliding the map moves the turning point with it, so one step is not exact when the target floats above the map:
-  // a few steps are.
-  for (let i = 0; i < 16; i++) {
-    const p = projector({ ...view, x, y })(target.x, target.y, target.z || 0);
-    const ex = at.x - p.x;
-    const ey = at.y - p.y;
-    if (Math.abs(ex) < 0.01 && Math.abs(ey) < 0.01) break;
-    const f = p.s / view.k || 1;
-    x += ex / f;
-    y += ey / f;
-  }
-  return { k: view.k, x, y };
+  // The picture depends only on where a point is relative to the turning point, and the turning point slides with the
+  // view. So find the map point (at the target's height) that is drawn at `at` now, and slide the view by the difference.
+  const q = projector(view).inv(at.x, at.y, target.z || 0);
+  const out = { k: view.k, x: view.x - (target.x - q.x) * view.k, y: view.y - (target.y - q.y) * view.k };
+  // Turned far enough, the map's horizon crosses the frame and `at` may lie beyond it: then no view does it. Put the
+  // target at the turning point instead, which is always in the middle of the frame.
+  const p = projector({ ...view, ...out })(target.x, target.y, target.z || 0);
+  if (!p.ok || !(Math.hypot(p.x - at.x, p.y - at.y) < 2)) return { k: view.k, x: view.w / 2 - target.x * view.k, y: view.h / 2 - target.y * view.k };
+  return out;
 }
 
 const clampC = (v, hi) => (v < -LIMIT ? -LIMIT : v > hi + LIMIT ? hi + LIMIT : v);

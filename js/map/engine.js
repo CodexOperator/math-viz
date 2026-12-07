@@ -26,7 +26,8 @@
 //                                  outside a node's own circle its children may sit, in radii.
 //     openAt(N)                    the radius in px its children must have before N opens (default 24)
 //     pinned(N)                    true to keep N open whatever its size (the station has something open inside it)
-//     edgeLabel(indices)           an element to show on a lit line (or bundle of lines), or null
+//     edgeLabel(indices), labelMax an element to show on a lit line (or bundle of lines), or null; labels are shown while
+//                                  at most labelMax lines are lit (default 3)
 //     reduced(), inset()           is reduced motion on; how much of the frame is covered ({ l, t, r, b } in px)
 //     onTap(N, ev), onEdge(i), onBundle(indices, a, b), onMiss(ev), onShown(depth), onView(view), tick(dt) -> busy
 //     storeKey                     localStorage key for dragged places; posKey() names the arrangement in use
@@ -118,8 +119,9 @@ export function createMap(spec) {
   const gEdges = sv('g', null);
   const gLit = sv('g', null);
   const gUnit = sv('g', null);
+  const gKiss = sv('g', null);
   const gCount = sv('g', null);
-  svg.append(back, gOpen, gEdges, gLit, gUnit, gCount);
+  svg.append(back, gOpen, gEdges, gLit, gUnit, gKiss, gCount);
   const html = h('div', { class: 'mp-html' });
   frame.append(svg, html);
 
@@ -151,7 +153,7 @@ export function createMap(spec) {
   // Where a node's children sit, as fractions of its radius: flat (hexagonal) and in space (close-packed layers).
   function place(N) {
     const n = N.kids.length;
-    if (!n || spec.layout) { N.kidR = 0.3; return; }
+    if (!n || spec.layout) { N.kidR = spec.layout && spec.layout.kidR ? spec.layout.kidR(N) : 0.3; N.hugF = 1; return; }
     const own = spec.arrange ? spec.arrange(N, n) : null;
     const a2 = own || hexPack(n, { overlap });
     const a3 = own || hcpPack(n, { overlap });
@@ -319,7 +321,7 @@ export function createMap(spec) {
   const obstacles = [];
   function bundleEl() {
     const B = pool.pop() || (() => { const g = sv('g', { class: 'mp-e' }); const path = sv('path', { class: 'mp-edge' }); const head = sv('path', { class: 'mp-head' }); const hit = sv('path', { class: 'mp-hit' }); g.append(path, head, hit); return { g, path, head, hit, count: null, label: null }; })();
-    B.d = ''; B.hd = ''; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false;
+    B.d = ''; B.hd = ''; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
     B.g.setAttribute('class', 'mp-e');
     B.g.style.opacity = '';
     B.head.setAttribute('d', '');
@@ -402,17 +404,31 @@ export function createMap(spec) {
       let c = ctrlOf(A, Z, bend);
       const small = Math.min(A.r, Z.r);
       const ek = clamp(small / 34, 0.35, 1.5);
+      // A node in the way: bend once around it. The bend eases in and out, so a line never snaps to a new course.
+      let tu = 0;
+      let tv = 0;
+      const chx = Z.x - A.x;
+      const chy = Z.y - A.y;
+      const ch2 = chx * chx + chy * chy || 1;
       if (e >= 1 && unitList.length <= 420) {
         const k = routeAround(A, Z, c, obstacles, clamp(small * 0.12, 2, 7), a.sh, b.sh);
-        if (k) c = k;
+        if (k && k !== c) { tu = ((k.x - c.x) * chx + (k.y - c.y) * chy) / ch2; tv = ((k.y - c.y) * chx - (k.x - c.x) * chy) / ch2; }
       }
+      if (stillNow) { B.du = tu; B.dv = tv; }
+      else if (B.du !== tu || B.dv !== tv) {
+        const f = Math.min(1, dtNow / 110);
+        B.du += (tu - B.du) * f;
+        B.dv += (tv - B.dv) * f;
+        if (Math.abs(tu - B.du) < 0.002 && Math.abs(tv - B.dv) < 0.002) { B.du = tu; B.dv = tv; } else busy = true;
+      }
+      if (B.du || B.dv) c = { x: c.x + B.du * chx - B.dv * chy, y: c.y + B.du * chy + B.dv * chx };
       let g = curveGeom(A, Z, c, 0.5, 0.5);
       // Two units that touch (packed neighbours) leave no room for a line: the operation is a small arrowhead where they kiss.
       const gapAZ = Math.hypot(Z.x - A.x, Z.y - A.y) - A.r - Z.r;
       const kiss = e >= 1 && (!g.ok || gapAZ < 3) ? kissGeom(A, Z, small) : null;
       if (kiss) g = kiss;
-      else if (!g.ok && !inner) { if (B.layer) { B.g.remove(); B.layer = null; } continue; }
-      const layer = B.lit ? gLit : gEdges;
+      else if (!g.ok) { if (B.layer) { B.g.remove(); B.layer = null; } if (B.count) { B.count.remove(); B.count = null; } continue; }
+      const layer = kiss ? gKiss : B.lit ? gLit : gEdges;
       if (B.layer !== layer) { B.layer = layer; layer.append(B.g); }
       shownCount++;
       if (g.d !== B.d || !!kiss !== B.kiss) { B.d = g.d; B.kiss = !!kiss; B.path.setAttribute('d', kiss ? '' : g.d); B.hit.setAttribute('d', g.d); }
@@ -454,7 +470,7 @@ export function createMap(spec) {
         if (t !== B.ct) { B.ct = t; B.count.setAttribute('transform', t); }
       } else if (B.count) { B.count.remove(); B.count = null; }
       // ---- what a lit line says
-      const wantLabel = B.lit && litCount <= 14 && !!spec.edgeLabel;
+      const wantLabel = B.lit && litCount <= (spec.labelMax || 3) && !!spec.edgeLabel;
       if (wantLabel) {
         if (!B.label && !B.labelTried) { B.labelTried = true; const el = spec.edgeLabel([...B.fwd, ...B.back]); if (el) { el.classList.add('mp-label'); if (K) el.style.setProperty('--tone', K.tone); B.label = el; html.append(el); B.lt = ''; } }
         if (B.label) {
@@ -467,7 +483,7 @@ export function createMap(spec) {
     }
     // The more lines there are, the fainter each one is: a fine level may look tangled, but cleanly so.
     const ea = clamp(5.2 / Math.sqrt(shownCount + 1), 0.2, 0.55).toFixed(2);
-    if (ea !== st.ea) { st.ea = ea; gEdges.style.setProperty('--ea', ea); }
+    if (ea !== st.ea) { st.ea = ea; gEdges.style.setProperty('--ea', ea); gKiss.style.setProperty('--ea', '.9'); }
   }
 
   // ---------------------------------------------------------------- one frame
@@ -510,10 +526,16 @@ export function createMap(spec) {
     if (!P.flat) {
       const order = live.filter((N) => N.faceOn).sort((a, b) => b.dz - a.dz);
       order.forEach((N, i) => { const z = String(10 + i); if (N.fz !== z) { N.fz = z; N.face.style.zIndex = z; } });
+      // The discs too: put them back in the page in depth order, but only when that order has changed.
+      const discs = unitList.filter((N) => N.c).sort((a, b) => b.dz - a.dz);
+      let sig = '';
+      for (const N of discs) sig += `${N.id},`;
+      if (sig !== st.zSig) { st.zSig = sig; for (const N of discs) gUnit.append(N.c); }
       st.zOn = true;
     } else if (st.zOn) {
       for (const N of byId.values()) if (N.fz) { N.fz = ''; if (N.face) N.face.style.zIndex = ''; }
       st.zOn = false;
+      st.zSig = '';
     }
     if (topDepth !== st.shown) { st.shown = topDepth; if (spec.onShown) spec.onShown(topDepth); }
     if (spec.after) spec.after(P, w, fh);
@@ -651,7 +673,7 @@ export function createMap(spec) {
     setForce(d) { st.force = d; invalidate(); },
     force: () => st.force,
     shown: () => st.shown,
-    set3d(on) { st.d3 = !!on; cam.toYaw = on ? 0.42 : 0; cam.toPitch = on ? -0.8 : 0; invalidate(); },
+    set3d(on) { st.d3 = !!on; vp.setSlack(on ? 4 * Math.max(st.fw, st.fh) : 0); cam.toYaw = on ? 0.42 : 0; cam.toPitch = on ? -0.8 : 0; invalidate(); },
     is3d: () => st.d3,
     pose() { const v = vp.get(); return { x: (st.fw / 2 - v.x) / v.k, y: (st.fh / 2 - v.y) / v.k, k: v.k, yaw: cam.toYaw, pitch: cam.toPitch }; },
     setPose(z) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }); },

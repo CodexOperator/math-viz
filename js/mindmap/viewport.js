@@ -14,6 +14,8 @@
 //   vp.rescale(f, [px, py])                 the drawing grew by f about its origin: keep the point under (px, py) still,
 //                                           in the view and in any flight in progress (no clamping)
 //   vp.setMaxK(k)                           change the deepest zoom allowed
+//   vp.setSlack(px)                         let the drawing slide this much further out of the frame (a map turned in
+//                                           3D is not where the flat limits think it is)
 //   vp.destroy()
 // Options (all optional; the mind map uses none of the last three):
 //   onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
@@ -34,6 +36,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const view = { k: 1, x: 0, y: 0 };
   const content = { w: 1, h: 1 };
   let minK = 0.2;
+  let slack = 0;
   let raf = 0;
   let anim = 0;
   let flight = null;
@@ -42,7 +45,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 });
   const limit = (v) => {
     const s = size();
-    const keep = Math.min(120, s.w * 0.4, s.h * 0.4);       // never let the whole drawing leave the frame
+    const keep = Math.min(120, s.w * 0.4, s.h * 0.4) - slack;       // never let the whole drawing leave the frame
     v.k = clamp(v.k, minK, maxK);
     v.x = clamp(v.x, keep - content.w * v.k, s.w - keep);
     v.y = clamp(v.y, keep - content.h * v.k, s.h - keep);
@@ -221,6 +224,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       schedule();
     },
     setMaxK(k) { maxK = k; },
+    setSlack(px) { slack = Math.max(0, px || 0); },
     destroy() {
       dead = true;
       stopAnim();
