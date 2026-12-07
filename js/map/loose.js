@@ -137,9 +137,10 @@ export function setOffset(G, i, ox, oy, free = true) {
   if (G.mode !== 'packed') wake(G);
 }
 
-// The offset that makes child i rest exactly where it is now (after a drag).
+// The offset that makes child i rest where the finger last held it (after a drag), or where it is now.
 export function offsetHere(G, i) {
-  return { ox: G.x[i] - (G.tx[i] - G.ox[i]), oy: G.y[i] - (G.ty[i] - G.oy[i]) };
+  const held = G.pinI === i;
+  return { ox: (held ? G.pinX : G.x[i]) - (G.tx[i] - G.ox[i]), oy: (held ? G.pinY : G.y[i]) - (G.ty[i] - G.oy[i]) };
 }
 
 export function pin(G, i, x, y) { G.pinI = i; G.pinX = x; G.pinY = y; wake(G); }

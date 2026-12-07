@@ -2,7 +2,8 @@
 // Owner: UI-C. Pieces: ../mindmap/graph.js (which concepts a focus draws), layout.js (deterministic layered layout),
 // viewport.js (pan, zoom, fly-to), contrasts.js (pairs that get mixed up), panel.js (side panel / bottom sheet).
 // Three views of the same concepts: Graph (the layered drawing below), Circles (../mindmap/circles.js: the shared map
-// engine of ../map/, with packed groups, bundled lines, a Detail slider and 3D) and List. The view used last is stored.
+// engine of ../map/, with packed groups, bundled lines, a Detail slider, 3D and Loose) and List. Circles is the view a
+// wide screen opens with; the view used last is stored.
 // Routes: #<focus>/mindmap · #<focus>/mindmap-<conceptId> · #<focus>/mindmap-vs-<pairId> ·
 //         #<focus>/mindmap-<top>.to.<bottom>[.via.<firstNeed>][.at.<rung>]   (a traced chain)
 // Lenses (../mindmap/lenses.js): Ideas, Motion, Algebra. A route with a concept may end in ~motion or ~algebra;
@@ -1106,10 +1107,11 @@ export function mount(el, ctx) {
   paintLens();
   draw();
   safe(buildLegend);
-  // Phones start in the list (readable at once); the graph is one tap away. A stored choice wins.
+  // Phones start in the list (readable at once). Elsewhere the map opens as Circles, on the shared map engine; Graph
+  // (the layered drawing) and List are one tap away. A stored choice wins.
   let storedView = null;
   try { storedView = ctx.store.get('mindmap.view', null); } catch { storedView = null; }
-  if (storedView !== 'map' && storedView !== 'list' && storedView !== 'circles') storedView = isPhone() ? 'list' : 'map';
+  if (storedView !== 'map' && storedView !== 'list' && storedView !== 'circles') storedView = isPhone() ? 'list' : 'circles';
   state.viewed = storedView === 'map';
   if (storedView !== 'map') setView(storedView, false);
 
