@@ -2,19 +2,35 @@
 //
 //   1. check the request (allowed model, size caps, no server-side tools, no unknown fields)
 //   2. work out the MOST it can cost and place a hold for that
-//   3. call the provider with the site's key (the key never leaves the server)
+//   3. call the configured upstream (Amazon Bedrock, with the site's own AWS identity)
 //   4. pass the answer through; read the provider's own usage numbers
 //   5. capture the real cost, release the rest of the hold
 // If the provider fails before it reports any usage, the whole hold is released.
 // If the stream breaks part-way, the input is charged as reported and the output is estimated
 // from what was actually sent.
+//
+// UPSTREAM. LLM_UPSTREAM picks who serves platform-paid calls. Today the only choice is 'bedrock'
+// (functions/_lib/bedrock.js). When it is unset, or its credentials are missing, this route
+// answers 503 `byo_key_only`: nothing is held or charged, and the page falls back to the visitor's
+// own key, which is used straight from the browser and never sent here. There is no fallback to
+// any other key: a personal provider key must never pay for other people's requests.
 
 import { cfg } from './config.js';
 import { HttpError } from './http.js';
 import { limit } from './guardrails.js';
 import * as L from './ledger.js';
-import { costMicro, findModel, maxCostMicro } from './pricing.js';
-import { keyedHash, randomToken } from './util.js';
+import { DEFAULT_PROVIDER, costMicro, findModel, maxCostMicro } from './pricing.js';
+import { bedrockReady, bedrockRequest } from './bedrock.js';
+import { randomToken } from './util.js';
+
+// The upstream that serves platform-paid calls, or null (bring your own key).
+// One entry per upstream: { id, request(env, model, body) -> { url, init } }.
+export function upstreamFor(env) {
+  const c = cfg(env);
+  if (c.llmUpstream === 'bedrock' && bedrockReady(env)) return { id: 'bedrock', request: (model, body) => bedrockRequest(env, model, body) };
+  return null;
+}
+export const llmOn = (env) => !!upstreamFor(env);
 
 const fx = (env) => env.__fetch || fetch;
 
@@ -28,10 +44,11 @@ const bad = (code, message) => new HttpError(400, code, message);
 // Returns the body to send upstream, built field by field (nothing unknown passes through).
 export function checkRequest(env, c, body) {
   for (const k of Object.keys(body)) if (!TOP.has(k)) throw bad('unknown_field', `Field "${k}" is not accepted.`);
-  const provider = body.provider == null ? 'anthropic' : body.provider;
-  if (provider !== 'anthropic') throw bad('unknown_provider', 'That provider is not available through the site.');
+  // `provider` names the model family. Only Claude is offered; 'anthropic' is the name clients
+  // already send, 'bedrock' is accepted too. Which cloud serves it is the site's business.
+  if (body.provider != null && body.provider !== 'anthropic' && body.provider !== DEFAULT_PROVIDER) throw bad('unknown_provider', 'That provider is not available through the site.');
   if (typeof body.model !== 'string') throw bad('bad_model', 'Name a model.');
-  const model = findModel(env, provider, body.model);
+  const model = findModel(env, DEFAULT_PROVIDER, body.model);
   if (!model || (c.llmModels && !c.llmModels.includes(body.model))) throw bad('bad_model', 'That model is not available.');
   const cap = Math.min(c.llmMaxOutputTokens, model.maxOutput || c.llmMaxOutputTokens);
   if (!Number.isSafeInteger(body.max_tokens) || body.max_tokens < 1 || body.max_tokens > cap) throw bad('bad_max_tokens', `max_tokens must be a whole number from 1 to ${cap}.`);
@@ -145,7 +162,7 @@ export class UsageMeter {
 function upstreamError(status, detail) {
   if (status === 400 || status === 413 || status === 422) return new HttpError(400, 'upstream_rejected', (detail && detail.error && typeof detail.error.message === 'string' ? detail.error.message : 'The model rejected the request.').slice(0, 300));
   if (status === 429 || status === 529 || status === 503) return new HttpError(503, 'upstream_busy', 'The model is busy. Try again shortly. You were not charged.');
-  return new HttpError(502, 'upstream_error', 'The model did not answer. You were not charged.');   // 401/403 included: never echo key problems
+  return new HttpError(502, 'upstream_error', 'The model did not answer. You were not charged.');   // 401/403 included: never echo credential problems
 }
 
 // POST /api/llm
@@ -153,9 +170,9 @@ export async function proxy(context, session, raw, now) {
   const { env } = context;
   const c = cfg(env);
   const body = raw.value;
+  const up = upstreamFor(env);
+  if (!up) throw new HttpError(503, 'byo_key_only', 'This site does not pay for model calls right now. Add your own API key in the helper settings: it stays in your browser and is never sent to this site.', { byoKey: true });
   const { model, upstream, images } = checkRequest(env, c, body);
-  const key = env[model.providerInfo.keyEnv || 'ANTHROPIC_API_KEY'];
-  if (!key) throw new HttpError(503, 'llm_off', 'The model service is not set up yet.');
   await limit(env, `llm:${session.userId}`, c.llmPerMinute, 60, now);
   const day = Math.floor(now / 86400);
   const used = await env.DB.prepare("SELECT user_id, micro FROM usage_daily WHERE day = ? AND user_id IN (?, '*')").bind(day, session.userId).all();
@@ -164,6 +181,7 @@ export async function proxy(context, session, raw, now) {
     if (r.user_id !== '*' && r.micro >= c.llmUserDayMicro) throw new HttpError(429, 'daily_limit', 'You have reached today\'s spending limit.');
   }
   await L.sweepExpiredHolds(env.DB, now, 5, session.userId);
+  await L.expirePromo(env.DB, now, { userId: session.userId });
   const maxCost = maxCostMicro(c, model, inputBound(raw.bytes.byteLength, images), upstream.max_tokens);
   const requestId = randomToken(12);
   let hold;
@@ -183,14 +201,10 @@ export async function proxy(context, session, raw, now) {
     return { requestId, charged, held: maxCost, estimated: !!estimated };
   };
 
-  upstream.metadata = { user_id: (await keyedHash(env, 'llm-user', session.userId)) || 'user' };   // an opaque id, for the provider's abuse tooling
   let res;
   try {
-    res = await fx(env)(`${env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': env.ANTHROPIC_VERSION || '2026-10-21', 'content-type': 'application/json' },
-      body: JSON.stringify(upstream),
-    });
+    const req = await up.request(model, upstream);
+    res = await fx(env)(req.url, req.init);
   } catch {
     await close(0, 'upstream unreachable');
     throw upstreamError(502);

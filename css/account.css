@@ -76,7 +76,7 @@
 .acct-provider, .acct-pack { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; width: 100%; text-align: center; text-decoration: none; }
 .acct-provider small { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
 .acct-turnstile { min-height: 4.0625rem; }
-.acct-wallet { display: grid; gap: 0.5rem; }
+.acct-signer { display: grid; gap: 0.5rem; }
 
 .acct-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; font-weight: 600; overflow-wrap: anywhere; }
 .acct-code { font: 500 0.8125rem/1 var(--font-mono, monospace); padding: 0.25rem 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); color: var(--text-muted); user-select: all; }
@@ -120,3 +120,10 @@
 .acct-danger[open] { display: grid; gap: 0.5rem; }
 .acct-danger-btn { border-color: var(--danger); color: var(--danger); }
 .acct-sheet [aria-busy="true"] { opacity: 0.6; cursor: progress; }
+
+/* "Spread the knowledge": a link that is shown once, the note picker, the age question */
+.acct-once { margin: 0.5rem 0; padding: 0.6rem 0.7rem; border: 1px dashed currentColor; border-radius: 8px; }
+.acct-once input { flex: 1 1 auto; min-width: 0; }
+.acct-form select { font: inherit; padding: 0.45rem 0.5rem; border-radius: 6px; max-width: 100%; }
+.acct-flash-info { border-left: 3px solid currentColor; padding-left: 0.6rem; }
+.acct-links-box { margin-top: 0.75rem; }
