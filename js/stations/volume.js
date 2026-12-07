@@ -249,7 +249,7 @@ export function mount(el, ctx) {
   viewHost.setAttribute('aria-describedby', 'volume-hint');
   const live = !view.unavailable;
   const stage = live ? createStage(view, { coarse }) : null;
-  if (stage) stage.setGutter(46);                           // the height slider is docked on the right edge
+  if (stage) stage.setGutter(46, 56, 58);                          // the height slider is docked on the right edge
   hint.textContent = live
     ? (coarse ? 'Drag a handle to move or resize the input; tap it for its numbers. Tap the lower plane to put z there. One finger turns the view, two fingers pan and zoom.'
       : 'Drag a handle to move or resize the input; click it for its numbers. Click the lower plane to put z there. Drag elsewhere to turn the view. Pinch, or hold Ctrl and scroll, to zoom.')

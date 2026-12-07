@@ -298,7 +298,7 @@ export function createStage(view, { coarse = false } = {}) {
   }
 
   const placed = [];
-  let gutter = 0;
+  let gutter = 0, gutterTop = 0, gutterBottom = 0;
   function placeLabels() {
     if (!labelOrder) labelOrder = Array.from(labels).sort((a, b) => b.prio - a.prio);
     placed.length = 0;
@@ -306,7 +306,8 @@ export function createStage(view, { coarse = false } = {}) {
     for (const L of labelOrder) {
       const o = toScreen(L.pos);
       let x = Math.round(o.x + L.dx);
-      const y = Math.round(o.y + L.dy);
+      let y = Math.round(o.y + L.dy);
+      if (L.prio === 5 && layout !== 'flat') y = Math.max(gutterTop + 8, Math.min(view.container.clientHeight - gutterBottom - 8, y));   // a plane's name stays clear of the docked rows
       let vis = L.show && o.ok;
       if (vis) {
         if (L.text !== L.el.textContent) { L.text = L.el.textContent; L.half = L.el.offsetWidth / 2 || 4 * L.text.length; }
@@ -1030,7 +1031,7 @@ export function createStage(view, { coarse = false } = {}) {
   return {
     root, setFunction, setProbe, setFrame, setPath, clearPath, setLift, setTraveller, setField, setSparks, tickSparks, setPaint, placeLabels, pickZ, screenOf, refreshTheme,
     setDiscs, setWaves, setRays, setLayout, applyLayout, setFlatWindow, setFlatInsets, marks,
-    setGutter(px) { gutter = Math.max(0, px || 0); },
+    setGutter(right, top = 0, bottom = 0) { gutter = Math.max(0, right || 0); gutterTop = top; gutterBottom = bottom; },
     get layout() { return layout; }, get flat() { return { zoom: flat.zoom, cx: flat.cx / k, cy: -flat.cy / k, side: flat.side }; },
     get scale() { return k; },
     get hasSparks() { return !!sparks; },
