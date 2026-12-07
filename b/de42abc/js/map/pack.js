@@ -138,3 +138,44 @@ export function hug(kids, R = 0) {
   for (const k of kids) { const d = Math.hypot(k.x, k.y, k.z || 0) + k.r; if (d > out) out = d; }
   return out;
 }
+
+// Circles of different sizes, packed round the first: sizedPack([3, 1, 2]) -> { pts: [{ x, y, r }], R }, in the order
+// given, centred, R the radius of the circle that holds them all. The biggest goes in the middle; each next one sits
+// in the free notch between two already placed that is nearest the middle. gap is a share of the mean radius.
+export function sizedPack(radii, { gap = 0.08 } = {}) {
+  const n = radii.length;
+  if (!n) return { pts: [], R: 1 };
+  const mean = radii.reduce((a, b) => a + b, 0) / n;
+  const g = gap * mean;
+  const order = radii.map((r, i) => i).sort((a, b) => radii[b] - radii[a] || a - b);
+  const put = [];
+  for (const i of order) {
+    const r = radii[i];
+    if (!put.length) { put.push({ i, x: 0, y: 0, r }); continue; }
+    if (put.length === 1) { put.push({ i, x: put[0].r + r + g, y: 0, r }); continue; }
+    let best = null;
+    for (let a = 0; a < put.length; a++) for (let b = a + 1; b < put.length; b++) {
+      const A = put[a]; const B = put[b];
+      const da = A.r + r + g; const db = B.r + r + g;
+      const dx = B.x - A.x; const dy = B.y - A.y; const d = Math.hypot(dx, dy);
+      if (d > da + db || d < Math.abs(da - db) || d === 0) continue;
+      const t = (da * da - db * db + d * d) / (2 * d);
+      const hh = Math.sqrt(Math.max(0, da * da - t * t));
+      for (const s of [1, -1]) {
+        const x = A.x + (dx * t - s * dy * hh) / d; const y = A.y + (dy * t + s * dx * hh) / d;
+        let free = true;
+        for (const C of put) if (C !== A && C !== B && Math.hypot(C.x - x, C.y - y) < C.r + r + g - 1e-9) { free = false; break; }
+        if (free && (!best || x * x + y * y < best.x * best.x + best.y * best.y - 1e-12)) best = { i, x, y, r };
+      }
+    }
+    if (!best) { let far = 0; for (const C of put) far = Math.max(far, Math.hypot(C.x, C.y) + C.r); best = { i, x: far + r + g, y: 0, r }; }
+    put.push(best);
+  }
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  for (const p of put) { x0 = Math.min(x0, p.x - p.r); x1 = Math.max(x1, p.x + p.r); y0 = Math.min(y0, p.y - p.r); y1 = Math.max(y1, p.y + p.r); }
+  const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+  let R = 0;
+  const pts = new Array(n);
+  for (const p of put) { pts[p.i] = { x: p.x - cx, y: p.y - cy, r: p.r }; R = Math.max(R, Math.hypot(p.x - cx, p.y - cy) + p.r); }
+  return { pts, R };
+}

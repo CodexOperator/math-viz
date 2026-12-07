@@ -11,7 +11,8 @@
 //     crumbs: [{ id, text }],          the way down to it, outermost first (ids are node ids of the same map)
 //     tex, summary, why, note,         the headline formula (TeX); prose (may hold $...$)
 //     badge: { text, cls },            a status mark (the Wider Map's "proved", "open" ...)
-//     players: [{ type, id, step }],   live pieces: type 'morph' (an animated derivation) or 'moment' ("see it move")
+//     players: [{ type, id, step }],   live pieces: type 'morph' (an animated derivation), 'moment' ("see it move") or
+//                                      'ladder' (a problem's step-by-step reveal; id is the problem's id)
 //     blocks: [{ title, type, items }] type 'idents': items [{ tex, note }]
 //                                      type 'moves':  items [{ text, sub, tone, dash, go, play, step, edge }]
 //                                                     go = a node id to expand; play = a morph id; edge = an edge index
@@ -28,6 +29,15 @@
 //   atlasContent(n, ctx, level)        n = a statement, area or field of the Wider Map
 //       ctx = { byId, fieldOf(n), statusOf(n) -> { word, cls, note }, kindWord, linksOf(n) -> [{ id, name, verb }],
 //               sources(n) -> [{ text, href }], course(n) -> [{ text, href }], kids(n) -> [n], toneOf(n) }
+//   oneContent(it, ctx, level)         it = an item of the One Map (js/one/items.js): a concept, trick, procedure, proof
+//                                      format, problem or algebra form
+//       ctx = { byId, uses(id), usedBy(id) -> [{ from, to, kind }], shown(item) -> is it in the focus, kindWord(item),
+//               toneOf(item), crumbs(item) -> [{ id, text }], where(item), links(item) -> [{ text, href }], hasMoment(ref),
+//               pathLen(item) -> how many steps its walk-through has (0: none) }
+//       A move whose go is 'path:<item id>' starts that item's walk-through.
+//   onePathContent(path, i, ctx)       step i (from 0) of a walk-through (pathOf in js/one/items.js), shown in the item
+//                                      the step stands on: the step's own words, its algebra and its picture where the
+//                                      data has them, and a value travelling in from the step before
 const plain = (s) => String(s == null ? '' : s).replace(/\$([^$]*)\$/g, '$1').replace(/\\[a-zA-Z]+|[{}]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function algebraContent(d, ctx, level = 2) {
@@ -118,5 +128,79 @@ export function atlasContent(n, ctx, level = 2) {
   block('In this course', 'links', ctx.course(n));
   block('Sources', 'links', ctx.sources(n));
   for (const l of ctx.linksOf(n)) if (l.into && out.tokens.length < 3) out.tokens.push({ from: l.id, tex: l.tex || '', text: l.name });
+  return out;
+}
+
+// What an item of the One Map shows. The words are the rows' own; the blocks are its relations, sorted by layer:
+// what it uses above, what uses it below. Every line of a block is a move that opens that item.
+const ONE_OUT = { needs: 'Needs', 'uses:ideas': 'Ideas it uses', 'uses:moves': 'Moves it uses', 'uses:practice': 'Problems it uses', 'uses:forms': 'Forms it uses', example: 'Shown on these problems', form: 'Written in these forms', op: 'Built from' };
+const ONE_IN = { needs: 'Feeds', 'uses:ideas': 'Ideas that use it', 'uses:moves': 'Moves that use it', 'uses:practice': 'Problems that use it', 'uses:forms': 'Forms that use it', example: 'Tricks and formats it shows', 'form:ideas': 'Ideas written in it', 'form:moves': 'Moves written in it', 'form:practice': 'Problems written in it', op: 'Leads to' };
+export function oneContent(it, ctx, level = 2) {
+  const row = it.row;
+  const out = { id: it.id, kind: it.kind, tone: ctx.toneOf(it), kicker: ctx.kindWord(it), title: it.title, crumbs: ctx.crumbs ? ctx.crumbs(it) : [], tex: '', summary: '', why: '', note: '', badge: null, players: [], blocks: [], tokens: [], where: ctx.where ? ctx.where(it) : '' };
+  const block = (title, type, items) => { if (items && items.length) out.blocks.push({ title, type, items }); };
+  if (it.kind === 'concept') { out.tex = row.formula || ''; out.summary = row.statement || ''; out.note = row.plain || ''; }
+  else if (it.kind === 'trick') { out.summary = row.cue ? `**Cue.** ${row.cue}` : ''; out.note = row.move ? `**Move.** ${row.move}` : ''; out.why = row.why ? `Why: ${row.why}` : ''; }
+  else if (it.kind === 'proc') { out.summary = row.when ? `**When you see** ${row.when}` : ''; out.note = row.recipe || ''; }
+  else if (it.kind === 'proof') { out.summary = row.when ? `**When you see** ${row.when}` : ''; out.note = row.idea || ''; }
+  else if (it.kind === 'problem') { out.kicker = `${ctx.kindWord(it)} · ${it.title}`; out.title = it.short || it.title; out.summary = row.statement || ''; }
+  else if (it.kind === 'form') { out.tex = row.tex || ''; out.summary = row.blurb || ''; }
+  if (level < 2) return out;
+  if (it.kind === 'concept' && ctx.hasMoment && ctx.hasMoment(`concept:${row.id}`)) out.players.push({ type: 'moment', id: `concept:${row.id}` });
+  if (it.kind === 'trick') {
+    if (ctx.hasMoment && ctx.hasMoment(`trick:${row.id}`)) out.players.push({ type: 'moment', id: `trick:${row.id}` });
+    if (row.example && row.example.text) block('Example', 'prose', [{ text: row.example.text }]);
+  }
+  if (it.kind === 'proc') {
+    block('Steps', 'prose', (row.steps || []).map((s, i) => ({ text: `**${i + 1}.** ${s.do || ''}${s.why ? ` Why: ${s.why}` : ''}` })));
+    if (row.result) block('You end with', 'prose', [{ text: row.result }]);
+  }
+  if (it.kind === 'proof') {
+    if (row.skeleton) block('The format in one line', 'prose', [{ text: row.skeleton }]);
+    block('The format, line by line', 'prose', (row.template || []).map((s) => ({ text: `${s.line || ''}${s.why ? ` Why: ${s.why}` : ''}` })));
+  }
+  if (it.kind === 'problem') out.players.push({ type: 'ladder', id: row.id });
+  if (it.kind === 'form') block('Identities', 'idents', (row.identities || []).map((x) => ({ tex: x.tex, note: x.note || '' })));
+  const steps = ctx.pathLen ? ctx.pathLen(it) : 0;
+  if (steps) block('On the map', 'moves', [{ text: 'Step through it on the map', sub: `${steps} steps, each on the idea or move it uses`, go: `path:${it.id}` }]);
+  if (it.kind !== 'problem' && Array.isArray(row.traps) && row.traps.length) block('Traps', 'prose', row.traps.map((t) => ({ text: String(t) })));
+  // Its column through the layers: what it uses, then what uses it.
+  const move = (o) => ({ text: o.title, sub: `${ctx.kindWord(o)}${o.kind === 'problem' && o.short ? ` · ${o.short}` : ''}`, tone: ctx.toneOf(o), go: o.id });
+  const groups = new Map();
+  const put = (title, o) => { if (!title || !o || (ctx.shown && !ctx.shown(o))) return; if (!groups.has(title)) groups.set(title, []); groups.get(title).push(move(o)); };
+  for (const r of ctx.uses(it.id)) { const o = ctx.byId.get(r.to); put(ONE_OUT[r.kind === 'uses' ? `uses:${o.layer}` : r.kind], o); }
+  for (const r of ctx.usedBy(it.id)) { const o = ctx.byId.get(r.from); put(ONE_IN[r.kind === 'uses' || r.kind === 'form' ? `${r.kind}:${o.layer}` : r.kind], o); }
+  for (const title of [...Object.values(ONE_OUT), ...Object.values(ONE_IN)]) if (groups.has(title)) block(title, 'moves', groups.get(title));
+  block('Its own page', 'links', ctx.links ? ctx.links(it) : []);
+  // What travels in along the lines: the formula of an idea or a form it uses.
+  for (const r of ctx.uses(it.id)) {
+    const o = ctx.byId.get(r.to);
+    if (out.tokens.length >= 3 || (ctx.shown && !ctx.shown(o))) continue;
+    const t = o.kind === 'form' ? o.row.tex : o.kind === 'concept' ? o.row.formula : '';
+    if (t) out.tokens.push({ from: o.id, tex: t, text: plain(o.title) });
+  }
+  return out;
+}
+
+export function onePathContent(path, i, ctx) {
+  const st = path.steps[i];
+  const owner = ctx.byId.get(path.id);
+  const at = ctx.byId.get(ctx.standsOn ? ctx.standsOn(st) : st.at);
+  const out = { id: at.id, kind: 'step', tone: ctx.toneOf(at), kicker: `Step ${st.n} of ${path.steps.length} · ${plain(owner.title)}`, title: st.title, crumbs: [{ id: owner.id, text: plain(owner.kind === 'problem' && owner.short ? owner.short : owner.title) }],
+    tex: st.tex || '', summary: st.text, why: '', note: '', badge: null, players: [], blocks: [], tokens: [], where: `Step ${st.n} of ${path.steps.length}` };
+  // The step's own animations first; if it has none, the ones of the idea it stands on.
+  const own = st.morph || st.moment;
+  const morph = own ? st.morph : st.lent.morph;
+  const moment = own ? st.moment : st.lent.moment;
+  if (moment) out.players.push({ type: 'moment', id: moment });
+  if (morph) out.players.push({ type: 'morph', id: morph.id, step: morph.step || 0 });
+  if (!own && (morph || moment)) out.note = `The moving picture is the one for ${plain(at.title)}, which this step uses.`;
+  const rests = st.rests.map((id) => ctx.byId.get(id)).filter((o) => o && (!ctx.shown || ctx.shown(o)));
+  if (rests.length) out.blocks.push({ title: 'This step rests on', type: 'moves', items: rests.map((o) => ({ text: o.title, sub: ctx.kindWord(o), tone: ctx.toneOf(o), go: o.id })) });
+  out.blocks.push({ title: 'The whole walk', type: 'moves', items: [{ text: plain(owner.kind === 'problem' && owner.short ? owner.short : owner.title), sub: `Back to the ${ctx.kindWord(owner).toLowerCase()} itself`, tone: ctx.toneOf(owner), go: owner.id }] });
+  // What travels in: from where the step before stood, else from the item being walked through.
+  const prev = i > 0 ? ctx.byId.get(ctx.standsOn ? ctx.standsOn(path.steps[i - 1]) : path.steps[i - 1].at) : null;
+  const from = prev && prev.id !== at.id ? prev : owner.id !== at.id ? owner : null;
+  if (from) out.tokens.push({ from: from.id, tex: from.kind === 'concept' ? from.row.formula || '' : from.kind === 'form' ? from.row.tex || '' : '', text: i > 0 ? `Step ${st.n - 1}` : plain(owner.title) });
   return out;
 }

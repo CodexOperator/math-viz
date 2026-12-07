@@ -209,13 +209,14 @@ export function mount(el, ctx) {
   const circlesHost = h('div', { class: 'mm-circles', id: 'mindmap-circles', hidden: true });
   let circles = null;
   const main = h('div', { class: 'mm-main' }, frame, circlesHost, listHost);
-  const stage = h('div', { class: 'mm-stage', 'data-view': 'map', 'data-focus': focus, 'data-panel': 'closed', 'data-lens': state.lens }, side, main, panel);
+  // The panel is a plain block below the map: nothing sits over or beside the picture but its small controls.
+  const stage = h('div', { class: 'mm-stage', 'data-view': 'map', 'data-focus': focus, 'data-panel': 'closed', 'data-lens': state.lens }, side, main);
   live = createLive(frame, { reduced });
   off.push(() => live.destroy());
   const status = h('p', { class: 'sr-only', id: 'mindmap-status', role: 'status', 'aria-live': 'polite' });
   const legend = h('section', { class: 'mm-legend', id: 'mindmap-legend', 'aria-label': 'How to read the map' });
 
-  el.append(h('div', { class: 'mm-root', 'data-focus': focus }, header, bar, lensRow, pairs.length ? pairRow : null, stage, status, legend));
+  el.append(h('div', { class: 'mm-root', 'data-focus': focus }, header, bar, lensRow, pairs.length ? pairRow : null, stage, panel, status, legend));
 
   // ---------------------------------------------------------------- environment handed to the panel
   const env = {
@@ -234,8 +235,8 @@ export function mount(el, ctx) {
 
   // The bottom sheet on a phone has two heights: a peek (title and formula, the map stays in view) and open.
   function setSheet(mode, { reveal = true } = {}) {
-    panel.dataset.sheet = mode === 'open' ? 'open' : 'peek';
-    const open = panel.dataset.sheet === 'open';
+    panel.dataset.sheet = 'open';      // there is no sheet any more: the block below the map is always whole
+    const open = true;
     const grip = panel.querySelector('#mindmap-panel-grow');
     if (grip) {
       grip.setAttribute('aria-expanded', String(open));
@@ -833,6 +834,7 @@ export function mount(el, ctx) {
     select(id, { fly: true });
   };
   stage.addEventListener('click', onLink);
+  panel.addEventListener('click', onLink);
   const onPanelKey = (e) => {
     if (e.key !== 'Escape' || panel.hidden) return;
     e.preventDefault();
@@ -960,6 +962,20 @@ export function mount(el, ctx) {
         // Only the phone sheet covers the picture; a docked panel has its own column.
         inset: (elx) => { const out = { l: 0, t: 0, r: 0, b: 0 }; if (panel.hidden || !isPhone()) return out; const fr = elx.getBoundingClientRect(); out.b = Math.max(0, Math.min(fr.height - 80, fr.bottom - panel.getBoundingClientRect().top)); return out; },
         onPick: (id) => select(id, { fly: true }),
+        onClear: () => select(null),
+        // What an expanded circle holds: the same details as the block below the map, drawn by the same code.
+        content: (N) => {
+          const host = h('div', { class: 'mm-panel mm-inmap' });
+          if (N.data.t === 'level') {
+            const L = N.data.L;
+            host.append(h('p', { class: 'kicker' }, `Level ${L.level}`), h('h3', { class: 'mm-title' }, L.title),
+              h('ul', { class: 'mm-level-list' }, graph.nodes.filter((n) => n.level === L.level).map((n) => h('li', null, h('button', { type: 'button', 'data-concept': n.id }, n.c.short || n.c.title)))));
+          } else {
+            safe(() => renderConcept(host, N.data.n, env));
+            for (const x of host.querySelectorAll('[id]')) x.removeAttribute('id');
+          }
+          return { el: host, destroy() {} };
+        },
         say: (t) => { status.textContent = t; },
       });
       circles.links(panel);
@@ -1035,7 +1051,6 @@ export function mount(el, ctx) {
     if (swiped) { e.stopPropagation(); e.preventDefault(); return; }
     // The tap that picked a bubble can land on the sheet as it slides in under the finger. Swallow that click:
     // it was aimed at the map, not at the sheet's grip or a link.
-    if (isPhone() && performance.now() - shownAt < 450) { e.stopPropagation(); e.preventDefault(); return; }
     if (!isPhone() || panel.dataset.sheet !== 'peek') return;
     if (e.target instanceof Element && e.target.closest('button, a, select, summary')) return;
     setSheet('open');
