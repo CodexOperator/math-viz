@@ -323,5 +323,89 @@ ok('every preset opens with a probe and a path inside its window', M.VFUNCS.ever
   ok('parseToken: a bad formula code is ignored', t('custom~z^2').fn === 'custom' && t('custom~z^2').src === null);
 }
 
+// ---- the shared field modules (js/field/*): the contour, the integral, its readout, the pulse and the dots.
+// Both "The Function as a Fluid" and "Two Planes, One Volume" read their integrals from here.
+{
+  const K = await import(resolve(root, 'js/field/contour.js'));
+  const G = await import(resolve(root, 'js/field/integral.js'));
+  const L = await import(resolve(root, 'js/field/loop.js'));
+  const U = await import(resolve(root, 'js/field/pulse.js'));
+  const D = await import(resolve(root, 'js/field/drift.js'));
+  const { compile } = await import(resolve(root, 'js/core/parse.js'));
+  const f = (src) => compile(src).f;
+  const TAU = 2 * PI;
+  const recip = f('1/z'), sq = f('z^2'), lor = f('1/(z^2 + 1)');
+  const unit = K.circleContour(C(0, 0), 1);
+  const cases = [
+    ['closed 1/z on |z| = 1 is 2 pi i', recip, unit, C(0, TAU)],
+    ['closed 1/z on |z| = 1 clockwise is -2 pi i', recip, K.circleContour(C(0, 0), 1, -1), C(0, -TAU)],
+    ['closed z^2 on |z| = 1 is 0', sq, unit, C(0, 0)],
+    ['closed 1/z on a loop that misses the pole is 0', recip, K.circleContour(C(2, 0), 0.5), C(0, 0)],
+    ['closed 1/(z^2 + 1) around i only is pi', lor, K.circleContour(C(0, 1), 0.5), C(PI, 0)],
+    ['closed 1/(z^2 + 1) around -i only is -pi', lor, K.circleContour(C(0, -1), 0.5), C(-PI, 0)],
+    ['closed 1/(z^2 + 1) around both poles is 0', lor, K.circleContour(C(0, 0), 2), C(0, 0)],
+  ];
+  const open = K.createContour(); open.setStart(C(1, 0)); open.add('line', C(0, 1));
+  cases.push(['1/z along the straight path from 1 to i is i pi/2', recip, open, C(0, PI / 2)]);
+  const arc = K.createContour(); arc.setStart(C(1, 0)); arc.add('arc', C(0, 1), { bulge: Math.tan(PI / 8) });
+  cases.push(['1/z along the quarter circle from 1 to i is i pi/2', recip, arc, C(0, PI / 2)]);
+  const bend = K.createContour(); bend.setStart(C(1, 0)); bend.add('bend', C(0, 1), { m: C(1, 1) });
+  cases.push(['1/z along a bent path from 1 to i is i pi/2 (independent of the path)', recip, bend, C(0, PI / 2)]);
+  cases.push(['z^2 from 1 to i is (i^3 - 1)/3', sq, open, C(-1 / 3, -1 / 3)]);
+  const tri = K.createContour(); tri.setStart(C(1, -1)); tri.add('line', C(0, 1)); tri.add('line', C(-1, -1)); tri.close({ line: true });
+  cases.push(['closed 1/z around a triangle about 0 is 2 pi i', recip, tri, C(0, TAU)]);
+  for (const [name, fun, con, want] of cases) {
+    const direct = G.integrate(fun, con), rep = L.loopReport(fun, con, { poles: fun === lor ? [C(0, 1), C(0, -1)] : fun === recip ? [C(0, 0)] : [] });
+    ok('integral: ' + name, !!direct && nearC(direct, want, 1e-8), direct ? `${direct.re}, ${direct.im}` : 'null');
+    ok('readout: the shared report gives the same total, and its walk ends on it', rep && rep.ok && nearC(rep.total, direct, 0) && nearC(L.sumAt(rep, 1), direct, 1e-9) && nearC(L.sumAt(rep, 0), rep.steps[0].sum, 0));
+    if (con.closed) ok('readout: the residue theorem predicts the same number', !!rep.pred && nearC(rep.pred, want, 1e-8), rep.pred ? `${rep.pred.re}, ${rep.pred.im}` : 'null');
+  }
+  const r1 = L.loopReport(recip, unit, { poles: [C(0, 0)] });
+  const lines = L.loopLines(r1, unit);
+  ok('readout: the sentence of 1/z on the unit circle', lines.loop === 'around the loop:  ∮ f(z) dz = 6.283i' && lines.res.includes('2πi × (1) = 6.283i') && lines.polya.includes('circulation along the path = 0') && lines.polya.includes('flux across it = 6.283'), lines.loop + ' | ' + lines.res);
+  ok('readout: an open path says "along the path"', L.loopLines(L.loopReport(recip, open), open).loop === 'along the path:  ∫ f(z) dz = 1.571i');
+  ok('readout: a loop with no pole inside says so', L.loopLines(L.loopReport(recip, K.circleContour(C(2, 0), 0.5), { poles: [C(0, 0)] }), unit).res.includes('no marked pole inside'));
+  ok('readout: no path, and a function with no value on the path', L.loopReport(recip, K.createContour()) === null && L.loopLines(null, unit).val === null && L.loopReport(() => C(NaN, NaN), unit).ok === false && L.loopLines({ ok: false }, unit).loop.includes('not defined'));
+  ok('readout: the walk is cut where the dial stands', L.stepAt(r1, 0.5) > 0 && L.stepAt(r1, 0.5) < r1.steps.length - 1 && nearC(L.sumAt(r1, 0.5), C(0, PI), 0.2) && L.stepAt(r1, 1) === r1.steps.length - 1);
+  ok('readout: dust is snapped to 0', L.snapZero(1e-9) === 0 && L.snapZero(0.5) === 0.5 && L.snapZero(1e-4, 1000) === 0);
+  ok('contour: encode and decode keep the integral', nearC(G.integrate(recip, K.decodeContour(tri.encode())), C(0, TAU), 1e-6));
+  ok('contour: winding of the unit circle, both ways', unit.winding(C(0.2, 0.1)) === 1 && K.circleContour(C(0, 0), 1, -1).winding(C(0, 0)) === -1 && unit.winding(C(2, 0)) === 0);
+
+  // the pulse: shapes, the three ways to send it, and a clean start
+  const ring = U.pulseShape('circle', { centre: C(0, 0), radius: 1, n: 1000 });
+  ok('pulse: a ring starts on its circle', ring.length === 400 && ring.every((q) => near(Math.hypot(q.re, q.im), 1, 1e-12)));
+  const disk = U.pulseShape('disk', { centre: C(1, 1), radius: 0.5, n: 500, border: 'open' });
+  ok('pulse: an open disk leaves the rim out, a closed one adds it', disk.length === 500 && disk.every((q) => Math.hypot(q.re - 1, q.im - 1) < 0.5) && U.pulseShape('disk', { centre: C(1, 1), radius: 0.5, n: 500 }).filter((q) => q.rim).length === 100);
+  ok('pulse: the inside of a closed path', U.pulseShape('inside', { contour: unit, n: 400, border: 'open' }).every((q) => Math.hypot(q.re, q.im) < 1.001) && U.pulseShape('contour', { contour: unit, n: 400 }).length === 200);
+  const pu = U.createPulse({ max: 2000 });
+  const made = pu.emit({ points: ring, mode: 'map', f: sq });
+  ok('pulse: every dot of the ring is sent', made === 400 && pu.count === 400);
+  for (let k = 0; k < 60; k++) pu.step(0.05, { velocity: () => null });
+  let landed = [];
+  pu.draw({ beginPath() {}, moveTo(x, y) { landed.push([x, y]); }, lineTo() {}, stroke() {}, set lineWidth(v) {}, set strokeStyle(v) {}, set lineCap(v) {}, set globalAlpha(v) {} }, (z) => ({ x: z.re, y: z.im }), {});
+  ok('pulse: z -> f(z) lands every dot of |z| = 1 on |w| = 1 (z^2 keeps the circle)', landed.length > 0 && landed.every(([x, y]) => near(Math.hypot(x, y), 1, 1e-9)));
+  pu.clear();
+  ok('pulse: clear() leaves a clean picture', pu.count === 0);
+  pu.emit({ points: [{ re: 1, im: 0, hue: 0 }], mode: 'flow' });
+  pu.step(0.5, { velocity: () => ({ re: 0, im: 2 }) });
+  landed = [];
+  pu.draw({ beginPath() {}, moveTo() {}, lineTo(x, y) { landed.push([x, y]); }, stroke() {}, set lineWidth(v) {}, set strokeStyle(v) {}, set lineCap(v) {}, set globalAlpha(v) {} }, (z) => ({ x: z.re, y: z.im }), {});
+  ok('pulse: a dot carried by the flow moves by velocity x time', landed.length > 0 && near(landed[0][0], 1.01, 1e-9) && near(landed[0][1], 1, 1e-9));
+  ok('pulse: f\'(c) = 0 sends nothing', U.createPulse({ max: 10 }).emit({ points: ring.slice(0, 5), mode: 'deriv', centre: C(0, 0), fprime: () => C(0, 0) }) === 0);
+
+  // the dots of the flow
+  const dr = D.createDrift(200), win = { cx: 0, cy: 0, hx: 2, hy: 2 };
+  dr.reset(win);
+  let moved = 0, worst = 0, along = true;
+  dr.step(0.02, win, (z) => ({ re: z.re, im: -z.im }), 1, (x0, y0, x1, y1, s, vx, vy) => {
+    moved += 1; worst = Math.max(worst, Math.hypot(x1 - x0, y1 - y0));
+    if (!(s >= 0 && s <= 1) || Math.abs((x1 - x0) * vy - (y1 - y0) * vx) > 1e-12) along = false;
+  });
+  ok('dots: every dot moves along its field, never faster than 0.3 half-widths a second', moved === 200 && along && worst <= 2 * 0.3 * 0.02 + 1e-12, `${moved} moved, longest ${worst}`);
+  let reseeded = 0;
+  dr.step(0.02, win, () => ({ re: NaN, im: NaN }), 1, () => { reseeded += 1; });
+  ok('dots: a dot where the field is not a number starts again elsewhere', reseeded === 0);
+}
+
 console.log(`\ncheck-volume: ${count - failures} of ${count} passed`);
 process.exit(failures ? 1 : 0);

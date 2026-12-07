@@ -38,7 +38,8 @@ import { fieldValue, typicalSpeed } from '../gpu/view.js';
 import { getBackend, pixelSize } from '../gpu/device.js';
 import { createContour, decodeContour, circleContour } from '../field/contour.js';
 import { createContourEditor } from '../field/contour-editor.js';
-import { integrate, walkSteps, residueTotal } from '../field/integral.js';
+import { loopReport, loopLines, drawWalkArrows, drawWalkBox } from '../field/loop.js';
+import { createDrift } from '../field/drift.js';
 import { createPulse, pulseShape } from '../field/pulse.js';
 import { createDial } from '../field/dial.js';
 
@@ -511,24 +512,17 @@ export function mount(el, ctx) {
     const dots = h('canvas', { class: 'flow-cpu-dots', 'aria-hidden': 'true' });
     const dctx = dots.getContext('2d');
     let dc = null;
-    let parts = null;          // Float64Array: x, y, age, life per particle
+    let drift = null;          // the dots (js/field/drift.js)
     let ref = 1;
     let refKey = '';
     let dpr = 1;
     const heavy = () => state.fn.id === 'zeta';
     const tmp = [0, 0, 0];
-    function seed(i) {
-      const w = win();
-      parts[i * 4] = w.cx + (Math.random() * 2 - 1) * w.hx * 1.04;
-      parts[i * 4 + 1] = w.cy + (Math.random() * 2 - 1) * w.hy * 1.04;
-      parts[i * 4 + 2] = 0;
-      parts[i * 4 + 3] = 5 * (0.35 + 0.9 * Math.random());
-    }
     function ensureParts() {
       const n = CPU_COUNTS[state.density] >> (heavy() ? 1 : 0);
-      if (parts && parts.length === n * 4) return n;
-      parts = new Float64Array(n * 4);
-      for (let i = 0; i < n; i++) { seed(i); parts[i * 4 + 2] = Math.random() * parts[i * 4 + 3]; }
+      if (drift && drift.count === n) return n;
+      drift = createDrift(n);
+      drift.reset(win());
       return n;
     }
     const paintColour = (mode) => {
@@ -556,7 +550,7 @@ export function mount(el, ctx) {
         if (dc) dc.destroy();
         // zeta costs dozens of terms a pixel: a coarser picture keeps the page responsive.
         dc = createDomainColoring(colour, { f: cpuF, maxPixels: heavy() ? { idle: 1.6e5, drag: 1.2e4 } : { idle: 7e5, drag: 6e4 } });
-        parts = null;
+        drift = null;
         refKey = '';
         dctx.clearRect(0, 0, dots.width, dots.height);
         paintColour('drag');
@@ -565,7 +559,7 @@ export function mount(el, ctx) {
         colour.style.display = state.layers === 'flow' ? 'none' : '';
         colour.style.opacity = state.layers === 'both' ? '0.45' : '1';
         dots.style.display = state.layers === 'colour' ? 'none' : '';
-        parts = parts && parts.length === (CPU_COUNTS[state.density] >> (heavy() ? 1 : 0)) * 4 ? parts : null;
+        if (drift && drift.count !== (CPU_COUNTS[state.density] >> (heavy() ? 1 : 0))) drift = null;
         refKey = '';
         dctx.clearRect(0, 0, dots.width, dots.height);
       },
@@ -575,7 +569,7 @@ export function mount(el, ctx) {
       },
       frame(time, dt) {
         if (state.layers === 'colour' || dt <= 0) return true;
-        const n = ensureParts();
+        ensureParts();
         const w = win();
         const key = `${state.field}|${w.cx.toFixed(3)}|${w.cy.toFixed(3)}|${w.hy.toPrecision(3)}`;
         if (key !== refKey) { refKey = key; try { ref = typicalSpeed(compiled, state.field, w); } catch { ref = 1; } }
@@ -591,29 +585,14 @@ export function mount(el, ctx) {
         dctx.lineWidth = Math.max(1, 1.1 * dpr);
         const B = 8;
         const buckets = Array.from({ length: B }, () => []);
-        const adv = w.hx * 0.3 * dt;
         const hstep = w.hx * 2e-3;
         const sx = W / (2 * w.hx);
         const sy = H / (2 * w.hy);
-        const z = { re: 0, im: 0 };
-        for (let i = 0; i < n; i++) {
-          const o = i * 4;
-          z.re = parts[o];
-          z.im = parts[o + 1];
-          let v = null;
-          try { v = fieldValue(compiled, state.field, z, hstep); } catch { v = null; }
-          const sp = v ? Math.hypot(v.re, v.im) : NaN;
-          if (!(parts[o + 2] < parts[o + 3]) || !Number.isFinite(sp) || Math.abs(z.re - w.cx) > w.hx * 1.06 || Math.abs(z.im - w.cy) > w.hy * 1.06) { seed(i); continue; }
-          const s = sp / (sp + ref);
-          const k = sp > 0 ? Math.sqrt(s) * adv / sp : 0;
-          const nx = z.re + v.re * k;
-          const ny = z.im + v.im * k;
-          parts[o] = nx;
-          parts[o + 1] = ny;
-          parts[o + 2] += dt;
-          const b = state.colorBy === 'arg' ? Math.min(B - 1, Math.floor(((Math.atan2(v.im, v.re) / TAU + 1) % 1) * B)) : Math.min(B - 1, Math.floor(s * B));
-          buckets[b].push((z.re - w.cx + w.hx) * sx, (w.cy + w.hy - z.im) * sy, (nx - w.cx + w.hx) * sx, (w.cy + w.hy - ny) * sy);
-        }
+        const byArg = state.colorBy === 'arg';
+        drift.step(dt, w, (z) => fieldValue(compiled, state.field, z, hstep), ref, (x0, y0, x1, y1, sp, vx, vy) => {
+          const b = byArg ? Math.min(B - 1, Math.floor(((Math.atan2(vy, vx) / TAU + 1) % 1) * B)) : Math.min(B - 1, Math.floor(sp * B));
+          buckets[b].push((x0 - w.cx + w.hx) * sx, (w.cy + w.hy - y0) * sy, (x1 - w.cx + w.hx) * sx, (w.cy + w.hy - y1) * sy);
+        });
         for (let b = 0; b < B; b++) {
           const list = buckets[b];
           if (!list.length) continue;
@@ -838,49 +817,30 @@ export function mount(el, ctx) {
     const key = `${contour.version}|${state.fn.src}`;
     if (key === integKey) return integ;
     integKey = key;
-    integ = null;
-    if (!cpuF || !contour.count || !(contour.length() > 0)) return null;
-    const total = integrate(cpuF, contour);
-    const steps = total ? walkSteps(cpuF, contour, coarse ? 56 : 84) : null;
-    let res = null;
-    if (total && contour.closed && state.fn.id !== 'custom') { try { res = residueTotal(cpuF, contour, state.fn.poles || []); } catch { res = null; } }
-    integ = { total, steps, res };
+    // the residues are only worked out where the poles are known: not for a typed formula
+    integ = cpuF ? loopReport(cpuF, contour, { poles: state.fn.id !== 'custom' ? (state.fn.poles || []) : null, steps: coarse ? 56 : 84 }) : null;
     return integ;
   }
-  const snapZero = (x, scale = 1) => (Math.abs(x) < 5e-7 * Math.max(1, scale) ? 0 : x);
   function readLoop(audible) {
     loopDirty = false;
-    const name = zName();
-    const fname = fName();
     wrap.dataset.contour = contour.encode();
     const it = integral();
-    outRes.textContent = '';
-    outPolya.textContent = '';
+    const lines = loopLines(it, contour, { fname: fName(), name: zName() });
+    outLoop.textContent = lines.loop;
+    outRes.textContent = lines.res;
+    outPolya.textContent = lines.polya;
     delete outLoop.dataset.re;
     delete outLoop.dataset.im;
+    delete outRes.dataset.re;
+    delete outRes.dataset.im;
     outLoop.dataset.closed = String(contour.closed);
-    if (!contour.count) { outLoop.textContent = 'No path yet: choose Draw and tap the picture to make one.'; return; }
-    if (!it || !it.total) { outLoop.textContent = `The path passes through a point where ${fname} is not defined.`; return; }
-    const mag = Math.hypot(it.total.re, it.total.im);
-    const val = { re: snapZero(it.total.re, mag), im: snapZero(it.total.im, mag) };
+    if (!lines.val) return;
+    const val = lines.val;
     outLoop.dataset.re = String(it.total.re);
     outLoop.dataset.im = String(it.total.im);
-    outLoop.textContent = contour.closed
-      ? `around the loop:  ∮ ${fname} d${name} = ${fmtCart(val, 3)}`
-      : `along the path:  ∫ ${fname} d${name} = ${fmtCart(val, 3)}`;
-    if (it.res) {
-      const s = { re: snapZero(it.res.sum.re), im: snapZero(it.res.sum.im) };
-      const pred = { re: snapZero(-TAU * it.res.sum.im), im: snapZero(TAU * it.res.sum.re) };
-      outRes.dataset.re = String(-TAU * it.res.sum.im);
-      outRes.dataset.im = String(TAU * it.res.sum.re);
-      const turns = it.res.inside.some((q) => q.wind !== 1);
-      outRes.textContent = it.res.inside.length
-        ? `residue theorem:  2πi × (sum of the residues inside${turns ? ', each times how often the loop goes round it' : ''}) = 2πi × (${fmtCart(s, 3)}) = ${fmtCart(pred, 3)}`
-        : 'residue theorem:  no marked pole inside the loop, so the total is 0';
-    }
-    outPolya.textContent = `Pólya field conj ${fname}:  circulation along the path = ${fmtNum(val.re, 3)}   flux across it = ${fmtNum(val.im, 3)}   (integral = circulation + i × flux)`;
+    if (it.pred) { outRes.dataset.re = String(it.pred.re); outRes.dataset.im = String(it.pred.im); }
     // The total around a loop changes only when a pole crosses it: mark the moment.
-    if (audible && contour.closed && lastLoop && Math.hypot(val.re - lastLoop.re, val.im - lastLoop.im) > 1e-3 * (1 + mag)) cue('snap');
+    if (audible && contour.closed && lastLoop && Math.hypot(val.re - lastLoop.re, val.im - lastLoop.im) > 1e-3 * (1 + Math.hypot(val.re, val.im))) cue('snap');
     lastLoop = contour.closed ? val : null;
   }
   function syncDrawUi() {
@@ -922,8 +882,11 @@ export function mount(el, ctx) {
     const k = Math.sqrt(sp / (sp + speedRef)) * state.view.hy * aspect() * 0.3 / sp;
     return { re: v.re * k, im: v.im * k };
   }
-  function firePulse(small) {
+  // One pulse at a time: a new pulse wipes the dots of the one before, so every pulse starts from a clean picture.
+  // stream is the pulse that follows a held pointer: it adds to itself.
+  function firePulse(small, stream = false) {
     if (!cpuF) return;
+    if (!stream) pulse.clear();
     const w = win();
     const key = `${state.fn.src}|${state.field}|${w.cx.toFixed(3)}|${w.cy.toFixed(3)}|${w.hy.toPrecision(3)}`;
     if (key !== speedKey) { speedKey = key; try { speedRef = typicalSpeed(compiled, state.field, w); } catch { speedRef = 1; } }
@@ -1050,26 +1013,9 @@ export function mount(el, ctx) {
 
     // the walk of the integral: f(z)·Δz at every step passed, the step in hand, and the running total in the box
     const it = integral();
-    if (it && it.steps && it.steps.length) {
-      const steps = it.steps;
+    if (it && it.ok && it.steps.length) {
       const t = Math.min(1, march.t);
-      let maxTerm = 0;
-      for (const s of steps) maxTerm = Math.max(maxTerm, Math.hypot(s.term.re, s.term.im));
-      let at = -1;
-      for (let k = 0; k < steps.length; k++) if (steps[k].t0 <= t) at = k;
-      if (t >= 1) at = steps.length - 1;
-      const every = Math.max(1, Math.round(steps.length / 44));
-      octx.lineCap = 'round';
-      if (maxTerm > 0) {
-        for (let k = 0; k <= at; k += every) {
-          const s = steps[k];
-          const p = toPx(s.z);
-          const m = Math.hypot(s.term.re, s.term.im);
-          if (!(m > 0)) continue;
-          const len = 7 + 15 * Math.sqrt(m / maxTerm);
-          arrow(p.x, p.y, p.x + s.term.re / m * len, p.y - s.term.im / m * len, warm, k === at ? 2.4 : 1.4, 5);
-        }
-      }
+      const at = drawWalkArrows(octx, it, t, toPx, { warm, halo });
       // the marker: where the walk has come to
       const mk = contour.at(t);
       const mp = toPx(mk);
@@ -1078,58 +1024,12 @@ export function mount(el, ctx) {
       octx.beginPath(); octx.arc(mp.x, mp.y, 7.5, 0, TAU); octx.fillStyle = halo; octx.fill();
       octx.beginPath(); octx.arc(mp.x, mp.y, 5.2, 0, TAU); octx.fillStyle = warm; octx.fill(); octx.lineWidth = 1.6; octx.strokeStyle = '#fff'; octx.stroke();
       if (at >= 0 && t < 1 && !busy) text2('f(z)·Δz', mp.x + 12, mp.y + (mk.ty > 0 ? 16 : -16), 'left', 700, warm);
-
       // the box: the same arrows tip to tail, from 0
-      const box = insetBox();
-      const pred = it.res ? { re: -TAU * it.res.sum.im, im: TAU * it.res.sum.re } : null;
-      let x0 = 0; let x1 = 0; let y0 = 0; let y1 = 0;
-      const grow = (q) => { x0 = Math.min(x0, q.re); x1 = Math.max(x1, q.re); y0 = Math.min(y0, q.im); y1 = Math.max(y1, q.im); };
-      for (const s of steps) grow(s.sum);
-      if (pred) grow(pred);
-      const ext = Math.max(x1 - x0, y1 - y0, 4 * maxTerm, 1e-12);
-      const pad = 22;
-      const sc = (box.S - 2 * pad) / ext;
-      const bx = (q) => box.x + box.S / 2 + (q.re - (x0 + x1) / 2) * sc;
-      const by = (q) => box.y + box.S / 2 + 6 - (q.im - (y0 + y1) / 2) * sc;
-      octx.beginPath();
-      if (octx.roundRect) octx.roundRect(box.x, box.y, box.S, box.S, 8); else octx.rect(box.x, box.y, box.S, box.S);
-      octx.fillStyle = c.dark ? 'rgba(10,14,22,0.82)' : 'rgba(255,255,255,0.88)';
-      octx.fill();
-      octx.lineWidth = 1; octx.strokeStyle = c.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)'; octx.stroke();
-      const boxInk = c.dark ? 'rgba(255,255,255,0.92)' : css255(rgbOf('--text', [0.1, 0.13, 0.19]));
-      const boxWarm = c.dark ? '#ffb057' : css255(rgbOf('--polar', [0.66, 0.26, 0]));
-      octx.font = '700 11px system-ui, sans-serif'; octx.textAlign = 'left'; octx.textBaseline = 'middle'; octx.fillStyle = boxInk;
-      octx.fillText(box.S >= 140 ? 'sum of f(z)·Δz' : 'Σ f·Δz', box.x + 8, box.y + 11);
-      const zero = { re: 0, im: 0 };
-      // the origin: a small cross
-      octx.lineWidth = 1; octx.strokeStyle = boxInk; octx.globalAlpha = 0.7;
-      octx.beginPath(); octx.moveTo(bx(zero) - 5, by(zero)); octx.lineTo(bx(zero) + 5, by(zero)); octx.moveTo(bx(zero), by(zero) - 5); octx.lineTo(bx(zero), by(zero) + 5); octx.stroke();
-      // the whole walk, faint; the part walked so far, strong
-      octx.globalAlpha = 0.28;
-      octx.beginPath(); octx.moveTo(bx(zero), by(zero));
-      for (const s of steps) octx.lineTo(bx(s.sum), by(s.sum));
-      octx.lineWidth = 1.2; octx.strokeStyle = boxWarm; octx.stroke();
-      octx.globalAlpha = 1;
-      octx.lineJoin = 'round';
-      octx.beginPath(); octx.moveTo(bx(zero), by(zero));
-      for (let k = 0; k <= at; k++) octx.lineTo(bx(steps[k].sum), by(steps[k].sum));
-      octx.lineWidth = 2; octx.strokeStyle = boxWarm; octx.stroke();
-      // joints, so the separate arrows can be told apart
-      if (steps.length <= 120) {
-        octx.fillStyle = boxInk;
-        for (let k = 0; k <= at; k += every) { octx.beginPath(); octx.arc(bx(steps[k].sum), by(steps[k].sum), 1.3, 0, TAU); octx.fill(); }
-      }
-      if (pred) {
-        octx.beginPath(); octx.arc(bx(pred), by(pred), 6.5, 0, TAU);
-        octx.lineWidth = 1.6; octx.strokeStyle = boxInk; octx.setLineDash([3, 2.5]); octx.stroke(); octx.setLineDash([]);
-      }
-      const cur = at >= 0 ? steps[at].sum : zero;
-      octx.beginPath(); octx.arc(bx(cur), by(cur), 3.6, 0, TAU); octx.fillStyle = boxWarm; octx.fill(); octx.lineWidth = 1.2; octx.strokeStyle = '#fff'; octx.stroke();
-      const mag = Math.hypot(it.total.re, it.total.im);
-      const shown = { re: snapZero(cur.re, Math.max(mag, maxTerm)), im: snapZero(cur.im, Math.max(mag, maxTerm)) };
-      octx.font = '600 11px ui-monospace, Menlo, monospace'; octx.fillStyle = boxInk; octx.textAlign = 'center';
-      octx.fillText(fmtCart(shown, 2), box.x + box.S / 2, box.y + box.S - 9);
-      if (pred) { octx.font = '600 10px system-ui, sans-serif'; octx.textAlign = 'right'; octx.globalAlpha = 0.8; octx.fillText('◌ 2πi·Σ Res', box.x + box.S - 6, box.y + 11); octx.globalAlpha = 1; }
+      drawWalkBox(octx, insetBox(), it, t, {
+        dark: c.dark,
+        boxInk: c.dark ? 'rgba(255,255,255,0.92)' : css255(rgbOf('--text', [0.1, 0.13, 0.19])),
+        boxWarm: c.dark ? '#ffb057' : css255(rgbOf('--polar', [0.66, 0.26, 0])),
+      });
     }
 
     // the shape the pulse starts from
@@ -1303,7 +1203,7 @@ export function mount(el, ctx) {
     if (pointers.size === 1) {
       const pp = toPx(state.probe);
       const it = integral();
-      const mk = it && it.steps && it.steps.length ? toPx(contour.at(Math.min(1, march.t))) : null;
+      const mk = it && it.ok && it.steps.length ? toPx(contour.at(Math.min(1, march.t))) : null;
       const em = toPx(state.pulse.c);
       const kind = pulseKind();
       const hasCentre = state.mode === 'pulse' && (kind === 'point' || kind === 'circle' || kind === 'disk');
@@ -1540,7 +1440,7 @@ export function mount(el, ctx) {
       needOverlay();
     }
     // pulses: a live one while the pointer is held, and the automatic one
-    if (live) { live.acc += dt; if (live.acc >= 0.17) { live.acc = 0; firePulse(true); } }
+    if (live) { live.acc += dt; if (live.acc >= 0.17) { live.acc = 0; firePulse(true, true); } }
     if (state.pulse.auto && state.mode === 'pulse' && !reduced() && !live) { autoAcc += dt; if (autoAcc >= state.pulse.every) { autoAcc = 0; firePulse(true); } }
     if (pulse.count || pulseShown) {
       pulse.step(dt, { velocity });
