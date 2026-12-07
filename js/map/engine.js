@@ -62,7 +62,8 @@
 //                                           most of the free frame and holds spec.content(N); everything else shrinks
 //                                           and floats round it by relevance (its children and direct neighbours hug
 //                                           the rim, their neighbours further out, the rest small and faint at the
-//                                           edges), lines still ending on borders. Same solver as Loose. null steps out.
+//                                           edges), lines still ending on borders (the solver in ./loose.js). With Loose
+//                                           on they stand evenly round the bubble instead. null steps out.
 //   map.expanded() -> N | null · map.nav('out' | 'next' | 'prev')   Escape and the arrow keys do the same
 //   map.field() · map.stirring()            the solver's state (checks read it); how many things are still moving
 //   map.relayout()                          the arrangement changed (layout swapped, frame resized): place things again
@@ -73,13 +74,23 @@
 //   map.tidy() · map.moved()                forget dragged places · has anything been dragged?
 //   map.units() -> [{ N, shape }]           what is drawn as a unit right now (for a station's own overlays)
 //   map.bundles() -> [{ a, b, n, edges }]   the lines as drawn right now
-//   map.setLoose(on, { animate }) · map.isLoose()   let the children of every group loose (./loose.js): they push
-//                                           apart like soft balls and settle; off eases them back into the packing.
-//                                           Not with a `layout` (those places are fixed). animate: false settles at once.
+//   map.setLoose(on, { animate }) · map.isLoose()   let the children of every group loose (./loose.js): each breathes
+//                                           out a little where it is, jiggles and settles, so a family reads as a hive
+//                                           with a tinted hull; nothing travels further than about its own size. Off
+//                                           eases them back into the packing. Not with a `layout` (those places are
+//                                           fixed). animate: false settles at once.
 //   map.invalidate() · map.vp · map.destroy()
 //
+// Drawing. Everything on the map is painted on one canvas (./paint.js): circles, hulls, lines, counts, names and the
+// faces of closed nodes. A face is still a real button in the page, unseen, so the keyboard and a screen reader reach
+// it; it is read once (./raster.js) into a list of marks the canvas draws, small ones from an atlas of ready pictures.
+// What is under the pointer is worked out here (hitAt), not by the page. Real elements on show are few: the content
+// of the expanded node, the labels of lit lines, travelling values. Where there is no canvas the faces are shown as
+// the elements they are.
+//
 // One requestAnimationFrame; every write to the page happens in it and only when a value changed; nothing is read back
-// from the page while drawing. Faces and children are built when first needed and taken away when out of sight.
+// from the page while drawing, and while the picture moves the page is not written to at all (buttons join, leave and
+// move to their circles when it rests). Faces and children are built when first needed and taken away when out of sight.
 import { h, addStyle } from '../core/rich.js';
 import { createViewport } from '../mindmap/viewport.js';
 import { projector, poseFor, circleD } from './project.js';
@@ -256,7 +267,6 @@ export function createMap(spec) {
     else if (N.fd) { const f = N.fk; const g = 1 + (N.fd.s - 1) * f; N.wx += N.fd.x * f; N.wy += N.fd.y * f; N.wr *= g; N.wR *= g; }
   }
   const HV = { s: 1, q: 1, jx: 0, jy: 0 };
-  const PROF = { n: 0, visit: 0, lines: 0, mid: 0, paint: 0, max: 0 };
   const hiveOn = () => st.lz.L > 0 && !spec.layout;
   function circleOf(N) {
     const chain = [];
@@ -280,7 +290,9 @@ export function createMap(spec) {
   const boxes = new Set();        // nodes whose outline is (still) a rounded box
   const openSet = new Set();      // while a node is expanded: the groups that are open whatever their size
   let focus = null;
-  const area = () => { const i = insetOf(); return { x0: i.l + 6, y0: i.t + 6, x1: Math.max(i.l + 80, st.fw - i.r - 6), y1: Math.max(i.t + 80, st.fh - i.b - 6) }; };
+  // What the controls cover is asked of the page at rest and on a resize, never in the frames of a move (it is a layout read).
+  let insC = null;
+  const area = () => { const i = insC || (insC = insetOf()); return { x0: i.l + 6, y0: i.t + 6, x1: Math.max(i.l + 80, st.fw - i.r - 6), y1: Math.max(i.t + 80, st.fh - i.b - 6) }; };
   const rectPlanes = (x0, y0, x1, y1) => [{ nx: 1, ny: 0, c: x0 }, { nx: -1, ny: 0, c: -x1 }, { nx: 0, ny: 1, c: y0 }, { nx: 0, ny: -1, c: -y1 }];
   // A body at rest: its distance from its own place, so that it follows its parent from now on.
   function freeze(N) {
@@ -524,7 +536,6 @@ export function createMap(spec) {
     N = N && N.parent ? N : null;
     if (N === focus) return;
     const still = !animate || reduced();
-    const tf0 = performance.now();
     if (!still) for (const X of boxes) if (X.cEl) X.cEl.style.willChange = 'transform, opacity';
     if (focus && focus.cEl && !still) focus.cEl.style.willChange = 'transform, opacity';
     focus = N;
@@ -535,7 +546,6 @@ export function createMap(spec) {
       sendHome(fld.nodes.concat([...boxes]), still);
       fld.F = null; fld.nodes = []; fld.at = new Map();
     }
-    PROF.focus = performance.now() - tf0;
     if (!st.raf) st.last = 0;
     invalidate();
   }
@@ -687,7 +697,9 @@ export function createMap(spec) {
     N.fa = 0;
     if (wantFace) {
       if (makeFace(N)) {
-        if (!N.faceOn) { N.faceOn = true; html.append(N.face); N.ft = ''; }
+        // While the picture moves the page is left alone: a button that comes or goes has the browser paint all the
+        // unseen ones again, every frame of a zoom. It joins (or leaves) when the picture rests.
+        if (!N.faceOn && !(paint && st.moving && N !== st.focusN && !(N.fl && N.fl.f === null))) { N.faceOn = true; html.append(N.face); N.ft = ''; }
         const fr = spec.faceR ? spec.faceR(N) : 60;
         const brief = rho < (spec.briefAt ? spec.briefAt(N) : 21);
         N.fkey = brief ? 'b' : 'f';
@@ -711,7 +723,7 @@ export function createMap(spec) {
         if (hard) { const fo = faceA >= 0.995 ? '' : faceA.toFixed(2); if (fo !== N.fop) { N.fop = fo; N.face.style.opacity = fo; } }
       }
     } else if (N.faceOn && dot && paint) { if (!st.moving) { const t = `translate(${N.sx.toFixed(1)}px,${N.sy.toFixed(1)}px) scale(${Math.min(rho / (spec.faceR ? spec.faceR(N) : 60), 80).toFixed(4)}) translate(-50%,-50%)`; if (t !== N.ft) { N.ft = t; N.face.style.transform = t; } } }
-    else if (N.faceOn) { N.faceOn = false; N.face.remove(); }      // a dot keeps its unseen button: the keyboard still reaches it, and a zoom does not rebuild the page
+    else if (N.faceOn && !(paint && st.moving)) { N.faceOn = false; N.face.remove(); }      // a dot keeps its unseen button: the keyboard still reaches it, and a zoom does not rebuild the page
     // ---- the name on an open node's outline
     N.pillS = 0;
     if (open && !(focus && N.hull) && rho >= (N.hull && !(hiveOn() && !focus) ? 60 : 34) && rho < 0.9 * small && N.sy - rho > -30 && !!spec.pill) {
@@ -1130,11 +1142,11 @@ export function createMap(spec) {
     const w = st.fw;
     const fh = st.fh;
     // The map turns about the middle of the part of the frame the controls leave free.
+    if (!st.moving) insC = null;
     const fa = area();
     st.ox = (fa.x0 + fa.x1) / 2; st.oy = (fa.y0 + fa.y1) / 2;
     P = projector({ k: v.k, x: v.x, y: v.y, w, h: fh, spin: cam.spin, pitch: cam.pitch, ox: st.ox, oy: st.oy });
     const small = Math.min(w, fh);
-    const pf0 = performance.now();
     prevLive = live;
     st.frame++;
     live = [];
@@ -1146,9 +1158,7 @@ export function createMap(spec) {
     for (const K of kidsOf(root)) visit(K, 1, w, fh, small);
     for (const N of prevLive) if (N.seen !== st.frame) hide(N);
     const motion = busy;      // things are moving (a line easing its bend afterwards does not count)
-    const pf1 = performance.now();
     lines(w, fh);
-    const pf2 = performance.now();
     if (tok && tokenTick(now)) busy = true;
     st.backD = spec.layout && spec.layout.backdrop ? spec.layout.backdrop(P, w, fh) : '';
     if (topDepth !== st.shown) { st.shown = topDepth; if (spec.onShown) spec.onShown(topDepth); }
@@ -1158,10 +1168,7 @@ export function createMap(spec) {
     if ((motion || st.fromView) && !stillNow) { st.moving = true; st.moveUntil = now + 150; }
     st.fromView = false;
     if (pend.length && !pendAsked) { pendAsked = true; idle(readFaces); }
-    const pf3 = performance.now();
     if (paintAll(now)) busy = true;
-    const pf4 = performance.now();
-    PROF.n++; PROF.visit += pf1 - pf0; PROF.lines += pf2 - pf1; PROF.mid += pf3 - pf2; PROF.paint += pf4 - pf3; PROF.max = Math.max(PROF.max, pf4 - pf0);
     if (busy) invalidate();
     else if (st.moving && !st.raf) { invalidate(); st.lazy = true; }
     else if (paint && st.flow && !flowRaf && !stillNow) flowRaf = requestAnimationFrame(flowTick);
@@ -1290,7 +1297,7 @@ export function createMap(spec) {
     onTap(target, ev) {
       if (target instanceof Element && target.closest('.mp-content')) return;
       const hit = pick(target, ev);
-      if (hit && hit.N) { const t0 = performance.now(); if (hit.N !== focus && spec.onTap) spec.onTap(hit.N, ev); PROF.tap = performance.now() - t0; return; }
+      if (hit && hit.N) { if (hit.N !== focus && spec.onTap) spec.onTap(hit.N, ev); return; }
       if (hit && hit.B) {
         const B = hit.B;
         const list = [...B.fwd, ...B.back];
@@ -1361,7 +1368,7 @@ export function createMap(spec) {
     onKey(e);
   };
   document.addEventListener('keydown', onDocKey);
-  function size() { st.fw = frame.clientWidth || 1; st.fh = frame.clientHeight || 1; }
+  function size() { insC = null; st.fw = frame.clientWidth || 1; st.fh = frame.clientHeight || 1; }
   // ---- a mouse over the picture: what is under it lights up, and its content is got ready for the click
   let hoverT = 0;
   function setHover(hit) {
@@ -1461,7 +1468,7 @@ export function createMap(spec) {
     expand, expanded: () => focus, nav,
     field: () => fld.F,
     units: () => unitList.map((N) => ({ N, shape: N.sh })),
-    scene, hitAt, PROF,
+    scene, hitAt,
     bundles: () => bundleList.filter((B) => B.show).map((B) => ({ a: B.a, b: B.b, n: B.n, edges: [...B.fwd, ...B.back], lit: B.lit })),
     frameSize: () => ({ w: st.fw, h: st.fh }),
     projector: () => P,

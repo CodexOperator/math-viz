@@ -2,7 +2,7 @@
 // count, label and face on, instead of hundreds of SVG and HTML elements. No dependencies.
 //
 // Why Canvas 2D and not WebGL: a full map is about 500 discs, 100 to 900 curves and 200 small faces. Measured in
-// Chrome, the 2D canvas draws that in 2 to 4 ms; the old cost was the browser's own painting of SVG and HTML. The 2D
+// Chrome, the 2D canvas draws that in 2 to 5 ms; the old cost was the browser's own painting of SVG and HTML. The 2D
 // context also takes colours exactly as CSS computes them (color-mix, oklch, the theme's custom properties), dashes
 // and text, which a shader would have to re-implement. The engine hands this file plain numbers, so a WebGL painter
 // with the same methods could replace it without touching the engine.
