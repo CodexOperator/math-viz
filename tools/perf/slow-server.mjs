@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/perf/slow-server.mjs — a static server that behaves like a phone on a fast 4G link, for first-load timing.
 //
-//   node tools/perf/slow-server.mjs <dir> [--port 8174] [--rtt 150] [--kbps 1600] [--no-gzip]
+//   node tools/perf/slow-server.mjs <dir> [--port 8174] [--rtt 150] [--kbps 1600] [--no-gzip] [--cache 600]
 //
 // Every response waits one round trip (--rtt, ms) and all responses share one link of --kbps kilobits a second.
 // Text is gzipped, as GitHub Pages and Cloudflare do. Nothing may be cached (Cache-Control: no-store), so every load
@@ -21,6 +21,9 @@ const port = Number(val('port', 8174));
 const rtt = Number(val('rtt', 150));
 const bytesPerMs = (Number(val('kbps', 1600)) * 1000) / 8 / 1000;
 const gzip = !args.includes('--no-gzip');
+// --cache 600 answers like GitHub Pages (Cache-Control: max-age=600) instead of no-store: for trying what a stale
+// browser cache does after a deploy.
+const cacheControl = val('cache', null) ? `max-age=${Number(val('cache', 0))}` : 'no-store';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
@@ -51,7 +54,7 @@ http.createServer((req, res) => {
   fs.readFile(file, (err, raw) => {
     setTimeout(() => {
       if (err) { res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('not found'); return; }
-      const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+      const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': cacheControl };
       let body = raw;
       if (gzip && TEXT.test(file) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { body = zlib.gzipSync(raw); head['Content-Encoding'] = 'gzip'; }
       head['Content-Length'] = body.length;
