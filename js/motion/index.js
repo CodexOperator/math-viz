@@ -161,6 +161,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
     canvas.style.height = `${cssH}px`;
   }
   let lastBeat = null;
+  let lastShownT = null;
   function draw() {
     if (!cssW) size();
     const c = fitCanvas(canvas, cssW, cssH);
@@ -172,10 +173,16 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
     headL.style.left = lensPos(clamp(state.t, lo, hi));
     headL.dataset.out = String(!inWin);
     times.children[1].textContent = fmtT(state.t);
-    whole.setAttribute('aria-valuenow', state.t.toFixed(2));
-    whole.setAttribute('aria-valuetext', fmtT(state.t));
-    lens.setAttribute('aria-valuenow', clamp(state.t, lo, hi).toFixed(2));
-    lens.setAttribute('aria-valuetext', fmtT(state.t));
+    // The slider values for assistive technology: written when the shown time changes, not on every frame
+    // (a screen reader on a focused ruler would otherwise be told sixty times a second).
+    const shownT = fmtT(state.t);
+    if (shownT !== lastShownT) {
+      lastShownT = shownT;
+      whole.setAttribute('aria-valuenow', state.t.toFixed(2));
+      whole.setAttribute('aria-valuetext', shownT);
+      lens.setAttribute('aria-valuenow', clamp(state.t, lo, hi).toFixed(2));
+      lens.setAttribute('aria-valuetext', shownT);
+    }
     const b = beatAt(scene, state.t);
     if (b !== lastBeat) {
       if (lastBeat && state.mode === 'whole' && !state.frozen) cue('tick');
@@ -248,6 +255,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   }
   // Put the clock at t by hand. Inside the magnified stretch the loop picks up from there; outside it the scene just shows t.
   function seek(t, { freeze = true } = {}) {
+    state.hold = 0;          // a scrub during the pause at the end of a pass: the pass is over, do not snap back on Play
     state.t = clamp(t, 0, D);
     if (state.mode === 'loop' && state.t >= lo && state.t <= hi && hi > lo) state.u = Math.acos(clamp(1 - (2 * (state.t - lo)) / (hi - lo), -1, 1)) / Math.PI;
     else if (state.mode === 'loop') { state.mode = 'whole'; state.hold = 0; root.dataset.mode = 'whole'; wholeBtn.textContent = 'Back to the moment'; }
@@ -311,7 +319,7 @@ export async function mountMoment(host, refOrSpec, opts = {}) {
   try { ro = new ResizeObserver(() => { if (gone()) return; const w = stage.clientWidth; if (w && Math.abs(w - cssW) > 1) { size(); draw(); } }); ro.observe(stage); } catch { ro = null; }
   let io = null;
   try {
-    io = new IntersectionObserver((entries) => { for (const en of entries) { state.visible = en.isIntersecting; if (state.visible) { draw(); kick(); } } }, { threshold: 0.05 });
+    io = new IntersectionObserver((entries) => { if (gone()) return; for (const en of entries) { state.visible = en.isIntersecting; if (state.visible) { draw(); kick(); } } }, { threshold: 0.05 });
     io.observe(root);
   } catch { io = null; }
   const onVis = () => { if (!gone() && !document.hidden) kick(); };

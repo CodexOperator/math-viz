@@ -214,7 +214,8 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     if (state.i === last) { await move(0, { quick: true }); if (run !== state.run) return; await wait(500); }
     while (run === state.run && state.i < last && !state.dead) {
       const ok = await go(state.i + 1);
-      if (!ok || run !== state.run) return;
+      if (run !== state.run) return;
+      if (!ok) { stopAuto(); return; }       // the tween was cut short (a resize, new numbers): do not leave "Pause" showing
       await wait(readTime(state.i));
     }
     if (run === state.run) stopAuto();
@@ -228,11 +229,12 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     if (state.i === 0) { await go(1); if (run !== state.run) return; await wait(700); }
     const top = state.i;
     for (let n = 0; n < 12 && run === state.run && !state.dead; n++) {
-      if (!(await move(top - 1))) return;
+      // A tween that was cut short (a resize, new numbers) ends the replay: do not leave the button pressed.
+      if (!(await move(top - 1))) { if (run === state.run) stopAuto(); return; }
       if (run !== state.run) return;
       await wait(380);
       if (run !== state.run) return;
-      if (!(await move(top))) return;
+      if (!(await move(top))) { if (run === state.run) stopAuto(); return; }
       await wait(900);
     }
     if (run === state.run) stopAuto();
@@ -300,6 +302,12 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     settleNow();
     const before = part(state.i);
     if (!compute()) return;
+    // The panel was opened on a number that did not parse, so the values track never came on: it does now.
+    if (!state.values && !vals.hidden) {
+      state.values = true;
+      bVals.setAttribute('aria-pressed', 'true');
+      bVals.textContent = 'Back to symbols';
+    }
     layout();
     await move(state.i, { a: before, quick: true });
   }

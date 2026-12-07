@@ -83,7 +83,9 @@ export function stepExtras(ref, { ctx } = {}) {
         if (link.caption) host.append(richEl('p', { class: 'sx-note' }, link.caption));   // captions carry $TeX$
         made = await mod.mountMorph(host, link.morph, { step: link.step, compact: true });
       }
-      if (mine !== ticket) { if (made && made.destroy) made.destroy(); return; }
+      // Superseded, or the card left the page while the player was loading (the station unmounted): a player mounted
+      // into a detached host never sees itself removed, so take it down here.
+      if (mine !== ticket || !root.isConnected) { if (made && made.destroy) made.destroy(); if (mine === ticket) close(); return; }
       handle = made;
     } catch (err) {
       if (mine !== ticket) return;
