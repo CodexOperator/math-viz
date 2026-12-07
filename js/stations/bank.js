@@ -555,14 +555,14 @@ export function mount(el, ctx) {
       const card = f.view === 'one' ? oneBox.querySelector('.pcard') : cards.get(key.id);
       if (!card) return false;
       if (key.shown && card.reveal) safe(() => card.reveal.show(key.shown));
-      const off = Math.min(key.off | 0, card.offsetHeight - 8);
+      const inset = Math.min(key.off | 0, card.offsetHeight - 8);   // not `off`: that is the station's cleanup list, used below
       // Look again while the phone header settles; stop as soon as the reader touches the page.
       let alive = true;
       const timers = [];
       const stop = () => { alive = false; for (const t of timers) clearTimeout(t); for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(ev, stop, true); };
       const place = () => {
         if (!alive || !card.isConnected) return;
-        const dy = card.getBoundingClientRect().top - (headLine() - off);
+        const dy = card.getBoundingClientRect().top - (headLine() - inset);
         if (Math.abs(dy) > 1) safe(() => window.scrollTo({ top: Math.max(0, (window.scrollY || 0) + dy), behavior: 'instant' }));
       };
       for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(ev, stop, { capture: true, passive: true });
