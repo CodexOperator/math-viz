@@ -13,9 +13,15 @@
 //   vp.size() -> { w, h }
 //   vp.rescale(f, [px, py])                 the drawing grew by f about its origin: keep the point under (px, py) still,
 //                                           in the view and in any flight in progress (no clamping)
-// Option onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
-// thing instead of the map. dx and dy are screen pixels since the press.
+//   vp.setMaxK(k)                           change the deepest zoom allowed
 //   vp.destroy()
+// Options (all optional; the mind map uses none of the last three):
+//   onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
+//       thing instead of the map. dx and dy are screen pixels since the press.
+//   maxK   the deepest zoom (default 2.2)
+//   deep   true for a map that zooms over many orders of magnitude: a flight then slides its far end in at a steady
+//          pace instead of sweeping across the world, takes longer the further it zooms, and the wheel zooms faster
+// `layer` may be null: then nothing is transformed here and the caller draws from onChange(view) itself.
 //
 // One transform attribute per frame (requestAnimationFrame), so dragging stays smooth with a few hundred elements.
 
@@ -23,7 +29,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const NO_INSET = Object.freeze({ l: 0, t: 0, r: 0, b: 0 });
 
-export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, onGrab = null, maxK = 2.2 } = {}) {
+export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, onGrab = null, maxK: maxK0 = 2.2, deep = false } = {}) {
+  let maxK = maxK0;
   const view = { k: 1, x: 0, y: 0 };
   const content = { w: 1, h: 1 };
   let minK = 0.2;
@@ -44,7 +51,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const paint = () => {
     raf = 0;
     if (dead) return;
-    layer.setAttribute('transform', `translate(${view.x.toFixed(2)} ${view.y.toFixed(2)}) scale(${view.k.toFixed(4)})`);
+    if (layer) layer.setAttribute('transform', `translate(${view.x.toFixed(2)} ${view.y.toFixed(2)}) scale(${view.k.toFixed(4)})`);
     onChange({ ...view });
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(paint); };
@@ -57,6 +64,9 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     const from = { ...view };
     flight = { from, to };
     const t0 = performance.now();
+    const ratio = to.k / from.k;
+    const far = deep && (ratio > 3 || ratio < 1 / 3);
+    if (deep) ms = Math.min(1500, ms + 150 * Math.abs(Math.log2(ratio)));
     const step = (now) => {
       const t = clamp((now - t0) / ms, 0, 1);
       const e = ease(t);
@@ -65,8 +75,10 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       const s = size();
       const cFrom = { x: (s.w / 2 - from.x) / from.k, y: (s.h / 2 - from.y) / from.k };
       const cTo = { x: (s.w / 2 - to.x) / to.k, y: (s.h / 2 - to.y) / to.k };
-      const cx = cFrom.x + (cTo.x - cFrom.x) * e;
-      const cy = cFrom.y + (cTo.y - cFrom.y) * e;
+      // A deep flight: the end that is zoomed in further crosses the screen at a steady pace.
+      const g = !far ? e : ratio > 1 ? 1 - (from.k * (1 - e)) / k : (to.k * e) / k;
+      const cx = cFrom.x + (cTo.x - cFrom.x) * g;
+      const cy = cFrom.y + (cTo.y - cFrom.y) * g;
       view.k = k;
       view.x = s.w / 2 - cx * k;
       view.y = s.h / 2 - cy * k;
@@ -177,7 +189,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     const dy = clamp(e.deltaY * unit, -240, 240);
     const p = local(e);
-    Object.assign(view, limit(zoomBy(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018)), p.x, p.y)));
+    Object.assign(view, limit(zoomBy(Math.exp(-dy * (e.ctrlKey ? 0.01 : deep ? 0.003 : 0.0018)), p.x, p.y)));
     schedule();
   };
   svg.addEventListener('pointerdown', down);
@@ -208,6 +220,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       if (flight) { move(flight.from); move(flight.to); }
       schedule();
     },
+    setMaxK(k) { maxK = k; },
     destroy() {
       dead = true;
       stopAnim();
