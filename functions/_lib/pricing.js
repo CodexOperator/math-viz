@@ -38,7 +38,8 @@ export const priceFactor = (c) => (c.upstreamPriceBps * c.llmMarkupBps) / 1e8;
 
 // Micro-credits for table dollars. Always rounded UP, so rounding never undercharges.
 function toMicro(c, usd) {
-  return Math.ceil(usd * c.creditsPerUsd * 1e6 * priceFactor(c) - 1e-9);
+  const x = usd * c.creditsPerUsd * 1e6 * priceFactor(c);
+  return Math.ceil(x - Math.max(1e-9, x * 1e-12));   // the slack only absorbs floating-point noise (far less than one micro-credit)
 }
 
 // What a finished call costs, from the provider's own usage numbers.

@@ -1,12 +1,12 @@
 // Ledger: fixed cases, then random interleavings that must keep every invariant.
 
-import { FakeD1, interleave, rng, test, runAll, eq, ok, rejects } from './fakes.mjs';
+import { FakeD1, SMALL_MONEY, interleave, rng, test, runAll, eq, ok, rejects } from './fakes.mjs';
 import { cfg } from '../../functions/_lib/config.js';
 import * as L from '../../functions/_lib/ledger.js';
 
 const DAY = 86400;
 const T0 = 1_800_000_000;
-const c = cfg({});
+const c = cfg(SMALL_MONEY);
 const CENT = c.microPerCent;
 
 let seqNo = 0;
@@ -189,7 +189,7 @@ test('bounty: paid once, only after clearing, in credits that cannot be gifted',
   await clean(db);
 });
 
-test('bounty: a purchase of exactly $5 does not qualify, the next one over $5 does', async () => {
+test('bounty: purchases add up; below the threshold nothing starts, reaching it starts the clock', async () => {
   const db = new FakeD1(); mkUser(db, 'ref'); mkUser(db, 'kid', { referredBy: 'ref' });
   await buy(db, 'kid', 500);
   eq(db.q("SELECT state FROM referrals WHERE referee_id = 'kid'")[0].state, 'pending');
@@ -204,13 +204,19 @@ test('bounty: refunded or disputed qualifying purchases never pay', async () => 
   await L.clawback(db, { purchaseId: p2, kind: 'dispute', target: 501 * CENT, now: T0 + DAY });
   db.q("INSERT INTO pi_facts (payment_intent, refunded_cents, dispute_status, updated_at) VALUES (?, 0, 'open', ?)", `pi_${p3}`, T0);
   const now = T0 + c.clearingSec + 1;
-  eq((await L.payBounty(db, c, 'k1', now)).void, 'refunded');
+  eq((await L.payBounty(db, c, 'k1', now)).wait, 'below_threshold', 'a refunded purchase does not count');
   eq((await L.payBounty(db, c, 'k2', now)).void, 'disputed');
   eq((await L.payBounty(db, c, 'k3', now)).wait, 'dispute');
   eq((await bal(db, 'ref', now)).available, 0);
-  // a refund cannot be undone by buying again: the referral row is void for good
-  await buy(db, 'k1', 900, now);
-  eq((await L.payBounty(db, c, 'k1', now + 60 * DAY)).paid, false);
+  // a disputed referee is void for good, whatever they buy later
+  await buy(db, 'k2', 900, now);
+  eq((await L.payBounty(db, c, 'k2', now + 60 * DAY)).paid, false);
+  // a refunded one can still qualify, but only with new purchases that clear and stand
+  await buy(db, 'k1', 400, now);
+  eq((await L.payBounty(db, c, 'k1', now + 60 * DAY)).paid, false, '$4 of clean purchases is under the threshold');
+  await buy(db, 'k1', 200, now + 61 * DAY);
+  eq((await L.payBounty(db, c, 'k1', now + 62 * DAY)).wait, 'clearing');
+  eq((await L.payBounty(db, c, 'k1', now + 61 * DAY + c.clearingSec + 1)).paid, true);
   await clean(db);
 });
 

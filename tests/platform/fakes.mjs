@@ -138,6 +138,14 @@ export function fakeFetch(routes) {
   return fn;
 }
 
+// The launch defaults switch most sign-in providers off and use launch-sized money rules. The
+// older suites exercise EVERY provider and small round amounts, so they opt in with these.
+export const ALL_PROVIDERS = { AUTH_PROVIDERS: 'google,github,x,facebook,instagram,ethereum' };
+export const SMALL_MONEY = { MIN_PURCHASE_CENTS: '500', CLEARING_DAYS: '21', BOUNTY_CENTS: '500', BOUNTY_THRESHOLD_CENTS: '501', GIFT_MAX_CENTS: '100000', GIFT_MONTH_CENTS: '10000' };
+// A made-up AWS identity for the Bedrock upstream. Not real credentials.
+export const BEDROCK_ENV = { LLM_UPSTREAM: 'bedrock', BEDROCK_REGION: 'us-east-1', BEDROCK_ACCESS_KEY_ID: 'AKIDTESTTESTTESTTEST', BEDROCK_SECRET_ACCESS_KEY: 'test-secret-do-not-leak-0123456789abcdef' };
+export const BEDROCK_URL = 'https://bedrock-mantle.us-east-1.api.aws/anthropic/v1/messages';
+
 export function baseEnv(extra = {}) {
   return {
     DB: new FakeD1(),

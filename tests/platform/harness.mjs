@@ -5,7 +5,7 @@ import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { ROOT, fakeFetch } from './fakes.mjs';
+import { ALL_PROVIDERS, ROOT, fakeFetch } from './fakes.mjs';
 
 const FN = path.join(ROOT, 'functions');
 const routes = [];
@@ -173,6 +173,7 @@ export function providerWorld() {
 }
 
 export const PROVIDER_ENV = {
+  ...ALL_PROVIDERS,
   GOOGLE_CLIENT_ID: 'google-client', GOOGLE_CLIENT_SECRET: 'google-secret',
   GITHUB_CLIENT_ID: 'gh-client', GITHUB_CLIENT_SECRET: 'gh-secret',
   X_CLIENT_ID: 'x-client', X_CLIENT_SECRET: 'x-secret',
