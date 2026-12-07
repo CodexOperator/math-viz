@@ -4,7 +4,7 @@
 //     base  Float32Array n*n*4: [ B, r, g, b ]      B in 0..1 is the still water height, rgb the water tint
 //     force Float32Array n*n*4: [ u, v, cos, sin ]  (u, v) is the Pólya field conj f, scaled so the cap is 1;
 //                                                   (cos, sin) is the direction of f, for the ink colour
-//   drawStill(canvas, field, theme) paints the same thing from above with the 2D canvas (poster and fallback).
+//   drawStill(canvas, field, theme, inset) paints the same thing from above with the 2D canvas (poster and fallback).
 //
 // The formula goes through the site's shader compiler (js/gpu/expr.js): its evalIR runs the very steps a shader
 // would run, so a typed formula means the same thing here as in the rest of the site. No DOM is needed to bake.
@@ -123,8 +123,9 @@ export function bakeField(src, drive, n = 128, view = { cx: 0, cy: 0, half: 2 })
   };
 }
 
-/** The tank from straight above, drawn with the 2D canvas. theme: { floor:[r,g,b], grid, axis, dark }. */
-export function drawStill(canvas, field, theme) {
+/** The tank from straight above, drawn with the 2D canvas. theme: { floor:[r,g,b], grid, axis, dark }.
+ *  inset: canvas pixels to keep free at the top and the bottom (the controls sit there). */
+export function drawStill(canvas, field, theme, inset = { top: 0, bottom: 0 }) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const n = field.n;
@@ -153,8 +154,9 @@ export function drawStill(canvas, field, theme) {
   tmp.width = n; tmp.height = n;
   tmp.getContext('2d').putImageData(img, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const side = Math.min(W, H) * 0.9;
-  const x0 = (W - side) / 2, y0 = (H - side) / 2;
+  const free = Math.max(H * 0.3, H - inset.top - inset.bottom);
+  const side = Math.min(W, free) * 0.94;
+  const x0 = (W - side) / 2, y0 = inset.top + (free - side) / 2;
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(tmp, x0, y0, side, side);
   // the grid of the z-plane, one line per unit

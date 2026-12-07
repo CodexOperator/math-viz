@@ -46,7 +46,7 @@ const CSS = `
 .tk-label{position:absolute;left:0;top:0;padding:0 .2rem;font:600 .8rem/1.2 var(--font);color:var(--text);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg);pointer-events:none;white-space:nowrap;will-change:transform}
 .tk-more{margin:0;color:var(--text-muted);font-size:.95rem;line-height:1.45}
 .tk-more strong{color:var(--text);font-weight:600}
-@media (max-width:520px){.tk-says{font-size:.85rem}.tk-frame{min-height:31rem}}
+@media (max-width:520px){.tk-says{font-size:.85rem}.tk-frame{min-height:31rem}.tk-row{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 1.6rem),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 1.6rem),transparent);padding-right:1.4rem}}
 `;
 
 const hex = (s, fallback) => {
@@ -175,7 +175,9 @@ export function mount(host, ctx) {
     still.width = Math.max(2, Math.round(r.width * dpr));
     still.height = Math.max(2, Math.round(r.height * dpr));
     const t = themeColours();
-    drawStill(still, field, { floor: t.floor, grid: css3(t.grid), axis: css3(t.axis), dark: t.dark });
+    const k = still.height / Math.max(1, r.height);
+    drawStill(still, field, { floor: t.floor, grid: css3(t.grid), axis: css3(t.axis), dark: t.dark },
+      { top: topBox.offsetHeight * k, bottom: bottomBox.offsetHeight * k });
   }
   function words() {
     const d = DRIVES.find((x) => x.id === state.drive);
@@ -208,7 +210,7 @@ export function mount(host, ctx) {
     tank.set({
       bg: t.bg, floor: t.floor, grid: t.grid, axis: t.axis, skyHi: t.skyHi, skyLo: t.skyLo, glass: t.glass, scat: t.scat, spec: t.spec,
       center: [view.cx, view.cy], half: view.half,
-      sigma: flow ? 1.7 : 1.6,
+      sigma: flow ? 1.7 : (t.dark ? 1.6 : 2.3),
       speed: flow ? 0.0035 : 0, pull: flow ? 0.06 : 0.004, open: flow ? 1 : 0,
     });
     dirty = true;
@@ -219,7 +221,11 @@ export function mount(host, ctx) {
       tank.setField(field);
       if (fresh) tank.clear();
       applyParams();
-      if (fresh && state.drive === 'flow' && !reduced()) { lastAuto = performance.now(); pulse(true); }
+      if (fresh && state.drive === 'flow' && tank.simOK) {
+        lastAuto = performance.now();
+        if (!reduced()) pulse(true);
+        else { tank.ring(0.5, { ink: 1.6, hue: true }); tank.step(1); }      // reduced motion: one still ring of ink
+      }
     } else drawPoster();
     chips(); words();
     dirty = true;
@@ -230,7 +236,7 @@ export function mount(host, ctx) {
   function wake(ms) { awakeUntil = Math.max(awakeUntil, performance.now() + ms); dirty = true; }
   function pulse(auto) {
     if (!tank || !tank.simOK) return;
-    if (state.drive === 'flow') tank.ring(0.5, { ink: 1.1, hue: true });
+    if (state.drive === 'flow') tank.ring(0.5, { ink: 1.6, hue: true });
     else tank.ring(0.5, { ink: 0.3, poke: 0.4, hue: false });
     if (!auto) lastTouch = performance.now();
     wake(reduced() ? 4500 : 9000);
@@ -313,7 +319,7 @@ export function mount(host, ctx) {
     const k = tank.n * 0.5 * 0.3;
     const vel = [clamp((b[0] - a[0]) * k, -0.8, 0.8), clamp((b[1] - a[1]) * k, -0.8, 0.8)];
     const rgb = flow ? field.hueAt(b[0], b[1]) : [1, 1, 1];
-    tank.touch({ a, b, vel, r: 0.07, poke: first ? (flow ? -0.25 : -0.45) : (flow ? -0.03 : -0.1), ink: [rgb[0], rgb[1], rgb[2], flow ? (first ? 0.9 : 0.4) : (first ? 0.3 : 0.12)] });
+    tank.touch({ a, b, vel, r: 0.07, poke: first ? (flow ? -0.25 : -0.45) : (flow ? -0.03 : -0.1), ink: [rgb[0], rgb[1], rgb[2], flow ? (first ? 1.6 : 1.0) : (first ? 0.3 : 0.12)] });
     lastTouch = performance.now();
     wake(reduced() ? 4500 : 9000);
   }
@@ -428,10 +434,13 @@ export function mount(host, ctx) {
     still.hidden = true;
     actRow.hidden = false;
     pulseBtn.disabled = modeBtn.disabled = clearBtn.disabled = !tank.simOK;
+    if (!tank.simOK) {                       // no moving water: the Flow drive would show nothing
+      driveChips.get('flow').disabled = true;
+      if (state.drive === 'flow') state.drive = 'height';
+    }
     note.textContent = '';
     resize();
     rebake(true);
-    if (reduced()) wake(0);
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(tick);
   }

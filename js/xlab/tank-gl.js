@@ -154,31 +154,35 @@ vec3 innerFloor(vec2 xy) {
   return (floorCol(xy) * (1.0 + 0.45 * c) + uSkyHi * max(c, 0.0) * 0.14) * (1.0 - 0.3 * ink);
 }
 // Walk the ray through the water. Take light away as it goes (Beer-Lambert) and add what the water scatters back.
-vec3 through(vec3 P, vec3 d) {
+// mirror > 0.5: a ray that reaches a side wall from inside is reflected back in. Seen from above, the glass of a
+// real tank does this (total internal reflection), so the walls look like mirrors and the water keeps its depth.
+vec2 fold(vec2 q) { return 1.0 - abs(mod(q + 1.0, 4.0) - 2.0); }
+vec3 through(vec3 P, vec3 d, float mirror) {
   float tF = d.z < -1e-4 ? -P.z / d.z : 1e3;
   vec2 dd = vec2(abs(d.x) > 1e-5 ? d.x : 1e-5, abs(d.y) > 1e-5 ? d.y : 1e-5);
   vec2 tw = (sign(dd) - P.xy) / dd;
   float tW = max(min(tw.x, tw.y), 0.0);
-  float tE = min(tF, tW);
+  float tE = mirror > 0.5 ? tF : min(tF, tW);
   const int NS = 10;
   float ds = tE / float(NS);
   vec3 T = vec3(1.0), C = vec3(0.0);
   for (int i = 0; i < NS; i++) {
     vec3 p = P + d * ((float(i) + 0.5) * ds);
-    vec2 uv = p.xy * 0.5 + 0.5;
+    vec2 uv = fold(p.xy) * 0.5 + 0.5;
     vec4 b = texture(uBase, uv);
     vec4 dy = texture(uDye, uv);
-    float wet = step(p.z, uD0 + uAmp * b.x + 0.05);
-    float da = min(dy.a, 2.0);
+    float top = uD0 + uAmp * b.x;
+    float wet = step(p.z, top + 0.05);
+    float da = min(dy.a, 2.0) * mix(0.3, 1.25, clamp(p.z / top, 0.0, 1.0));   // ink is thickest near the surface
     float dens = (uSigma + uDyeK * da) * wet;
-    vec3 col = (uSigma * b.gba + uDyeK * dy.rgb) / max(uSigma + uDyeK * da, 1e-4);
+    vec3 col = (uSigma * b.gba + uDyeK * da * min(dy.rgb / max(dy.a, 1e-3), vec3(1.0))) / max(uSigma + uDyeK * da, 1e-4);
     vec3 a = 1.0 - exp(-dens * ds * (vec3(1.03) - 0.92 * col));
     float s = 1.0 - exp(-dens * ds);
     C += T * s * col * uScat;
     T *= 1.0 - a;
   }
   vec3 hit = P + d * tE;
-  vec3 back = tF <= tW ? innerFloor(hit.xy) : outerFloor((P + d * tF).xy);
+  vec3 back = (mirror > 0.5 || tF <= tW) ? innerFloor(fold(hit.xy)) : outerFloor((P + d * tF).xy);
   return C + T * back;
 }
 vec3 sky(vec3 R) { return mix(uSkyLo, uSkyHi, smoothstep(-0.1, 0.9, R.z)); }
@@ -192,17 +196,16 @@ void main() {
     float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     vec3 r = refract(-V, n, 0.75);
     if (r.z > -0.05) r = normalize(vec3(r.xy, -0.05));
-    vec3 c = through(vP, r);
+    vec3 c = through(vP, r, 1.0);
     vec3 R = reflect(-V, n);
     c = mix(c, sky(R), min(F, 0.85));
-    float glint = max(dot(R, uSun), 0.0);
-    c += uSkyHi * (0.1 * pow(glint, 8.0)) + uSpec * pow(glint, 90.0);     // a soft sheen and a sun glint
+    c += uSpec * pow(max(dot(R, uSun), 0.0), 220.0);       // the sun is high: flat water misses it, ripples catch it
     o = vec4(c, 1.0);
   } else if (vKind < 1.5) {
     vec3 n = abs(vP.x) > abs(vP.y) ? vec3(sign(vP.x), 0.0, 0.0) : vec3(0.0, sign(vP.y), 0.0);
     vec3 r = refract(-V, n, 0.75);
     if (r.z > -0.03) r = normalize(vec3(r.xy, -0.03));
-    vec3 c = through(vP - n * 2e-3, r);
+    vec3 c = through(vP - n * 2e-3, r, 0.0);
     float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     c = mix(c, sky(reflect(-V, n)), 0.5 * min(F, 0.8));
     float top = height(vP.xy * 0.5 + 0.5);
@@ -393,7 +396,7 @@ export function createTankGL(canvas, { n = 128, mesh = 129, noFloat = false } = 
     center: [0, 0], half: 2,
     speed: 0, pull: 0.06, open: 0, c2: 0.25, damp: 0.999, etaDamp: 0.997, fade: 0.9994,
     bg: [1, 1, 1], floor: [1, 1, 1], grid: [0.5, 0.5, 0.5], axis: [0, 0, 0],
-    skyHi: [1, 1, 1], skyLo: [0.8, 0.86, 0.92], glass: [0.4, 0.5, 0.6], sun: [0.45, 0.65, 0.62],
+    skyHi: [1, 1, 1], skyLo: [0.8, 0.86, 0.92], glass: [0.4, 0.5, 0.6], sun: [0.25, 0.3, 0.92],
   };
   let ev = null, ringEv = null;
   let dead = false;
