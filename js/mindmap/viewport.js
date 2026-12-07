@@ -11,6 +11,10 @@
 //   vp.reveal(rect, { inset, pad })         pan the least needed to bring a world rect into view
 //   vp.panBy(dx, dy)                        screen pixels
 //   vp.size() -> { w, h }
+//   vp.rescale(f, [px, py])                 the drawing grew by f about its origin: keep the point under (px, py) still,
+//                                           in the view and in any flight in progress (no clamping)
+// Option onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
+// thing instead of the map. dx and dy are screen pixels since the press.
 //   vp.destroy()
 //
 // One transform attribute per frame (requestAnimationFrame), so dragging stays smooth with a few hundred elements.
@@ -19,12 +23,13 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const NO_INSET = Object.freeze({ l: 0, t: 0, r: 0, b: 0 });
 
-export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, maxK = 2.2 } = {}) {
+export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, onGrab = null, maxK = 2.2 } = {}) {
   const view = { k: 1, x: 0, y: 0 };
   const content = { w: 1, h: 1 };
   let minK = 0.2;
   let raf = 0;
   let anim = 0;
+  let flight = null;
   let dead = false;
 
   const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 });
@@ -43,13 +48,14 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     onChange({ ...view });
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(paint); };
-  const stopAnim = () => { if (anim) cancelAnimationFrame(anim); anim = 0; };
+  const stopAnim = () => { if (anim) cancelAnimationFrame(anim); anim = 0; flight = null; };
 
   function set(next, { animate = false, ms = 420 } = {}) {
     const to = limit({ k: next.k ?? view.k, x: next.x ?? view.x, y: next.y ?? view.y });
     stopAnim();
     if (!animate || reduced()) { Object.assign(view, to); schedule(); return; }
     const from = { ...view };
+    flight = { from, to };
     const t0 = performance.now();
     const step = (now) => {
       const t = clamp((now - t0) / ms, 0, 1);
@@ -66,7 +72,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       view.y = s.h / 2 - cy * k;
       schedule();
       anim = t < 1 ? requestAnimationFrame(step) : 0;
-      if (t >= 1) Object.assign(view, to);
+      if (t >= 1) { Object.assign(view, to); flight = null; }
     };
     anim = requestAnimationFrame(step);
   }
@@ -129,8 +135,8 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     const p = local(e);
     pts.set(e.pointerId, p);
     try { svg.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
-    if (pts.size === 1) tap = { id: e.pointerId, x: p.x, y: p.y, target: e.target, moved: false, t: performance.now() };
-    else { tap = null; if (pts.size === 2) startPinch(); }
+    if (pts.size === 1) tap = { id: e.pointerId, x: p.x, y: p.y, target: e.target, moved: false, t: performance.now(), grab: onGrab ? onGrab(e.target, e) || null : null };
+    else { if (tap && tap.grab && tap.moved) tap.grab.end(); tap = null; if (pts.size === 2) startPinch(); }
   };
   const move = (e) => {
     const prev = pts.get(e.pointerId);
@@ -139,7 +145,8 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     pts.set(e.pointerId, p);
     if (pts.size === 1) {
       if (tap && !tap.moved && Math.hypot(p.x - tap.x, p.y - tap.y) > 6) { tap.moved = true; svg.classList.add('is-dragging'); }
-      if (!tap || tap.moved) { Object.assign(view, limit({ k: view.k, x: view.x + p.x - prev.x, y: view.y + p.y - prev.y })); schedule(); }
+      if (tap && tap.moved && tap.grab) tap.grab.move(p.x - tap.x, p.y - tap.y);
+      else if (!tap || tap.moved) { Object.assign(view, limit({ k: view.k, x: view.x + p.x - prev.x, y: view.y + p.y - prev.y })); schedule(); }
     } else if (pts.size === 2 && pinch) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
@@ -160,7 +167,8 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       svg.classList.remove('is-dragging');
       const t = tap;
       tap = null;
-      if (t && !t.moved && e.type === 'pointerup') onTap(t.target, e);
+      if (t && t.moved && t.grab) t.grab.end();
+      else if (t && !t.moved && e.type === 'pointerup') onTap(t.target, e);
     }
   };
   const wheel = (e) => {
@@ -191,6 +199,15 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
     zoomBy(factor, px, py) { set(zoomBy(factor, px, py), { animate: true, ms: 180 }); },
     fit, centerOn, reveal,
     panBy(dx, dy) { set({ x: view.x + dx, y: view.y + dy }); },
+    rescale(f, px, py) {
+      const s = size();
+      const cx = px ?? s.w / 2;
+      const cy = py ?? s.h / 2;
+      const move = (v) => { v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; };
+      move(view);
+      if (flight) { move(flight.from); move(flight.to); }
+      schedule();
+    },
     destroy() {
       dead = true;
       stopAnim();
