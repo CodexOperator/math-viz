@@ -70,14 +70,20 @@ const SPECIFIC = {
 export function describe(fnId, facts) {
   const lines = [];
   const f = facts || {};
-  if (f.kind && f.kind !== 'none') {
-    const own = SPECIFIC[fnId + ':' + f.kind];
+  if (f.region) {
+    const name = { patch: 'patch', disk: 'disk', annulus: 'ring' }[f.kind] || 'region';
+    lines.push(`Every sample point of the ${name} sends one ray up to its image, and a small disc with a spoke rides each ray. Press Pulse to watch them fly.`);
+    lines.push(T`On the way up a disc turns by the angle of $f'(z)$ and grows by $|f'(z)|$. So the landed discs show what $f$ does near each point: where they are larger the map stretches, and their spokes show how far it turns.`);
+    if (f.multi) lines.push('This function has two values, so every point sends two rays. The paler discs belong to the second value.');
+    if (f.off) lines.push('Part of the image is outside the window: those rays leave through the side of the box.');
+  } else if (f.kind && f.kind !== 'none') {
+    const own = f.offCentre ? null : SPECIFIC[fnId + ':' + f.kind];
     if (own) lines.push(own(f.p));
     else if (f.kind === 'sketch') lines.push('Your path sends up one ray from every point. The top edge of the curtain is its image.');
     else if (f.kind === 'lab') lines.push('The shapes you drew in the Mapping Lab, each point with its ray.');
-    else if (f.kind === 'grid') lines.push('Every point of the grid rides its own ray up to the $w$-plane. Press Grid flight to watch it lift.');
+    else if (f.kind === 'grid') lines.push('Every point of the grid rides its own ray up to the $w$-plane. Press Pulse to watch it lift.');
     else lines.push('Every point of the path sends one ray up. The curtain is the surface the rays sweep, and its top edge is the image path.');
-    if (f.closed && Number.isInteger(f.winds) && !SPECIFIC[fnId + ':' + f.kind]) {
+    if (f.closed && Number.isInteger(f.winds) && !own) {
       lines.push(f.winds === 0 ? 'The image does not go around 0.' : `The image goes around 0 ${f.winds === 1 || f.winds === -1 ? 'once' : Math.abs(f.winds) + ' times'}, ${f.winds > 0 ? 'counterclockwise' : 'clockwise'}.`);
     }
     if (f.breaks > 0 && fnId !== 'sqrt' && fnId !== 'log' && f.kind !== 'grid' && f.kind !== 'lab') {
@@ -88,9 +94,37 @@ export function describe(fnId, facts) {
     }
     if (f.off) lines.push('Part of the image is outside the window: those rays leave through the side of the box.');
   } else {
-    lines.push('Drag the green point: its ray shows where the function sends it. Pick a path to see a whole curve of rays at once.');
+    lines.push('Drag the green point: its ray shows where the function sends it. Pick a path or a region to see many rays at once.');
   }
   return lines;
+}
+
+/**
+ * The lines about the marked points. marks: { singular: [{ kind, order }], critical: [...] } as the stage found them.
+ */
+export function describeMarks(marks) {
+  const lines = [];
+  const m = marks || {}, sing = m.singular || [], crit = m.critical || [];
+  const poles = sing.filter((q) => q.kind === 'pole'), high = poles.filter((q) => q.order > 1);
+  if (sing.some((q) => q.kind === 'essential')) {
+    lines.push(T`The ring inside a broken ring marks an **essential singularity**. It is not a pole: near it $f$ is huge in some directions and tiny in others, so nearby rays point all over the plane.`);
+  }
+  if (high.length) lines.push(T`A pole of order $m$ is where $|f|$ grows like $1/r^m$ as you come within $r$ of it. The label gives $m$.`);
+  if (sing.some((q) => q.kind === 'removable')) lines.push('The grey ring marks a hole: the formula has no value there, but the function stays bounded around it.');
+  if (crit.length) {
+    lines.push(T`${crit.length === 1 ? 'The diamond marks the point' : 'The diamonds mark the points'} where $f'(z) = 0$. There a small disc is squashed to nothing, and the map does not keep angles.`);
+  }
+  return lines;
+}
+
+/** What the derivative does to the disc around z, in a few words. d: f'(z) with ok, or null. */
+export function frameWords(d) {
+  if (!d) return { main: 'no derivative here', sub: 'f has no value around this point' };
+  if (!d.ok) return { main: 'no derivative here', sub: 'f is not complex-differentiable at this point (a seam, or a function like conj z)' };
+  const size = Math.hypot(d.re, d.im);
+  if (size < 1e-6) return { main: '0', sub: 'a critical point: the disc is squashed to nothing' };
+  const turn = Math.atan2(d.im, d.re) * 180 / Math.PI;
+  return { main: null, sub: `turns the disc by ${num(turn, 1)}° and ${size >= 1 ? 'stretches' : 'shrinks'} it × ${num(size, 2)}` };
 }
 
 function tex(z) {
@@ -101,5 +135,5 @@ function tex(z) {
   return `${re} ${z.im < 0 ? '-' : '+'} ${i}`;
 }
 
-export const RAY_LINE = 'Each ray is the straight line from a point z on the lower plane to f(z) on the upper plane. Both planes have the same scale, so a ray that stands upright marks a point the function leaves where it is.';
+export const RAY_LINE = 'Each ray is the straight line from a point z on the lower plane to f(z) on the upper plane. Both planes have the same scale, so a ray that stands upright marks a point the function leaves where it is. At height t the ray is at (1 − t) z + t f(z).';
 export { num };
