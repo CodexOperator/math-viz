@@ -179,25 +179,6 @@ function niceStep(span) {
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }
 
-/** The integral of f once counter-clockwise around the circle |z - c| = r (trapezoid rule, exact enough to read). */
-export function loopIntegral(f, c, r, n = 480) {
-  let re = 0;
-  let im = 0;
-  for (let k = 0; k < n; k++) {
-    const t = (k + 0.5) / n * TAU;
-    const ct = Math.cos(t);
-    const st = Math.sin(t);
-    const w = f({ re: c.re + r * ct, im: c.im + r * st });
-    if (!finite(w)) return null;
-    // dz = i r e^(it) dt
-    const dre = -r * st;
-    const dim = r * ct;
-    re += w.re * dre - w.im * dim;
-    im += w.re * dim + w.im * dre;
-  }
-  return { re: re * TAU / n, im: im * TAU / n };
-}
-
 export function mount(el, ctx) {
   const off = [];
   off.push(addStyle('flow', CSS));
