@@ -1,12 +1,18 @@
 // js/stations/volume.js: station "Two Planes, One Volume".
 //
 // The z-plane lies at the bottom of one 3D box and the w-plane at the top, drawn to the same scale. A point z sends a
-// straight ray up to f(z); a path sends up a curtain of rays whose top edge is the image path; the whole grid can lift
-// along its rays and land as the deformed grid. Nothing is hidden in colour: the picture is the map itself.
+// straight ray up to f(z). The input can be one point, a path (its rays sweep a curtain) or a whole region (a patch, a
+// disk, an annulus: every sample point sends a ray). A pulse releases the input's points, which fly up their rays; each
+// carries a small disc with a spoke that turns by arg f'(z) and grows by |f'(z)| on the way, so the picture shows both
+// where f sends a point and what f does around it.
 //
-// Routes: #<focus>/volume, #<focus>/volume-<fn>, #<focus>/volume-<fn>-<path>
-//   fn:   sq cube recip exp log sqrt sin mobius jouk custom, or any id of js/data/functions.js (opened as a formula)
-//   path: circle line hline ray spiral square grid point flight (flight = the grid, lifting)
+// The controls live in the picture: handles on the input shape (drag to move or resize, tap for the numbers), a row of
+// projections (Orbit, Side, Front, Top, Flat), a height slider on the right edge and the pulse button at the bottom.
+//
+// Routes: #<focus>/volume, #<focus>/volume-<fn>, #<focus>/volume-<fn>-<input>, #<focus>/volume-custom[-<input>]~<formula>
+//   fn:    sq cube recip exp log sqrt sin mobius jouk custom, or any id of js/data/functions.js (opened as a formula)
+//   input: circle line hline ray spiral square grid point flight (the grid, pulsing) patch disk annulus
+//   formula: the typed formula, coded by encodeFormula of js/volume/maths.js ('z^2 + 1' is z.5e2.2b1)
 //
 // The maths is in js/volume/maths.js (pure, checked by tools/check-volume.mjs), the three.js objects in
 // js/volume/stage.js, the sentences in js/volume/words.js. This file is the page: controls, pointer and keyboard, clocks.
@@ -19,88 +25,132 @@ import { specToCurves } from '../core/shapes.js';
 import { richActive, gpuSupport, onRenderModeChange } from '../core/render-mode.js';
 import { cue, voice, toneOf } from '../core/sound.js';
 import {
-  VFUNCS, vfuncById, customFunc, PATH_KINDS, pathParam, samplePath, pathFromCurves, resampleArc, imageOf, winding, stretchAt, fastestOf,
-  locate, pointAt, parseToken, finiteC,
+  VFUNCS, vfuncById, customFunc, PATH_KINDS, REGION_KINDS, isRegion, pathParam, samplePath, pathFromCurves, resampleArc, imageOf, winding, stretchAt,
+  fastestOf, locate, pointAt, parseToken, finiteC, sampleRegion, regionOutline, regionSpacing, derivAt, encodeFormula,
 } from '../volume/maths.js';
-import { createStage, fitDistance, H } from '../volume/stage.js';
-import { ABOUT, describe, RAY_LINE } from '../volume/words.js';
+import { createStage, fitDistance, H, argColor, timeColor, stretchColor } from '../volume/stage.js';
+import { ABOUT, describe, describeMarks, frameWords, RAY_LINE } from '../volume/words.js';
 
 const PI = Math.PI;
 const CENTER = [0, H / 2, 0];
-// A view: where the camera stands (theta around the vertical, phi down from it) and how wide it looks. Side and top
-// use a narrow lens from far away, which flattens perspective: the rays read as on paper.
+// A projection: where the camera stands (theta around the vertical, phi down from it) and how wide it looks. Side, Front
+// and Top use a narrow lens from far away, which flattens perspective: the rays read as on paper. Top sees the z-plane
+// only; Flat lays the two planes side by side.
 const VIEWS = Object.freeze({
-  three: { theta: 0.6, phi: 1.12, fov: 34, margin: 0.9, label: '3D' },
-  side: { theta: 0, phi: 1.47, fov: 12, margin: 0.86, label: 'Side' },
-  top: { theta: 0, phi: 0.002, fov: 2.5, margin: 0.8, label: 'Top' },
+  three: { theta: 0.6, phi: 1.12, fov: 34, margin: 0.9, label: 'Orbit', name: 'Orbit: the box in 3D, free to turn' },
+  side: { theta: 0, phi: 1.42, fov: 12, margin: 0.86, label: 'Side', name: 'Side: the sandwich, seen along the imaginary axis' },
+  front: { theta: PI / 2, phi: 1.42, fov: 12, margin: 0.86, label: 'Front', name: 'Front: the sandwich, seen along the real axis' },
+  top: { theta: 0, phi: 0.002, fov: 2.5, margin: 0.8, label: 'Top', name: 'Top: the input plane only, from straight above', layout: 'top' },
+  flat: { label: 'Flat', name: 'Flat: the two planes side by side', layout: 'flat' },
 });
-const PATH_LABELS = Object.freeze({ none: 'Point only', circle: 'Circle', vline: 'Vertical line', hline: 'Horizontal line', ray: 'Ray from 0', spiral: 'Spiral', square: 'Square', grid: 'Grid', sketch: 'Sketch', lab: 'From the Lab' });
-const TRAVEL_SECONDS = 7;
-const LIFT_SECONDS = 3.6;
+const INPUT_ORDER = Object.freeze(['none', 'circle', 'disk', 'annulus', 'patch', 'grid', 'vline', 'hline', 'ray', 'spiral', 'square', 'sketch']);
+const INPUT_LABELS = Object.freeze({ none: 'Point', circle: 'Circle', disk: 'Disk', annulus: 'Annulus', patch: 'Patch', grid: 'Grid', vline: 'Vertical line', hline: 'Horizontal line', ray: 'Ray from 0', spiral: 'Spiral', square: 'Square', sketch: 'Sketch', lab: 'From the Lab' });
+const INPUT_NAMES = Object.freeze({ none: 'point', circle: 'circle', disk: 'disk', annulus: 'annulus', patch: 'patch', grid: 'grid', vline: 'line', hline: 'line', ray: 'ray', spiral: 'spiral', square: 'square', sketch: 'sketch', lab: 'drawing' });
+const WAVE_SECONDS = 2.8;
+const REPEAT_SECONDS = 1.7;
 const DEFAULT_CUSTOM = 'z^2 + 1';
+const GREY = [0.22, 0.22, 0.22];
+const NANC = Object.freeze({ re: NaN, im: NaN });
 
 const STYLE = `
-.vol-grid { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); align-items: start; }
-.vol-grid > * { min-width: 0; }
+.vol-rows { display: grid; gap: var(--space-1); margin: 0 0 var(--space-2); }
+.vol-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.vol-row-name { flex: none; min-width: 3.4rem; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); }
+.vol-scroll { display: flex; flex: 1 1 auto; gap: var(--space-2); min-width: 0; overflow-x: auto; padding: 3px 3px 6px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.vol-scroll .chip { flex: none; min-width: var(--tap); justify-content: center; white-space: nowrap; }
+.vol-scroll .chip sup { font-size: 0.8em; line-height: 0; }
+.vol-chip-label { display: inline-block; }
+.vol-custom { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin: 0 0 var(--space-2); }
+.vol-custom .field { flex: 1 1 12rem; }
+.vol-custom input { width: 100%; min-height: var(--tap); font-family: var(--font-mono); }
+.vol-error { margin: 0 0 var(--space-2); color: var(--bad); font-size: 0.9rem; }
 .vol-stage { margin: 0; }
-.vol-stage .three-view { aspect-ratio: 5 / 4; touch-action: pan-y; }
-@media (min-width: 60.01rem) { .vol-stage { position: sticky; top: calc(var(--header-h) + var(--space-2)); } }
-@media (max-width: 60rem) {
-  .vol-grid { grid-template-columns: minmax(0, 1fr); }
-  .vol-stage .three-view { aspect-ratio: 1 / 1.06; }
+.vol-wrap { position: relative; }
+.vol-stage .three-view { aspect-ratio: 16 / 10; max-height: 46rem; touch-action: pan-y; }
+.vol-flat .vol-stage .three-view { aspect-ratio: 2 / 1.04; }
+@media (max-width: 47.99rem) {
+  .vol-stage .three-view { aspect-ratio: 1 / 1.16; }
+  .vol-flat .vol-stage .three-view { aspect-ratio: 1 / 1.9; }
 }
+#volume-view .three-reset { display: none; }
 .vol-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.vol-labels[data-flat="side"]::before { content: ""; position: absolute; left: var(--vol-split, 50%); top: 0; bottom: 0; border-left: 1px solid var(--border); }
+.vol-labels[data-flat="stack"]::before { content: ""; position: absolute; top: var(--vol-split, 50%); left: 0; right: 0; border-top: 1px solid var(--border); }
 .vol-label { position: absolute; left: 0; top: 0; font: 600 12px/1 var(--font); white-space: nowrap; color: var(--text);
   text-shadow: 0 0 2px var(--surface), 0 0 3px var(--surface), 0 0 4px var(--surface), 0 0 5px var(--surface); }
 .vol-label.vol-in { color: var(--input); }
 .vol-label.vol-out { color: var(--output); }
 .vol-label.vol-seam { color: var(--seam); }
 .vol-label.vol-bad { color: var(--bad); }
+.vol-label.vol-warn { color: var(--warn); }
 .vol-label.vol-title { font-size: 13px; }
 .vol-label.vol-point { font: italic 700 15px/1 var(--font-display); }
 .vol-label.vol-faint { opacity: 0.75; }
 .vol-label.vol-small { font-size: 11px; }
 .vol-label.vol-tick { font-weight: 500; opacity: 0.9; }
-.vol-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; }
-.vol-bar .chip { min-height: 2.4rem; }
-@media (max-width: 47.99rem) { .vol-bar .chip { min-height: var(--tap); } }
+.vol-handles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.vol-handle { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; pointer-events: auto; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.vol-handle:active { cursor: grabbing; }
+.vol-handle::before { content: ""; position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -10px 0 0 -10px; border-radius: 50%;
+  border: 2.5px solid var(--input); background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
+.vol-handle[data-kind="size"]::before { border-radius: 3px; }
+.vol-handle[data-kind="probe"]::before { width: 26px; height: 26px; margin: -15.5px 0 0 -15.5px; background: transparent; box-shadow: none; border-color: transparent; }
+.vol-handle:hover::before { border-color: var(--text); }
+.vol-handle[data-kind="probe"]:hover::before { border-color: var(--input); }
+.vol-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: -8px; }
+.vol-top { position: absolute; left: 8px; top: 8px; right: 8px; display: flex; pointer-events: none; }
+.vol-top > * { pointer-events: auto; }
+.vol-views.seg { grid-auto-columns: auto; background: color-mix(in srgb, var(--surface-2) 92%, transparent); }
+.vol-views.seg > button { min-height: 2.5rem; padding: 0 0.8rem; }
+@media (max-width: 47.99rem) { .vol-views.seg > button { min-height: var(--tap); min-width: var(--tap); padding: 0 0.55rem; font-size: 0.92rem; } }
+.vol-height { position: absolute; right: 2px; top: 62px; bottom: 62px; width: 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.vol-height span { padding: 1px 4px; border-radius: 4px; font: 600 11px/1.3 var(--font); color: var(--text-muted); background: color-mix(in srgb, var(--surface) 85%, transparent); white-space: nowrap; }
+.vol-height input { flex: 1 1 auto; width: 44px; min-height: 0; margin: 0; writing-mode: vertical-lr; direction: rtl; accent-color: var(--output); touch-action: none; cursor: ns-resize; }
+.vol-dock { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.vol-dock > * { pointer-events: auto; flex: none; }
+.vol-dock .btn, .vol-dock .chip { min-height: var(--tap); }
+.vol-dock .chip { background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.vol-dock .vol-t { flex: 1 1 4rem; min-width: 0; height: var(--tap); margin: 0; accent-color: var(--input); }
+.vol-dock .vol-gap { flex: 1 1 0; pointer-events: none; }
+.vol-pop { position: absolute; left: 8px; top: 60px; z-index: 5; box-sizing: border-box; width: min(18rem, calc(100% - 64px)); max-height: calc(100% - 128px); overflow: auto;
+  padding: var(--space-1) var(--space-3) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.vol-pop:focus { outline: none; }
+.vol-pop-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.vol-pop-head h2 { margin: 0; font-size: 0.95rem; }
+.vol-pop-close { min-width: var(--tap); min-height: var(--tap); margin-right: -0.6rem; border: 0; background: transparent; color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.vol-pop-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.vol-pop-fields .field { display: flex; }
+.vol-pop-fields input { width: 100%; min-height: var(--tap); box-sizing: border-box; font: inherit; }
+.vol-pop p { margin: var(--space-2) 0 0; font-size: 0.88rem; color: var(--text-muted); }
+.vol-pop .chips { margin-top: var(--space-2); }
+.vol-pop .vol-seg { margin: var(--space-1) 0 0; }
+.vol-pop .vol-seg > button { min-height: var(--tap); padding: 0 0.7rem; }
+.vol-legend-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 0.82rem; color: var(--text-muted); }
+.vol-legend { flex: 1 1 4rem; height: 10px; border-radius: 5px; border: 1px solid var(--border-strong); }
+@media (max-width: 47.99rem) { .vol-pop { top: auto; bottom: 60px; right: 52px; width: auto; max-height: calc(100% - 124px); } }
 .vol-hint { margin: var(--space-2) 0 0; font-size: 0.9rem; color: var(--text-muted); }
-.vol-explain { margin: var(--space-2) 0 0; }
+.vol-under { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; margin-top: var(--space-3); }
+@media (max-width: 60rem) { .vol-under { grid-template-columns: minmax(0, 1fr); } }
+.vol-explain { margin: 0; }
 .vol-explain p { margin: 0 0 var(--space-2); }
 .vol-explain p:last-child { margin-bottom: 0; }
-.vol-controls { display: flex; flex-direction: column; gap: var(--space-3); }
-.vol-controls h2 { margin: 0 0 var(--space-2); font-size: 1rem; }
-.vol-controls section > :last-child { margin-bottom: 0; }
-.vol-controls .chip sup { font-size: 0.8em; line-height: 0; }
-.vol-chip-label { display: inline-block; }
-.vol-custom { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin-top: var(--space-2); }
-.vol-custom .field { flex: 1 1 9rem; }
-.vol-custom input { width: 100%; font-family: var(--font-mono); }
-.vol-error { margin: var(--space-1) 0 0; color: var(--bad); font-size: 0.9rem; }
 .vol-readout { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-2); }
 .vol-readout dt { font-weight: 700; }
 .vol-readout dd { margin: 0; overflow-wrap: anywhere; }
 .vol-readout .vol-k-in { color: var(--input); }
 .vol-readout .vol-k-out { color: var(--output); }
 .vol-readout .vol-sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
-.vol-probe-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin-top: var(--space-2); }
-.vol-probe-row input { width: 5.5rem; }
-.vol-small { margin: var(--space-1) 0 0; font-size: 0.88rem; color: var(--text-muted); }
-.vol-shade { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
-.vol-legend { flex: 1 1 5rem; min-width: 4rem; max-width: 10rem; height: 10px; border-radius: 5px; border: 1px solid var(--border-strong); }
-.vol-clock { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.vol-clock + .vol-clock { margin-top: var(--space-2); }
-.vol-clock .btn { min-width: 8.2rem; }
-.vol-clock input[type="range"] { width: 100%; min-width: 0; height: var(--tap); margin: 0; accent-color: var(--accent); }
-.vol-seg { margin: 0; }
+.vol-small { margin: var(--space-2) 0 0; font-size: 0.88rem; color: var(--text-muted); }
 .vol-armed .three-view > canvas { cursor: crosshair; }
-[hidden].vol-hide, .vol-controls [hidden] { display: none !important; }
+.vol-stage [hidden], .vol-rows [hidden], [hidden].vol-custom, [hidden].vol-error { display: none !important; }
 `;
 
 const HUES = 'linear-gradient(90deg, hsl(0 85% 50%), hsl(60 85% 50%), hsl(120 85% 50%), hsl(180 85% 50%), hsl(240 85% 50%), hsl(300 85% 50%), hsl(360 85% 50%))';
 const deg = (a) => fmtNum(a * 180 / PI, 1) + '°';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = (u) => u * u * (3 - 2 * u);
+const round3 = (x) => Math.round(x * 1000) / 1000;
 
 export function mount(el, ctx) {
   const removeStyle = addStyle('volume', STYLE);
@@ -115,33 +165,21 @@ export function mount(el, ctx) {
   const want = ctx.preset && ctx.preset.kind === 'token' ? parseToken(ctx.preset.token) : { fn: null, path: null, src: null };
   let storedSrc = DEFAULT_CUSTOM;
   try { const s = store && store.get('volume.custom', null); if (typeof s === 'string' && s.trim()) storedSrc = s; } catch { /* no store */ }
+  // path: the input shape. kind, with p its one number (radius, x, angle...), c its centre, a and b the half-sides of a
+  // patch and r0 the inner radius of an annulus.
   const state = {
-    fn: VFUNCS[0], probe: { re: 0.6, im: 0.8 }, path: { kind: 'circle', p: 1.2 }, sketch: null, shade: 't',
-    t: 0, playing: false, lift: 0, lifting: false, view: 'three', orbit: false, paint: false, field: false, flow: !reduced(), rich: false,
+    fn: VFUNCS[0], probe: { re: 0.6, im: 0.8 }, path: { kind: 'circle', p: 1.2, c: { re: 0, im: 0 }, a: 0.5, b: 0.5, r0: 0.5 }, sketch: null, shade: 'arg',
+    t: 0, lift: 0, view: 'three', orbit: false, paint: false, rays: true, flow: !reduced(), rich: false, repeat: false,
     customSrc: want.src || storedSrc, armed: false,
   };
 
   // ---------------------------------------------------------------- DOM
   const header = h('header', { class: 'station-header' },
     h('h1', null, ctx.station.title),
-    h('p', { class: 'station-lede' }, 'The input plane lies at the bottom and the output plane at the top. Every point z sends a ray up to f(z), so you can watch one point, a whole path, or the whole grid being carried across.'));
+    h('p', { class: 'station-lede' }, 'The input plane lies below and the output plane above. Every point z sends a ray up to f(z). Send up a point, a path or a whole region.'));
 
-  const viewHost = h('div', { id: 'volume-view' });
-  const viewBar = h('div', { class: 'vol-bar', role: 'group', 'aria-label': 'Camera' });
-  const viewBtns = new Map();
-  for (const id of Object.keys(VIEWS)) {
-    const b = h('button', { type: 'button', class: 'chip', id: 'volume-view-' + id, 'aria-pressed': String(id === state.view), onclick: () => goView(id) }, VIEWS[id].label);
-    viewBtns.set(id, b);
-    viewBar.append(b);
-  }
-  const orbitBtn = h('button', { type: 'button', class: 'chip', id: 'volume-orbit', 'aria-pressed': 'false', onclick: () => setOrbit(!state.orbit) }, 'Slow orbit');
-  viewBar.append(orbitBtn);
-  const hint = h('p', { class: 'vol-hint', id: 'volume-hint' });
-  const explain = h('div', { class: 'callout vol-explain', id: 'volume-explain' });
-  const stageFig = h('figure', { class: 'panel vol-stage' }, viewHost, viewBar, hint, explain, h('p', { class: 'vol-hint vol-ray-line' }, RAY_LINE));
-
-  // function
-  const fnChips = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'volume-fn-title' });
+  // function and input: two rows of chips above the picture
+  const fnChips = h('div', { class: 'vol-scroll', role: 'group', 'aria-label': 'Function' });
   const fnBtns = new Map();
   for (const f of [...VFUNCS, { id: 'custom', label: 'Your own' }]) {
     const lab = h('span', { class: 'vol-chip-label' });
@@ -150,73 +188,60 @@ export function mount(el, ctx) {
     fnBtns.set(f.id, b);
     fnChips.append(b);
   }
+  const labCurves = readLab();
+  const inputChips = h('div', { class: 'vol-scroll', role: 'group', 'aria-label': 'Input on the z-plane' });
+  const pathBtns = new Map();
+  for (const kind of [...INPUT_ORDER, ...(labCurves.length ? ['lab'] : [])]) {
+    const b = h('button', { type: 'button', class: 'chip', id: 'volume-path-' + kind, 'aria-pressed': 'false', onclick: () => chooseInput(kind, { fromChip: true }) }, INPUT_LABELS[kind]);
+    pathBtns.set(kind, b);
+    inputChips.append(b);
+  }
+  const rows = h('div', { class: 'vol-rows' },
+    h('div', { class: 'vol-row' }, h('span', { class: 'vol-row-name', 'aria-hidden': 'true' }, 'f(z)'), fnChips),
+    h('div', { class: 'vol-row' }, h('span', { class: 'vol-row-name', 'aria-hidden': 'true' }, 'Input'), inputChips));
   const customInput = h('input', { type: 'text', id: 'volume-custom-src', value: state.customSrc, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'text' });
   const customError = h('p', { class: 'vol-error', id: 'volume-custom-error', role: 'alert', hidden: true });
   const customForm = h('form', { class: 'vol-custom', id: 'volume-custom', hidden: true, onsubmit: (e) => { e.preventDefault(); applyCustom(true); } },
     h('div', { class: 'field' }, h('label', { for: 'volume-custom-src' }, 'f(z) ='), customInput),
     h('button', { type: 'submit', class: 'btn', id: 'volume-custom-go' }, 'Show'));
-  const fnSection = h('section', null, h('h2', { id: 'volume-fn-title' }, 'Function'), fnChips, customForm, customError);
 
-  // probe
-  const readout = h('dl', { class: 'readout vol-readout', id: 'volume-readout' });
-  const reIn = h('input', { type: 'number', id: 'volume-re', step: '0.1', 'aria-label': 'Real part of z' });
-  const imIn = h('input', { type: 'number', id: 'volume-im', step: '0.1', 'aria-label': 'Imaginary part of z' });
-  const keysBtn = h('button', { type: 'button', class: 'chip', id: 'volume-probe-keys', 'aria-describedby': 'volume-keys-note' }, 'Move z with arrow keys');
-  const probeSection = h('section', null, h('h2', null, 'The point z'), readout,
-    h('div', { class: 'vol-probe-row' },
-      h('div', { class: 'field' }, h('label', { for: 'volume-re' }, 'Re z'), reIn),
-      h('div', { class: 'field' }, h('label', { for: 'volume-im' }, 'Im z'), imIn),
-      keysBtn),
-    h('p', { class: 'vol-small', id: 'volume-keys-note' }, 'Press the button, then use the arrow keys. Hold Shift for small steps.'));
-
-  // path
-  const pathChips = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'volume-path-title' });
-  const pathBtns = new Map();
-  const labCurves = readLab();
-  for (const kind of ['none', ...PATH_KINDS, 'sketch', ...(labCurves.length ? ['lab'] : [])]) {
-    const b = h('button', { type: 'button', class: 'chip', id: 'volume-path-' + kind, 'aria-pressed': 'false', onclick: () => choosePath(kind) }, PATH_LABELS[kind]);
-    pathBtns.set(kind, b);
-    pathChips.append(b);
+  // the picture and what is docked on it
+  const viewHost = h('div', { id: 'volume-view' });
+  const handleHost = h('div', { class: 'vol-handles', id: 'volume-handles' });
+  const viewSeg = h('div', { class: 'seg vol-views', id: 'volume-views', role: 'group', 'aria-label': 'Projection' });
+  const viewBtns = new Map();
+  for (const id of Object.keys(VIEWS)) {
+    const b = h('button', { type: 'button', id: 'volume-view-' + id, 'aria-pressed': String(id === state.view), 'aria-label': VIEWS[id].name, onclick: () => goView(id) }, VIEWS[id].label);
+    viewBtns.set(id, b);
+    viewSeg.append(b);
   }
-  const paramLabel = h('label', { for: 'volume-param' }, 'radius r');
-  const paramIn = h('input', { type: 'range', id: 'volume-param' });
-  const paramOut = h('output', { id: 'volume-param-value', for: 'volume-param' });
-  const paramRow = h('div', { class: 'slider-row', 'data-tone': 'input' }, paramLabel, paramIn, paramOut);
-  const sketchNote = h('p', { class: 'vol-small', id: 'volume-sketch-note', hidden: true });
-  const shadeT = h('button', { type: 'button', id: 'volume-shade-t', 'aria-pressed': 'true', onclick: () => setShade('t') }, 'time t');
-  const shadeArg = h('button', { type: 'button', id: 'volume-shade-arg', 'aria-pressed': 'false', onclick: () => setShade('arg') }, 'arg f');
-  const legend = h('span', { class: 'vol-legend', id: 'volume-legend', 'aria-hidden': 'true' });
-  const shadeRow = h('div', { class: 'vol-shade' }, h('span', { class: 'field-label', id: 'volume-shade-label' }, 'Curtain colour'),
-    h('div', { class: 'seg vol-seg', role: 'group', 'aria-labelledby': 'volume-shade-label' }, shadeT, shadeArg), legend);
-  const pathSection = h('section', null, h('h2', { id: 'volume-path-title' }, 'Path on the z-plane'), pathChips, paramRow, sketchNote, shadeRow);
+  const liftIn = h('input', { type: 'range', id: 'volume-lift', min: '0', max: '1', step: '0.01', value: '0', orient: 'vertical', 'aria-label': 'Height t of the slice: 0 is the z-plane, 1 is the w-plane', 'aria-orientation': 'vertical' });
+  const heightBox = h('label', { class: 'vol-height', id: 'volume-height' }, h('span', { id: 'volume-lift-value' }, 't = 0'), liftIn);
+  const pulseBtn = h('button', { type: 'button', class: 'btn btn-primary', id: 'volume-pulse', onclick: () => pulse(true) }, 'Pulse');
+  const repeatBtn = h('button', { type: 'button', class: 'chip', id: 'volume-repeat', 'aria-pressed': 'false', onclick: () => setRepeat(!state.repeat) }, 'Repeat');
+  const tIn = h('input', { type: 'range', class: 'vol-t', id: 'volume-t', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': 'One point along the path: its place t' });
+  const dockGap = h('span', { class: 'vol-gap' });
+  const showBtn = h('button', { type: 'button', class: 'chip', id: 'volume-show', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => (pop && pop.kind === 'show' ? closePop() : openPop('show', showBtn)) }, 'Show');
+  const dock = h('div', { class: 'vol-dock', id: 'volume-dock' }, pulseBtn, repeatBtn, tIn, dockGap, showBtn);
+  const topBar = h('div', { class: 'vol-top' }, viewSeg);
+  const wrap = h('div', { class: 'vol-wrap' }, viewHost, handleHost, topBar, heightBox, dock);
+  const hint = h('p', { class: 'vol-hint', id: 'volume-hint' });
+  const stageFig = h('figure', { class: 'panel vol-stage' }, wrap, hint);
 
-  // clocks
-  const playBtn = h('button', { type: 'button', class: 'btn', id: 'volume-play', onclick: () => (state.playing ? stopTravel() : startTravel()) }, 'Travel the path');
-  const tIn = h('input', { type: 'range', id: 'volume-t', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': 'Place along the path, t' });
-  const flightBtn = h('button', { type: 'button', class: 'btn', id: 'volume-flight', onclick: () => (state.lifting ? stopLift() : startLift()) }, 'Grid flight');
-  const liftIn = h('input', { type: 'range', id: 'volume-lift', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': 'Lift clock: 0 is the z-plane, 1 is the w-plane' });
+  // under the picture: the numbers at z, and what to look at
+  const readout = h('dl', { class: 'readout vol-readout', id: 'volume-readout' });
   const travelLine = h('p', { class: 'vol-small', id: 'volume-travel-line' });
-  const clockSection = h('section', null, h('h2', null, 'Motion'),
-    h('div', { class: 'vol-clock' }, playBtn, tIn),
-    h('div', { class: 'vol-clock' }, flightBtn, liftIn),
-    travelLine);
-
-  // show
-  const fieldBtn = h('button', { type: 'button', class: 'chip', id: 'volume-field', 'aria-pressed': 'false', onclick: () => setField(!state.field) }, 'Rays from everywhere');
-  const paintBtn = h('button', { type: 'button', class: 'chip', id: 'volume-paint', 'aria-pressed': 'false', onclick: () => setPaint(!state.paint) }, 'Colour both planes');
-  const flowBtn = h('button', { type: 'button', class: 'chip', id: 'volume-flow', 'aria-pressed': String(state.flow), hidden: true, onclick: () => setFlow(!state.flow) }, 'Light along the rays');
-  const showNote = h('p', { class: 'vol-small', id: 'volume-show-note' });
-  const showSection = h('section', null, h('h2', null, 'Show'), h('div', { class: 'chips' }, fieldBtn, paintBtn, flowBtn), showNote);
-
-  const controls = h('section', { class: 'panel vol-controls', id: 'volume-controls', 'aria-label': 'Controls' }, fnSection, probeSection, pathSection, clockSection, showSection);
-  const grid = h('div', { class: 'vol-grid' }, stageFig, controls);
+  const readPanel = h('section', { class: 'panel', 'aria-label': 'The point z' }, readout, travelLine);
+  const explain = h('div', { class: 'callout vol-explain', id: 'volume-explain' });
+  const under = h('div', { class: 'vol-under' }, readPanel, h('div', null, explain, h('p', { class: 'vol-hint vol-ray-line' }, RAY_LINE)));
 
   const href = (r) => (ctx.href ? ctx.href(r) : '#' + r);
   const links = h('nav', { class: 'station-links', 'aria-label': 'Related places' },
+    h('a', { class: 'station-link', id: 'volume-link-flow', href: href('flow') }, 'The same function as a fluid'),
     h('a', { class: 'station-link', id: 'volume-link-graph4d', href: href('graph4d') }, 'The same function as a 4D graph'),
     h('a', { class: 'station-link', id: 'volume-link-mappings', href: href('mappings') }, 'Two planes side by side'),
     h('a', { class: 'station-link', id: 'volume-link-lab', href: href('lab') }, 'Draw shapes in the Mapping Lab'));
-  el.append(header, grid, links);
+  el.append(header, rows, customForm, customError, stageFig, under, links);
 
   // ---------------------------------------------------------------- the 3D view
   const view = createView3D(viewHost, { grid: false, axes: false, autoFrame: false, hint: false, cameraPosition: [4, 5, 8], target: CENTER,
@@ -224,88 +249,161 @@ export function mount(el, ctx) {
   viewHost.setAttribute('aria-describedby', 'volume-hint');
   const live = !view.unavailable;
   const stage = live ? createStage(view, { coarse }) : null;
+  if (stage) stage.setGutter(46);                           // the height slider is docked on the right edge
   hint.textContent = live
-    ? (coarse ? 'Drag the ringed green point, or tap the lower plane to put z there. Swipe sideways elsewhere to turn; pinch to zoom.'
-      : 'Drag the ringed green point, or click the lower plane to put z there. Drag anywhere else to turn the view; click it, then scroll to zoom.')
+    ? (coarse ? 'Drag a handle to move or resize the input; tap it for its numbers. Tap the lower plane to put z there. One finger turns the view, two fingers pan and zoom.'
+      : 'Drag a handle to move or resize the input; click it for its numbers. Click the lower plane to put z there. Drag elsewhere to turn the view. Pinch, or hold Ctrl and scroll, to zoom.')
     : 'The 3D picture needs WebGL. The numbers and the sentences below still follow every control.';
+  if (!live) { heightBox.hidden = true; pulseBtn.disabled = true; repeatBtn.disabled = true; topBar.hidden = true; }
 
   // ---- camera
-  const cam = { theta: VIEWS.three.theta, phi: VIEWS.three.phi, fov: VIEWS.three.fov, margin: VIEWS.three.margin, zoom: 1, tween: null };
-  const sph = new THREE.Spherical(), off = new THREE.Vector3();
+  const cam = { theta: VIEWS.three.theta, phi: VIEWS.three.phi, fov: VIEWS.three.fov, margin: VIEWS.three.margin, zoom: 1, pan: new THREE.Vector3(), tween: null };
+  const sph = new THREE.Spherical(), off = new THREE.Vector3(), vRight = new THREE.Vector3(), vUp = new THREE.Vector3();
   const aspect = () => (viewHost.clientHeight > 2 ? viewHost.clientWidth / viewHost.clientHeight : 1.25);
   const dirOf = (theta, phi) => [Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta)];
-  function applyCam() {
-    if (!live) return;
-    const c = view.camera, k = view.controls;
-    const d = fitDistance(dirOf(cam.theta, cam.phi), cam.fov, aspect(), cam.margin) * cam.zoom;
-    c.fov = cam.fov;
+  const isFlat = () => state.view === 'flat';
+  function setClip(d) {
+    const c = view.camera;
     c.near = Math.max(0.05, d / 60);
     c.far = d * 6 + 20;
     c.updateProjectionMatrix();
-    k.target.set(...CENTER);
+  }
+  function applyCam() {
+    if (!live || isFlat()) return;
+    const c = view.camera, k = view.controls;
+    const d = fitDistance(dirOf(cam.theta, cam.phi), cam.fov, aspect(), cam.margin) * cam.zoom;
+    c.fov = cam.fov;
+    c.aspect = aspect();
+    setClip(d);
+    k.target.set(...CENTER).add(cam.pan);
     k.minDistance = 0; k.maxDistance = Infinity;
     sph.set(d, clamp(cam.phi, 0.002, PI - 0.002), cam.theta);
     c.position.setFromSpherical(sph).add(k.target);
-    k.minDistance = d / cam.zoom * 0.4;
-    k.maxDistance = d / cam.zoom * 2.2;
+    k.minDistance = d / cam.zoom * 0.3;
+    k.maxDistance = d / cam.zoom * 2.4;
     k.update();
     view.requestRender();
   }
-  function readCam() {                                      // after the reader turned or zoomed: take the pose back from the camera
+  function readCam() {                                      // after the reader turned, panned or zoomed: take the pose back from the camera
+    if (isFlat()) return;
     off.copy(view.camera.position).sub(view.controls.target);
     sph.setFromVector3(off);
     cam.theta = sph.theta; cam.phi = sph.phi;
+    cam.pan.copy(view.controls.target).sub(off.set(...CENTER));
     const fit = fitDistance(dirOf(cam.theta, cam.phi), cam.fov, aspect(), cam.margin);
-    cam.zoom = clamp(sph.radius / fit, 0.4, 2.2);
+    cam.zoom = clamp(sph.radius / fit, 0.3, 2.4);
+    densitySoon();
+  }
+  function pressView(id) {
+    state.view = id;
+    for (const [k, b] of viewBtns) b.setAttribute('aria-pressed', String(k === id));
   }
   function goView(id, instant = false) {
     const v = VIEWS[id];
     if (!v) return;
-    state.view = id;
-    for (const [k, b] of viewBtns) b.setAttribute('aria-pressed', String(k === id));
+    const wasFlat = isFlat();
+    pressView(id);
+    el.classList.toggle('vol-flat', id === 'flat');
     if (!live) return;
-    if (id === 'top' && state.orbit) setOrbit(false);
-    if (instant || reduced()) {
+    const k = view.controls;
+    if ((id === 'top' || id === 'flat') && state.orbit) setOrbit(false);
+    if (id === 'flat') {                                    // two fixed cameras, straight above: the stage sets them every frame
+      cam.tween = null;
+      k.enabled = false;
+      k.minDistance = 0; k.maxDistance = Infinity; k.minPolarAngle = 0;
+      stage.setFlatWindow(1, 0, 0);
+      stage.setFlatInsets(62, 46, 60);                       // room for the projection row, the height slider and the dock
+      stage.setLayout('flat');
+      densitySoon();
+      return;
+    }
+    k.enabled = true;
+    k.minPolarAngle = 0.002;
+    stage.setLayout('volume');
+    if (instant || reduced() || wasFlat) {
       cam.tween = null;
       Object.assign(cam, { theta: v.theta, phi: v.phi, fov: v.fov, margin: v.margin, zoom: 1 });
+      cam.pan.set(0, 0, 0);
       applyCam();
+      if (v.layout) stage.setLayout(v.layout);
+      densitySoon();
       return;
     }
     readCam();
     let dTheta = v.theta - cam.theta;
     dTheta -= 2 * PI * Math.round(dTheta / (2 * PI));       // the short way round
-    cam.tween = { u: 0, from: { theta: cam.theta, phi: cam.phi, fov: cam.fov, margin: cam.margin, zoom: cam.zoom }, to: { theta: cam.theta + dTheta, phi: v.phi, fov: v.fov, margin: v.margin, zoom: 1 } };
+    cam.tween = { u: 0, layout: v.layout || 'volume', pan: cam.pan.clone(), from: { theta: cam.theta, phi: cam.phi, fov: cam.fov, margin: cam.margin, zoom: cam.zoom }, to: { theta: cam.theta + dTheta, phi: v.phi, fov: v.fov, margin: v.margin, zoom: 1 } };
   }
   function setOrbit(on) {
     state.orbit = !!on;
-    orbitBtn.setAttribute('aria-pressed', String(state.orbit));
     if (!live) return;
+    if (state.orbit && (state.view === 'top' || isFlat())) goView('three', true);
     view.controls.autoRotate = state.orbit;
     view.controls.autoRotateSpeed = 0.7;
-    if (state.orbit && state.view === 'top') goView('three');
+    view.requestRender();
+  }
+  // Zoom and pan from the wheel, the trackpad and the keys. factor < 1 comes closer.
+  function zoomBy(factor) {
+    if (!live) return;
+    cam.tween = null;
+    if (isFlat()) { const f = stage.flat; stage.setFlatWindow(f.zoom * factor, f.cx, f.cy); } else { readCam(); cam.zoom = clamp(cam.zoom * factor, 0.3, 2.4); applyCam(); }
+    densitySoon();
+    view.requestRender();
+  }
+  function panBy(px, py) {                                  // move the picture by (px, py) pixels on screen
+    if (!live) return;
+    cam.tween = null;
+    if (isFlat()) {
+      const f = stage.flat, paneH = f.side ? viewHost.clientHeight : viewHost.clientHeight / 2, paneW = f.side ? viewHost.clientWidth / 2 : viewHost.clientWidth;
+      const unit = 2 * 2 * 1.14 * f.zoom / Math.min(1, paneW / paneH) / paneH / stage.scale;      // z units per pixel
+      stage.setFlatWindow(f.zoom, f.cx - px * unit, f.cy + py * unit);
+    } else {
+      const c = view.camera, k = view.controls;
+      const unit = 2 * c.position.distanceTo(k.target) * Math.tan(c.fov * PI / 360) / Math.max(2, viewHost.clientHeight);
+      vRight.setFromMatrixColumn(c.matrix, 0); vUp.setFromMatrixColumn(c.matrix, 1);
+      off.set(0, 0, 0).addScaledVector(vRight, -px * unit).addScaledVector(vUp, py * unit);
+      k.target.add(off); c.position.add(off);
+      k.update();
+      readCam();
+    }
     view.requestRender();
   }
   if (live) {
     const k = view.controls;
-    k.enablePan = false;
+    k.enablePan = true;                                      // two fingers (or the right button) pan; one finger turns
     k.minPolarAngle = 0.002;
     k.maxPolarAngle = PI * 0.6;
-    const onStart = () => { cam.tween = null; for (const b of viewBtns.values()) b.setAttribute('aria-pressed', 'false'); };
+    const onStart = () => {
+      cam.tween = null;
+      if (state.view === 'top') { stage.setLayout('volume'); setClip(view.camera.position.distanceTo(k.target)); }
+      if (!isFlat()) pressView('three');                     // turning by hand is free orbit
+    };
     const onEnd = () => readCam();
     k.addEventListener('start', onStart);
     k.addEventListener('end', onEnd);
     cleanups.push(() => { k.removeEventListener('start', onStart); k.removeEventListener('end', onEnd); });
-    // "Reset view" and the 0 key put the house pose back, which knows nothing of the lens: put our own 3D view back after them.
-    const resetBtn = viewHost.querySelector('.three-reset');
-    const onReset = () => goView('three', true);
     const onKey = (e) => {
       if (e.target !== viewHost || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === '0' || e.key === 'Home') onReset();
-      else if (e.key.startsWith('Arrow') || '+=-_'.includes(e.key)) { cam.tween = null; readCam(); }
+      if (e.key === '0' || e.key === 'Home') goView(isFlat() ? 'flat' : 'three', true);
+      else if (isFlat()) {
+        const d = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+        if (d) panBy(d[0], d[1]); else if ('+='.includes(e.key)) zoomBy(0.88); else if ('-_'.includes(e.key)) zoomBy(1.14);
+      } else if (e.key.startsWith('Arrow') || '+=-_'.includes(e.key)) { cam.tween = null; onStart(); readCam(); }
     };
-    if (resetBtn) resetBtn.addEventListener('click', onReset);
     viewHost.addEventListener('keydown', onKey);
-    cleanups.push(() => { if (resetBtn) resetBtn.removeEventListener('click', onReset); viewHost.removeEventListener('keydown', onKey); });
+    // The wheel: a pinch on a trackpad arrives as Ctrl + wheel and zooms. Without Ctrl the page scrolls, unless the
+    // picture has the focus: then two fingers on a trackpad pan it and a mouse wheel zooms it.
+    const onWheel = (e) => {
+      const pinch = e.ctrlKey || e.metaKey;
+      if (!pinch && !wrap.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const trackpad = !pinch && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 50);
+      if (trackpad) panBy(-e.deltaX, -e.deltaY);
+      else zoomBy(Math.exp(clamp(e.deltaY * (pinch ? 0.01 : 0.0018), -0.4, 0.4)));
+    };
+    viewHost.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    cleanups.push(() => { viewHost.removeEventListener('keydown', onKey); viewHost.removeEventListener('wheel', onWheel, { capture: true }); });
     if (typeof ResizeObserver === 'function') {
       const ro = new ResizeObserver(() => { if (!disposed && !cam.tween) applyCam(); });
       ro.observe(viewHost);
@@ -314,8 +412,26 @@ export function mount(el, ctx) {
   }
 
   // ---------------------------------------------------------------- the picture
-  let path = null, images = null, facts = {};
-  const dens = () => (state.rich ? { n: 480, rays: 120, field: coarse ? 15 : 19, sparks: coarse ? 2600 : 7000 } : { n: 240, rays: 48, field: coarse ? 9 : 11, sparks: 0 });
+  let path = null, images = null, facts = {}, sampleCount = 0, lastTarget = 0;
+  const dens = () => (state.rich ? { n: 480, rays: 120, sparks: coarse ? 2600 : 7000 } : { n: 240, rays: 48, sparks: 0 });
+  // How many sample points a region shows: more when the reader comes closer, fewer on a phone.
+  function regionTarget() {
+    const zoom = live ? (isFlat() ? stage.flat.zoom : cam.zoom) : 1;
+    const base = coarse ? 240 : state.rich ? 1100 : 620;
+    return Math.round(clamp(base / (zoom * zoom), base * 0.5, coarse ? 640 : state.rich ? 3600 : 2200));
+  }
+  let densityTimer = 0;
+  function densitySoon() {
+    if (!isRegion(state.path.kind) || densityTimer) return;
+    densityTimer = setTimeout(() => {
+      densityTimer = 0;
+      if (disposed || !isRegion(state.path.kind)) return;
+      const t = regionTarget();
+      if (Math.abs(t - lastTarget) > 0.15 * lastTarget) inputDirty = true;
+      if (live) view.requestRender();
+    }, 220);
+  }
+  cleanups.push(() => clearTimeout(densityTimer));
 
   function readLab() {
     const out = [];
@@ -335,40 +451,96 @@ export function mount(el, ctx) {
     return out;
   }
 
+  const regionOf = () => {
+    const q = state.path;
+    if (q.kind === 'patch') return { kind: 'patch', c: q.c, a: q.a, b: q.b };
+    if (q.kind === 'disk') return { kind: 'disk', c: q.c, r: q.p };
+    return { kind: 'annulus', c: q.c, r0: q.r0, r: q.p };
+  };
   function buildPath() {
     const d = dens(), kind = state.path.kind, R = state.fn.R;
     if (kind === 'none') return null;
     if (kind === 'sketch') return state.sketch && state.sketch.length > 1 ? pathFromCurves([state.sketch], 'sketch') : null;
     if (kind === 'lab') return pathFromCurves(labCurves, 'lab');
-    return samplePath(kind, state.path.p, R, d.n);
+    if (isRegion(kind)) return regionOutline(regionOf(), 96);
+    return samplePath(kind, state.path.p, R, d.n, state.path.c);
+  }
+  const valueFn = (b) => (z) => { let v; try { v = state.fn.values(z)[b]; } catch { v = null; } return v || NANC; };
+  const derivOf = (b, z) => { const d = derivAt(valueFn(b), z); return d && d.ok ? { re: d.re, im: d.im } : null; };
+  const colourOf = (w, d, i, n) => (state.shade === 'stretch' ? (d ? stretchColor(Math.hypot(d.re, d.im)) : GREY) : state.shade === 't' ? timeColor(n > 1 ? i / (n - 1) : 0) : argColor(w));
+
+  // The points that carry a disc: the lattice of a region, the crossings of a grid, or beads along a path.
+  function buildItems() {
+    const kind = state.path.kind, R = state.fn.R, region = isRegion(kind);
+    let pts = [], eps = 0.05 * R, ends = false;
+    if (region) {
+      const g = regionOf();
+      lastTarget = regionTarget();
+      const hh = regionSpacing(g, lastTarget / Math.max(1, state.fn.names.length));
+      pts = sampleRegion(g, hh);
+      eps = 0.42 * hh; ends = true;
+    } else if (kind === 'grid') {
+      const a = state.path.p;
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) pts.push({ re: -a + 2 * a * i / 8, im: -a + 2 * a * j / 8 });
+      eps = 0.3 * (2 * a / 8); ends = true;
+    } else if (path && kind !== 'none') {
+      const n = path.z.length, N = Math.min(n - 1, coarse ? 36 : 60);
+      let len = 0;
+      for (let i = 0; i + 1 < n; i++) if (!path.pen[i]) len += Math.hypot(path.z[i + 1].re - path.z[i].re, path.z[i + 1].im - path.z[i].im);
+      for (let q = 0; q < N; q++) pts.push(path.z[Math.round(q * (n - 1) / N)]);
+      eps = clamp(0.4 * len / Math.max(1, N), 0.012 * R, 0.06 * R);
+    } else return null;
+    const items = [];
+    let outside = false;
+    pts.forEach((z, i) => {
+      let vals; try { vals = state.fn.values(z); } catch { vals = []; }
+      vals.forEach((w, b) => {
+        if (!finiteC(w)) return;
+        if (Math.abs(w.re) > R || Math.abs(w.im) > R) outside = true;
+        const d = derivOf(b, z);
+        items.push({ z, w, d, col: colourOf(w, d, i, pts.length), pale: b > 0 });
+      });
+    });
+    return { items, eps, ends, rays: region, count: pts.length, outside };
   }
 
-  function rebuildPath() {
+  function rebuildInput() {
+    const kind = state.path.kind, R = state.fn.R, region = isRegion(kind);
     path = buildPath();
     images = path && path.z.length > 1 ? imageOf(state.fn, path) : null;
-    if (!images) { path = null; facts = { kind: state.path.kind === 'sketch' ? 'none' : state.path.kind }; if (stage) stage.clearPath(); }
-    else {
-      const kind = state.path.kind, R = state.fn.R, img = images[0];
+    if (!images) { path = null; facts = { kind: kind === 'sketch' ? 'none' : kind }; if (stage) stage.clearPath(); }
+    else if (region) {
+      if (stage) stage.setPath(path, images, { curtain: false, rays: 0, thin: true });
+      facts = { kind, region: true, multi: state.fn.names.length > 1 };
+    } else {
+      const img = images[0];
       const many = kind === 'grid' || kind === 'lab';
       const fast = many ? null : fastestOf(path, img, R);
-      let breaks = 0, off = false;
+      let breaks = 0, offWin = false;
       for (let i = 0; i + 1 < path.z.length; i++) if (img.brk[i] && !path.pen[i]) breaks += 1;
-      for (const w of img.w) if (finiteC(w) && (Math.abs(w.re) > R || Math.abs(w.im) > R)) { off = true; break; }
-      const flat = fast && Math.abs(fast.stretch - stretchAt(path, img, Math.floor(path.z.length / 3))) < 1e-3 * (1 + fast.stretch)
+      for (const w of img.w) if (finiteC(w) && (Math.abs(w.re) > R || Math.abs(w.im) > R)) { offWin = true; break; }
+      const flatSpeed = fast && Math.abs(fast.stretch - stretchAt(path, img, Math.floor(path.z.length / 3))) < 1e-3 * (1 + fast.stretch)
         && Math.abs(fast.stretch - stretchAt(path, img, Math.floor(path.z.length * 0.77))) < 1e-3 * (1 + fast.stretch);
       facts = {
-        kind, p: state.path.p, closed: path.closed, breaks, off,
+        kind, p: state.path.p, closed: path.closed, breaks, off: offWin, offCentre: kind === 'circle' && Math.hypot(state.path.c.re, state.path.c.im) > 1e-9,
         winds: path.closed ? winding(img.w, img.brk.subarray(0, img.brk.length - 1), true) : null,
-        fastest: fast && !flat ? { z: path.z[fast.i], stretch: fast.stretch, i: fast.i } : null,
+        fastest: fast && !flatSpeed ? { z: path.z[fast.i], stretch: fast.stretch, i: fast.i } : null,
       };
       // a grid shows rays from its crossings only: a line of the grid has 9 crossings, evenly spaced along its samples
       const perLine = kind === 'grid' ? path.pen.indexOf(1) + 1 : 0;
-      if (stage) stage.setPath(path, images, { shade: state.shade, rays: dens().rays, curtain: !many, thin: many, fastest: fast && !flat ? fast : null, nodes: perLine > 8 ? (perLine - 1) / 8 : 0, perLine });
+      let colorOf = null;
+      if (state.shade === 'stretch') { const ds = path.z.map((z) => derivOf(0, z)); colorOf = (i) => (ds[i] ? stretchColor(Math.hypot(ds[i].re, ds[i].im)) : GREY); }
+      if (stage) stage.setPath(path, images, { shade: state.shade === 'arg' ? 'arg' : 't', colorOf, rays: dens().rays, curtain: !many, thin: many, fastest: fast && !flatSpeed ? fast : null, nodes: perLine > 8 ? (perLine - 1) / 8 : 0, perLine });
     }
+    const made = buildItems();
+    sampleCount = made ? made.count : 0;
+    if (made && region) facts.off = made.outside;
+    if (stage) { stage.setDiscs(made ? made.items : null, made || {}); stage.setRays(state.rays); }
     syncSparks();
     showTraveller();
     renderExplain();
-    syncClocks();
+    syncDock();
+    refreshHandleNames();
     if (live) view.requestRender();
   }
 
@@ -376,48 +548,58 @@ export function mount(el, ctx) {
     if (!stage) return;
     const d = dens();
     const on = state.rich && state.flow && d.sparks > 0;
-    stage.setSparks(on ? d.sparks : 0, { path, images, everywhere: state.field });
+    stage.setSparks(on ? d.sparks : 0, { path, images, everywhere: false });
   }
 
   function renderExplain() {
     explain.replaceChildren();
-    const lines = [ABOUT[state.fn.id] || ABOUT.custom, ...describe(state.fn.id, facts)];
+    const lines = [ABOUT[state.fn.id] || ABOUT.custom, ...describe(state.fn.id, facts), ...(stage ? describeMarks(stage.marks) : [])];
     if (state.paint) lines.push('With both planes coloured, the $z$-plane is painted with the colour of $f(z)$ and the $w$-plane with the colour of $w$ itself, so every ray joins two points of the same colour.');
     for (const line of lines) explain.append(rich(h('p', null), line));
   }
 
-  // ---- the probe
+  // ---- the probe, and the frame that rides its ray
+  const probeEps = () => 0.09 * state.fn.R;
   const fmtPolar = (w) => `|·| = ${fmtNum(Math.hypot(w.re, w.im), 3)}, Arg = ${deg(Math.atan2(w.im, w.re))}`;
-  function showProbe(fromInput = false) {
+  let probeVals = [], probeD = null;
+  function showFrame() {
+    if (!stage) return;
+    const w = probeVals[0];
+    stage.setFrame(state.probe, finiteC(w) ? w : null, probeD && probeD.ok ? probeD : null, state.lift, probeEps());
+  }
+  function showProbe() {
     const z = state.probe;
-    let vals = [];
-    if (stage) vals = stage.setProbe(z); else { try { vals = state.fn.values(z); } catch { vals = []; } }
+    if (stage) probeVals = stage.setProbe(z); else { try { probeVals = state.fn.values(z); } catch { probeVals = []; } }
+    probeD = finiteC(probeVals[0]) ? derivAt(valueFn(0), z) : null;
+    showFrame();
     readout.replaceChildren();
     const row = (k, cls, main, sub) => readout.append(h('dt', { class: cls }, k), h('dd', null, main, sub ? h('span', { class: 'vol-sub' }, sub) : null));
     row('z', 'vol-k-in', fmtCart(z, 3), fmtPolar(z));
-    vals.forEach((w, b) => {
+    probeVals.forEach((w, b) => {
       const name = b === 0 ? (state.fn.names[0] === 'f(z)' ? 'f(z)' : state.fn.names[0]) : state.fn.names[b];
       if (finiteC(w)) row(name, 'vol-k-out', fmtCart(w, 3), fmtPolar(w) + (Math.abs(w.re) > state.fn.R || Math.abs(w.im) > state.fn.R ? ' (off the window)' : ''));
       else row(name, 'vol-k-out', 'no value here', 'the ray has nowhere to land');
     });
-    if (!fromInput) { reIn.value = String(Math.round(z.re * 1000) / 1000); imIn.value = String(Math.round(z.im * 1000) / 1000); }
+    const fw = frameWords(probeD);
+    row('f′(z)', 'vol-k-out', fw.main || fmtCart(probeD, 3), fw.sub);
+    syncPopValues();
     if (live) view.requestRender();
-    return vals;
+    return probeVals;
   }
-  function moveProbe(z, fromInput = false) {
+  function moveProbe(z) {
     const R = state.fn.R;
     state.probe = { re: clamp(z.re, -R, R), im: clamp(z.im, -R, R) };
-    const vals = showProbe(fromInput);
+    const vals = showProbe();
     if (tone && finiteC(vals[0])) tone.set(toneOf(vals[0]));
   }
 
-  // ---- the traveller
+  // ---- one point along the path
   let tone = null;
   const toneOn = () => { if (!tone) { try { tone = voice({}); } catch { tone = null; } } };
   const toneOff = () => { if (tone) { try { tone.stop(); } catch { /* silent */ } tone = null; } };
+  const travels = () => !!path && !isRegion(state.path.kind) && state.path.kind !== 'grid' && state.path.kind !== 'lab';
   function showTraveller() {
-    if (!path) { if (stage) stage.setTraveller(null); travelLine.textContent = ''; return; }
-    if (state.t <= 0 && !state.playing) { if (stage) stage.setTraveller(null); travelLine.textContent = 'Press Travel the path, or drag its slider, to send one point along the path with its ray.'; return; }
+    if (!travels() || state.t <= 0) { if (stage) stage.setTraveller(null); travelLine.textContent = ''; travelLine.hidden = true; return; }
     const z = pointAt(path, state.t);
     let vals = [];
     try { vals = state.fn.values(z); } catch { vals = []; }
@@ -425,95 +607,305 @@ export function mount(el, ctx) {
     const { i } = locate(path, state.t);
     const s = stretchAt(path, images[0], i);
     const w = vals[0];
+    travelLine.hidden = false;
     travelLine.textContent = `On the path at t = ${fmtNum(state.t, 2)}: z = ${fmtCart(z, 2)}, f(z) = ${finiteC(w) ? fmtCart(w, 2) : 'no value'}`
       + (Number.isFinite(s) ? `. The image moves ${fmtNum(s, 2)} times as fast as z.` : '.');
     if (tone && finiteC(w)) tone.set(toneOf(w));
   }
-  function syncClocks() {
-    const has = !!path;
-    playBtn.disabled = !has;
-    tIn.disabled = !has;
-    liftIn.disabled = !has;
-    playBtn.textContent = state.playing ? 'Pause' : 'Travel the path';
-    flightBtn.textContent = state.lifting ? 'Pause' : (state.path.kind === 'grid' || !has ? 'Grid flight' : 'Lift the path');
+  function syncDock() {
+    const on = travels();
+    tIn.hidden = !on;
+    dockGap.hidden = on;
     tIn.value = String(state.t);
     liftIn.value = String(state.lift);
+    const kind = state.path.kind;
+    pulseBtn.setAttribute('aria-label', kind === 'none' ? 'Pulse: send the point z up its ray' : `Pulse: send the points of the ${INPUT_NAMES[kind]} up their rays`);
   }
-  function startTravel() {
-    if (!path || !live) return;                              // without the 3D picture there is no frame clock: the slider still works
-    if (state.t >= 0.999) state.t = 0;
-    state.playing = true;
-    toneOn();
-    syncClocks();
-    if (live) view.requestRender();
-  }
-  function stopTravel(landed = false) {
-    state.playing = false;
-    if (!state.lifting && !drag) toneOff();
-    if (landed) cue('arrive');
-    syncClocks();
-  }
-  function startLift() {
-    if (!live) return;
-    if (!path) { choosePath('grid', { quiet: true }); }
-    if (state.lift >= 0.999) state.lift = 0;
-    state.lifting = true;
-    syncClocks();
-    if (live) view.requestRender();
-  }
-  function stopLift(landed = false) {
-    state.lifting = false;
-    if (!state.playing && !drag) toneOff();                  // a travel that ended during the lift left its tone for the lift to end
-    if (landed) cue('arrive');
-    syncClocks();
-  }
+
+  // ---- the height of the slice, and the pulse
+  const waves = [-1, -1, -1];                                // the clock of each wave: below 0 it is not flying, 1 is landed
+  let repeatClock = 0, byWave = false;
   function setLift(s) {
     state.lift = clamp(s, 0, 1);
     if (stage) stage.setLift(state.lift);
+    showFrame();
+    const txt = 't = ' + fmtNum(state.lift, 2);
+    const out = heightBox.firstChild;
+    if (out.textContent !== txt) out.textContent = txt;
+    liftIn.setAttribute('aria-valuetext', `t = ${fmtNum(state.lift, 2)}: ${state.lift <= 0 ? 'on the z-plane' : state.lift >= 1 ? 'on the w-plane' : 'between the planes'}`);
     if (live) view.requestRender();
   }
+  function stopWaves() {
+    waves.fill(-1);
+    byWave = false;
+    if (stage) stage.setWaves(-1, -1, -1, state.lift > 0.001 ? state.lift : -1);
+  }
+  function pulse(fromUser = false) {
+    if (!live) return;
+    if (reduced()) {                                         // no flight: step the slice up instead
+      stopWaves();
+      setLift(state.lift < 0.25 ? 0.5 : state.lift < 0.75 ? 1 : 0);
+      liftIn.value = String(state.lift);
+      stage.setWaves(-1, -1, -1, state.lift > 0.001 ? state.lift : -1);
+      return;
+    }
+    let slot = waves.findIndex((u) => u < 0);
+    if (slot < 0) slot = waves.indexOf(Math.max(...waves));
+    waves[slot] = 0;
+    byWave = true;
+    if (fromUser) repeatClock = 0;
+    view.requestRender();
+  }
+  function setRepeat(on) {
+    state.repeat = !!on && live && !reduced();
+    repeatBtn.setAttribute('aria-pressed', String(state.repeat));
+    repeatClock = 0;
+    if (state.repeat) pulse();
+  }
+
+  // ---------------------------------------------------------------- handles on the input shape
+  // A handle is a button over the picture: drag it, or move it with the arrow keys; a tap (or Enter) opens the numbers.
+  const R_ = () => state.fn.R;
+  function handleDefs() {
+    const q = state.path, R = R_(), out = [];
+    const C = (re, im) => ({ re, im });
+    const dist = (z) => Math.hypot(z.re - q.c.re, z.im - q.c.im);
+    const centre = { id: 'centre', kind: 'move', pop: 'shape', name: `Centre of the ${INPUT_NAMES[q.kind]}`, get: () => q.c, set: (z) => { q.c = C(clamp(z.re, -R, R), clamp(z.im, -R, R)); } };
+    switch (q.kind) {
+      case 'circle': case 'disk':
+        out.push(centre, { id: 'rim', kind: 'size', pop: 'shape', name: `Radius of the ${INPUT_NAMES[q.kind]}`, get: () => C(q.c.re + q.p, q.c.im), set: (z) => { q.p = clamp(dist(z), 0.1, 2 * R); } });
+        break;
+      case 'annulus':
+        out.push(centre,
+          { id: 'rim', kind: 'size', pop: 'shape', name: 'Outer radius of the annulus', get: () => C(q.c.re + q.p, q.c.im), set: (z) => { q.p = clamp(dist(z), q.r0 + 0.05, 2 * R); } },
+          { id: 'inner', kind: 'size', pop: 'shape', name: 'Inner radius of the annulus', get: () => C(q.c.re - q.r0, q.c.im), set: (z) => { q.r0 = clamp(dist(z), 0.05, q.p - 0.05); } });
+        break;
+      case 'patch':
+        out.push(centre,
+          { id: 'corner', kind: 'size', pop: 'shape', name: 'Upper right corner of the patch', get: () => C(q.c.re + q.a, q.c.im + q.b),
+            set: (z) => { const x0 = q.c.re - q.a, y0 = q.c.im - q.b, x1 = Math.max(x0 + 0.1, z.re), y1 = Math.max(y0 + 0.1, z.im); q.c = C((x0 + x1) / 2, (y0 + y1) / 2); q.a = (x1 - x0) / 2; q.b = (y1 - y0) / 2; } },
+          { id: 'corner2', kind: 'size', pop: 'shape', name: 'Lower left corner of the patch', get: () => C(q.c.re - q.a, q.c.im - q.b),
+            set: (z) => { const x1 = q.c.re + q.a, y1 = q.c.im + q.b, x0 = Math.min(x1 - 0.1, z.re), y0 = Math.min(y1 - 0.1, z.im); q.c = C((x0 + x1) / 2, (y0 + y1) / 2); q.a = (x1 - x0) / 2; q.b = (y1 - y0) / 2; } });
+        break;
+      case 'vline': out.push({ id: 'line', kind: 'move', pop: 'shape', name: 'The vertical line', get: () => C(q.p, -0.6 * R), set: (z) => { q.p = clamp(z.re, -R, R); } }); break;
+      case 'hline': out.push({ id: 'line', kind: 'move', pop: 'shape', name: 'The horizontal line', get: () => C(-0.6 * R, q.p), set: (z) => { q.p = clamp(z.im, -R, R); } }); break;
+      case 'ray': out.push({ id: 'tip', kind: 'size', pop: 'shape', name: 'Direction of the ray', get: () => C(0.7 * R * Math.cos(q.p * PI / 180), 0.7 * R * Math.sin(q.p * PI / 180)),
+        set: (z) => { if (Math.hypot(z.re, z.im) > 1e-6) q.p = Math.round(Math.atan2(z.im, z.re) * 180 / PI); } }); break;
+      case 'square': out.push({ id: 'corner', kind: 'size', pop: 'shape', name: 'Corner of the square', get: () => C(q.p, q.p), set: (z) => { q.p = clamp(Math.max(z.re, z.im), 0.25, R); } }); break;
+      case 'grid': out.push({ id: 'corner', kind: 'size', pop: 'shape', name: 'Corner of the grid', get: () => C(q.p, q.p), set: (z) => { q.p = clamp(Math.max(Math.abs(z.re), Math.abs(z.im)), 0.5, R); } }); break;
+      default: break;
+    }
+    out.push({ id: 'probe', kind: 'probe', pop: 'probe', name: 'The point z', get: () => state.probe, set: (z) => moveProbe(z) });
+    return out;
+  }
+  let handles = [], inputDirty = false, hDrag = null, suppressClick = false;
+  const local = (e) => { const r = viewHost.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function buildHandles() {
+    handleHost.replaceChildren();
+    handles = [];
+    if (!live) return;
+    for (const def of handleDefs()) {
+      const b = h('button', { type: 'button', class: 'vol-handle', id: 'volume-handle-' + def.id, 'data-kind': def.kind });
+      const hd = { def, el: b, x: NaN, y: NaN, shown: true };
+      b.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } openPop((clickFor || hd).def.pop, (clickFor || hd).el); clickFor = null; });
+      b.addEventListener('keydown', (e) => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const step = (e.shiftKey ? 0.01 : 0.1) * (R_() > 2.6 ? 2 : 1), z = def.get();
+        def.set({ re: round3(z.re + d[0] * step), im: round3(z.im + d[1] * step) });
+        handleMoved(def);
+        if (def.kind !== 'probe') { rebuildInput(); inputDirty = false; }
+      });
+      handleHost.append(b);
+      handles.push(hd);
+    }
+    refreshHandleNames();
+  }
+  const handleMoved = (def) => { if (def.kind === 'probe') return; inputDirty = true; syncPopValues(); view.requestRender(); };
+  // Handles can sit close together (a small disk on a phone), and their tap areas then overlap. So the press goes to the
+  // handle whose centre is nearest to the finger, whichever button it landed on; the shape's own handles win a tie.
+  let clickFor = null;
+  if (live) {
+    const nearest = (p) => {
+      let best = null, bd = Infinity;
+      for (const hd of handles) {
+        if (!hd.shown) continue;
+        const d = Math.hypot(hd.x - p.x, hd.y - p.y) + (hd.def.kind === 'probe' ? 4 : 0);
+        if (d < bd) { bd = d; best = hd; }
+      }
+      return best;
+    };
+    const down = (e) => {
+      if (!e.target.classList || !e.target.classList.contains('vol-handle') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const p = local(e), hd = nearest(p);
+      if (!hd) return;
+      const at = stage.screenOf(hd.def.get());
+      hDrag = { hd, id: e.pointerId, x: e.clientX, y: e.clientY, dx: at.x - p.x, dy: at.y - p.y, moved: false };
+      clickFor = hd;
+      cam.tween = null;
+      try { e.target.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
+      if (hd.def.kind === 'probe') toneOn();
+      e.preventDefault();
+      hd.el.focus({ preventScroll: true });
+    };
+    const move = (e) => {
+      if (!hDrag || e.pointerId !== hDrag.id) return;
+      if (!hDrag.moved && Math.hypot(e.clientX - hDrag.x, e.clientY - hDrag.y) < 5) return;
+      hDrag.moved = true;
+      const p = local(e), z = stage.pickZ(p.x + hDrag.dx, p.y + hDrag.dy, true);
+      if (!z) return;
+      hDrag.hd.def.set(z);
+      handleMoved(hDrag.hd.def);
+    };
+    const up = (e) => {
+      if (!hDrag || e.pointerId !== hDrag.id) return;
+      suppressClick = hDrag.moved;
+      if (hDrag.moved) { cue('arrive'); syncUrl(); refreshHandleNames(); }
+      if (hDrag.hd.def.kind === 'probe') toneOff();
+      hDrag = null;
+      setTimeout(() => { suppressClick = false; }, 0);
+    };
+    handleHost.addEventListener('pointerdown', down);
+    handleHost.addEventListener('pointermove', move);
+    handleHost.addEventListener('pointerup', up);
+    handleHost.addEventListener('pointercancel', up);
+  }
+  function refreshHandleNames() {
+    for (const hd of handles) hd.el.setAttribute('aria-label', `${hd.def.name}, at ${fmtCart(hd.def.get(), 2)}. Arrow keys move it. Enter opens its numbers.`);
+  }
+  function placeHandles() {
+    for (const hd of handles) {
+      const o = stage.screenOf(hd.def.get());
+      const show = o.ok && !state.armed;
+      if (show !== hd.shown) { hd.shown = show; hd.el.style.display = show ? '' : 'none'; }
+      if (!show) continue;
+      const x = Math.round(o.x), y = Math.round(o.y);
+      if (x !== hd.x || y !== hd.y) { hd.x = x; hd.y = y; hd.el.style.transform = `translate(${x}px, ${y}px)`; }
+    }
+  }
+
+  // ---------------------------------------------------------------- popovers: the numbers of a shape, and what to show
+  let pop = null;
+  function shapeFields() {
+    const q = state.path, R = R_();
+    const num = (label, get, set, min, max, step = 0.05) => ({ label, get, set, min, max, step });
+    const cRe = num('centre Re', () => q.c.re, (v) => { q.c = { re: v, im: q.c.im }; }, -R, R), cIm = num('centre Im', () => q.c.im, (v) => { q.c = { re: q.c.re, im: v }; }, -R, R);
+    const cfg = pathParam(q.kind, R);
+    switch (q.kind) {
+      case 'circle': case 'disk': return [cRe, cIm, num('radius', () => q.p, (v) => { q.p = v; }, 0.1, 2 * R)];
+      case 'annulus': return [cRe, cIm, num('inner radius', () => q.r0, (v) => { q.r0 = Math.min(v, q.p - 0.05); }, 0.05, 2 * R), num('outer radius', () => q.p, (v) => { q.p = Math.max(v, q.r0 + 0.05); }, 0.1, 2 * R)];
+      case 'patch': return [cRe, cIm, num('half width', () => q.a, (v) => { q.a = v; }, 0.05, R), num('half height', () => q.b, (v) => { q.b = v; }, 0.05, R)];
+      default: return cfg ? [num(cfg.label.replace(/\s*=\s*$/, '') + (cfg.unit ? ' (' + cfg.unit + ')' : ''), () => q.p, (v) => { q.p = v; }, cfg.min, cfg.max, cfg.step)] : [];
+    }
+  }
+  const probeFields = () => [
+    { label: 'Re z', get: () => state.probe.re, set: (v) => moveProbe({ re: v, im: state.probe.im }), min: -R_(), max: R_(), step: 0.05, probe: true },
+    { label: 'Im z', get: () => state.probe.im, set: (v) => moveProbe({ re: state.probe.re, im: v }), min: -R_(), max: R_(), step: 0.05, probe: true },
+  ];
+  function closePop(refocus = false) {
+    if (!pop) return;
+    const opener = pop.opener;
+    pop.el.remove();
+    showBtn.setAttribute('aria-expanded', 'false');
+    pop = null;
+    if (refocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
+  }
+  function openPop(kind, opener) {
+    closePop();
+    const title = kind === 'show' ? 'Show' : kind === 'probe' ? 'The point z' : 'The ' + INPUT_NAMES[state.path.kind];
+    const body = h('div', null);
+    const box = h('div', { class: 'vol-pop', id: 'volume-pop', role: 'dialog', 'aria-label': title, tabindex: '-1' },
+      h('div', { class: 'vol-pop-head' }, h('h2', null, title), h('button', { type: 'button', class: 'vol-pop-close', id: 'volume-pop-close', 'aria-label': 'Close', onclick: () => closePop(true) }, '×')), body);
+    pop = { kind, el: box, opener, inputs: [] };
+    if (kind === 'show') buildShow(body);
+    else {
+      const fields = kind === 'probe' ? probeFields() : shapeFields();
+      const grid = h('div', { class: 'vol-pop-fields' });
+      fields.forEach((f, i) => {
+        const id = 'volume-num-' + i;
+        const input = h('input', { type: 'number', id, step: String(f.step), min: String(f.min), max: String(f.max), value: String(round3(f.get())), inputmode: 'decimal' });
+        input.addEventListener('input', () => {
+          const v = Number(input.value);
+          if (input.value === '' || !Number.isFinite(v)) return;
+          f.set(clamp(v, f.min, f.max));
+          if (!f.probe) { rebuildInput(); syncUrl(); }
+        });
+        pop.inputs.push({ f, input });
+        grid.append(h('div', { class: 'field' }, h('label', { for: id }, f.label), input));
+      });
+      body.append(grid);
+      if (!fields.length) body.append(h('p', null, state.path.kind === 'sketch' ? 'Press Sketch again, then draw a new path on the lower plane.' : 'This input has no numbers to set.'));
+      else body.append(h('p', null, kind === 'probe' ? 'Or drag the green point, or move it with the arrow keys.' : 'Or drag the handles on the shape.'));
+    }
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
+    wrap.append(box);
+    if (kind === 'show') showBtn.setAttribute('aria-expanded', 'true');
+    box.focus({ preventScroll: true });
+  }
+  function syncPopValues() {
+    if (!pop || !pop.inputs) return;
+    for (const { f, input } of pop.inputs) if (document.activeElement !== input) input.value = String(round3(f.get()));
+  }
+  function buildShow(body) {
+    const segBtn = (id, label, name) => h('button', { type: 'button', id: 'volume-shade-' + id, 'aria-pressed': String(state.shade === id), 'aria-label': name, onclick: () => { setShade(id); openPop('show', showBtn); } }, label);
+    const legend = h('span', { class: 'vol-legend', id: 'volume-legend', 'aria-hidden': 'true' });
+    legend.style.background = state.shade === 'arg' ? HUES : hiddenRampCss();
+    const ends = state.shade === 'arg' ? ['Arg f = −180°', '180°'] : state.shade === 'stretch' ? ['|f′| = 1/8', '8'] : ['start', 'end'];
+    const chip = (id, label, on, fn, hidden = false) => h('button', { type: 'button', class: 'chip', id, 'aria-pressed': String(on), hidden, onclick: (e) => { fn(e.currentTarget.getAttribute('aria-pressed') !== 'true'); openPop('show', showBtn); } }, label);
+    body.append(
+      h('span', { class: 'field-label', id: 'volume-shade-label' }, 'Colour by'),
+      h('div', { class: 'seg vol-seg', role: 'group', 'aria-labelledby': 'volume-shade-label' },
+        segBtn('arg', 'arg f', 'Colour by the direction of f(z)'), segBtn('stretch', '|f′|', 'Colour by the stretch, the size of the derivative'), segBtn('t', 'place', 'Colour by the place along the path')),
+      h('div', { class: 'vol-legend-row' }, h('span', null, ends[0]), legend, h('span', null, ends[1])),
+      h('div', { class: 'chips' },
+        chip('volume-rays', 'Rays', state.rays, setRays),
+        chip('volume-paint', 'Colour both planes', state.paint, setPaint),
+        chip('volume-flow', 'Light along the rays', state.flow, (on) => { flowAsked = on; setFlow(on); }, !state.rich),
+        chip('volume-orbit', 'Slow orbit', state.orbit, setOrbit)),
+      h('p', { id: 'volume-show-note' }, state.shade === 'arg' ? 'The colour of a ray or a disc is the direction of f(z): red points along the positive real axis.'
+        : state.shade === 'stretch' ? 'The colour is the size of f′(z) on a log scale: how much the map stretches there.'
+          : 'The colour runs from the start of the path to its end. A region has no start, so it keeps the direction of f(z).'));
+  }
+  const onDocDown = (e) => { if (pop && !pop.el.contains(e.target) && !(pop.opener && pop.opener.contains(e.target))) closePop(); };
+  document.addEventListener('pointerdown', onDocDown, true);
+  cleanups.push(() => document.removeEventListener('pointerdown', onDocDown, true));
 
   // ---------------------------------------------------------------- choices
-  function syncParam() {
-    const kind = state.path.kind, cfg = pathParam(kind, state.fn.R);
-    paramRow.hidden = !cfg;
-    shadeRow.hidden = kind === 'none';
-    if (cfg) {
-      paramLabel.textContent = cfg.label;
-      paramIn.min = String(cfg.min); paramIn.max = String(cfg.max); paramIn.step = String(cfg.step);
-      state.path.p = clamp(Number.isFinite(state.path.p) ? state.path.p : cfg.value, cfg.min, cfg.max);
-      paramIn.value = String(state.path.p);
-      paramOut.textContent = fmtNum(state.path.p, 2) + (cfg.unit || '');
-      paramRow.style.setProperty('--fill', String((state.path.p - cfg.min) / (cfg.max - cfg.min)));
-    }
-    for (const [k, b] of pathBtns) b.setAttribute('aria-pressed', String(k === kind));
-    sketchNote.hidden = kind !== 'sketch';
-    if (kind === 'sketch') {
-      sketchNote.textContent = !live ? 'Sketching needs the 3D picture.'
-        : state.armed ? 'Now draw on the lower plane. The curtain grows as you draw.' : 'Press Sketch again to draw a new path.';
-    }
-    el.classList.toggle('vol-armed', state.armed);
-    legend.style.background = state.shade === 'arg' ? HUES : hiddenRampCss();
-    shadeT.setAttribute('aria-pressed', String(state.shade === 't'));
-    shadeArg.setAttribute('aria-pressed', String(state.shade === 'arg'));
-  }
   function arm(on) {
     state.armed = !!on && live;
     if (live) view.canvas.style.touchAction = state.armed ? 'none' : (coarse ? 'pan-y' : 'none');
+    el.classList.toggle('vol-armed', state.armed);
   }
-  function choosePath(kind, { p, quiet = false, keepClock = false } = {}) {
-    const cfg = pathParam(kind, state.fn.R);
+  function defaultsFor(kind) {
+    const fn = state.fn, R = fn.R, cfg = pathParam(kind, R), q = { kind, p: 0, c: { re: 0, im: 0 }, a: 0.5, b: 0.5, r0: 0.5 };
+    if (kind === 'disk') { q.c = { re: round3(0.3 * R), im: round3(0.2 * R) }; q.p = round3(0.3 * R); }
+    else if (kind === 'annulus') { q.r0 = round3(0.2 * R); q.p = round3(0.5 * R); }
+    else if (kind === 'patch') { q.c = { re: round3(0.3 * R), im: round3(0.3 * R) }; q.a = q.b = round3(0.25 * R); }
+    else q.p = kind === fn.path.kind ? fn.path.p : kind === 'grid' ? fn.grid : cfg ? cfg.value : 0;
+    return q;
+  }
+  function chooseInput(kind, { p, quiet = false, fromChip = false } = {}) {
+    if (!pathBtns.has(kind) && kind !== 'none') kind = state.fn.path.kind;
+    if (fromChip && kind === state.path.kind && kind !== 'sketch' && kind !== 'none' && kind !== 'lab') { openPop('shape', pathBtns.get(kind)); return; }   // the chip of the shape on show opens its numbers
+    closePop();
     arm(kind === 'sketch');
-    state.path = { kind, p: p !== undefined ? p : (kind === state.fn.path.kind ? state.fn.path.p : kind === 'grid' ? state.fn.grid : cfg ? cfg.value : 0) };
-    if (!keepClock) { state.t = 0; state.playing = false; state.lifting = false; state.lift = 0; if (stage) stage.setLift(0); toneOff(); }
-    syncParam();
-    rebuildPath();
+    state.path = defaultsFor(kind);
+    if (p !== undefined) state.path.p = p;
+    state.t = 0;
+    stopWaves();
+    setLift(0);
+    toneOff();
+    for (const [k, b] of pathBtns) b.setAttribute('aria-pressed', String(k === kind));
+    hint.hidden = false;
+    buildHandles();
+    rebuildInput();
     if (!quiet) syncUrl();
+    if (!quiet && live && !reduced() && kind !== 'sketch') pulse();
   }
   function setShade(s) {
-    state.shade = s === 'arg' ? 'arg' : 't';
-    syncParam();
-    rebuildPath();
+    state.shade = s === 'stretch' || s === 't' ? s : 'arg';
+    rebuildInput();
   }
   function setFn(fn, { path: wantPath = null, quiet = false } = {}) {
     state.fn = fn;
@@ -521,12 +913,12 @@ export function mount(el, ctx) {
     for (const [k, b] of fnBtns) b.setAttribute('aria-pressed', String(k === fn.id));
     customForm.hidden = fn.id !== 'custom';
     if (stage) stage.setFunction(fn);
-    if (stage && state.field) stage.setField(dens().field);
     showProbe();
-    const kind = wantPath || (state.path.kind === 'sketch' || state.path.kind === 'lab' ? state.path.kind : fn.path.kind);
-    choosePath(kind, { quiet: true, p: kind === fn.path.kind ? fn.path.p : undefined });
-    arm(false); syncParam();
-    if (!quiet) syncUrl();
+    const keep = state.path.kind === 'sketch' || state.path.kind === 'lab' || isRegion(state.path.kind);
+    const kind = wantPath || (keep && started ? state.path.kind : fn.path.kind);
+    chooseInput(kind, { quiet: true, p: kind === fn.path.kind ? fn.path.p : undefined });
+    arm(false);
+    if (!quiet) { syncUrl(); if (live && !reduced()) pulse(); }
   }
   function chooseFn(id) {
     if (id === 'custom') { customForm.hidden = false; applyCustom(false); customInput.focus(); return; }
@@ -542,70 +934,49 @@ export function mount(el, ctx) {
     setFn(res.fn);
     return true;
   }
-  function setField(on) {
-    state.field = !!on;
-    fieldBtn.setAttribute('aria-pressed', String(state.field));
-    if (stage) stage.setField(state.field ? dens().field : 0);
-    syncSparks();
-    syncShowNote();
+  function setRays(on) {
+    state.rays = !!on;
+    if (stage) stage.setRays(state.rays);
     if (live) view.requestRender();
   }
   function setPaint(on) {
     state.paint = !!on;
-    paintBtn.setAttribute('aria-pressed', String(state.paint));
     if (stage) stage.setPaint(state.paint);
     renderExplain();
     if (live) view.requestRender();
   }
   function setFlow(on) {
     state.flow = !!on;
-    flowBtn.setAttribute('aria-pressed', String(state.flow));
     syncSparks();
     if (live) view.requestRender();
-  }
-  function syncShowNote() {
-    showNote.textContent = state.rich
-      ? 'Rich drawing is on: more rays, and points of light that ride the rays from z to f(z).'
-      : (state.field ? 'One ray from each point of a lattice: the whole map at a glance.' : '');
-    flowBtn.hidden = !state.rich;
   }
   function syncUrl() {
     try {
       const kind = state.path.kind;
       const tail = kind === state.fn.path.kind || kind === 'sketch' || kind === 'lab' ? '' : '-' + (kind === 'none' ? 'point' : kind === 'vline' ? 'line' : kind);
-      history.replaceState(history.state, '', href('volume-' + state.fn.id + tail));
+      let route = 'volume-' + state.fn.id + tail;
+      if (state.fn.id === 'custom') {                        // a typed formula travels in the address, when it fits a route
+        const code = encodeFormula(state.fn.src);
+        if (code && route.length + code.length < 100) route += '~' + code;
+      }
+      history.replaceState(history.state, '', href(route));
     } catch { /* a sandboxed history keeps its address */ }
   }
 
   // ---------------------------------------------------------------- controls wiring
-  paramIn.addEventListener('input', () => {
-    state.path.p = Number(paramIn.value);
-    syncParam();
-    rebuildPath();
-  });
-  tIn.addEventListener('input', () => { state.playing = false; state.t = Number(tIn.value); showTraveller(); syncClocks(); if (live) view.requestRender(); });
-  liftIn.addEventListener('input', () => { state.lifting = false; setLift(Number(liftIn.value)); syncClocks(); });
-  const fromInputs = () => {
-    const re = Number(reIn.value), im = Number(imIn.value);
-    if (Number.isFinite(re) && Number.isFinite(im)) moveProbe({ re, im }, true);
-  };
-  reIn.addEventListener('input', fromInputs);
-  imIn.addEventListener('input', fromInputs);
-  keysBtn.addEventListener('keydown', (e) => {
-    const step = e.shiftKey ? 0.01 : 0.1;
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!d) return;
-    e.preventDefault();
-    const r = (x) => Math.round(x * 1000) / 1000;
-    moveProbe({ re: r(state.probe.re + d[0] * step), im: r(state.probe.im + d[1] * step) });
+  tIn.addEventListener('input', () => { state.t = Number(tIn.value); showTraveller(); if (live) view.requestRender(); });
+  liftIn.addEventListener('input', () => {
+    if (state.repeat) setRepeat(false);
+    waves.fill(-1); byWave = false;
+    setLift(Number(liftIn.value));
+    if (stage) stage.setWaves(-1, -1, -1, state.lift > 0.001 ? state.lift : -1);
   });
 
-  // ---------------------------------------------------------------- pointer: drag the probe, tap to place it, sketch a path
+  // ---------------------------------------------------------------- pointer on the picture: tap to place z, sketch a path, move the flat drawing
   let drag = null, tap = null, sketchDirty = false;
+  const touches = new Map();
   if (live) {
     const canvas = view.canvas;
-    const local = (e) => { const r = viewHost.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const nearProbe = (p) => { const s = stage.screenOf(state.probe); return Math.hypot(s.x - p.x, s.y - p.y) <= (coarse ? 40 : 26); };
     const onDown = (e) => {
       if (e.target !== canvas || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const p = local(e);
@@ -613,49 +984,56 @@ export function mount(el, ctx) {
         const z = stage.pickZ(p.x, p.y, true);
         if (!z) return;
         drag = { kind: 'sketch', id: e.pointerId, pts: [z] };
-      } else if (nearProbe(p)) {
-        drag = { kind: 'probe', id: e.pointerId };
-        toneOn();
-      } else { tap = { x: p.x, y: p.y, t: performance.now(), id: e.pointerId }; return; }
-      view.controls.enabled = false;                         // this drag is ours: the camera stays still
-      cam.tween = null;
-      try { canvas.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
-      e.preventDefault();
+        view.controls.enabled = false;                       // this drag is ours: the camera stays still
+        cam.tween = null;
+        try { canvas.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
+        e.preventDefault();
+        return;
+      }
+      if (isFlat()) {                                        // one finger pans the drawing, two fingers pinch it
+        touches.set(e.pointerId, p);
+        try { canvas.setPointerCapture(e.pointerId); } catch { /* keep going */ }
+      }
+      tap = { x: p.x, y: p.y, t: performance.now(), id: e.pointerId };
     };
     const onMove = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const p = local(e);
-      const z = stage.pickZ(p.x, p.y, true);
-      if (!z) return;
-      if (drag.kind === 'probe') moveProbe(z);
-      else {
+      if (drag && e.pointerId === drag.id) {
+        const p = local(e), z = stage.pickZ(p.x, p.y, true);
+        if (!z) return;
         const last = drag.pts[drag.pts.length - 1];
         if (Math.hypot(z.re - last.re, z.im - last.im) > state.fn.R / 150) { drag.pts.push(z); sketchDirty = true; }
+        return;
       }
+      if (!isFlat() || !touches.has(e.pointerId)) return;
+      const p = local(e), before = touches.get(e.pointerId);
+      if (touches.size === 1) panBy(p.x - before.x, p.y - before.y);
+      else if (touches.size === 2) {
+        const other = [...touches.entries()].find(([id]) => id !== e.pointerId)[1];
+        const d0 = Math.hypot(before.x - other.x, before.y - other.y), d1 = Math.hypot(p.x - other.x, p.y - other.y);
+        if (d0 > 4 && d1 > 4) zoomBy(d0 / d1);
+        panBy((p.x - before.x) / 2, (p.y - before.y) / 2);
+      }
+      touches.set(e.pointerId, p);
     };
     const onUp = (e) => {
+      touches.delete(e.pointerId);
       if (drag && e.pointerId === drag.id) {
-        if (drag.kind === 'sketch') finishSketch(drag.pts);
-        else { cue('arrive'); if (!state.playing) toneOff(); }
+        finishSketch(drag.pts);
         drag = null;
-        view.controls.enabled = true;
+        view.controls.enabled = !isFlat();
         return;
       }
       if (tap && e.pointerId === tap.id && e.type === 'pointerup') {
         const p = local(e);
         if (Math.hypot(p.x - tap.x, p.y - tap.y) < 6 && performance.now() - tap.t < 400) {
           const z = stage.pickZ(p.x, p.y, false);
-          if (z) { moveProbe(z); cue('arrive'); }
+          if (z) { moveProbe(z); cue('arrive'); if (state.path.kind === 'none') pulse(true); }
         }
       }
       tap = null;
     };
-    // A finger that starts on the probe (or while sketching) must not scroll the page.
-    const onTouch = (e) => {
-      if (state.armed) { e.preventDefault(); return; }
-      const t = e.touches[0];
-      if (t && e.touches.length === 1 && nearProbe(local(t))) e.preventDefault();
-    };
+    // A finger that is sketching must not scroll the page.
+    const onTouch = (e) => { if (state.armed) e.preventDefault(); };
     viewHost.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -673,12 +1051,12 @@ export function mount(el, ctx) {
     const even = resampleArc(pts, dens().n);
     arm(false);
     if (even.length > 1) { state.sketch = even; state.t = 0; }
-    syncParam();
-    rebuildPath();
-    if (even.length > 1 && !reduced()) startTravel();
+    rebuildInput();
+    if (even.length > 1 && !reduced()) pulse();
   }
 
   // ---------------------------------------------------------------- the frame clock
+  let flowAsked = false;
   if (live) {
     view.onFrame((dt) => {
       if (disposed) return;
@@ -692,41 +1070,47 @@ export function mount(el, ctx) {
         cam.theta = mix(tw.from.theta, tw.to.theta); cam.phi = mix(tw.from.phi, tw.to.phi);
         cam.fov = Math.atan(1 / mix(1 / ta, 1 / tb)) * 360 / PI;
         cam.margin = mix(tw.from.margin, tw.to.margin); cam.zoom = mix(tw.from.zoom, tw.to.zoom);
-        if (tw.u >= 1) cam.tween = null;
+        cam.pan.copy(tw.pan).multiplyScalar(1 - e);
         applyCam();
+        if (tw.u >= 1) { cam.tween = null; stage.setLayout(tw.layout); densitySoon(); }
         dirty = true;
       }
-      if (state.playing && path) {
-        state.t += dt / TRAVEL_SECONDS;
-        if (state.t >= 1) { state.t = 1; showTraveller(); stopTravel(true); } else showTraveller();
-        tIn.value = String(state.t);
-        dirty = true;
+      if (inputDirty) { inputDirty = false; rebuildInput(); dirty = true; }
+      // the waves: every one runs its own clock; the slice (and its slider) follows the youngest wave that is still rising
+      if (state.repeat) { repeatClock += dt; if (repeatClock >= REPEAT_SECONDS) { repeatClock = 0; pulse(); } }
+      let flying = false, young = -1;
+      for (let i = 0; i < 3; i++) {
+        if (waves[i] < 0) continue;
+        const before = waves[i];
+        waves[i] += dt / WAVE_SECONDS;
+        if (before < 1 && waves[i] >= 1) cue('arrive');
+        if (waves[i] > 1.3) { waves[i] = -1; continue; }
+        flying = true;
+        if (waves[i] <= 1 && (young < 0 || waves[i] < young)) young = waves[i];
       }
-      if (state.lifting && path) {
-        const u = Math.min(1, lifeU + dt / LIFT_SECONDS);
-        lifeU = u;
-        setLift(ease(u));
+      if (flying || byWave) {
+        if (young >= 0) setLift(ease(young)); else setLift(0);
         liftIn.value = String(state.lift);
-        if (u >= 1) { lifeU = 0; stopLift(true); }
+        if (!flying) byWave = false;
+        stage.setWaves(waves[0], waves[1], waves[2], -1);
         dirty = true;
-      } else lifeU = state.lift > 0 && state.lift < 1 ? unease(state.lift) : 0;
+      }
       if (sketchDirty && drag && drag.kind === 'sketch') {
         sketchDirty = false;
         state.sketch = drag.pts.slice();
         path = pathFromCurves([state.sketch], 'sketch');
         images = imageOf(state.fn, path);
-        stage.setPath(path, images, { shade: state.shade, rays: dens().rays });
+        stage.setPath(path, images, { shade: state.shade === 'arg' ? 'arg' : 't', rays: dens().rays });
         dirty = true;
       }
       if (state.rich && state.flow && stage.hasSparks && (!reduced() || flowAsked)) { stage.tickSparks(dt); dirty = true; }
       if (dirty) view.requestRender();
+      stage.applyLayout();
       view.camera.updateMatrixWorld();
       stage.placeLabels();
+      placeHandles();
     });
   }
-  let lifeU = 0, flowAsked = false;
-  const unease = (s) => { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (ease(m) < s) lo = m; else hi = m; } return (lo + hi) / 2; };
-  flowBtn.addEventListener('click', () => { flowAsked = state.flow; });
 
   // ---------------------------------------------------------------- rich drawing
   let richSeq = 0;
@@ -736,15 +1120,14 @@ export function mount(el, ctx) {
     if (richActive() && live) {
       try { const s = await gpuSupport(); on = !!(s && (s.webgl2 || s.webgpu)); } catch { on = false; }
     }
-    if (disposed || seq !== richSeq || on === state.rich) { syncShowNote(); return; }
+    if (disposed || seq !== richSeq || on === state.rich) return;
     state.rich = on;
-    syncShowNote();
-    if (stage && state.field) stage.setField(dens().field);
-    rebuildPath();
+    rebuildInput();
   }
   cleanups.push(onRenderModeChange(() => { syncRich(); }));
 
   // ---------------------------------------------------------------- start
+  let started = false;
   let fn0 = want.fn && want.fn !== 'custom' ? vfuncById(want.fn) : null;
   if (!fn0 && want.fn === 'custom') {
     customInput.value = state.customSrc;
@@ -753,25 +1136,30 @@ export function mount(el, ctx) {
   }
   const flight = want.path === 'flight';
   setFn(fn0 || VFUNCS[0], { quiet: true, path: flight ? 'grid' : want.path });
-  syncShowNote();
+  started = true;
   goView('three', true);
   if (live) view.controls.saveState();
   syncRich();
-  if (!reduced() && path) { if (flight) startLift(); else startTravel(); }
+  if (live && !reduced()) pulse();
 
   const mv = (window.__mv = window.__mv || {});
-  mv.volume = { state, stage, view, get path() { return path; }, get images() { return images; }, get facts() { return facts; }, setFn, choosePath, moveProbe, goView };
+  mv.volume = {
+    state, stage, view, waves, get path() { return path; }, get images() { return images; }, get facts() { return facts; }, get samples() { return sampleCount; },
+    get handles() { return handles.map((hd) => ({ id: hd.def.id, x: hd.x, y: hd.y, shown: hd.shown })); },
+    setFn, chooseInput, choosePath: chooseInput, moveProbe, goView, pulse, setRepeat, setShade, zoomBy, panBy,
+  };
 
   return () => {
     if (disposed) return;
     disposed = true;
     toneOff();
+    closePop();
     for (const c of cleanups.splice(0)) { try { c(); } catch { /* keep unmounting */ } }
     if (stage) stage.dispose();
     view.dispose();
     removeStyle();
     if (mv.volume && mv.volume.view === view) delete mv.volume;
-    header.remove(); grid.remove(); links.remove();
-    el.classList.remove('vol-armed');
+    header.remove(); rows.remove(); customForm.remove(); customError.remove(); stageFig.remove(); under.remove(); links.remove();
+    el.classList.remove('vol-armed', 'vol-flat');
   };
 }
