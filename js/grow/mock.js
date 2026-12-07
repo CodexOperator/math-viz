@@ -52,10 +52,10 @@ function nodesFor(ctx, seed) {
     }));
   }
   const pool = POOLS.find((p) => p.re.test(label)) || DEFAULT_POOL;
-  const step = '';
-  return pick(pool.words, seed, want).map((w, i) => {
+  const fresh = pool.words.filter((w) => !String((ctx.node && ctx.node.title) || '').includes(w));
+  return pick(fresh.length ? fresh : pool.words, seed, want).map((w, i) => {
     const node = {
-      title: `${w} · ${parent}${step}`, kind: pool.kind, confidence: [0.7, 0.5, 0.35][i % 3], why: `Sample: one step from "${parent}" in the direction "${label}".`,
+      title: (ctx.path || []).length <= 1 ? w : `${w} · ${parent}`, kind: pool.kind, confidence: [0.7, 0.5, 0.35][i % 3], why: `Sample: one step from "${parent}" in the direction "${label}".`,
       summary: `Sample text, not a model's answer. A real model would explain here how "${w.toLowerCase()}" follows from "${parent}" when you go ${label || 'this way'}.`,
       sources: i === 0 ? [SAMPLE_SRC] : [],
     };
