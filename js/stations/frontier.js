@@ -487,7 +487,7 @@ export async function mount(el, ctx = {}) {
     pinned: (N) => !!state.follow && N.data.n.level <= 1 && pinnedIds.has(N.data.n.id),
     draggable: (N) => N.depth >= 1,
     reduced, inset, maxK: 40, storeKey: 'mv:frontier-places',
-    content: (N, box) => renderContent({ ...atlasContent(N.data.n, contentCtx), where: N.parent && N.parent.kids ? `${N.index + 1} of ${N.parent.kids.length}` : '' }, { ...contentEnv, mode: 'bubble', box }),
+    content: (N, box) => renderContent({ ...atlasContent(N.data.n, contentCtx), where: N.parent && N.parent.kids ? `${N.index + 1} of ${N.parent.kids.length}` : '' }, { ...contentEnv, mode: 'bubble', box, lazy: true }),
     onNav: (N) => { if (N) tapNode(N, true); else go({ field: null, area: null, sel: null, follow: null }); },
     onTap: (N) => tapNode(N),
     onEdge: (i) => { const e = links[i]; go({ field: byId.get(e.from).field, sel: e.from, follow: null }); },
