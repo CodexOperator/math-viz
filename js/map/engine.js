@@ -29,6 +29,12 @@
 //     pinned(N)                    true to keep N open whatever its size (the station has something open inside it)
 //     edgeLabel(indices), labelMax an element to show on a lit line (or bundle of lines), or null; labels are shown while
 //                                  at most labelMax lines are lit (default 3)
+//     content(N, { w, h })         what an expanded node holds: { el, destroy(), tokens: [{ from, el }], land() } (see
+//                                  ./content-view.js), built for the room the bubble has in px; none: it only grows
+//     onNav(N | null, how)         Escape, the arrows or a tap outside asked to open N instead (null: step all the way
+//                                  out; how = 'out' | 'next' | 'prev'). The station changes its selection and calls
+//                                  map.expand; without onNav the engine expands by itself.
+//     draggable(N)                 false to keep a node from being dragged
 //     reduced(), inset()           is reduced motion on; how much of the frame is covered ({ l, t, r, b } in px)
 //     onTap(N, ev), onEdge(i), onBundle(indices, a, b), onMiss(ev), onShown(depth), onView(view), tick(dt) -> busy
 //     storeKey                     localStorage key for dragged places; posKey() names the arrangement in use
@@ -42,8 +48,20 @@
 //                                           bright; sel = id of the picked node; ends = Set of ids; lit = Set of edge
 //                                           indices; edgeOn(i) = a line that is not lit but is not dimmed either
 //   map.setForce(depth | null)              force the units to be the nodes at that depth (null: follow the zoom)
-//   map.set3d(on) · map.is3d() · map.cam    the 3D projection; cam = { yaw, pitch, toYaw, toPitch }
-//   map.pose() / map.setPose(p)             the camera as { x, y, k, yaw, pitch } (x, y: map point at the frame's middle)
+//   map.set3d(on) · map.is3d() · map.cam    the 3D projection, a turntable: a sideways drag (or a two-finger sideways
+//                                           scroll) spins the map about its own normal whatever the tilt, an up-down
+//                                           drag only tilts it, between face-on and nearly edge-on; it never rolls.
+//                                           Let go while turning and it coasts a little. cam = { spin, pitch, toSpin,
+//                                           toPitch, v }; map.level() (or a double click on empty map) eases it face-on.
+//   map.pose() / map.setPose(p)             the camera as { x, y, k, yaw, pitch } (x, y: map point at the frame's
+//                                           middle; yaw is the spin)
+//   map.expand(N | null, { animate })       open N on the map itself: its circle grows into a rounded bubble that fills
+//                                           most of the free frame and holds spec.content(N); everything else shrinks
+//                                           and floats round it by relevance (its children and direct neighbours hug
+//                                           the rim, their neighbours further out, the rest small and faint at the
+//                                           edges), lines still ending on borders. Same solver as Loose. null steps out.
+//   map.expanded() -> N | null · map.nav('out' | 'next' | 'prev')   Escape and the arrow keys do the same
+//   map.field() · map.stirring()            the solver's state (checks read it); how many things are still moving
 //   map.relayout()                          the arrangement changed (layout swapped, frame resized): place things again
 //   map.refresh()                           nodes look different now (a lens changed): rebuild colours and faces
 //   map.tidy() · map.moved()                forget dragged places · has anything been dragged?

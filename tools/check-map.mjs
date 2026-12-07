@@ -1063,5 +1063,34 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   ok(isMapRoute('#t2/cif') === null && isMapRoute('#t2/algebraic') === null && isMapRoute('https://en.wikipedia.org/wiki/Map') === null && isMapRoute('') === null, 'a link to anything else is left alone');
 }
 
+// ---- one content model: every node of the Wider Map has something to show when it is opened
+{
+  const { atlasContent } = await import('../js/map/content.js');
+  const { loadAll } = await import('../js/data/atlas/index.js');
+  const atlas = await loadAll();
+  const byId = new Map(atlas.nodes.map((x) => [x.id, x]));
+  const kidsOf = new Map();
+  for (const x of atlas.nodes) if (x.parent) { if (!kidsOf.has(x.parent)) kidsOf.set(x.parent, []); kidsOf.get(x.parent).push(x); }
+  const outE = new Map(); const inE = new Map();
+  for (const e of atlas.edges) { if (!outE.has(e.from)) outE.set(e.from, []); outE.get(e.from).push(e); if (!inE.has(e.to)) inE.set(e.to, []); inE.get(e.to).push(e); }
+  const ctx = {
+    parentOf: (x) => (x.parent ? byId.get(x.parent) : null), fieldOf: (x) => byId.get(x.field) || null, statusOf: (x) => (x.level >= 2 && x.status ? { word: x.status, cls: `s-${x.status}`, note: '' } : null),
+    kindWord: (x) => x.kind || '', kids: (x) => kidsOf.get(x.id) || [], toneOf: () => '',
+    linksOf: (x) => [...(outE.get(x.id) || []).map((e) => ({ id: e.to, name: byId.get(e.to).name, verb: e.rel })), ...(inE.get(x.id) || []).map((e) => ({ id: e.from, name: byId.get(e.from).name, verb: e.rel, into: true, tex: byId.get(e.from).tex || '' }))],
+    sources: (x) => (x.sources || []).map((q) => ({ text: q.title, href: q.url })), course: () => [],
+  };
+  let bad = 0; let tokens = 0; let moves = 0; let brief = 0;
+  for (const x of atlas.nodes) {
+    const d = atlasContent(x, ctx);
+    const d0 = atlasContent(x, ctx, 0);
+    if (!d.title || d.id !== x.id || !['field', 'area', 'statement'].includes(d.kind)) bad++;
+    for (const c of d.crumbs) if (!byId.has(c.id)) bad++;
+    for (const b of d.blocks) for (const it of b.items) { if (b.type === 'moves') { moves++; if (!byId.has(it.go)) bad++; } else if (b.type === 'links' && !it.href) bad++; }
+    for (const t of d.tokens) { tokens++; if (!byId.has(t.from) || !(t.tex || t.text)) bad++; }
+    if (d0.blocks.length === 0 && d0.title === d.title) brief++;
+  }
+  ok(atlas.nodes.length > 100 && bad === 0 && moves > atlas.nodes.length && tokens > 50 && brief === atlas.nodes.length, `the content model describes every node of the Wider Map (${atlas.nodes.length} nodes, ${moves} moves that all lead to a node, ${tokens} travelling values that all come from one; at level 0 a name only)`);
+}
+
 if (fails.length) { console.error(`check-map: ${fails.length} of ${n} checks FAILED`); for (const f of fails) console.error(`  FAIL ${f}`); process.exit(1); }
 console.log(`check-map: ${n} of ${n} checks pass`);
