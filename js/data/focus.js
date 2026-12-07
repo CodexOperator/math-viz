@@ -17,7 +17,7 @@ const T1_PLACES = ['addresses', 'arithmetic', 'distance', 'staircase', 'powers',
 const T2_PLACES = ['sequences', 'series', 'disk', 'exp', 'log', 'tintegral', 'contour', 'ml', 'goursat', 'ftc', 'cif', 'liouville'];
 const T2_TOOLS = ['tricks', 'procedures', 'proofs', 'mindmap', 'bank', 'guide'];
 // The explore places: the same mathematics as moving pictures. Shown in every focus.
-const EXPLORE = ['algebra', 'volume', 'flow', 'frontier', 'xlab'];
+const EXPLORE = ['algebra', 'volume', 'flow', 'frontier', 'cosmos', 'grow', 'xlab'];
 
 // The colour key. `key` names a swatch the UI already knows how to draw (see index.html #colour-key):
 // cart, polar, input, output, ramp, arg-home, arg-ghost, seam, bad, threads.
