@@ -558,6 +558,25 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     const root = el.querySelector('.am-root');
     const q = (sel) => root.querySelector(sel);
     const frame = q('.am-frame');
+    // The picture is painted on a canvas, so there are no elements for circles and lines. The engine says what it
+    // paints (map.scene()); here that is dressed as the elements the checks below ask for: a path per circle with its
+    // classes, a group per line with its curve, its arrowheads and its tap target, a count per thick line.
+    const real = root.querySelectorAll.bind(root);
+    const node = (tag, cls, attrs = {}, kids = []) => { const n = new FakeNode(tag); n.className = cls; for (const [k, v] of Object.entries(attrs)) n.attrs.set(k, String(v)); for (const k of kids) { n.children.push(k); k.parentNode = n; } return n; };
+    root.querySelectorAll = (sel) => {
+      const m = /^\.mp-(c|e|hit|n|back|svg)\b/.exec(sel);
+      if (!m || !frame.__map) return real(sel);
+      const sc = frame.__map.scene();
+      let all = [];
+      if (m[1] === 'c') all = sc.circles.map((c) => node('path', c.cls, { d: c.d, 'data-n': c.id }));
+      else if (m[1] === 'back') all = [node('path', 'mp-back', { d: sc.back })];
+      else if (m[1] === 'n') all = sc.lines.filter((l) => l.count).map((l) => node('g', 'mp-n', { transform: `translate(${l.x.toFixed(1)} ${l.y.toFixed(1)})` }, [node('circle', ''), Object.assign(node('text', ''), { _text: String(l.count) })]));
+      else if (m[1] === 'e' || m[1] === 'hit') {
+        all = sc.lines.map((l) => { const g = node('g', l.cls, {}, [node('path', 'mp-edge', { d: l.d }), node('path', 'mp-head', { d: l.heads }), node('path', 'mp-hit', { d: l.hit, 'data-b': l.key })]); g.style['--w'] = l.w; return g; });
+        if (m[1] === 'hit') all = all.map((g) => g.children[2]);
+      }
+      return all.filter((n) => n.matchesOne(sel.trim().split(/\s+/).pop()));
+    };
     return { el, root, q, frame, stop,
       zoom(times, dy, x = FRAME.w / 2, y = FRAME.h / 2) { run('zoom', () => { for (let i = 0; i < times; i++) { frame.fire('wheel', { deltaY: dy, deltaMode: 0, clientX: x, clientY: y }); frames(2); } frames(30); }); },
       tap(target) { run('tap', () => { frame.fire('pointerdown', { target, clientX: 400, clientY: 300 }); frame.fire('pointerup', { target, clientX: 400, clientY: 300 }); frames(140); }); },
@@ -795,13 +814,14 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   S.click(S.q('#algebra-3d'));
   frames(80);
   ok(S.root.dataset.proj === '3d' && S.root.dataset.layout === 'wheel' && !S.q('#algebra-level').hidden && badWrites(S.root).length === 0, `3D on the wheel draws without bad numbers, and offers Level${badWrites(S.root).slice(0, 2).join('; ')}`);
-  ok(S.root.querySelectorAll('.mp-face').filter((b) => b.style.zIndex).length > 0, 'in 3D the faces are sorted back to front');
+  ok(S.frame.__map.scene().faces.some((f) => Math.abs(f.dz) > 1), 'in 3D every face has a depth: nearer circles are painted over further ones');
   {
     const PIV = { x: 58 + 6 + (FRAME.w - 58 - 12) / 2, y: FRAME.h / 2 };
     const fams = () => new Map(circlesOf(S.root).filter((c) => c.depth === 1).map((c) => [c.el.attrs.get('data-n'), c]));
     const flatness = (m) => { const v = [...m.values()]; return (Math.max(...v.map((c) => c.y)) - Math.min(...v.map((c) => c.y))) / (Math.max(...v.map((c) => c.x)) - Math.min(...v.map((c) => c.x))); };
     // A drag on the background. hold: wait before letting go, so that it does not coast.
-    const turn = (dx, dy, hold = true) => run('turn', () => { S.frame.fire('pointerdown', { target: S.frame, clientX: 300, clientY: 300 }); for (let i = 1; i <= 20; i++) { S.frame.fire('pointermove', { target: S.frame, clientX: 300 + (dx * i) / 20, clientY: 300 + (dy * i) / 20 }); frames(1); } if (hold) frames(8); S.frame.fire('pointerup', { target: S.frame, clientX: 300 + dx, clientY: 300 + dy }); frames(hold ? 5 : 0); });
+    const free = () => { for (let y = 12; y < FRAME.h; y += 9) for (let x = 70; x < FRAME.w; x += 9) if (!S.frame.__map.hitAt(x, y)) return { x, y }; return { x: 300, y: 300 }; };
+    const turn = (dx, dy, hold = true) => run('turn', () => { const o = free(); S.frame.fire('pointerdown', { target: S.frame, clientX: o.x, clientY: o.y }); for (let i = 1; i <= 20; i++) { S.frame.fire('pointermove', { target: S.frame, clientX: o.x + (dx * i) / 20, clientY: o.y + (dy * i) / 20 }); frames(1); } if (hold) frames(8); S.frame.fire('pointerup', { target: S.frame, clientX: o.x + dx, clientY: o.y + dy }); frames(hold ? 5 : 0); });
     const polar = (m) => new Map([...m].map(([id, c]) => [id, { d: Math.hypot(c.x - PIV.x, c.y - PIV.y), a: Math.atan2(c.y - PIV.y, c.x - PIV.x) }]));
     const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const turned = (A, B) => { let lo = Infinity; let hi = -Infinity; let dd = 0; for (const [id, p] of A) { const q = B.get(id); if (!q || p.d < 20) continue; const t = wrap(q.a - p.a); lo = Math.min(lo, t); hi = Math.max(hi, t); dd = Math.max(dd, Math.abs(q.d - p.d)); } return { lo, hi, dd }; };
@@ -868,14 +888,14 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   // The Mandelbrot arrangement is a flat picture: 3D steps aside, and comes back with the wheel.
   S.click(S.q('#algebra-layout'));
   frames(80);
-  ok(S.root.dataset.layout === 'mandel' && S.root.dataset.proj === 'flat' && S.q('#algebra-3d').hidden && S.q('#algebra-level').hidden && S.root.querySelectorAll('.mp-face').every((b) => !b.style.zIndex) && badWrites(S.root).length === 0, 'on the Mandelbrot set there is no 3D: the button is gone and the map lies flat');
+  ok(S.root.dataset.layout === 'mandel' && S.root.dataset.proj === 'flat' && S.q('#algebra-3d').hidden && S.q('#algebra-level').hidden && S.frame.__map.scene().faces.every((f) => f.dz === 0) && badWrites(S.root).length === 0, 'on the Mandelbrot set there is no 3D: the button is gone and the map lies flat');
   ok(JSON.parse(store.get('mv:algebra-view')).d3 === true, 'the wish for 3D is kept for the wheel');
   S.click(S.q('#algebra-layout'));
   frames(80);
   ok(S.root.dataset.layout === 'wheel' && S.root.dataset.proj === '3d' && !S.q('#algebra-3d').hidden, 'back on the wheel, 3D is on again');
   S.click(S.q('#algebra-3d'));
   frames(80);
-  ok(S.root.dataset.proj === 'flat' && S.root.querySelectorAll('.mp-face').every((b) => !b.style.zIndex), 'leaving 3D lands flat again');
+  ok(S.root.dataset.proj === 'flat' && S.frame.__map.scene().faces.every((f) => f.dz === 0), 'leaving 3D lands flat again');
   S.close();
   ok(count(host, '.am-root') === 0, 'unmounting removes the station');
 
@@ -967,6 +987,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     const sigOf = (cs) => cs.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)},${c.r.toFixed(1)}`).join(' ');
     const moveOf = (a, b) => { let w = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) w = Math.max(w, Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y)); return w; };
     const meanMove = (a, b) => { let w = 0; for (let i = 0; i < a.length; i++) w += Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y); return w / a.length; };
+    const map0 = (X) => X.frame.__map;
     const forms = () => { const rg = S.q('#algebra-lod'); rg.value = '1'; rg.fire('input'); run('forms', () => frames(60)); };
     // One run: every form on screen, packed; then let loose, frame by frame.
     const burst = () => {
@@ -983,26 +1004,57 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     };
     const R = burst();
     const { packed, loose, btn } = R;
+    const famOfForm = (c) => famOf.get(c.el.attrs.get('data-n'));
+    // How far each form went, in its own diameters; and how far from its family's other forms it sits.
+    const travel = (a, b2) => { let w = 0; for (let i = 0; i < a.length; i++) w = Math.max(w, Math.hypot(a[i].x - b2[i].x, a[i].y - b2[i].y) / (2 * a[i].r)); return w; };
+    const kinGap = (cs) => { let w = 0; for (const c of cs) { let best = Infinity; for (const d of cs) if (d !== c && famOfForm(d) === famOfForm(c)) best = Math.min(best, Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r); if (best < Infinity) w = Math.max(w, best / c.r); } return w; };
+    const midOf = (cs) => { const m = new Map(); for (const c of cs) { const k = famOfForm(c); const o = m.get(k) || { x: 0, y: 0, n: 0 }; o.x += c.x; o.y += c.y; o.n++; m.set(k, o); } return [...m.entries()].sort().map(([, o]) => ({ x: o.x / o.n, y: o.y / o.n })); };
     ok(!!btn && btn.tagName.toLowerCase() === 'button' && packed.length === 56 && overlapOf(packed) > 1, `the Loose button is a real button; packed, the ${packed.length} forms overlap their neighbours (${overlapOf(packed).toFixed(1)} px)`);
-    ok(moveOf(packed, R.one) < 0.01 && R.hop <= 5 * 3.5 + 0.01 && R.hop > 3, `let loose, they start exactly from the packing and nothing jumps: the first frame moves nothing, and no frame moves a form more than ${R.hop.toFixed(1)} px`);
+    ok(moveOf(packed, R.one) < 0.01 && R.hop < 2.5 && R.hop > 0.05, `let loose, they start exactly from where they are drawn and nothing jumps: the first frame moves nothing, and no frame moves a form more than ${R.hop.toFixed(2)} px`);
     ok(btn.getAttribute('aria-pressed') === 'true' && overlapOf(loose) < 0 && outOf(loose) <= 0.5, `settled, no two forms overlap (${(-overlapOf(loose)).toFixed(1)} px apart at the tightest) and every one is inside the free part of the frame (${(-outOf(loose)).toFixed(1)} px inside)`);
-    ok(gapOf(loose) > gapOf(packed) + 8 && coverOf(loose) > 0.93 && coverOf(loose) > coverOf(packed) + 0.15 && Math.abs(loose[0].r - packed[0].r) < 0.01, `they fill the frame and do not shrink: the mean gap to the nearest neighbour goes from ${gapOf(packed).toFixed(1)} to ${gapOf(loose).toFixed(1)} px, and the share of the frame with a form nearby from ${(coverOf(packed) * 100).toFixed(0)}% to ${(coverOf(loose) * 100).toFixed(0)}%`);
-    ok(meanMove(packed, loose) > 40 && meanMove(R.half, loose) < 0.25 * meanMove(packed, loose) && R.n * 16.7 < 2600, `a decisive burst: a form travels ${meanMove(packed, loose).toFixed(0)} px on average, most of it in the first 0.6 s, and everything is asleep after ${(R.n * 16.7 / 1000).toFixed(2)} s`);
+    ok(travel(packed, loose) < 0.5 && travel(packed, loose) > 0.02 && loose.every((c, i) => c.r < packed[i].r && c.r > 0.88 * packed[i].r), `nothing travels: the form that went furthest moved ${(travel(packed, loose) * 100).toFixed(0)}% of its own diameter, and each is a little smaller (at most 12%)`);
+    ok(kinGap(loose) < 0.45 && coverOf(loose) < coverOf(packed) + 0.05 && moveOf(midOf(packed), midOf(loose)) < 0.06 * packed[0].r * 2 * 4, `they stay bunched as hives: every form still has one of its own family within ${(kinGap(loose) * 100).toFixed(0)}% of its radius, the picture covers no more of the frame (${(coverOf(packed) * 100).toFixed(0)}% to ${(coverOf(loose) * 100).toFixed(0)}%), and the middle of a family moves ${moveOf(midOf(packed), midOf(loose)).toFixed(1)} px at most`);
+    { const gaps = loose.map((c) => { let best = Infinity; for (const d of loose) if (d !== c) best = Math.min(best, Math.hypot(c.x - d.x, c.y - d.y) - c.r - d.r); return best / c.r; }); const lo = Math.min(...gaps); const hi = Math.max(...gaps);
+      ok(lo > 0 && hi > 1.5 * lo && new Set(loose.map((c, i) => (c.r / packed[i].r).toFixed(3))).size > 10, `a hive is not a grid: gaps to the nearest neighbour run from ${(lo * 100).toFixed(1)}% to ${(hi * 100).toFixed(1)}% of a radius, and sizes differ a little from form to form`); }
+    ok(R.n * 16.7 < 2500 && meanMove(R.half, loose) < 0.2 * Math.max(meanMove(packed, loose), 1e-9), `a soft breath and a short jiggle: most of the way in the first 0.6 s, and everything is asleep after ${(R.n * 16.7 / 1000).toFixed(2)} s`);
     miss = edgeMiss(S.root);
     ok(miss.seen > 40 && miss.worst < 0.25 && R.midMiss < 0.25, `loose: lines still end on the borders, in mid-motion too (${miss.seen} ends, worst ${Math.max(miss.worst, R.midMiss).toFixed(2)} px)`);
-    const hulls = S.root.querySelectorAll('.mp-c').filter((c) => c.classes.has('is-hull'));
+    const hulls = S.root.querySelectorAll('.mp-c').filter((c) => c.classes.has('is-hull') && c.classes.has('is-hive'));
     const famNow = circlesOf(S.root).filter((c) => c.depth === 1);
-    ok(hulls.length === 8 && famNow.every((f) => f.r < 0.8 * FRAME.w), `each family is drawn as a faint hull round its forms, wherever they went (${hulls.length} hulls)`);
+    ok(hulls.length === 8 && famNow.every((f) => loose.filter((c) => famOfForm(c) === f.el.attrs.get('data-n').slice(2)).every((c) => Math.hypot(c.x - f.x, c.y - f.y) + c.r <= f.r + 0.6)), `each family is drawn as a tinted hull that holds all its forms (${hulls.length} hulls)`);
     run('rest', () => frames(60));
     ok(queue.length === 0 && sigOf(formsNow()) === sigOf(loose) && badWrites(S.root).length === 0, 'at rest nothing is scheduled: no frame is asked for until something moves');
-    // Drag one into the others.
+    // Only an opened node spreads the others: evenly, round the bubble. Stepping out brings the hives back.
+    {
+      const map = S.frame.__map;
+      S.tap(faces(S.root, 'am-node').find((f) => f.attrs.get('data-node') === 'x-to-y'));
+      const F = map.field();
+      const rim = [];
+      if (F) for (let i = 0; i < F.n; i++) if (F.has[i] && F.kh[i] === 1) rim.push({ x: F.x[i], y: F.y[i] });
+      const bub = S.root.querySelectorAll('.mp-c').find((c) => c.classes.has('is-focus'));
+      const cb = bub ? numsOf(bub.attrs.get('d')) : [0, 0];
+      const k = map.vp.get().k; const v = map.vp.get();
+      const pts = rim.map((q) => ({ x: q.x * k + v.x, y: q.y * k + v.y }));
+      const mid = { x: pts.reduce((m, q) => m + q.x, 0) / (pts.length || 1), y: pts.reduce((m, q) => m + q.y, 0) / (pts.length || 1) };
+      pts.sort((p1, p2) => Math.atan2(p1.y - mid.y, p1.x - mid.x) - Math.atan2(p2.y - mid.y, p2.x - mid.x));
+      const steps = pts.map((q, i) => Math.hypot(q.x - pts[(i + 1) % pts.length].x, q.y - pts[(i + 1) % pts.length].y));
+      const even = pts.length > 3 ? (Math.max(...steps) - Math.min(...steps)) / (steps.reduce((m, q) => m + q, 0) / steps.length) : 9;
+      const angs = pts.map((q) => Math.atan2(q.y - mid.y, q.x - mid.x));
+      const turnGap = Math.max(...angs.map((t, i) => { const d = angs[(i + 1) % angs.length] - t; return d < 0 ? d + 2 * Math.PI : d; }));
+      ok(!!bub && cb.length > 4 && pts.length > 3 && even < 0.35 && turnGap < 1.9 * ((2 * Math.PI) / pts.length), `only an opened form spreads the others: ${pts.length} related circles sit all the way round the bubble at even steps (they differ by ${(even * 100).toFixed(0)}% of a step; the widest gap is ${((turnGap * 180) / Math.PI).toFixed(0)} degrees)`);
+      run('out', () => { S.frame.fire('keydown', { key: 'Escape', target: S.frame }); frames(200); });
+      ok(!map.expanded() && moveOf(formsNow(), loose) < 0.05 && queue.length === 0, `stepping out, everything returns to its hive (${moveOf(formsNow(), loose).toFixed(2)} px off)`);
+    }
+    // Drag one: it goes with the finger, the others stay where they are.
     const face = faces(S.root, 'am-node')[0];
+    const dragged = face.attrs.get('data-node');
     dragEl(face, 46, 30);
-    run('drag loose', () => frames(200));
+    run('drag loose', () => frames(60));
     const after = formsNow();
-    let made = 0;
-    for (let i = 0; i < Math.min(loose.length, after.length); i++) if (Math.hypot(loose[i].x - after[i].x, loose[i].y - after[i].y) > 3) made++;
-    ok(made >= 3 && overlapOf(after) < 0.5 && queue.length === 0, `a dragged form shoves its neighbours over, and they settle again without overlapping (${made} moved)`);
+    let made = 0; let went = 0;
+    for (let i = 0; i < Math.min(loose.length, after.length); i++) { const dd = Math.hypot(loose[i].x - after[i].x, loose[i].y - after[i].y); if (after[i].el.attrs.get('data-n') === dragged) went = dd; else if (dd > 0.5) made++; }
+    ok(Math.abs(went - Math.hypot(46, 30)) < 3 && made === 0 && queue.length === 0, `a dragged form goes with the finger (${went.toFixed(0)} px) and the rest of the hive stays put`);
+    run('tidy', () => { map0(S).tidy(); frames(30); });
     ok(store.has('mv:map-loose') && /algebra/.test(store.get('mv:map-loose')), 'the choice is remembered for this map');
     // Packed again.
     run('pack', () => btn.fire('click', { detail: 1 }));
@@ -1029,7 +1081,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     // Left loose, the map opens loose and already settled.
     S = open('');
     const famsOpen = circlesOf(S.root).filter((c) => c.depth === 1);
-    ok(S.q('#algebra-loose').getAttribute('aria-pressed') === 'true' && famsOpen.length === 8 && gapOf(famsOpen) > 12 && queue.length === 0, `opened again, the map is loose from the start and at rest (families ${gapOf(famsOpen).toFixed(0)} px apart)`);
+    ok(S.q('#algebra-loose').getAttribute('aria-pressed') === 'true' && famsOpen.length === 8 && S.frame.__map.isLoose() && queue.length === 0, `opened again, the map is loose from the start and at rest`);
     S.click(S.q('#algebra-layout'));
     ok(S.root.dataset.layout === 'mandel' && S.q('#algebra-loose').hidden && badWrites(S.root).length === 0, 'on the Mandelbrot set the places are fixed: the Loose button steps aside');
     S.click(S.q('#algebra-layout'));

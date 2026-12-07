@@ -465,7 +465,7 @@ export function mount(el, ctx) {
       return 20;
     },
     // What an expanded circle holds (../map/content.js says what, ../map/content-view.js draws it).
-    content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box }),
+    content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box, lazy: true }),
     onNav: (N) => { if (N) activate(N); else { closeCard(false); clearSel(false); } },
     edgeLabel: (list) => {
       const d = h('div', { class: 'am-elabel' });

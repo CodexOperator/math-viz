@@ -278,3 +278,47 @@ export function spread(F, grid = 24) {
   }
   return { gap: m ? sum / m / F.unit : 0, cover: inside ? covered / inside : 0 };
 }
+
+// ---- Loose: a hive. No solver: every circle has a loose place a little way from its packed one, worked out from its
+// own numbers, so the same map always loosens the same way and nothing ever travels far.
+//   HIVE                          the numbers: how far each depth spreads, how much a circle shrinks, the timing
+//   breath(T, on, base)           the state of the whole map T seconds after Loose was pressed (on) or released:
+//       -> { L, J, busy }         L: how loose, 0 (packed) to 1; J: how strong the jiggle still is; busy: still moving.
+//                                 base is L at the moment of the press. L starts at base exactly: no first-frame jump.
+//   hive(depth, hz, L, J, T, overlap, out)   one circle: hz = three steady numbers in [0, 1) of its own.
+//       -> out { s, q, jx, jy }   its distance from the middle of its group is multiplied by s, its radius by q, and it
+//                                 sits (jx, jy) of its packed radius off that place. At rest (L = 1, J = 0) two
+//                                 neighbours of a packing whose circles overlap by `overlap` never touch: each stays
+//                                 within its share of the gap the spread and its own shrinking open up.
+export const HIVE = {
+  SPREAD: [0, 0.03, 0.05, 0.05, 0.04],      // by depth: how much further from the middle of its group
+  SHRINK: 0.05, VARY: 0.05,                 // every circle is this much smaller, and up to this much more (its own)
+  SHARE: 0.85,                              // how much of its gap a circle may wander into
+  RISE: 7,                                  // how briskly the breath comes (1/s)
+  JIG: 0.45, FADE: 3.2, HZ: 2.2, HZ_VARY: 1.6,      // the jiggle: its strength, its decay (1/s), its pitch
+  TIME: 1.7,                                // seconds until the hive sleeps
+};
+
+export function breath(T, on, base = 0) {
+  if (on) {
+    if (T >= HIVE.TIME) return { L: 1, J: 0, busy: false };
+    const w = HIVE.RISE * T;
+    return { L: base + (1 - base) * (1 - (1 + w) * Math.exp(-w)), J: HIVE.JIG * (1 - base) * Math.exp(-HIVE.FADE * T), busy: true };
+  }
+  const L = base * backFactor(T);
+  return { L, J: 0, busy: L > 0 };
+}
+
+export function hive(depth, hz, L, J, T, overlap = 0.06, out = {}) {
+  const sp = HIVE.SPREAD[Math.min(depth, HIVE.SPREAD.length - 1)];
+  const shrink = HIVE.SHRINK + HIVE.VARY * hz[0];
+  const room = Math.max(0, (1 - overlap) * (1 + sp) - (1 - shrink)) * HIVE.SHARE;
+  let a = L;
+  let turn = 2 * Math.PI * hz[1];
+  if (J > 0) { const ph = 2 * Math.PI * (HIVE.HZ + HIVE.HZ_VARY * hz[2]) * T; a += J * Math.sin(ph); turn += 1.6 * J * Math.sin(ph * 0.83); }
+  out.s = 1 + sp * L;
+  out.q = 1 - shrink * a;
+  out.jx = room * L * Math.cos(turn);
+  out.jy = room * L * Math.sin(turn);
+  return out;
+}
