@@ -90,7 +90,7 @@ window.__auditInspect = function inspect(isPhone) {
     if (n.disabled || n.closest('[disabled], [aria-disabled="true"]')) continue;
     const s = getComputedStyle(n);
     const fg0 = parse(s.color); const bg = bgOf(n);
-    if (!fg0 || !bg) continue;
+    if (!fg0 || !bg || fg0.a === 0) continue;       // transparent text is hidden on purpose (kept for screen readers)
     let op = 1; for (let p = n; p; p = p.parentElement) op *= Number(getComputedStyle(p).opacity);
     const fg = over({ ...fg0, a: fg0.a * op }, bg);
     const l1 = lum(fg), l2 = lum(bg); const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);

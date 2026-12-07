@@ -114,6 +114,7 @@ None of these was changed in this audit: each is a visible design change and the
 | desktop, dark | rich / WebGPU | 139 | 0 | 0 | 0 | 0 | 30, 2.4 s, 131 ms (`algebra-morph.geo-sum`) | 37 |
 | desktop, light | rich / WebGL2 (`?gpu=webgl2`) | 139 | 0 | 0 | 0 | 0 | 60, 5.6 s, 354 ms (`all/guide`) | 75 |
 | desktop, dark | standard, `?gpu=none` (no backend) | 139 | 0 | 0 | 0 | 0 | 70, 6.3 s, 434 ms (`all/guide`) | 95 |
+| desktop, system theme, **after all fixes** (`agent/audit`) | standard | 139 | 0 | 0 | 0 | 0 | 46, 3.7 s, 142 ms | 63 |
 
 Long tasks are main-thread blocks over 50 ms while a route mounts. The worst mounts are the Study Guide (`all/guide`, up to 354 ms in one block, 844 ms in all), the flow station on ζ (`rh/flow-zeta`, 651 ms in nine blocks), the staircase (267 ms) and the Mapping Lab (206 ms).
 
