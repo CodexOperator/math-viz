@@ -467,6 +467,7 @@ export function mount(el, ctx) {
     // What an expanded circle holds (../map/content.js says what, ../map/content-view.js draws it).
     content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box, lazy: true }),
     onNav: (N) => { if (N) activate(N); else { closeCard(false); clearSel(false); } },
+    onOpen: () => panelFlush(),
     edgeLabel: (list) => {
       const d = h('div', { class: 'am-elabel' });
       if (list.length === 1) mini(d, EDGES[list[0]].op); else d.textContent = `${list.length} operations`;
@@ -823,13 +824,21 @@ export function mount(el, ctx) {
     return state.morph && state.morph !== 'solve-linear' ? `morph.${state.morph}` : '';
   };
   const morphHome = (id) => { const m = getMorph(id); return m ? m.node : null; };
+  // The details below the map are a copy of what opens on the map. They are typeset after the circle has grown (the
+  // map says when), not in the frame of the tap: the growth starts at once.
+  let panelJob = null;
+  let panelTimer = 0;
+  const panelFlush = () => { clearTimeout(panelTimer); const job = panelJob; panelJob = null; if (job && !state.dead && state.sel === job.sel) { safe(job.fn); none.hidden = !!(state.card || !panel.hidden); } };
+  const panelLater = (fn) => { panelJob = { fn, sel: state.sel }; clearTimeout(panelTimer); panelTimer = setTimeout(panelFlush, 1500); };
+  const panelNowIfStill = () => { const F = map.field(); if (!(F && F.awake)) panelFlush(); };
   function selectNode(id, { fly = true, quiet = false } = {}) {
     const n = nodeById.get(id);
     if (!n) return;
     if (state.card && state.card.node !== id) closeCard(false);
     state.sel = { kind: 'node', id };
-    nodePanel(n);
+    panelLater(() => nodePanel(n));
     paint();
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${n.name}, in ${famById.get(n.family).name}.`; }
     setRoute(routeNow());
   }
@@ -838,8 +847,9 @@ export function mount(el, ctx) {
     if (!f) return;
     if (state.card) closeCard(false);
     state.sel = { kind: 'family', id };
-    familyPanel(f);
+    panelLater(() => familyPanel(f));
     paint();
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${f.name}: ${NODES.filter((n) => n.family === id).length} forms.`; }
     setRoute(routeNow());
   }

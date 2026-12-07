@@ -1,24 +1,21 @@
-// js/map/loose.js — soft bodies in the plane of the map: the solver behind Loose and behind the float of the other
-// circles round an expanded one. Pure maths, no DOM.
+// js/map/loose.js — the two motions of circles that leave their packed places. Pure maths, no DOM.
 //
-// A field is a set of circles in map units inside a convex boundary (the part of the map the frame shows). They never
-// start anywhere new: every body begins exactly where it is drawn. Two uses:
-//   loose   no body has a place to go to. They repel each other and the boundary like charges (softly, over a short
-//           range) and touch softly, so they burst apart from the packing, jiggle for about half a second and come to
-//           rest spread evenly over the whole boundary, like released balls of wool.
-//   float   every body has a target place and size (the expanded bubble in the middle, the ones related to it round
-//           its rim, the rest further out). A spring takes it there; soft contact keeps them from passing through each
-//           other; sizes ease to their targets.
-// The same start always gives the same rest: there is no Math.random here.
+// 1. The float round an expanded node: soft bodies in the plane of the map, inside a convex boundary (the part of the
+//    map the frame shows). Every body begins exactly where it is drawn and has a place and a size to go to (the bubble
+//    in the middle, the ones related to it round its rim, the rest further out). A spring takes it there; soft contact
+//    keeps bodies from passing through each other; sizes ease to their targets. The same start always gives the same
+//    rest: there is no Math.random here.
+// 2. Loose, a hive (at the end of this file): no solver at all. Every circle has a loose place a little way from its
+//    packed one, worked out from its own numbers.
 //
-//   createField({ bodies, planes, unit, px, area, charge })
+//   createField({ bodies, planes, unit, px })
 //       bodies: [{ x, y, r, tx?, ty?, tr?, kh?, fixed?, box?: { hw, hh, rr, thw, thh, trr } }]
-//               fixed: an obstacle that never moves. box: this body is a rounded box (the expanded bubble), easing
-//               from its circle to half-width thw, half-height thh, corner radius trr. At most one box.
+//               tx, ty, tr: where it goes and how big it gets; kh: how strongly. fixed: an obstacle that never moves.
+//               box: this body is a rounded box (the expanded bubble), easing from its circle to half-width thw,
+//               half-height thh, corner radius trr. At most one box.
 //       planes: [{ nx, ny, c }] the boundary as half-planes nx*x + ny*y >= c (inward unit normals)
 //       unit:   a typical radius, in map units (caps and gaps are measured in it)
 //       px:     one screen pixel in map units (rest is judged in pixels per second)
-//       area:   the area of the boundary (for the range of the charge); charge: true for loose
 //     -> F with F.x, F.y, F.r (where and how big each body is now), F.bx (the box: { i, hw, hh, rr } or null),
 //        F.awake, F.maxStep (the furthest any body moved in the last step), F.steps, F.time
 //   step(F) · advance(F, ms) -> awake · settle(F, max) -> steps      one fixed step of H seconds; as many steps as
@@ -26,8 +23,6 @@
 //   pin(F, i, x, y) / unpin(F)   body i is held by a finger: it goes there (no faster than the cap) and shoves the rest
 //   wake(F)                      something changed: move again
 //   worstOverlap(F)              the deepest overlap of two bodies, as a fraction of the smaller radius (<= 0: none)
-//   spread(F)                    { gap, cover }: the mean distance from a moving body's rim to its nearest neighbour's
-//                                rim, in units; the share of the boundary that lies within one range of some body
 //   outside(F)                   how far the worst moving body pokes out of the boundary, in units (<= 0: all inside)
 //   backFactor(t)                how much of its displacement a body still has t seconds after being sent home:
 //                                1 at first, easing to 0 (a critically damped spring: it never swings past)
@@ -39,11 +34,9 @@ export const LOOSE = {
   H: 1 / 240,        // seconds per step
   GAP: 0.1,          // bodies rest this many units apart at least
   KC: 2200,          // contact spring (1/s^2)
-  KQ: 230,           // charge: acceleration per range at zero gap (1/s^2)
   KH: 150,           // spring to a target place
   KW: 1400,          // wall spring
-  DAMP: 9.5,         // velocity decay (1/s): light enough for a short jiggle
-  DAMP_T: 15,        // the same for bodies that have places to go to: they arrive, with one soft overshoot
+  DAMP: 15,          // velocity decay (1/s): bodies arrive at their places with one soft overshoot
   THICK: 7,          // how fast the damping grows after the first 0.6 s (1/s)
   CAP: 0.25,         // the most a body moves in one step, in units ...
   CAPPX: 3.5,        // ... and in screen pixels (whichever is less)
@@ -52,23 +45,20 @@ export const LOOSE = {
   GROW: 9,           // how briskly a size eases to its target (1/s)
   MAXT: 2.4,         // seconds: a field that is still creeping by then is stopped where it is
   BACK: 11,          // how briskly a body goes home (1/s)
-  RANGE: 1.25,       // the reach of the charge, in mean spacings
 };
 
 export const backFactor = (t) => { const w = LOOSE.BACK * Math.max(0, t); return w > 9 ? 0 : (1 + w) * Math.exp(-w); };
 
-export function createField({ bodies, planes = [], unit = 1, px = 1, area = 0, charge = false }) {
+export function createField({ bodies, planes = [], unit = 1, px = 1 }) {
   const n = bodies.length;
   const A = () => new Float64Array(n);
-  const F = { n, planes, unit, px, charge: !!charge, x: A(), y: A(), r: A(), vx: A(), vy: A(), ax: A(), ay: A(), tx: A(), ty: A(), tr: A(), kh: A(), has: new Uint8Array(n), fixed: new Uint8Array(n),
-    bx: null, range: 0, awake: n > 0, calm: 0, acc: 0, pinI: -1, pinX: 0, pinY: 0, maxStep: 0, steps: 0, time: 0,
+  const F = { n, planes, unit, px, x: A(), y: A(), r: A(), vx: A(), vy: A(), ax: A(), ay: A(), tx: A(), ty: A(), tr: A(), kh: A(), has: new Uint8Array(n), fixed: new Uint8Array(n),
+    bx: null, awake: n > 0, calm: 0, acc: 0, pinI: -1, pinX: 0, pinY: 0, maxStep: 0, steps: 0, time: 0,
     cx: new Int32Array(n), cy: new Int32Array(n), next: new Int32Array(n), head: null, mask: 0 };
   let size = 16;
   while (size < 2 * n) size *= 2;
   F.head = new Int32Array(size);
   F.mask = size - 1;
-  let disc = 0;
-  let moving = 0;
   for (let i = 0; i < n; i++) {
     const b = bodies[i];
     F.x[i] = b.x; F.y[i] = b.y; F.r[i] = b.r;
@@ -76,10 +66,7 @@ export function createField({ bodies, planes = [], unit = 1, px = 1, area = 0, c
     F.fixed[i] = b.fixed ? 1 : 0;
     if (b.tx != null) { F.has[i] = 1; F.tx[i] = b.tx; F.ty[i] = b.ty; F.kh[i] = b.kh == null ? 1 : b.kh; }
     if (b.box && !F.bx) F.bx = { i, hw: b.box.hw, hh: b.box.hh, rr: b.box.rr, thw: b.box.thw, thh: b.box.thh, trr: b.box.trr };
-    if (!b.fixed) { disc += Math.PI * b.r * b.r; moving++; }
   }
-  // The charge reaches a little past the spacing the bodies would have if they shared the free room evenly.
-  if (F.charge && moving) F.range = LOOSE.RANGE * Math.sqrt(Math.max(area - disc, 0.12 * area, unit * unit) / moving);
   return F;
 }
 
@@ -134,7 +121,6 @@ export function step(F) {
   const u = F.unit;
   const cap = Math.min(LOOSE.CAP * u, LOOSE.CAPPX * F.px);
   const rest = LOOSE.GAP * u;
-  const R = F.range;
   F.steps++;
   F.time += h;
   // Sizes ease to their targets.
@@ -154,10 +140,7 @@ export function step(F) {
     if (B && i === B.i) continue;
     for (const p of F.planes) {
       const gap = p.nx * x[i] + p.ny * y[i] - p.c - r[i];
-      let f = 0;
-      if (gap < 0) f = -LOOSE.KW * gap;
-      if (R > 0 && gap < R / 2) { const s = 1 - Math.max(gap, 0) / (R / 2); f += LOOSE.KQ * R * s * s; }
-      if (f) { ax[i] += f * p.nx; ay[i] += f * p.ny; }
+      if (gap < 0) { const f = -LOOSE.KW * gap; ax[i] += f * p.nx; ay[i] += f * p.ny; }
     }
     if (B) {
       const o = boxDist(B, x[B.i], y[B.i], x[i], y[i], tmp);
@@ -165,17 +148,14 @@ export function step(F) {
       if (over > 0) { const f = LOOSE.KC * over; ax[i] += f * o.nx; ay[i] += f * o.ny; }
     }
   }
-  pairs(F, Math.max(rest, R), (i, j, ex, ey, d, gap) => {
+  pairs(F, rest, (i, j, ex, ey, d, gap) => {
     if (d < 1e-12) { const a = 2.399963229728653 * (i + 1); ex = Math.cos(a); ey = Math.sin(a); d = 1; }      // dead centre: a fixed direction
-    let f = 0;
-    if (gap < rest) f = LOOSE.KC * (rest - gap);
-    if (R > 0 && gap < R) { const s = 1 - Math.max(gap, 0) / R; f += LOOSE.KQ * R * s * s; }
-    f /= d;
+    const f = (LOOSE.KC * (rest - gap)) / d;
     ax[i] -= f * ex; ay[i] -= f * ey;
     ax[j] += f * ex; ay[j] += f * ey;
   });
   // Lively at first; then the damping thickens, so the slow shuffling at the end dies down instead of dragging on.
-  const keep = Math.exp(-(F.charge ? LOOSE.DAMP : LOOSE.DAMP_T) * (1 + LOOSE.THICK * Math.max(0, F.time - 0.6)) * h);
+  const keep = Math.exp(-LOOSE.DAMP * (1 + LOOSE.THICK * Math.max(0, F.time - 0.6)) * h);
   let far = 0;
   let fast = 0;
   for (let i = 0; i < n; i++) {
@@ -199,7 +179,7 @@ export function step(F) {
     if (i !== F.pinI && s > fast) fast = s;
   }
   F.maxStep = far;
-  const slow = (F.charge ? 1 : 2.4) * LOOSE.SLEEP * F.px * h;
+  const slow = 2.4 * LOOSE.SLEEP * F.px * h;
   if (F.time >= LOOSE.MAXT && F.pinI < 0) { stop(F); return; }
   if (!growing && fast < slow && far < Math.max(slow, 1e-9)) { if (++F.calm >= LOOSE.CALM) stop(F); } else F.calm = 0;
 }
@@ -244,39 +224,6 @@ export function outside(F) {
   let worst = -Infinity;
   for (let i = 0; i < F.n; i++) { if (F.fixed[i]) continue; for (const p of F.planes) worst = Math.max(worst, -(p.nx * F.x[i] + p.ny * F.y[i] - p.c - F.r[i])); }
   return worst / F.unit;
-}
-
-export function spread(F, grid = 24) {
-  let sum = 0; let m = 0;
-  for (let i = 0; i < F.n; i++) {
-    if (F.fixed[i]) continue;
-    let best = Infinity;
-    for (let j = 0; j < F.n; j++) if (j !== i) best = Math.min(best, Math.hypot(F.x[i] - F.x[j], F.y[i] - F.y[j]) - F.r[i] - F.r[j]);
-    if (best < Infinity) { sum += best; m++; }
-  }
-  // Coverage: sample the box round the bodies and the boundary; a sample inside the boundary counts as covered when
-  // some body's rim is within one spacing of it.
-  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
-  for (let i = 0; i < F.n; i++) { x0 = Math.min(x0, F.x[i] - F.r[i]); x1 = Math.max(x1, F.x[i] + F.r[i]); y0 = Math.min(y0, F.y[i] - F.r[i]); y1 = Math.max(y1, F.y[i] + F.r[i]); }
-  const pad = Math.max(x1 - x0, y1 - y0);
-  x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
-  let disc = 0; let moving = 0;
-  for (let i = 0; i < F.n; i++) if (!F.fixed[i]) { disc += Math.PI * F.r[i] * F.r[i]; moving++; }
-  let inside = 0; let covered = 0; let cellArea = 0;
-  const pts = [];
-  for (let a = 0; a < grid * 4; a++) for (let b = 0; b < grid * 4; b++) {
-    const px = x0 + ((a + 0.5) / (grid * 4)) * (x1 - x0); const py = y0 + ((b + 0.5) / (grid * 4)) * (y1 - y0);
-    let ok = F.planes.length > 0;
-    for (const p of F.planes) if (p.nx * px + p.ny * py < p.c) { ok = false; break; }
-    if (ok) pts.push(px, py);
-  }
-  cellArea = ((x1 - x0) * (y1 - y0)) / (grid * grid * 16);
-  inside = pts.length / 2;
-  const reach = 0.6 * Math.sqrt(Math.max(inside * cellArea - disc, 0) / Math.max(1, moving));
-  for (let k = 0; k < pts.length; k += 2) {
-    for (let i = 0; i < F.n; i++) if (Math.hypot(pts[k] - F.x[i], pts[k + 1] - F.y[i]) - F.r[i] <= reach) { covered++; break; }
-  }
-  return { gap: m ? sum / m / F.unit : 0, cover: inside ? covered / inside : 0 };
 }
 
 // ---- Loose: a hive. No solver: every circle has a loose place a little way from its packed one, worked out from its

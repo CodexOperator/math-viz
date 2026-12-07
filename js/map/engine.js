@@ -36,6 +36,7 @@
 //     onNav(N | null, how)         Escape, the arrows or a tap outside asked to open N instead (null: step all the way
 //                                  out; how = 'out' | 'next' | 'prev'). The station changes its selection and calls
 //                                  map.expand; without onNav the engine expands by itself.
+//     onOpen(N)                    the expanded node has finished growing (work that can wait until then goes here)
 //     draggable(N)                 false to keep a node from being dragged
 //     reduced(), inset()           is reduced motion on; how much of the frame is covered ({ l, t, r, b } in px)
 //     onTap(N, ev), onEdge(i), onBundle(indices, a, b), onMiss(ev), onShown(depth), onView(view), tick(dt) -> busy
@@ -66,6 +67,9 @@
 //   map.field() · map.stirring()            the solver's state (checks read it); how many things are still moving
 //   map.relayout()                          the arrangement changed (layout swapped, frame resized): place things again
 //   map.refresh()                           nodes look different now (a lens changed): rebuild colours and faces
+//   map.touch(id)                           the station changed one face's element: the canvas reads it again
+//   map.scene() · map.hitAt(x, y)           what is painted right now, as plain data; what is under a point of the
+//                                           frame ({ N } | { N, pill } | { B } | null)
 //   map.tidy() · map.moved()                forget dragged places · has anything been dragged?
 //   map.units() -> [{ N, shape }]           what is drawn as a unit right now (for a station's own overlays)
 //   map.bundles() -> [{ a, b, n, edges }]   the lines as drawn right now
@@ -278,7 +282,6 @@ export function createMap(spec) {
   let focus = null;
   const area = () => { const i = insetOf(); return { x0: i.l + 6, y0: i.t + 6, x1: Math.max(i.l + 80, st.fw - i.r - 6), y1: Math.max(i.t + 80, st.fh - i.b - 6) }; };
   const rectPlanes = (x0, y0, x1, y1) => [{ nx: 1, ny: 0, c: x0 }, { nx: -1, ny: 0, c: -x1 }, { nx: 0, ny: 1, c: y0 }, { nx: 0, ny: -1, c: -y1 }];
-  const discPlanes = (cx, cy, r, n = 16) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; const nx = -Math.cos(a); const ny = -Math.sin(a); return { nx, ny, c: nx * cx + ny * cy - r }; });
   // A body at rest: its distance from its own place, so that it follows its parent from now on.
   function freeze(N) {
     const b = N.fb;
@@ -388,6 +391,7 @@ export function createMap(spec) {
     if (N.cGo) return;
     N.cGo = true;
     if (N.cMade && typeof N.cMade.start === 'function') { try { N.cMade.start(); } catch { /* the content stays as it is */ } }
+    if (spec.onOpen) spec.onOpen(N);
     if (N === focus) idle(() => { if (focus === N) { warmUp(beside(N, 1)); warmUp(beside(N, -1)); } });
   }
   function install(F, nodes, still) {
@@ -492,7 +496,7 @@ export function createMap(spec) {
     // What was floating round the last expanded node and is no part of this picture goes home.
     const keep = new Set(nodes);
     const gone = fld.nodes.filter((X) => !keep.has(X) && (X.fb || X.fd));
-    install(createField({ bodies, planes, unit: r1 / k, px: 1 / k, charge: false }), nodes, still);
+    install(createField({ bodies, planes, unit: r1 / k, px: 1 / k }), nodes, still);
     if (gone.length) sendHome(gone, still);
     if (spec.content) {
       dropContent(N);
@@ -520,6 +524,7 @@ export function createMap(spec) {
     N = N && N.parent ? N : null;
     if (N === focus) return;
     const still = !animate || reduced();
+    const tf0 = performance.now();
     if (!still) for (const X of boxes) if (X.cEl) X.cEl.style.willChange = 'transform, opacity';
     if (focus && focus.cEl && !still) focus.cEl.style.willChange = 'transform, opacity';
     focus = N;
@@ -530,6 +535,7 @@ export function createMap(spec) {
       sendHome(fld.nodes.concat([...boxes]), still);
       fld.F = null; fld.nodes = []; fld.at = new Map();
     }
+    PROF.focus = performance.now() - tf0;
     if (!st.raf) st.last = 0;
     invalidate();
   }
@@ -992,7 +998,8 @@ export function createMap(spec) {
     // size. Small text is only ever drawn at a few fixed sizes (the atlas's steps): a new size every frame of a zoom
     // would have the browser cut every glyph again. While the picture moves a face keeps the copy it has, stretched;
     // only a few that have none, or one far too coarse, are drawn anew per frame. At rest all are made sharp.
-    let redo = st.moving ? 6 : 1e9;
+    let redo = st.moving ? 6 : 90;
+    let more = false;
     const dpr = g.dpr;
     for (const N of units) {
       shape(N);
@@ -1008,7 +1015,7 @@ export function createMap(spec) {
       if (Math.max(F.x1 - F.x0, F.y1 - F.y0) * dk <= 360) {
         spot = F.spot && F.spot.stamp === g.atlas.stamp ? F.spot : null;
         const off = !spot || (st.moving ? spot.s < dk * 0.45 || spot.s > dk * 5 : spot.s < dk * 0.99 || spot.s > dk * 1.5);
-        if (off && redo > 0) { redo--; spot = g.atlas.get(F, bucket(dk)) || spot; }
+        if (off && redo > 0) { redo--; spot = g.atlas.get(F, bucket(dk)) || spot; } else if (off) more = true;
         if (spot) g.atlas.blit(ctx, spot, F, N.sx, N.sy, k);
       } else { ctx.save(); ctx.translate(N.sx, N.sy); ctx.scale(k, k); drawMarks(ctx, F); ctx.restore(); g.touch(); }
     }
@@ -1018,6 +1025,7 @@ export function createMap(spec) {
     for (const N of dBox) shape(N);
     const fN = st.focusN;
     if (fN && st.ring && fN.shown && fN.faceOn) g.ring(fN.sx, fN.sy, fN.rho);
+    return more && !st.moving;      // at rest, with faces still to sharpen: one more frame
   }
   // Lit dashed lines flow: while there are any, the picture is painted again each frame (nothing is worked out again).
   let flowRaf = 0;
@@ -1026,8 +1034,18 @@ export function createMap(spec) {
   // What is under a point of the frame: { N, pill?, box? } or { B } or null. The same order the picture is painted in,
   // from the top down.
   function curveNear(q, x, y) {
+    // The curve as twelve chords: the distance to the nearest of them.
     let best = Infinity;
-    for (let i = 0; i <= 14; i++) { const t = i / 14; const u = 1 - t; const d = Math.hypot(u * u * q.p.x + 2 * u * t * q.k.x + t * t * q.q.x - x, u * u * q.p.y + 2 * u * t * q.k.y + t * t * q.q.y - y); if (d < best) best = d; }
+    let ax = q.p.x; let ay = q.p.y;
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12; const u = 1 - t;
+      const bx = u * u * q.p.x + 2 * u * t * q.k.x + t * t * q.q.x; const by = u * u * q.p.y + 2 * u * t * q.k.y + t * t * q.q.y;
+      const ex = bx - ax; const ey = by - ay;
+      const f = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1);
+      const d = Math.hypot(ax + f * ex - x, ay + f * ey - y);
+      if (d < best) best = d;
+      ax = bx; ay = by;
+    }
     return best;
   }
   function hitAt(x, y) {
@@ -1141,7 +1159,7 @@ export function createMap(spec) {
     st.fromView = false;
     if (pend.length && !pendAsked) { pendAsked = true; idle(readFaces); }
     const pf3 = performance.now();
-    paintAll(now);
+    if (paintAll(now)) busy = true;
     const pf4 = performance.now();
     PROF.n++; PROF.visit += pf1 - pf0; PROF.lines += pf2 - pf1; PROF.mid += pf3 - pf2; PROF.paint += pf4 - pf3; PROF.max = Math.max(PROF.max, pf4 - pf0);
     if (busy) invalidate();
@@ -1198,6 +1216,8 @@ export function createMap(spec) {
       const hit = pick(target, ev);
       const N = hit && !hit.box ? hit.N : null;
       const can = N && N.parent && (N.o < 0.5 || !!hit.pill) && (!spec.draggable || spec.draggable(N));
+      // A press on a circle: its content is built now, while the finger is still down, so the tap opens it at once.
+      if (N && N.parent && N.o < 0.5 && N !== focus && paint) setTimeout(() => warmUp(N), 0);
       if (can) {
         const start = N.off ? { ...N.off } : { dx: 0, dy: 0 };
         const sx = N.sx;
@@ -1270,7 +1290,7 @@ export function createMap(spec) {
     onTap(target, ev) {
       if (target instanceof Element && target.closest('.mp-content')) return;
       const hit = pick(target, ev);
-      if (hit && hit.N) { if (hit.N !== focus && spec.onTap) spec.onTap(hit.N, ev); return; }
+      if (hit && hit.N) { const t0 = performance.now(); if (hit.N !== focus && spec.onTap) spec.onTap(hit.N, ev); PROF.tap = performance.now() - t0; return; }
       if (hit && hit.B) {
         const B = hit.B;
         const list = [...B.fwd, ...B.back];
@@ -1419,6 +1439,8 @@ export function createMap(spec) {
     },
     resize() { size(); dropWarm(); vp.setContent(2 * R0, 2 * R0); if (focus) buildFocus(true); invalidate(); },
     // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.
+    // One node's face changed in the page (a picture arrived, a badge was set): read it again.
+    touch(id) { const N = byId.get(id); if (N && N.fl) { N.fl = null; invalidate(); } },
     refresh() {
       for (const N of byId.values()) {
         if (N.face) { N.face.remove(); N.face = null; N.faceOn = false; N.fcls = ''; N.ft = ''; N.fop = ''; N.fhard = null; }
