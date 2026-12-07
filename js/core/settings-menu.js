@@ -152,6 +152,15 @@ export function mountSettingsMenu() {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     if (open) cue('open', { gain: 0.6 }); else if (restoreFocus) toggle.focus();
+    // The note names the backend. A backend can fail during the visit (a shader that will not build, a device that
+    // keeps dying: js/gpu/device.js failBackend), so ask again each time the popover opens.
+    if (open && support) {
+      import('../gpu/device.js').then((d) => d.getBackend()).then((kind) => {
+        if (!support || (kind === 'webgpu') === support.webgpu) return;
+        support = { webgpu: kind === 'webgpu', webgl2: kind === 'webgl2' || support.webgl2 };
+        syncRich();
+      }).catch(() => { /* the note keeps what the probe said */ });
+    }
   };
   listen(toggle, 'click', () => setOpen(!isOpen()));
   listen(document, 'keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false, { restoreFocus: wrap.contains(document.activeElement) }); });
