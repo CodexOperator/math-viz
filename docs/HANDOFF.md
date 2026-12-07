@@ -1,4 +1,4 @@
-# Handoff: through loop 3 (written 2026-12-07)
+# Handoff: through loop 4 (written 2026-12-07)
 
 Read this first if you are a new session picking up this work.
 
@@ -32,10 +32,21 @@ Read this first if you are a new session picking up this work.
 - **Launch research**: `docs/business/launch-decisions.md` (pricing, credits and gifting law, children, entity and privacy, Stripe), with the list for a lawyer and an accountant. Several statutes were read through summaries only.
 - **Owner decisions on record**: no subscriptions ever; no pyramid shapes; the owner's own Anthropic key never serves other users; gifting on at launch; show every round in the owner's Chrome.
 
+## Loop 4 (2026-12-07), on `main`
+
+- **Cloudflare deploys again.** Cloudflare Pages reads `wrangler.jsonc` and `functions/` on every push and failed the whole deploy on the placeholder D1 id, so pages.dev was stuck on an October upload. The config is now `wrangler.example.jsonc` and `_routes.json` routes nothing to the functions. Switching the account service on: top of `docs/platform/SETUP.md`. Cloudflare serves `main` unstamped (no `b/<commit>/` folders) unless its build command runs `tools/stamp-build.mjs`.
+- **A picked node opens inside itself** on every engine map (`map.expand(N)` in `js/map/engine.js`): it grows into a bubble holding its content (statement, steps, players, hop arrows), neighbours hug the rim by relevance, the rest go small. Escape, a tap outside, breadcrumbs and arrows navigate. No pop-up cards or side panels remain; a plain copy of the details sits below the map. Owner rule: nothing over or beside the map except the node itself and small controls.
+- **One content model** (`js/map/content.js`, renderer `js/map/content-view.js`): what a node shows at each depth. The mind map's Circles and Inside the Map (`js/cosmos/*`) do not use it yet; the map agent's notes on adopting it are in the loop-4 commit messages.
+- **Loose** is now a burst: circles repel and spread across the visible frame (no shrinking), settle in about 1.5 s. **3D is a turntable**: sideways spins about the map's own normal, up and down tilts, Level or double-click faces it on. 3D is hidden in the Mandelbrot arrangement. Values travel in along lines as small tokens when a node opens.
+- **Still slow:** the Parts level in 3D and in Loose (16 to 23 fps): about 510 SVG circles, 193 HTML faces, 100 lines. The fix is drawing circles and lines on a canvas.
+- **Parity gaps:** no Tour on the Wider Map; no Graph lens or Tour on the mind map's Circles. The single slider that morphs between maps is not built; the engine treats maps as node sets so it can be.
+- **Two Planes hosts the fluid** (`js/volume/fluid.js`, shared `js/field/{loop,drift,icons}.js`): a Fluid chip paints the z-plane, "Draw a path" brings the contour builder and the running integral, one pulse with two modes that always starts clean. Routes `volume-<fn>-draw` and a trailing `-fluid`. Integral readouts match the fluid page on six test contours. The fluid page stays until Two Planes has its GPU particles, Flow and Newton fields, zeta, the f'(z) pulse and keyboard drawing. The Lab tank is not joined (its pulse now starts from flat water).
+
 ## Next
 
 - First real run of the account service: fill the Doppler project, deploy to Cloudflare with Stripe in test mode, one live Bedrock call. An hour with a payments lawyer before gifting takes real money.
-- Owner to look at Loose by eye and say whether it wants more burst; owner to paste a workspace-scoped key into Grow a Map.
+- Owner to paste a workspace-scoped key into Grow a Map. Canvas drawing for map circles and lines (Parts level speed). Tour on the Wider Map; lens and Tour on Circles; Circles and Inside the Map onto `js/map/content.js`; then the one slider across maps.
+- Finish the fluid join (GPU floor, the extra fields, zeta), then make the fluid page a shell over Two Planes; join the tank.
 - Split `js/data/guide.js`; `prose()` subscripts; mark the fixed audit findings in `docs/architecture/`.
 - One world space for the three maps; graph lens on the other maps; canvas drawing for the Wider Map's lines.
 - Join flow and Two Planes; probes and haptics outside the Lab; real hardware checks (sound by ear, phones, Safari, GitHub Pages serving of the build folders).

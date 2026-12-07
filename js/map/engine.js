@@ -1233,6 +1233,13 @@ export function createMap(spec) {
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
   };
   frame.addEventListener('keydown', onKey);
+  // The same keys when the keyboard is not inside the map (focus on the page after a tap), unless another control has them.
+  const onDocKey = (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (t && (frame.contains(t) || t.closest('input, textarea, select, button, a, [role="slider"], [role="dialog"], .mo, .mom'))) return;
+    onKey(e);
+  };
+  document.addEventListener('keydown', onDocKey);
   function size() { st.fw = frame.clientWidth || 1; st.fh = frame.clientHeight || 1; }
   size();
   loadPlaces();
@@ -1298,7 +1305,7 @@ export function createMap(spec) {
     destroy() {
       st.dead = true;
       clearTimeout(restTimer); clearTimeout(hitTimer); clearTimeout(fld.timer);
-      frame.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onDocKey); frame.removeEventListener('keydown', onKey);
       frame.removeEventListener('dblclick', onDbl);
       for (const N of byId.values()) if (N.cEl) dropContent(N);
       if (st.raf) cancelAnimationFrame(st.raf);
