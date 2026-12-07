@@ -21,7 +21,10 @@
 //     tone(N), cls(N)              inline style (custom properties such as --tone) for the node's circle, face and pill;
 //                                  extra class names for its circle (a status, say)
 //     arrange(N, n)                optional: how N's n children sit, as { pts: [{ x, y, r? }], R } (see pack.js), or null
-//                                  for the hexagonal packing
+//                                  for the hexagonal packing. It may add d3: { pts: [{ x, y, z, r? }], R }, their places
+//                                  in the 3D projection (layers stacked over one another, say); else the same places
+//     edgeFloor                    optional: a depth, or a function that gives one. A line that is not lit never ends on anything finer than a node
+//                                  of this depth, even when finer nodes are drawn (many items, few lines)
 //     layout                       optional: another arrangement altogether: { circle(N) -> { x, y, r, z }, reach,
 //                                  outline(N, P, c, w, h) -> path | '', backdrop(P, w, h) -> path }. reach is how far
 //                                  outside a node's own circle its children may sit, in radii.
@@ -67,6 +70,14 @@
 //   map.expanded() -> N | null · map.nav('out' | 'next' | 'prev')   Escape and the arrow keys do the same
 //   map.field() · map.stirring()            the solver's state (checks read it); how many things are still moving
 //   map.relayout()                          the arrangement changed (layout swapped, frame resized): place things again
+//   map.reproject({ animate, dur, done })   the tree itself changed: spec.kids now answers differently (the same items
+//                                           sorted into other groups, some gone, some new). The tree is built again;
+//                                           every node whose id was on show before travels from where it was drawn to
+//                                           its new place (one that was hidden inside a closed group starts from that
+//                                           group). Faces are kept by id. Whatever was expanded is closed first.
+//                                           Reduced motion, or animate: false: at once. done() is called on arrival.
+//   map.projecting()                        is such a journey under way
+//   map.forget()                            content built ahead of a click is thrown away (what a node holds changed)
 //   map.refresh()                           nodes look different now (a lens changed): rebuild colours and faces
 //   map.touch(id)                           the station changed one face's element: the canvas reads it again
 //   map.scene() · map.hitAt(x, y)           what is painted right now, as plain data; what is under a point of the
@@ -211,7 +222,7 @@ export function createMap(spec) {
     if (!n || spec.layout) { N.kidR = spec.layout && spec.layout.kidR ? spec.layout.kidR(N) : 0.3; N.hugF = 1; return; }
     const own = spec.arrange ? spec.arrange(N, n) : null;
     const a2 = own || hexPack(n, { overlap });
-    const a3 = own || hcpPack(n, { overlap });
+    const a3 = own ? own.d3 || own : hcpPack(n, { overlap });
     let big = 0;
     N.kids.forEach((K, i) => {
       const p = a2.pts[i];
@@ -275,12 +286,24 @@ export function createMap(spec) {
         }
       }
     }
+    // On its way from where it stood before the tree changed (map.reproject) to its place in the new tree.
+    const fl = N.fly;
+    if (fl && st.rp) {
+      const u = clamp((st.rp.t - fl.d) / (1 - RP_LAG), 0, 1);
+      const g = u * u * (3 - 2 * u);
+      const r1 = N.wr * N.hugF;
+      const r0 = fl.self ? fl.r : Math.min(fl.r, r1);
+      const k = (r0 + (r1 - r0) * g) / (r1 || 1);
+      N.wx = fl.x + (N.wx - fl.x) * g; N.wy = fl.y + (N.wy - fl.y) * g; N.wz = fl.z + (N.wz - fl.z) * g;
+      N.wr *= k; N.wR *= k;
+    }
     // Floating round an expanded node: a body that is moving is where the solver has it; one at rest keeps its
     // distance from its own place, and loses it smoothly on the way home.
     const b = N.fb;
     if (b) { N.wx = b.x; N.wy = b.y; N.wr = N.wR = b.r / N.hugF; }
     else if (N.fd) { const f = N.fk; const g = 1 + (N.fd.s - 1) * f; N.wx += N.fd.x * f; N.wy += N.fd.y * f; N.wr *= g; N.wR *= g; }
   }
+  const RP_LAG = 0.22;      // reproject: each node sets off a little later than the last, by its own steady number
   const HV = { s: 1, q: 1, jx: 0, jy: 0 };
   const MX = { x: 0, y: 0, r: 1 };
   // Every group two levels down, ranked by its steady number: its place in the sunflower. Counted once.
@@ -786,12 +809,13 @@ export function createMap(spec) {
     const ext = Math.max(sh.hw, sh.hh) * reach + st.pad;
     let on = p.ok && p.x > -ext && p.x < w + ext && p.y > -ext && p.y < fh + ext;
     // A group whose children have floated off is in sight when its hull is.
-    if (!on && p.ok && (held || openSet.has(N))) on = true;
+    if (!on && p.ok && (held || openSet.has(N) || (st.rp && N.rpOpen))) on = true;
     else if (!on && N.hull) { const q = P(N.hull.x, N.hull.y, N.wz); const e2 = N.hull.r * q.s + st.pad; on = q.ok && q.x > -e2 && q.x < w + e2 && q.y > -e2 && q.y < fh + e2; }
     const Q = N.parent;
     N.eff = Q && Q.parent && Q.o < 1 && Q !== focus && !Q.box ? lerpShape(Q.eff, sh, ease(Q.o), N.effOwn) : sh;
     let want = false;
     if (focus) want = openSet.has(N) && kidsOf(N).length > 0;
+    else if (st.rp && N.rpOpen) want = true;      // its children are travelling in: it stays open for them
     else if (on && rho >= 6) {
       const kids = kidsOf(N);
       if (kids.length) {
@@ -869,12 +893,17 @@ export function createMap(spec) {
     const m = st.mark;
     for (const B of bMap.values()) { B.n = 0; B.fwd.length = 0; B.back.length = 0; B.kindNow = undefined; }
     cMap.clear();
+    const floor = spec.edgeFloor == null ? Infinity : typeof spec.edgeFloor === 'function' ? spec.edgeFloor() : spec.edgeFloor;
+    // While a big tree travels to new places (map.reproject) only the lit lines are drawn.
+    const quiet = !!st.rp && st.rp.quiet;
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i];
-      const ua = unitFor(e.from);
-      const ub = unitFor(e.to);
-      if (!ua || !ub || ua === ub) continue;
       const lit = m.lit.has(i);
+      if (quiet && !lit) continue;
+      let ua = unitFor(e.from);
+      let ub = unitFor(e.to);
+      if (!lit && floor !== Infinity) { while (ua && ua.depth > floor) ua = ua.parent; while (ub && ub.depth > floor) ub = ub.parent; }
+      if (!ua || !ub || ua === ub) continue;
       if (!ua.on && !ub.on && !lit) continue;
       const tag = lit ? '~L' : m.any && !(m.edgeOn && m.edgeOn(i)) ? '~D' : '';
       const flip = ua.id > ub.id;
@@ -1157,6 +1186,12 @@ export function createMap(spec) {
       lz.E += (lz.Et - lz.E) * k;
       if (Math.abs(lz.Et - lz.E) < 0.002) lz.E = lz.Et;
       busy = true;
+    }
+    if (st.rp) {
+      const rp = st.rp;
+      rp.t = stillNow ? 1 : Math.min(1, rp.t + dtNow / rp.dur);
+      busy = true;
+      if (rp.t >= 1) { st.rp = null; for (const N of byId.values()) { N.fly = null; N.rpOpen = false; } if (rp.done) setTimeout(rp.done, 0); }
     }
     if (cam.v) {
       // Let go while spinning: it coasts and slows down.
@@ -1441,6 +1476,48 @@ export function createMap(spec) {
     invalidate();
   });
   html.addEventListener('focusout', () => { st.focusN = null; st.ring = false; invalidate(); });
+  // The tree changed (the station sorts the same items another way): build it again and let what was on show travel.
+  function reproject({ animate = true, dur = 800, done = null } = {}) {
+    const still = !animate || reduced() || !P;
+    if (focus) expand(null, { animate: false });
+    // Where everything stands now, by id: its own circle if it is drawn, else the closed group that stands for it.
+    const was = new Map();
+    if (!still) {
+      for (const N of byId.values()) {
+        if (!N.parent) continue;
+        let U = N;
+        while (U && (U.stamp !== st.frame || !U.on)) U = U.parent;
+        if (U && U.parent && U.rho >= SEE) was.set(N.id, { x: U.wx, y: U.wy, z: U.wz, r: U.wr * U.hugF, self: U === N, d: N.hz[0] * RP_LAG });
+      }
+    }
+    // Nothing of the old tree stays in the page; faces are handed on by id below.
+    fld.F = null; fld.nodes = []; fld.at = new Map(); homing.clear(); openSet.clear();
+    for (const N of boxes) dropContent(N);
+    boxes.clear();
+    dropWarm(); dropTokens();
+    const old = new Map(byId);
+    for (const N of old.values()) { if (N.cEl) dropContent(N); if (N.face && N.faceOn) { N.face.remove(); N.faceOn = false; } N.shown = false; N.on = false; N.fq = false; }
+    for (const B of bMap.values()) freeBundle(B);
+    bMap.clear(); cMap.clear(); eMemo.length = 0; bundleList = []; pend.length = 0;
+    live = []; prevLive = []; unitList.length = 0; dOpen.length = 0; dUnit.length = 0; dBox.length = 0; dPill.length = 0;
+    st.hover = null; st.focusN = null; st.rp = null; mixN = -1;
+    byId.clear(); byId.set(root.id, root);
+    root.kids = null;
+    (function grow(N, depth) { if (depth >= (spec.eager == null ? 2 : spec.eager)) return; for (const K of kidsOf(N)) grow(K, depth + 1); })(root, 0);
+    let flying = 0;
+    for (const N of byId.values()) {
+      if (!N.parent) continue;
+      const O = old.get(N.id);
+      if (O && O.face && O.depth === N.depth) { N.face = O.face; N.fl = O.fl; N.fkey = O.fkey; N.toneCss = O.toneCss; }
+      const w = was.get(N.id);
+      if (w) { N.fly = w; flying++; for (let q = N.parent; q && q.parent && !q.rpOpen; q = q.parent) q.rpOpen = true; }
+    }
+    for (const O of old.values()) if (O.face && (!byId.has(O.id) || byId.get(O.id).face !== O.face)) O.face.remove();
+    if (flying) st.rp = { t: 0, dur: Math.max(120, dur), done, quiet: edges.length > 400 };
+    if (!st.raf) st.last = 0;
+    invalidate();
+    if (!flying && done) setTimeout(done, 0);
+  }
   // What is painted right now, as plain data (the checks read it; nothing in the page shows it).
   const scene = () => ({
     circles: [...dOpen, ...dUnit, ...dBox].map((N) => ({ id: N.id, cls: N.ccls, x: N.sx, y: N.sy, r: N.rho, dz: N.dz, alpha: N.alpha,
@@ -1484,6 +1561,8 @@ export function createMap(spec) {
       if (focus) buildFocus(true);
       invalidate();
     },
+    reproject, projecting: () => !!st.rp,
+    forget: dropWarm,
     resize() { size(); dropWarm(); vp.setContent(2 * R0, 2 * R0); if (focus) buildFocus(true); invalidate(); },
     // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.
     // One node's face changed in the page (a picture arrived, a badge was set): read it again.
