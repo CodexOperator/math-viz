@@ -223,10 +223,10 @@ class Plan {
       ...this.extra,
     ];
     for (const [userId, d] of this.heads) {
-      stmts.push(this.db.prepare(
-        'INSERT INTO ledger_heads (user_id, seq, avail, held, debt) VALUES (?, 1, ?, ?, ?) '
-        + 'ON CONFLICT(user_id) DO UPDATE SET seq = seq + 1, avail = avail + excluded.avail, held = held + excluded.held, debt = debt + excluded.debt',
-      ).bind(userId, d.avail, d.held, d.debt));
+      // Two statements, not an upsert: SQLite checks the CHECKs of the row it would insert first.
+      stmts.push(this.db.prepare('INSERT OR IGNORE INTO ledger_heads (user_id) VALUES (?)').bind(userId));
+      stmts.push(this.db.prepare('UPDATE ledger_heads SET seq = seq + 1, avail = avail + ?, held = held + ?, debt = debt + ? WHERE user_id = ?')
+        .bind(d.avail, d.held, d.debt, userId));
     }
     // Belt and braces: the database checks the zero sum too.
     stmts.push(this.db.prepare('INSERT INTO guard (ok) SELECT COALESCE((SELECT SUM(amount) FROM postings WHERE journal_id = ?), 0) = 0').bind(this.jid));
@@ -262,9 +262,10 @@ async function run(db, idem, build, onDuplicate) {
 export async function creditPurchase(db, c, purchaseId, now) {
   const idem = `purchase:${purchaseId}`;
   return run(db, idem, async () => {
+    const owner = await db.prepare('SELECT user_id FROM purchases WHERE id = ?').bind(purchaseId).first();
+    if (!owner) throw new LedgerError('no_purchase', 'No such purchase.');
+    const st = await loadState(db, owner.user_id);      // seq first; everything read after it is covered by the guard
     const p = await db.prepare('SELECT * FROM purchases WHERE id = ?').bind(purchaseId).first();
-    if (!p) throw new LedgerError('no_purchase', 'No such purchase.');
-    const st = await loadState(db, p.user_id);
     const plan = new Plan(db, now, { idem, kind: 'purchase', userId: p.user_id, ref: p.id });
     plan.expect(p.user_id, st.seq);
     const lot = plan.newLot({ userId: p.user_id, kind: 'purchase', amount: p.credits, clearsAt: now + c.clearingSec, purchaseId: p.id });
@@ -287,12 +288,14 @@ export async function clawback(db, { purchaseId, kind, target, now }) {
   const col = kind === 'refund' ? 'clawed_refund' : 'clawed_dispute';
   const idem = `${kind}:${purchaseId}:${target}`;
   return run(db, idem, async () => {
+    const owner = await db.prepare('SELECT user_id FROM purchases WHERE id = ?').bind(purchaseId).first();
+    if (!owner) return { result: { delta: 0 } };
+    const st = await loadState(db, owner.user_id);      // seq first: the purchase row below cannot change unseen
     const p = await db.prepare('SELECT * FROM purchases WHERE id = ?').bind(purchaseId).first();
-    if (!p || !p.lot_id) return { result: { delta: 0 } };
+    if (!p.lot_id) return { result: { delta: 0 } };
     const other = kind === 'refund' ? p.clawed_dispute : p.clawed_refund;
     const delta = Math.min(target, p.credits - other) - p[col];
     if (delta <= 0) return { result: { delta: 0 } };
-    const st = await loadState(db, p.user_id);
     const plan = new Plan(db, now, { idem, kind, userId: p.user_id, ref: p.id });
     plan.expect(p.user_id, st.seq);
     let left = delta;
@@ -323,10 +326,12 @@ export async function clawback(db, { purchaseId, kind, target, now }) {
 export async function restoreDispute(db, purchaseId, now) {
   const idem = `restore:${purchaseId}`;
   return run(db, idem, async () => {
+    const owner = await db.prepare('SELECT user_id FROM purchases WHERE id = ?').bind(purchaseId).first();
+    if (!owner) return { result: { restored: 0 } };
+    const st = await loadState(db, owner.user_id);
     const p = await db.prepare('SELECT * FROM purchases WHERE id = ?').bind(purchaseId).first();
-    if (!p || !p.lot_id || p.clawed_dispute <= 0) return { result: { restored: 0 } };
+    if (!p.lot_id || p.clawed_dispute <= 0) return { result: { restored: 0 } };
     const old = await db.prepare('SELECT clears_at FROM lots WHERE id = ?').bind(p.lot_id).first();
-    const st = await loadState(db, p.user_id);
     const plan = new Plan(db, now, { idem, kind: 'restore', userId: p.user_id, ref: p.id });
     plan.expect(p.user_id, st.seq);
     const lot = plan.newLot({ userId: p.user_id, kind: 'purchase', amount: p.clawed_dispute, clearsAt: Math.max(now, old ? old.clears_at : now), purchaseId: p.id });
@@ -382,10 +387,11 @@ export async function closeHold(db, { holdId, actual = 0, now, state = 'captured
     return { duplicate: true, captured: h ? h.captured : 0, state: h ? h.state : null };
   };
   return run(db, idem, async () => {
+    const who = await db.prepare('SELECT user_id FROM holds WHERE id = ?').bind(holdId).first();
+    if (!who) throw new LedgerError('no_hold', 'No such hold.');
+    const st = await loadState(db, who.user_id);
     const h = await db.prepare('SELECT * FROM holds WHERE id = ?').bind(holdId).first();
-    if (!h) throw new LedgerError('no_hold', 'No such hold.');
     if (h.state !== 'open') return { result: await existing() };
-    const st = await loadState(db, h.user_id);
     const allocs = (await db.prepare('SELECT lot_id, amount FROM hold_lots WHERE hold_id = ? ORDER BY ord').bind(holdId).all()).results;
     const used = Math.min(actual, h.amount);
     const plan = new Plan(db, now, { idem, kind: used > 0 ? 'capture' : 'release', userId: h.user_id, ref: h.job, memo });

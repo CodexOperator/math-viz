@@ -167,6 +167,7 @@ CREATE TABLE purchases (
   status TEXT NOT NULL DEFAULT 'created', -- created | paid | failed | expired
   stripe_session TEXT UNIQUE,
   payment_intent TEXT UNIQUE,
+  charge_id TEXT,
   lot_id TEXT,
   clawed_refund INTEGER NOT NULL DEFAULT 0,
   clawed_dispute INTEGER NOT NULL DEFAULT 0,
@@ -178,11 +179,13 @@ CREATE TABLE purchases (
 );
 CREATE INDEX purchases_user ON purchases(user_id, created_at);
 CREATE INDEX purchases_card ON purchases(card_hash);
+CREATE INDEX purchases_charge ON purchases(charge_id);
 
 -- What Stripe has said about a payment, whatever order the events came in. Values only grow.
 CREATE TABLE pi_facts (
   payment_intent TEXT PRIMARY KEY,
-  refunded_cents INTEGER NOT NULL DEFAULT 0,
+  refunded_cents INTEGER NOT NULL DEFAULT 0,  -- Stripe's amount_refunded (includes tax)
+  charge_cents INTEGER NOT NULL DEFAULT 0,    -- the charge total it is a part of
   dispute_id TEXT,
   dispute_status TEXT,                  -- NULL | open | won | lost
   fraud_warning INTEGER NOT NULL DEFAULT 0,
