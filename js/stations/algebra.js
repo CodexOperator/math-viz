@@ -37,6 +37,7 @@ import { ringPack } from '../map/pack.js';
 import { createMap } from '../map/engine.js';
 import { partsOf, stepsOf, morphsOfNode, plainText } from '../map/parts.js';
 import { graphLens } from '../map/lens.js';
+import { throughLinks, arrive } from '../map/through.js';
 
 const PHONE = '(max-width: 47.99rem)';
 const LEVELS = ['Families', 'Forms', 'Parts', 'Steps'];
@@ -485,6 +486,17 @@ export function mount(el, ctx) {
   }
   frame.addEventListener('scroll', () => { frame.scrollLeft = 0; frame.scrollTop = 0; });   // focus must never scroll the picture
 
+  // Statements of the Wider Map that point at a form here. Loaded after the first paint; a panel opened later lists them.
+  const widerOf = new Map();
+  import('../data/atlas/index.js').then((m) => m.loadAll()).then((atlas) => {
+    if (state.dead) return;
+    for (const w of atlas.nodes) if (w.course && w.course.algebra) { if (!widerOf.has(w.course.algebra)) widerOf.set(w.course.algebra, []); widerOf.get(w.course.algebra).push(w); }
+    if (state.sel && state.sel.kind === 'node' && widerOf.has(state.sel.id) && !state.card) safe(() => nodePanel(nodeById.get(state.sel.id)));
+  }, () => {});
+  // Links in the panel that lead to the mind map or the Wider Map dive into the form first (../map/through.js).
+  const offThrough = throughLinks(panel, map, { frame, here: 'algebra', reduced, from: () => (state.sel && state.sel.kind === 'node' ? map.node(state.sel.id) : null) });
+  arrive(map, { reduced, frame });
+
   // ---------------------------------------------------------------- the map as a graph (one lens; ../map/lens.js)
   const nameOf = (N) => { const d = N.data; return d.t === 'fam' ? d.f.name : d.t === 'form' ? d.n.name : plainText(d.it.title); };
   const lens = graphLens(map, {
@@ -701,8 +713,9 @@ export function mount(el, ctx) {
       const f = (c.focus || []).includes(focus) || focus === 'all' ? focus : 'all';
       return h('a', { class: 'am-link', href: `#${f}/mindmap-${id}`, title: 'Open in the mind map' }, c.short || c.title);
     }).filter(Boolean);
+    const wider = (widerOf.get(n.id) || []).map((w) => h('a', { class: 'am-link', href: focusStations.has('frontier') ? href(`frontier-${w.id}`) : `#all/frontier-${w.id}`, title: 'Open in the Wider Map' }, w.name));
     const places = (n.stations || []).map((s) => h('a', { class: 'am-link', href: focusStations.has(s.id) ? href(s.id) : `#all/${s.id}` }, s.label));
-    openPanel(tone, famById.get(n.family).name, n.name, [big, blurb, section('Identities', idents), section('Operations from here', moves), section('Derivations that build it', builds), section('In the mind map', h('div', { class: 'am-links' }, concepts)), section('Places', h('div', { class: 'am-links' }, places))].filter(Boolean));
+    openPanel(tone, famById.get(n.family).name, n.name, [big, blurb, section('Identities', idents), section('Operations from here', moves), section('Derivations that build it', builds), section('In the mind map', h('div', { class: 'am-links' }, concepts)), section('Places', h('div', { class: 'am-links' }, places)), section('In the Wider Map', h('div', { class: 'am-links' }, wider))].filter(Boolean));
   }
   function familyPanel(f) {
     const tone = toneOf(f.id);
@@ -1134,6 +1147,7 @@ export function mount(el, ctx) {
     closeCard(false);
     state.tour = null;
     if (ro) ro.disconnect();
+    offThrough();
     lens.destroy();
     map.destroy();
     root.remove();

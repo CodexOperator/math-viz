@@ -961,6 +961,8 @@ export function mount(el, ctx) {
         onPick: (id) => select(id, { fly: true }),
         say: (t) => { status.textContent = t; },
       });
+      circles.links(panel);
+      requestAnimationFrame(() => safe(() => circles.arrive()));
     }
     paintSelection();
     if (state.view === 'circles') {

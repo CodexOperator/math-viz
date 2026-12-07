@@ -681,7 +681,7 @@ export function createMap(spec) {
     set3d(on) { st.d3 = !!on; vp.setSlack(on ? 4 * Math.max(st.fw, st.fh) : 0); cam.toYaw = on ? 0.42 : 0; cam.toPitch = on ? -0.8 : 0; invalidate(); },
     is3d: () => st.d3,
     pose() { const v = vp.get(); return { x: (st.fw / 2 - v.x) / v.k, y: (st.fh / 2 - v.y) / v.k, k: v.k, yaw: cam.toYaw, pitch: cam.toPitch }; },
-    setPose(z) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }); },
+    setPose(z, o) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }, o); },
     relayout() { size(); for (const N of byId.values()) { if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; } loadPlaces(); invalidate(); },
     resize() { size(); vp.setContent(2 * R0, 2 * R0); invalidate(); },
     // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.

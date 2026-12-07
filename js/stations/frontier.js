@@ -15,6 +15,7 @@ import { h, sv, addStyle, rich, texBlock, plainOf } from '../core/rich.js';
 import { createMap } from '../map/engine.js';
 import { mapControls } from '../map/controls.js';
 import { hexPack } from '../map/pack.js';
+import { throughLinks, arrive } from '../map/through.js';
 import { FIELDS, STATUSES, GAP_STATUSES, RELS, fieldById, loadAll } from '../data/atlas/index.js';
 import { CHECKED } from '../data/atlas/_h.js';
 import { get as courseGet, routeOf } from '../data/index.js';
@@ -468,6 +469,8 @@ export async function mount(el, ctx = {}) {
   });
   controls = mapControls(map, { levels: ['Fields', 'Areas', 'Statements'], reduced, say: (t) => { status.textContent = t; }, id: 'frontier', onAll: () => go({ field: null, sel: null, follow: null }) });
   wrapEl.append(controls.el);
+  const offThrough = throughLinks(panel, map, { frame, here: 'frontier', reduced, from: () => (state.sel ? map.node(state.sel) : null) });
+  arrive(map, { reduced, frame });
   function tapNode(N) {
     const n = N.data.n;
     if (n.level === 0) go({ field: n.field, sel: null, follow: null });
@@ -494,7 +497,7 @@ export async function mount(el, ctx = {}) {
     fly(false);
   }) : null;
   if (ro) ro.observe(frame);
-  cleanupMap = () => { if (ro) ro.disconnect(); controls.destroy(); map.destroy(); };
+  cleanupMap = () => { if (ro) ro.disconnect(); offThrough(); controls.destroy(); map.destroy(); };
 
   // What follows from a statement: breadth first along 'would-imply', 'implies' and 'equivalent' links, across every field.
   function followLayers(start) {

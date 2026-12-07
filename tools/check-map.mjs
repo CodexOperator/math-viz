@@ -11,6 +11,7 @@ import { unitOf, bundleEdges, bundleWeight, bendOf } from '../js/map/bundle.js';
 import { hits, routeAround } from '../js/map/route.js';
 import { curveGeom, ctrlOf, headD, lerpShape } from '../js/map/edges.js';
 import { poseFor } from '../js/map/project.js';
+import { isMapRoute } from '../js/map/through.js';
 import { degrees, components, bridgesAndCuts, eulerTrail, crossings, planarBound } from '../js/map/graph.js';
 import { stripPack } from '../js/map/pack.js';
 import { NODES } from '../js/data/algebra/index.js';
@@ -790,6 +791,12 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   await new Promise((r) => setTimeout(r, 50));
   console.warn = realWarn;
   ok(errors.length === 0 && late.length === 0, `the station ran without an exception${[...errors, ...late].slice(0, 4).map((e) => `\n      ${e}`).join('')}`);
+}
+
+// ---- fly through: which links hand the reader to another map
+{
+  ok(isMapRoute('#t2/algebra-cif') === 'algebra' && isMapRoute('#all/frontier-fft.follow') === 'frontier' && isMapRoute('#rh/mindmap') === 'mindmap', 'a link to a map is recognised, with or without a place in it');
+  ok(isMapRoute('#t2/cif') === null && isMapRoute('#t2/algebraic') === null && isMapRoute('https://en.wikipedia.org/wiki/Map') === null && isMapRoute('') === null, 'a link to anything else is left alone');
 }
 
 if (fails.length) { console.error(`check-map: ${fails.length} of ${n} checks FAILED`); for (const f of fails) console.error(`  FAIL ${f}`); process.exit(1); }

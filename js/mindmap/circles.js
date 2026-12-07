@@ -23,6 +23,7 @@ import { h, addStyle } from '../core/rich.js';
 import { createMap } from '../map/engine.js';
 import { mapControls } from '../map/controls.js';
 import { stripPack } from '../map/pack.js';
+import { throughLinks, arrive } from '../map/through.js';
 import { hasMoment, algebraOf, toneVar } from './lenses.js';
 import { KIND_WORD } from './panel.js';
 
@@ -172,10 +173,14 @@ export function createCircles(host, { graph, toneOf, lens, posters, reduced, ins
   }) : null;
   if (ro) ro.observe(frame);
 
+  let offThrough = null;
   return {
     mark, fly,
+    // Links in `el` that lead to another map dive into the chosen concept first; a reader who flew in rises out.
+    links(el) { if (offThrough) offThrough(); offThrough = throughLinks(el, map, { frame, here: 'mindmap', reduced, from: () => (state.sel && map.node(state.sel) ? map.node(state.sel) : null) }); },
+    arrive() { return arrive(map, { reduced, frame }); },
     setLens() { faces.clear(); map.refresh(); mark(state); },
     resize() { map.resize(); },
-    destroy() { if (ro) ro.disconnect(); if (asked) cancelAnimationFrame(asked); controls.destroy(); map.destroy(); frame.remove(); if (typeof off === 'function') off(); },
+    destroy() { if (ro) ro.disconnect(); if (offThrough) offThrough(); if (asked) cancelAnimationFrame(asked); controls.destroy(); map.destroy(); frame.remove(); if (typeof off === 'function') off(); },
   };
 }
