@@ -321,3 +321,253 @@ Seller-issued, seller-redeemed credits are the supported case, "subject to limit
 - Remote sellers owe nothing in a state until they pass its threshold, $100,000 of sales a year in most; about 16 states have dropped the old 200-transaction test (Illinois from 1 Jan 2026, Kentucky from 1 Aug 2026) [S]. A small launch will pass no other state's threshold.
 - **The owner's home state has no threshold.** If it taxes this kind of service, tax is due from the first sale to a resident. **ACCOUNTANT:** is it taxable at home, and at sale or at use.
 - EU and UK VAT applies from the first sale to a consumer there, with no threshold for outside sellers [earlier doc]. **Sell to US billing addresses only at launch** (Stripe Checkout can restrict this).
+
+---
+
+## 3. Children
+
+### 3.1 The owner's reasoning, checked
+
+"No person-to-person forum, only knowledge maps, so it is safe for school children without age checks." Half right.
+
+- **Right:** with no messaging, no profiles and no comments, the worst child-safety risk (a stranger contacting a child) has no channel. That matters and should be kept.
+- **Not covered by it:** (a) privacy law cares about what the site *collects* from a child, not about forums; (b) a shared global map that users add to is user content, forum or not; (c) an AI helper that answers a child is a product "serving minors" under the model provider's rules; (d) a child cannot make a binding purchase; (e) a gift feature with a message field is a person-to-person channel.
+
+### 3.2 COPPA
+
+- The amended rule was published 22 April 2025, effective 23 June 2025, with compliance due **22 April 2026** for almost everything; that date has passed and no extension was found [S, several law firms; the Federal Register text is at [90 FR 16918](https://www.federalregister.gov/documents/2025/04/22/2025-05904/childrens-online-privacy-protection-rule), not opened today]. Additions: separate parental consent for disclosure to third parties, a written security programme, a written retention policy with no indefinite retention.
+- FTC's COPPA FAQ [P] ([page](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions); its body predates the amendments):
+  - The rule applies to operators that collect, use or disclose personal information from children under 13. A site that collects none has nothing to get consent for.
+  - A general-audience site need not "ask the age of visitors"; it is caught when it has actual knowledge.
+  - A site **directed to children** is judged on subject matter, visual content, language, and (added in 2025 [S]) marketing materials, reviews, and the ages of users of similar services. Such a site must treat every visitor as a child.
+  - A **mixed-audience** site (child-directed, but children are not the primary audience) may use a neutral age screen and apply COPPA only to those who say they are under 13. It "may not block children from participating altogether". The screen must not default to 13 or over.
+  - A persistent identifier alone is personal information, but needs no consent when used only for "support for internal operations" (running and analysing the site); behavioural advertising is excluded from that.
+  - Schools "may act as the parent's agent" only "in the educational context", and only if the operator lets the school review and delete the data.
+- **Where this site falls is a judgement.** University-level content (the atlas maps a 400-level course) points to a general audience. Marketing it "for school kids", cartoon styling or primary-school topics would point to child-directed. **Marketing copy is evidence.** Say "students", "learners", "high school and up"; do not say "kids".
+- **LAWYER:** general audience, mixed audience or child-directed, given the actual content and copy.
+
+### 3.3 State laws on minors
+
+- **App-store laws** (Texas SB 2420, enforceable since the Supreme Court declined on 6 July 2026 to lift the appeals court's stay; Utah's developer duties from 6 May 2027; Louisiana from 1 July 2027; Alabama enacted, under challenge) [S] ([InfoLawGroup](https://www.infolawgroup.com/insights/2026/7/7/supreme-court-clears-the-way-texass-app-store-accountability-act-is-now-enforceable), [FPF comparison](https://fpf.org/blog/comparing-enacted-app-store-accountability-acts/)). They bind app stores and the developers of apps sold through them. A website that is not in an app store is, on these summaries, outside them. **Shipping a native app would bring them in.**
+- **California AB 1043** (Digital Age Assurance Act), in force **1 January 2027** [S] ([Kelley Drye FAQ](https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/faq-digital-age-assurance-act-california-youth-safety-on-the-internet)): operating systems must offer developers an age-bracket signal; a developer who receives one is treated as having "actual knowledge" of the bracket. Whether and how it reaches a plain website was **not determined**. If the site ever requests the signal, it will know who is under 13. **LAWYER.**
+- State design-code laws, state laws on AI chatbots and minors, and state comprehensive privacy laws' rules on teenagers were **not reached today**. Most privacy laws have size thresholds a small launch will not meet [K]. **LAWYER:** a short list for the home state and California.
+
+### 3.4 Schools
+
+[K] throughout, apart from the FTC lines above; not re-read today.
+
+- FERPA binds schools, not vendors. It reaches a vendor when a school shares student records with it or directs students to make accounts, usually by contract terms.
+- Many states add their own student-data laws that bind the vendor directly once a school uses the service for a school purpose, and districts ask for a signed data agreement.
+- **Least burden:** at launch, nothing for schools that involves student accounts or student data. A teacher may show the free maps on a projector or link to them; that collects nothing. "Class packs" (growth doc, section 7) wait for a lawyer and a data agreement.
+
+### 3.5 What the providers and sign-in services require
+
+| Who | Rule | Source |
+|---|---|---|
+| Anthropic, usage policy | A minor is anyone under 18. "Products serving minors, including organizations providing minors with the ability to directly interact" with the model must follow the extra guidelines and all applicable laws | [P] [AUP](https://www.anthropic.com/legal/aup) |
+| Anthropic, guidelines for organisations serving minors (updated 16 Mar 2026) | Suggested measures: "Age verification systems", "Content moderation and filtering", "Monitoring and reporting mechanisms", a child-safety system prompt. Must comply with child-privacy law such as COPPA and state that compliance publicly. "Organizations must disclose to their users that they are interacting with an AI system". Anthropic "will periodically audit"; a high violation rate "may lead to the suspension or termination of your account" | [P] [article](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors) |
+| OpenRouter (the suggested bring-your-own-key route) | "You must be at least 18 years of age to use the Service" | [P] |
+| Stripe | Its age rule is for the *account holder* (13+, with an adult representative under 18). Nothing was found on the age of a merchant's customers | [S] summary of Stripe's agreement and support page |
+| Contract law | A minor's purchase is generally voidable, and a parent's dispute of a child's charge is a chargeback like any other | [K] |
+| Google sign-in | Children under 13 can hold supervised accounts and, with a parent's approval, sign in to third-party sites | [S] Google Family Link help, and a 2021 news report |
+| GitHub sign-in | Minimum age 13 | [K]; not found in today's search |
+
+**So sign-in alone does not prove a user is 13, and nothing proves 18.** An AI helper open to anyone who signs in is, on Anthropic's wording, a product that may serve minors, with the safeguards and the audit that go with it.
+
+### 3.6 Least-burden design: build and avoid
+
+**Build**
+
+1. **The study content needs no account and collects nothing personal.** No sign-up prompt, no email box, no free-text field that is sent to the server, no third-party scripts, cookieless analytics only (launch-playbook.md section 6). State preferences stay in the browser. This part is then outside COPPA whatever the audience.
+2. **Accounts, purchases, gifting, the AI helper and bring-your-own-key are for adults (18+)** at launch. One screen before the first sign-in: a neutral question for year of birth (no default, no hint), and a tick for the terms. Under 18: no account is made, nothing is stored, and the message is "the maps are free and need no account". Keep only an "is an adult" flag, not the year.
+3. **Say it in the terms and the privacy policy:** accounts are 18+; the site does not knowingly collect personal information from children under 13; how a parent can ask for deletion.
+4. **Delete on knowledge.** If the site learns an account belongs to a child, close it, delete its data, and refund unused purchased credits to the card.
+5. **The AI helper says it is an AI** at the start of each session (Anthropic requires this for every consumer product, adults included), carries a system prompt that keeps it to mathematics, and has a report button.
+6. **The shared map: nothing a user typed goes public unreviewed.** Three workable forms, in order of safety: (a) only model-written nodes are shared, and the user's prompt is never shown; (b) user text passes a moderation model and then a human queue before it is public; (c) user additions stay private to the account. No images or uploads from users. No author names on public nodes beyond a chosen display name that is itself screened; no links in user text. A "report this node" control on every shared node and a way to take a node down within a day.
+7. **Gifts carry no free text** (section 2.8).
+
+**Avoid**
+
+- A forum, comments, direct messages, public profiles, "friends" or follower lists.
+- Age *verification* (documents, face scans). It is not required for this design and would create the sensitive data the design avoids.
+- Advertising and third-party trackers of any kind.
+- Marketing to under-13s, or copy that says "kids".
+- A native app in an app store, until the app-store laws are understood.
+- School or classroom accounts, until there is a lawyer-reviewed data agreement.
+
+**Later, if the owner wants under-18s to use the AI helper:** it is possible. It needs Anthropic's safeguards for minors, a public compliance statement, parental consent under 13, and a parent paying. That is a project, not a launch setting.
+
+**Not verified:** the federal duty to report child sexual abuse material once aware of it (18 U.S.C. 2258A) and the 2025 TAKE IT DOWN Act's notice-and-removal duty for platforms hosting user content are [K]; with no user images or uploads the exposure is small. **LAWYER:** what a text-only shared map owes.
+
+---
+
+## 4. Business structure and privacy
+
+### 4.1 What "anonymous" can and cannot mean
+
+"Monetize anonymously without revealing any actual business structure" splits into three things.
+
+| Aim | Achievable? |
+|---|---|
+| The owner's personal name absent from public records and from the site | Yes, lawfully, with care |
+| The business having no visible identity | No. Buyers must be told who the seller is, and Stripe shows them |
+| The owner unknown to Stripe, the bank, the IRS or the state | No, and it must not be attempted |
+
+### 4.2 Federal beneficial-ownership reporting: checked today
+
+FinCEN's own page [P] ([fincen.gov/boi](https://www.fincen.gov/boi)): an alert updated **11 August 2026** says FinCEN finalised its rule, effective **14 August 2026**: "U.S. companies are exempt from BOI reporting requirements and therefore, are no longer required to file BOI reports." US persons need not provide the information to reporting companies. This makes permanent the interim rule published 26 March 2025. Foreign companies registered in the US still report [S].
+
+- **Verified:** a US-formed LLC owned by a US individual files nothing with FinCEN under the Corporate Transparency Act today.
+- **Still true:** banks and payment companies collect beneficial ownership under their own rules [S]. The exemption changes nothing at Stripe or the bank.
+- This area reversed several times in 2024 to 2026. Re-read the page on the day of forming the company.
+
+### 4.3 States that keep owners off the public record
+
+[S] ([Wolters Kluwer, 12 Nov 2025](https://www.wolterskluwer.com/en/expert-insights/anonymous-llcs-privacy-states-and-formation-steps)); fees are from that page and a commercial blog. **Check each Secretary of State's site before filing.**
+
+| State | To form | Each year | Owners on the public filing? |
+|---|---|---|---|
+| New Mexico | $50 | no annual report | No |
+| Wyoming | $100 | $60 minimum annual report | No |
+| Delaware | $110 | $300 tax | No |
+| Nevada | higher | annual list | A manager or member is listed |
+
+What is public in all of them: the company's name, its registered agent's name and address, and whoever signs as organiser. Use a commercial registered agent and let the agent or a lawyer sign as organiser; do not act as your own agent, because the agent's address is public.
+
+**The catch that matters most [K; confirm].** A company formed in Wyoming but run from the owner's home in another state is usually "doing business" in the home state and must register there as a foreign LLC, pay that state's fees, and file whatever that state makes public. Some home states list managers or members publicly; California does, and charges a minimum franchise tax of about $800 a year. In that case the out-of-state LLC adds cost and buys little privacy. Lawyers sometimes use two layers (a private-state holding LLC as the listed manager). **LAWYER:** what the home state publishes, and whether a second layer is worth it.
+
+### 4.4 Who still learns who the owner is
+
+- **Stripe.** "Know Your Customer" obligations "require us to collect and maintain this information for all users" [P] ([account set-up](https://docs.stripe.com/get-started/account/set-up)). For an LLC expect the EIN, the legal name and address, and for the representative and any 25% owner: name, date of birth, home address, Social Security number [K for the list of fields].
+- **The bank**, on opening the business account: the same. An LLC whose public record shows no owner may be asked for its operating agreement [S].
+- **The IRS**: the EIN application names a "responsible party" with their Social Security number [K]. Stripe reports the business's gross payments on form 1099-K above the federal threshold [K; threshold not checked].
+- **The state**: tax registrations; the registered agent holds a contact.
+- **Courts**: a subpoena to the registered agent, the registrar, Stripe or the host reveals the owner. Privacy here is from the public, not from legal process.
+
+### 4.5 What customers see, and what must be shown
+
+**Stripe shows customers** [P]: "Business name and website URL", "Support email address, phone number, and address", "Support site URL", "Statement descriptor text", on card statements or email receipts. The statement descriptor must reflect the "Doing Business As (DBA) name", 5 to 22 characters [P] ([descriptors](https://docs.stripe.com/get-started/account/statement-descriptors)). So: use the brand or the LLC name, a role email (support@), a business phone number that is not a personal mobile, and a business address that is not a home. An unrecognisable descriptor causes disputes, so the brand name buyers saw is the right one.
+
+**The site must show** (Stripe's website checklist [P], [page](https://docs.stripe.com/get-started/checklist/website)): what is sold; the currency; "Customer service contact information" (more than a form); a refund policy; a privacy policy; terms of any promotion; that payment data is handled securely. A business address is recommended "if you have a physical address".
+
+**The law requires more than Stripe does.**
+
+- California Business and Professions Code 17538(d): for a buyer in California, a seller on the internet must, before accepting payment, disclose its refund policy and "the legal name under which the business is conducted", with a street address [S] ([FindLaw summary](https://corporate.findlaw.com/law-library/new-california-law-california-business-amp-professions-code.html); the statute text was not opened). It reaches sellers outside California. So **the LLC's legal name and an address belong in the terms or the footer.** Whether a registered agent's or a mail-service address satisfies it: **LAWYER.**
+- A privacy policy is required by California law for any site collecting personal information from Californians [K], and by every sign-in provider.
+- EU and UK rules require the seller's name and geographic address before purchase [earlier doc]; not in scope while sales are US-only.
+
+**The domain.** Registrars redact an individual's contact details in public WHOIS by default or for a small fee; registering the domain to the LLC at its business address is cleaner still [K]. A domain leaks in other ways [K]: old WHOIS history if it was ever registered openly, certificate-transparency logs that list every hostname, the mail provider in DNS records, analytics or ad identifiers shared with the owner's other sites, a public code repository under a personal account, commit author names and emails, the "from" address on receipts, and the name on app-store or social accounts. These, not the state filing, are how small sites are usually traced. Put the site behind a proxy host (it already is), keep the repository private or under the LLC, and check each item before launch.
+
+### 4.6 Tax, liability and yearly cost
+
+- **Tax [K; ACCOUNTANT].** A single-member LLC is ignored for federal income tax by default: profit goes on the owner's own return and bears self-employment tax. The LLC gets its own EIN (free) so the owner's Social Security number is not given to vendors. A C-corporation pays its own tax and the owner pays again on dividends, with payroll and a corporate return to run; at this size it costs more than it saves. Revisit an S-corporation election only when profit is well into five figures.
+- **Prepaid credits are a liability until used** [S, Aprio]: money for unspent credits is owed service. Keep it in the business account and do not treat it as profit. **ACCOUNTANT:** when revenue is recognised, and sales tax (2.9).
+- **Liability.** An LLC separates business debts from personal assets only if it is treated as separate: its own bank account, no mixing of money, contracts and terms in the LLC's name, records kept. It does not shield the owner from their own wrongful acts or from anything personally guaranteed [K]. It is the entity that should hold the Stripe account, the provider accounts and the domain.
+- **Insurance.** A small cyber and general-liability policy was not priced. **Ask a broker.**
+
+| Yearly cost, small launch | Low | High | Basis |
+|---|---|---|---|
+| State fees | $0 (New Mexico) to $60 (Wyoming) | $300 (Delaware), or about $800 where the home state charges a franchise tax | [S], [K] |
+| Registered agent | $50 | $150 | estimate, not priced today |
+| Business address or mail service | $0 | $200 | estimate |
+| Domain with privacy | $15 | $50 | estimate |
+| Accountant (return, sales-tax set-up) | $300 | $1,000 | estimate |
+| Lawyer, once (terms, privacy policy, sections 2 and 3) | $500 | $3,000 | estimate |
+| Stripe | no fixed fee | Stripe Tax 0.5% where registered | [P] |
+
+### 4.7 Recommendation and checklist
+
+**Recommendation.** One single-member LLC, taxed by default, with a brand name as its trading name. Form it in the home state if that state keeps members off the public record or if it would require foreign registration anyway; otherwise New Mexico or Wyoming through a commercial registered agent. Be fully open with Stripe, the bank, the IRS and the state. Be private towards the public by using the LLC's name, a business address, a role email and a clean domain. Do not spend on layered structures before there is revenue.
+
+1. Ask a lawyer or the Secretary of State's site: what does the home state publish about LLC members and managers, and does a foreign LLC run from home have to register?
+2. Form the LLC with a commercial registered agent; the agent or lawyer signs as organiser. Write a one-page operating agreement.
+3. Get an EIN from the IRS (free, online).
+4. Open a business bank account in the LLC's name. Fund it; never pay personal bills from it.
+5. Register for state tax accounts as the accountant directs.
+6. Move the domain to the LLC with WHOIS privacy; set up support@ and a business phone number and address.
+7. Open the model-provider account and the Stripe account in the LLC's name, with true owner details. In Stripe's public settings use the brand name, the role email, the business address and a descriptor buyers will recognise.
+8. Publish terms, privacy policy and refund policy naming the LLC and its address.
+9. Run the leak check in 4.5.
+10. Re-read [fincen.gov/boi](https://www.fincen.gov/boi) and note the date.
+
+---
+
+## 5. Anything else that would stop Stripe and bring-your-own-key at launch
+
+### 5.1 Stripe
+
+**Restricted-business list** [P] (updated 22 Sep 2026), the lines that touch this product:
+
+| Line | Meaning here |
+|---|---|
+| "Seller-maintained stored value or credits may be subject to limits" | Supported, with limits Stripe does not publish. Declare it |
+| "Peer-to-peer money transmission" (prohibited) | The gift feature must be, and be described as, sharing a service credit, never sending money. Declare it |
+| "No-value-added services, including the sale or resale of a service without added benefit" (prohibited) | A second reason not to sell raw model access at cost plus 10% |
+| "Pyramid schemes", "Multilevel marketing", "unrealistic incentives or rewards as an inducement to purchase" (prohibited) | One level only; keep the referral reward small against the purchase |
+| Adult content, including "artificial-intelligence generated content" of that kind (prohibited) | A general-purpose prompt box could produce it. Keep the helper to mathematics by system prompt and action allow-list |
+
+Nothing on the list is specific to AI products beyond that line.
+
+**Dispute thresholds** [P] ([monitoring programmes](https://docs.stripe.com/disputes/monitoring-programs)): Visa's VAMP counts disputes *and* early fraud warnings together. "Non-compliant" is a count of **5** in a month with a ratio of **0.5%** of payments; "excessive" is 1,500 and 1.5% in the US. Mastercard's programme starts at 100 chargebacks and 1.5%. For a site making a few hundred sales a month, five fraud reports in a month is not far away: one card-testing run can do it. Visa "may assess fees" at the lower level. Refunds do not remove a fraud warning already raised.
+
+**Handling disputes.**
+
+- Prevent first: a recognisable descriptor; a receipt that says what was bought; the refund policy linked at checkout; a support address that is answered within a day; "contact us before disputing" in the receipt.
+- On a warning: refund small packs at once and take the credits back (1.6 item 7).
+- On a dispute: freeze the account's credits, reverse any gift funded by that purchase, and decide whether to counter. Countering costs another $15, returned only on a win [P]. For a $10 or $20 pack, accept unless the evidence is strong.
+- Evidence worth keeping for digital goods: the account's sign-in records, the timestamps and addresses of the purchase and of each use of the credits, the terms accepted at checkout, earlier undisputed purchases on the same card.
+- Reply to every inquiry: an unanswered one "can escalate to a chargeback that you likely can't win" [P].
+- Watch the count weekly (launch-playbook.md section 5 already lists disputes).
+
+**Before going live:** the required pages (4.5); Checkout restricted to US billing addresses; the Stripe Tax decision made with the accountant; webhooks verified; a kill switch for purchases; the onboarding description sent and Stripe's answer filed.
+
+### 5.2 Bring your own key
+
+No money passes through the site, so Stripe is not involved and none of sections 1 or 2 applies. What can still go wrong:
+
+- **Provider terms.** A key belongs to the account that made it. OpenAI's terms forbid transferring keys; Anthropic's guidance is that usage is billed to the key's owner and that subscription logins must not be routed through other products (compute-and-pricing.md 1.4). A user typing *their own* key into *their own* browser, with calls going from the browser to the provider, is the cleanest form. The OpenRouter sign-in flow, where the site never sees a provider key, remains the first choice.
+- **Never let the key reach the server.** Keep it in the browser only, send it only to the provider's address, never write it to logs, analytics or error reports, and set a content-security policy that allows connections to the provider and nowhere else (see byo-compute-and-security.md). A key that leaks from this site is the owner's reputation, even if no law is broken.
+- **Age.** A person holding a provider key agreed to that provider's terms, which are for adults (OpenRouter states 18 [P]). Keep bring-your-own-key behind the same 18+ screen as accounts.
+- **Usage rules still apply.** The site's helper prompt and action list should be the same on a user's key as on the platform's; the site is still the product.
+- **Do not charge for it.** A fee on bring-your-own-key traffic would be payment for access to someone else's model with nothing bought from the site.
+
+### 5.3 Could not verify today
+
+- Claude's per-token table on AWS's and Google's own price pages (neither renders in the fetch tool). Parity on global endpoints rests on third-party calculators.
+- Any public threshold for negotiated discounts.
+- Card-network rules on surcharges and on fees added at checkout.
+- "Dap up": the label, the screen and any caps on slop.cc; SLOP, LLC's state.
+- The text of California Civil Code 1749.45, Financial Code 2003 and 3102, and Business and Professions Code 17538, read only through summaries or opinion letters.
+- The Money Transmission Modernization Act's closed-loop wording; FinCEN's 2013 guidance; any FinCEN or state ruling on gifting closed-loop credits.
+- State unclaimed-property treatment of usage credits.
+- Whether California AB 1043 reaches websites; state AI-chatbot and design-code laws; state privacy laws' teen rules.
+- Stripe's position on the age of a merchant's customers; GitHub's minimum age; the 1099-K threshold.
+- Home-state foreign-registration rules and what each state publishes; registered-agent, insurance and professional fees (estimates only).
+
+## For the professionals
+
+**Payments or fintech lawyer (about an hour, before gifting is switched on)**
+
+1. Gifting: FinCEN closed-loop exclusion, California Money Transmission Act and Digital Financial Assets Law, and the home state's equivalents (2.4, 2.5).
+2. California Civil Code 1749.5: does it apply; cash-out under $15; who may claim (2.5).
+3. Forfeiture of credits on account deletion; unclaimed-property duties (2.5).
+4. Terms wording for credits and gifting (2.8).
+5. The processing-fee line and all-in price display (1.6).
+
+**General or privacy lawyer**
+
+6. Is the site general audience, mixed audience or child-directed under COPPA; the age screen; AB 1043; what a text-only shared map owes (section 3).
+7. Terms, privacy policy, refund policy; the seller-identity disclosure and which address satisfies it (4.5).
+8. Home-state LLC privacy and foreign registration (4.3).
+9. Referral reward wording and disclosure (2.9).
+
+**Accountant**
+
+10. Is the service taxable in the home state, at sale or at use; Stripe Tax set-up (2.9).
+11. Entity tax treatment; books for unspent credits as a liability (4.6).
+12. Reporting of referral rewards (2.9).
+
+**In writing from providers**
+
+13. Anthropic sales: is a cost-plus receipt and action-priced helper acceptable, and what is required if under-18s ever use it (1.3, 3.5).
+14. Stripe support: the credits, the gift feature and its caps, the referral reward (2.7, 5.1).
