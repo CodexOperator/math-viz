@@ -229,6 +229,9 @@ export function mount(el, ctx) {
   let compiled = null;               // compileExpr(state.fn.src): the shaders and the same steps in JS
   let cpuF = null;                   // f on the CPU, double precision
   let unmounted = false;
+  // The clock runs only while something moves or waits to be drawn; wake() starts it again.
+  let raf = 0;
+  const wake = () => { if (!raf && !unmounted) raf = requestAnimationFrame(tick); };
   const contour = createContour();
   let prevContour = null;            // the contour before the last "New", for Undo
   const pulse = createPulse({ max: coarse ? 6000 : 12000 });
@@ -336,7 +339,8 @@ export function mount(el, ctx) {
   const marchDial = createDial({
     label: 'Place along the path', min: 0, max: 1, step: 0.005, value: march.t, size: 50,
     text: (v) => `${Math.round(v * 100)}%`, say: (v) => `${Math.round(v * 100)} percent of the way along the path`,
-    onInput: (v) => { march.t = v; march.auto = false; needOverlay(); },
+    // the walk stands still while the dial is held and goes on from the new place when it is let go
+    onInput: (v, info) => { march.t = v; march.auto = !!(info && info.final) && !reduced(); needOverlay(); },
   });
   marchDial.el.id = 'flow-march';
   marchDial.el.dataset.for = 'look';
@@ -455,6 +459,8 @@ export function mount(el, ctx) {
   let stage = null;
   let stageToken = 0;
   let gpuFailures = 0;
+  const refused = new Set();         // the formulas (by their shader text) the GPU would not draw
+  const isRefused = () => !!compiled && refused.has(compiled.key);
   const colours = () => {
     const bg = rgbOf('--bg', [0.05, 0.07, 0.11]);
     const dark = lum(bg) < 0.4;
@@ -494,7 +500,7 @@ export function mount(el, ctx) {
           if (t !== fnToken || mine.dead || unmounted) return;
           console.warn('[mv] the GPU would not draw this function; using the CPU for it.', err && err.message ? err.message : err);
           mine.dead = true;
-          gpuFailures = 99;          // stay on the CPU for this visit of the station
+          refused.add(c.key);        // this formula stays on the CPU; the next function tries the GPU again
           rebuild();
         }
       },
@@ -653,7 +659,7 @@ export function mount(el, ctx) {
     const token = ++stageToken;
     let next = null;
     let gpu = false;
-    if (richActive() && gpuFailures < 5) {
+    if (richActive() && gpuFailures < 5 && !isRefused()) {
       try { gpu = !!(await getBackend()); } catch { gpu = false; }
       if (token !== stageToken || unmounted) return;
       if (gpu) {
@@ -674,6 +680,7 @@ export function mount(el, ctx) {
     stage.options();
     stage.setFunction();
     dirty = true;
+    wake();
     syncHint();
   }
 
@@ -685,7 +692,9 @@ export function mount(el, ctx) {
     if (rich) {
       modeHint.textContent = 'Rich graphics are on: the colour and every particle are computed on the graphics card.';
     } else if (richActive()) {
-      modeHint.textContent = 'Rich graphics are on, but the graphics card did not start, so this is the lighter picture drawn on the CPU.';
+      modeHint.textContent = isRefused()
+        ? 'Rich graphics are on, but the graphics card cannot draw this function, so this one is the lighter picture drawn on the CPU.'
+        : 'Rich graphics are on, but the graphics card did not start, so this is the lighter picture drawn on the CPU.';
     } else {
       modeHint.textContent = 'This is the lighter picture, drawn on the CPU.';
       gpuSupport().then((s) => {
@@ -698,12 +707,14 @@ export function mount(el, ctx) {
   function applyOptions() {
     if (stage) { stage.options(); badge.textContent = stage.label(); }
     dirty = true;
+    wake();
     speedKey = '';
     needOverlay();
   }
   function viewChanged() {
     if (stage) stage.viewChanged();
     dirty = true;
+    wake();
     wrap.dataset.view = `${state.view.cx.toPrecision(6)},${state.view.cy.toPrecision(6)},${state.view.hy.toPrecision(6)}`;
     readProbe(false);
     needOverlay();
@@ -747,7 +758,9 @@ export function mount(el, ctx) {
     lastLoop = null;
     speedKey = '';
     integKey = '';
-    if (stage) stage.setFunction();
+    // a function the GPU refused was drawn on the CPU: the next one goes back to the GPU
+    if (stage && stage.kind === 'cpu' && refused.size && richActive() && !isRefused()) rebuild();
+    else if (stage) stage.setFunction();
     explain();
     viewChanged();
     contourChanged();
@@ -937,6 +950,7 @@ export function mount(el, ctx) {
     const base = (coarse ? 800 : 1400) * (small ? 0.3 : 1);
     const points = pulseShape(kind, { centre: state.pulse.c, radius: state.pulse.r, drop: 9 * unit(), contour, border: state.pulse.border, n: Math.round(base) });
     const made = pulse.emit({ points, mode: state.pulse.carry, centre: pulseCentre(), f: cpuF, fprime, still: reduced() });
+    wake();
     if (!small) {
       cue('tick');
       say(made ? `Pulse sent: ${made} dots.` : 'No pulse: f′ is 0 or not defined at the centre.');
@@ -963,7 +977,7 @@ export function mount(el, ctx) {
   const octx = overlay.getContext('2d');
   const pctx = pulseCanvas.getContext('2d');
   let overlayDirty = true;
-  function needOverlay() { overlayDirty = true; }
+  function needOverlay() { overlayDirty = true; wake(); }
   function insetBox() {
     const S = Math.round(Math.max(118, Math.min(150, cssW * 0.24)));
     const dockH = dock.offsetHeight || 48;
@@ -1182,6 +1196,7 @@ export function mount(el, ctx) {
     pulseCanvas.height = Math.round(cssH * dpr);
     if (stage) stage.resize();
     dirty = true;
+    wake();
     drawOverlay();
   }
   if (typeof ResizeObserver === 'function') {
@@ -1237,7 +1252,7 @@ export function mount(el, ctx) {
   listen(numsBtn, 'click', () => { if (contour.count) editor.openPopover(editor.activePiece()); });
   listen(borderBtn, 'click', () => { state.pulse.border = state.pulse.border === 'closed' ? 'open' : 'closed'; syncPulseUi(); cue('tick'); needOverlay(); });
   listen(fireBtn, 'click', () => firePulse(false));
-  listen(autoBtn, 'click', () => { state.pulse.auto = !state.pulse.auto; autoAcc = state.pulse.every; syncPulseUi(); cue(state.pulse.auto ? 'open' : 'close'); });
+  listen(autoBtn, 'click', () => { state.pulse.auto = !state.pulse.auto; autoAcc = state.pulse.every; syncPulseUi(); cue(state.pulse.auto ? 'open' : 'close'); wake(); });
   listen(optsBtn, 'click', () => {
     const open = optsBox.hidden;
     closeMenus();
@@ -1260,6 +1275,7 @@ export function mount(el, ctx) {
     cue(state.playing ? 'open' : 'close');
     syncPlay();
     dirty = true;
+    wake();
   });
   syncPlay();
   listen(richBtn, 'click', () => { setRenderMode('rich'); cue('arrive'); });
@@ -1281,6 +1297,19 @@ export function mount(el, ctx) {
     let bd = Infinity;
     for (const p of pts) { const a = toPx(p); const d = Math.hypot(a.x - q.x, a.y - q.y); if (d < bd) { bd = d; best = p.t; } }
     return { t: best, d: bd };
+  };
+  // the pinch as it stands now: the distance and the middle of the first two fingers
+  const pinchFrom = () => {
+    const [a, b] = [...pointers.values()];
+    return { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  // the held-back start of a new path over a closed loop (see the press below)
+  const startFresh = () => {
+    const { q0, pointerType } = drag;
+    newContour();
+    say('New path started. Undo brings the earlier one back.');
+    drag = editor.pointerDown(q0, { pointerType }) ? { kind: 'editor' } : { kind: 'pan', x: q0.x, y: q0.y };
+    if (drag.kind === 'editor') kbTarget = 'contour';
   };
   listen(wrap, 'pointerdown', (e) => {
     if (e.target instanceof Element && e.target.closest('.flow-ui, .fc-pop')) return;
@@ -1315,10 +1344,9 @@ export function mount(el, ctx) {
         drag = { kind: 'editor' };
         kbTarget = 'contour';
       } else if (state.mode === 'draw' && contour.closed && state.tool) {
-        // a closed loop is finished: a touch on the empty plane starts a new path (Undo brings the old one back)
-        newContour();
-        say('New path started. Undo brings the earlier one back.');
-        drag = editor.pointerDown(q, e) ? { kind: 'editor' } : { kind: 'pan', x: q.x, y: q.y };
+        // A closed loop is finished: a touch on the empty plane starts a new path (Undo brings the old one back).
+        // Not yet, though: this may be the first finger of a pinch. The loop is cleared when the finger moves or lifts.
+        drag = { kind: 'fresh', q0: q, pointerType: e.pointerType };
       } else if (state.mode === 'pulse') {
         if (hasCentre) state.pulse.c = toZ(q.x, q.y);
         firePulse(false);
@@ -1329,9 +1357,10 @@ export function mount(el, ctx) {
     } else if (pointers.size === 2) {
       // a second finger: whatever the first was doing, this is now a pan and a pinch
       if (drag && drag.kind === 'editor') editor.cancel();
+      if (drag && drag.kind === 'probe') hush();
+      if (drag && drag.kind === 'march') march.auto = !reduced();
       live = null;
-      const [a, b] = [...pointers.values()];
-      drag = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      drag = pinchFrom();
     }
     wrap.classList.add('is-dragging');
     e.preventDefault();
@@ -1341,6 +1370,10 @@ export function mount(el, ctx) {
     if (!pointers.has(e.pointerId) || !drag) return;
     const q = local(e);
     pointers.set(e.pointerId, q);
+    if (drag.kind === 'fresh') {
+      if (Math.hypot(q.x - drag.q0.x, q.y - drag.q0.y) < 5) return;
+      startFresh();
+    }
     if (drag.kind === 'probe') {
       state.probe = toZ(q.x + drag.dx, q.y + drag.dy);
       readProbe(true);
@@ -1385,12 +1418,17 @@ export function mount(el, ctx) {
     if (!pointers.has(e.pointerId)) return;
     const q = pointers.get(e.pointerId);
     pointers.delete(e.pointerId);
-    if (pointers.size === 1) {
+    if (pointers.size >= 2) {
+      // three fingers, now two: measure the pinch again from the pair that is left
+      drag = pinchFrom();
+    } else if (pointers.size === 1) {
       const [a] = [...pointers.values()];
       drag = { kind: 'pan', x: a.x, y: a.y };
     } else if (pointers.size === 0) {
+      if (drag && drag.kind === 'fresh' && e.type === 'pointerup') startFresh();
+      if (drag && drag.kind === 'march') march.auto = !reduced();      // the walk goes on from where it was put
       if (drag && drag.kind === 'probe') hush();
-      if (drag && drag.kind === 'editor') { if (e.type === 'pointercancel') editor.cancel(); else editor.pointerUp(q); }
+      if (drag && drag.kind === 'editor') { if (e.type !== 'pointerup') editor.cancel(); else editor.pointerUp(q); }
       if (drag && drag.kind === 'live') { live = null; if (state.pulse.carry === 'deriv') explain(); }
       drag = null;
       wrap.classList.remove('is-dragging');
@@ -1399,6 +1437,7 @@ export function mount(el, ctx) {
   };
   listen(wrap, 'pointerup', release);
   listen(wrap, 'pointercancel', release);
+  listen(wrap, 'lostpointercapture', release);     // a touch that ends with no up and no cancel
   listen(wrap, 'wheel', (e) => {
     if (e.target instanceof Element && e.target.closest('.flow-opts, .fc-pop, .flow-menu')) return;
     // A plain wheel scrolls the page until the picture has the keyboard focus (click it once). A pinch on a
@@ -1470,7 +1509,6 @@ export function mount(el, ctx) {
   listen(wrap, 'blur', needOverlay);
 
   // ----- the clock --------------------------------------------------------------------------------------------
-  let raf = 0;
   let last = 0;
   let clock = 0;
   let dirty = true;
@@ -1480,15 +1518,26 @@ export function mount(el, ctx) {
   let pulseShown = false;
   const WALK_SECONDS = 9;
   if (typeof IntersectionObserver === 'function') {
-    const io = new IntersectionObserver((entries) => { for (const en of entries) seen = en.isIntersecting; });
+    const io = new IntersectionObserver((entries) => { for (const en of entries) seen = en.isIntersecting; if (seen) wake(); });
     io.observe(wrap);
     off.push(() => io.disconnect());
   }
+  listen(document, 'visibilitychange', () => { if (!document.hidden) wake(); });
+  // any touch or key in the station gets one frame, so nothing set by a handler waits for the next animation
+  for (const type of ['pointerdown', 'keydown', 'input', 'click']) listen(el, type, wake, true);
+  // Is there anything a next frame would change? If not the clock stops: no frames while paused and still, off
+  // screen, or in a hidden tab.
+  function busy() {
+    if (!stage || !seen || document.hidden) return false;
+    if (dirty || loopDirty || overlayDirty || live || pulse.count || pulseShown) return true;
+    if (state.playing && (state.layers !== 'colour' || stage.kind !== 'cpu' || (march.auto && contour.count))) return true;
+    return state.pulse.auto && state.mode === 'pulse' && !reduced();
+  }
   function tick(t) {
-    raf = requestAnimationFrame(tick);
+    raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
-    if (!stage || !seen || document.hidden) return;
+    if (!stage || !seen || document.hidden) { last = 0; return; }
     const moving = state.playing && state.layers !== 'colour';
     const drifting = state.playing && stage.kind !== 'cpu' && state.layers !== 'flow';
     if (moving || drifting || dirty) {
@@ -1522,6 +1571,7 @@ export function mount(el, ctx) {
       wrap.dataset.pulse = String(pulse.count);
     }
     if (overlayDirty) drawOverlay();
+    if (busy()) wake(); else last = 0;
   }
 
   off.push(onRenderModeChange(() => { rebuild(); }));
@@ -1535,12 +1585,13 @@ export function mount(el, ctx) {
   syncDrawUi();
   resize();
   rebuild();
-  raf = requestAnimationFrame(tick);
+  wake();
 
   return () => {
     unmounted = true;
     stageToken += 1;
     cancelAnimationFrame(raf);
+    raf = 0;
     clearTimeout(hushTimer);
     if (singer) { singer.stop(); singer = null; }
     if (stage) { stage.destroy(); stage = null; }

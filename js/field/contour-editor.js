@@ -129,7 +129,7 @@ export function createContourEditor({ contour, host, toPx, toZ, onChange = () =>
     if (best) {
       const p = toPx(best.hd.z);
       active = best.hd.key;
-      drag = best.hd.type === 'pt' ? { kind: 'pt', j: best.hd.j, dx: p.x - q.x, dy: p.y - q.y, q0: q, moved: false } : { kind: 'mid', i: best.hd.i, dx: p.x - q.x, dy: p.y - q.y, q0: q, moved: false };
+      drag = best.hd.type === 'pt' ? { kind: 'pt', j: best.hd.j, dx: p.x - q.x, dy: p.y - q.y, q0: q, z0: { re: best.hd.z.re, im: best.hd.z.im }, moved: false } : { kind: 'mid', i: best.hd.i, dx: p.x - q.x, dy: p.y - q.y, q0: q, moved: false };
       onChange('select');
       return true;
     }
@@ -217,9 +217,15 @@ export function createContourEditor({ contour, host, toPx, toZ, onChange = () =>
   function cancel() {
     if (!drag) return;
     const d = drag;
+    const snapped = will;
     drag = null;
     will = false;
     nearClose = null;
+    if (snapped && !d.fresh && d.z0) {
+      // the end sat on the start, waiting to close: put it back, or the path would look shut and still be open
+      contour.movePoint(d.j, d.z0);
+      changed('drag');
+    }
     if (d.fresh) {
       contour.removeLast();
       if (d.wasEmpty) contour.clear();
