@@ -178,7 +178,7 @@ export const CONCEPTS = deepFreeze([
 
   // ================================================================================== level 3: sets, functions, limits
   node('disk-open', 3, 'definition', BOTH, 'Open disk', 'D_ε(z₀) = {|z − z₀| < ε}',
-    T`For $\varepsilon > 0$, the $\varepsilon$-neighborhood of $z_0$ is the open disk of radius $\varepsilon$ centered at $z_0$: $D_\varepsilon(z_0) = \{z \in \mathbb{C} : |z - z_0| < \varepsilon\}$. The circle $C_R(z_0) = \{z : |z - z_0| = R\}$ is its boundary.`,
+    T`For $\varepsilon > 0$, the $\varepsilon$-neighborhood of $z_0$ is the open disk of radius $\varepsilon$ centered at $z_0$: $D_\varepsilon(z_0) = \{z \in \mathbb{C} : |z - z_0| < \varepsilon\}$. The circle $C_\varepsilon(z_0) = \{z : |z - z_0| = \varepsilon\}$ is its boundary.`,
     'Everything closer than ε to the centre. The same disk traps a sequence, holds a power series, and sits inside a loop.',
     { section: '1.6', cite: 'Test 1 sheet: ε-neighborhood', sheet: true, formula: T`D_\varepsilon(z_0) = \{z : |z - z_0| < \varepsilon\}`, needs: ['distance'], place: 'sets' }),
   node('domain', 3, 'definition', BOTH, 'Domain', 'open and connected',
@@ -343,7 +343,7 @@ export const CONCEPTS = deepFreeze([
     T`Moving up by $2\pi$ in the $z$-plane is one full turn in the $w$-plane: you land on the same point.`,
     { section: '5.1', cite: 'Periodicity (Test 2 Topics, 5.1)', formula: T`e^{z + 2\pi i} = e^z`, needs: ['exp-polar', 'polar-equality'], place: 'exp' }),
   node('period-strip', 6, 'definition', T2, 'Fundamental period strip', '−π < y ≤ π',
-    T`The horizontal strip $\{z : -\pi < \operatorname{Im} z \le \pi\}$ is the fundamental period strip. $w = e^z$ maps it one-to-one and onto $\mathbb{C} \setminus \{0\}$. Every horizontal strip of height $2\pi$ does the same.`,
+    T`The horizontal strip $\{z : -\pi < \operatorname{Im} z \le \pi\}$ is the fundamental period strip. $w = e^z$ maps it one-to-one and onto $\mathbb{C} \setminus \{0\}$. Every horizontal strip of height $2\pi$ that keeps exactly one of its two edges, $\{z : c < \operatorname{Im} z \le c + 2\pi\}$, does the same.`,
     'One strip already covers every nonzero w exactly once. Log is the inverse that lands back in this strip.',
     { section: '5.1', cite: 'Fundamental period strip (Test 2 Topics, 5.1)', formula: T`\{z : -\pi < \operatorname{Im} z \le \pi\} \ \longrightarrow\ \mathbb{C}\setminus\{0\}`, needs: ['exp-period', 'exp-range', 'one-to-one', 'onto'], place: 'exp' }),
   node('exp-range', 6, 'fact', T2, 'e^z is never 0 and hits everything else', 'range = ℂ ∖ {0}',
@@ -382,7 +382,7 @@ export const CONCEPTS = deepFreeze([
     'x sets the modulus and y sets the angle, so a box in (x, y) becomes a box in (r, θ).',
     { section: '5.1', formula: T`x = a \ \mapsto\ |w| = e^a, \qquad y = b \ \mapsto\ \arg w = b`, needs: ['exp-polar', 'mapping', 'monotone-exp-ln'], place: 'exp' }),
   node('log-image', 6, 'skill', T2, 'Images under Log', 'circle → segment, ray → horizontal line',
-    T`Under $w = \operatorname{Log} z = \ln r + i\theta$: the circle $|z| = r$ goes to the vertical segment $u = \ln r$, $-\pi < v \le \pi$; the ray $\arg z = \theta_0$ goes to the horizontal line $v = \theta_0$. A region $r_1 < |z| < r_2$, $\theta_1 < \operatorname{Arg} z < \theta_2$ goes to the rectangle $\ln r_1 < u < \ln r_2$, $\theta_1 < v < \theta_2$.`,
+    T`Under $w = \operatorname{Log} z = \ln r + i\theta$: the circle $|z| = r$ goes to the vertical segment $u = \ln r$, $-\pi < v \le \pi$; the ray $\arg z = \theta_0$ (with $-\pi < \theta_0 \le \pi$) goes to the horizontal line $v = \theta_0$. A region $r_1 < |z| < r_2$, $\theta_1 < \operatorname{Arg} z < \theta_2$ goes to the rectangle $\ln r_1 < u < \ln r_2$, $\theta_1 < v < \theta_2$.`,
     T`$\ln r$ runs over all real numbers as $r$ runs over $(0, \infty)$, so a full ray gives a full line.`,
     { section: '5.2', formula: T`|z| = r \ \mapsto\ u = \ln r, \qquad \arg z = \theta_0 \ \mapsto\ v = \theta_0`, needs: ['log-principal', 'mapping', 'monotone-exp-ln'], place: 'log' }),
 
@@ -393,7 +393,7 @@ export const CONCEPTS = deepFreeze([
     { section: '6.1', cite: 'Definition 6.1.1', book: 'Definition 6.1', sheet: true, formula: T`\int_a^b f(t)\,dt = \int_a^b u(t)\,dt + i\int_a^b v(t)\,dt`, needs: ['re-im', 'real-ftc'], place: 'tintegral' }),
   node('int-t-ftc', 7, 'theorem', T2, 'Antiderivatives in t', '∫ₐᵇ f dt = F(b) − F(a)',
     T`If $F(t) = U(t) + iV(t)$ and $F'(t) = f(t)$ for $a \le t \le b$, then $\int_a^b f(t)\,dt = F(b) - F(a)$.`,
-    T`The usual antiderivative rules work with complex constants, because $i$ is just a constant: $\int (t + c)^n\,dt = \dfrac{(t + c)^{n+1}}{n+1}$ and $\int e^{ct}\,dt = \dfrac{e^{ct}}{c}$ even when $c$ is complex.`,
+    T`The usual antiderivative rules work with complex constants, because $i$ is just a constant: $\int (t + c)^n\,dt = \dfrac{(t + c)^{n+1}}{n+1}$ (for $n \ne -1$) and $\int e^{ct}\,dt = \dfrac{e^{ct}}{c}$ (for $c \ne 0$) even when $c$ is complex.`,
     { section: '6.1', cite: 'Equations 6.1.8 and 6.1.9', book: 'Equations (6.8) and (6.9)', formula: T`\int_a^b f(t)\,dt = F(b) - F(a)`, needs: ['int-t-def', 'real-ftc', 'i-squared'], place: 'tintegral' }),
   node('curve-types', 7, 'definition', T2, 'Simple, closed, smooth, contour', 'closed: z(b) = z(a)',
     T`Let $C$ be parametrized by $z(t) = x(t) + iy(t)$ for $a \le t \le b$. $C$ is simple if it does not cross itself: $z(t_1) \ne z(t_2)$ whenever $t_1 \ne t_2$, except possibly when $t_1 = a$ and $t_2 = b$. $C$ is closed if $z(b) = z(a)$. $C$ is smooth if $z'(t)$ is continuous and nonzero on $[a, b]$. A contour is a curve consisting of a finite number of smooth curves joined end to end.`,
