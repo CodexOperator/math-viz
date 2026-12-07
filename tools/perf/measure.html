@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>First-load measurement</title>
+<!-- tools/perf/measure.html — first-load cost per route, in a real browser tab (no Playwright).
+     Serve the repo (python3 -m http.server 8164), open /tools/perf/measure.html, then in the console:
+       await measure()                                  // the default course routes, 3 runs each
+       await measure({ routes: ['t2/home'], runs: 5, base: '/' })
+     Each route is loaded as a fresh document in the frame below. Reported per route:
+       ready     ms from the frame's navigation start to data-state="ready" on #view (median of the runs)
+       req / kb  requests and bytes as served (decoded body) up to "ready"; reqAll / kbAll after a 700 ms settle
+       gz        the same files after gzip (GitHub Pages and Cloudflare compress; a local server does not)
+       data      files and bytes under js/data/ among them
+     `base` is the site root to load ('/' for the repo, or a stamped copy). The tab must be in front. -->
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+  #out { padding: 8px 12px; white-space: pre; font: 12px/1.35 ui-monospace, monospace; max-height: 34vh; overflow: auto; }
+  iframe { width: 100%; height: 64vh; border: 0; border-top: 1px solid #999; }
+</style>
+<div id="out">Run  await measure()  in the console.</div>
+<iframe id="frame" title="The page being measured"></iframe>
+<script>
+  const ROUTES = ['t1/home', 't1/roots', 't2/home', 't2/series', 't2/cif', 't2/tricks', 't2/procedures', 't2/proofs', 't2/bank', 't2/guide',
+    'all/home', 'all/tricks', 'all/procedures', 'all/bank', 'all/guide', 'rh/home'];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const gzCache = new Map();
+  // Sizes come from our own fetch of each file, not from resource timing: a memory-cached entry reports 0 bytes there.
+  async function sizes(url) {
+    if (gzCache.has(url)) return gzCache.get(url);
+    let out = { raw: 0, gz: 0 };
+    try {
+      const buf = await (await fetch(url, { cache: 'force-cache' })).arrayBuffer();
+      const gz = await new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+      out = { raw: buf.byteLength, gz: gz.byteLength };
+    } catch { /* leave zeros */ }
+    gzCache.set(url, out);
+    return out;
+  }
+  async function loadOnce(base, route, n) {
+    const frame = document.getElementById('frame');
+    frame.src = 'about:blank';
+    await sleep(60);
+    const url = `${base}?m=${Date.now()}-${n}#${route}`;
+    frame.src = url;
+    const t0 = performance.now();
+    let win = null; let ready = null; let state = null;
+    while (performance.now() - t0 < 20000) {
+      try {
+        win = frame.contentWindow;
+        const v = win.document.getElementById('view');
+        if (win.location.href !== 'about:blank' && v && ['ready', 'error', 'nosuchplace'].includes(v.dataset.state)) { ready = win.performance.now(); state = v.dataset.state; break; }
+      } catch { /* not there yet */ }
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    if (ready == null) return { state: 'timeout' };
+    const pick = () => win.performance.getEntriesByType('resource').filter((e) => e.name.startsWith(location.origin))
+      .map((e) => ({ url: e.name.split('?')[0], end: e.responseEnd, size: e.decodedBodySize || e.encodedBodySize || 0 }));
+    const early = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick().filter((e) => e.end <= ready + 1)];
+    await sleep(700);
+    const all = [{ url: win.location.href.split('?')[0], end: 0 }, ...pick()];
+    const doc = win.performance.getEntriesByType('navigation')[0];
+    return { state, ready, early, all, docSize: doc ? doc.decodedBodySize : 0, errors: win.document.querySelectorAll('[data-station-error],[data-boot-error]').length };
+  }
+  async function sum(list) {
+    const seen = new Set(list.map((e) => e.url));
+    let kb = 0; let gz = 0; let dataN = 0; let dataKb = 0;
+    for (const u of seen) {
+      const s = await sizes(u);
+      kb += s.raw; gz += s.gz;
+      if (/\/js\/data\//.test(u)) { dataN++; dataKb += s.raw; }
+    }
+    return { n: seen.size, kb: Math.round(kb / 1024), gz: Math.round(gz / 1024), dataN, dataKb: Math.round(dataKb / 1024) };
+  }
+  window.measure = async function measure({ routes = ROUTES, runs = 3, base = '/' } = {}) {
+    window.__measure = null;
+    const out = document.getElementById('out');
+    const rows = [];
+    out.textContent = 'route            ready ms | to ready: req  kB  gz  data(files kB) | settled: req  kB  gz  data(files kB)\n';
+    for (const route of routes) {
+      const times = []; let last = null;
+      for (let i = 0; i < runs; i++) { const r = await loadOnce(base, route, i); if (r.ready != null) { times.push(r.ready); last = r; } }
+      if (!last) { rows.push({ route, state: 'timeout' }); out.textContent += `${route.padEnd(16)} timeout\n`; continue; }
+      const a = await sum(last.early); const b = await sum(last.all);
+      const row = { route, state: last.state, errors: last.errors, ready: Math.round(median(times)), req: a.n, kb: a.kb, gz: a.gz, data: `${a.dataN}/${a.dataKb}`,
+        reqAll: b.n, kbAll: b.kb, gzAll: b.gz, dataAll: `${b.dataN}/${b.dataKb}` };
+      rows.push(row);
+      out.textContent += `${route.padEnd(16)} ${String(row.ready).padStart(7)}  | ${String(row.req).padStart(4)} ${String(row.kb).padStart(5)} ${String(row.gz).padStart(4)}  ${row.data.padStart(8)} | ${String(row.reqAll).padStart(4)} ${String(row.kbAll).padStart(5)} ${String(row.gzAll).padStart(4)}  ${row.dataAll.padStart(8)}  ${row.state}${row.errors ? ' ERRORS' : ''}\n`;
+    }
+    window.__measure = rows;
+    return rows.map((r) => `${r.route} ${r.state} ready=${r.ready} req=${r.req} kb=${r.kb} gz=${r.gz} data=${r.data} | all req=${r.reqAll} kb=${r.kbAll} gz=${r.gzAll} data=${r.dataAll}`).join('\n');
+  };
+</script>
