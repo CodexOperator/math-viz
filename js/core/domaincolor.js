@@ -4,11 +4,49 @@
 //   lightness  = 1 - 1/(1 + sqrt|w|), with faint rings at |w| = 2^k
 //
 // The top level of this module is pure (it imports cleanly in Node). It touches the DOM and timers
-// only inside createDomainColoring and drawColorWheel. No imports, no window or document listeners.
+// only inside createDomainColoring and drawColorWheel. No window or document listeners.
+//
+// Rich mode (js/core/render-mode.js). While the reader has rich graphics on, createDomainColoring paints through the
+// GPU instead (js/gpu/shared.js, loaded on first use): the same colours, smooth edges, and twelve bands of arg w that
+// drift slowly. Nothing changes for the caller: same canvas, same calls, same info(). The GPU needs the formula as
+// text, so this path is taken only for a function that carries it: compile(src).f from js/core/parse.js has .src,
+// tagSource(f, src) names any other, and the identity (w) => w is recognised by its values. Any other function, a
+// window too deep for single precision, or a browser with no GPU, is painted on the CPU exactly as in standard mode.
+// Switching the mode repaints the picture.
 //
 // Design: docs/designs/iter-1/i1-core-mapping.md (sections 4.3 and 5.3).
 
+import { richActive, onRenderModeChange } from './render-mode.js';
+
 const TAU = 2 * Math.PI;
+
+// ----- which formula a function computes (for the GPU path) ----------------
+
+const sources = new WeakMap();
+
+/** Tell the rich-mode painter which formula (js/core/parse.js grammar) the function f computes. */
+export function tagSource(f, src) {
+  if (typeof f === 'function' && typeof src === 'string') sources.set(f, src);
+  return f;
+}
+
+function sourceOf(f) {
+  if (sources.has(f)) return sources.get(f);
+  let src = null;
+  if (typeof f.src === 'string' && f.src) src = f.src;
+  else {
+    // The identity, as the w-plane of a pair of planes uses it: recognised by what it returns.
+    let same = true;
+    for (const z of [{ re: 0.37, im: -1.21 }, { re: -2.5, im: 0.75 }, { re: 0.011, im: 3.3 }]) {
+      let w = null;
+      try { w = f(z); } catch (e) { same = false; break; }
+      if (!w || w.re !== z.re || w.im !== z.im) { same = false; break; }
+    }
+    if (same) src = 'z';
+  }
+  sources.set(f, src);
+  return src;
+}
 
 export const DOMAIN_LEGEND = Object.freeze({
   title: 'Colour key',
@@ -297,6 +335,15 @@ export function createDomainColoring(canvas, options) {
       setState('no-function');
       return true;
     }
+    if (richPaint(clockNow())) {
+      lastW = canvas.width;
+      lastH = canvas.height;
+      renders++;
+      setState('ready');
+      setGpu(true);
+      return true;
+    }
+    setGpu(false);
     const { W, H } = targetSize(current);
     ensureBuffers(W, H);
     fillRows(frameParams(), W, H, 0, H);
@@ -304,6 +351,62 @@ export function createDomainColoring(canvas, options) {
     if (current === 'drag') armRefine();
     return true;
   }
+
+  // ----- rich mode: the same picture through the GPU, with drifting phase bands -----
+  let gpuMod = null;        // js/gpu/shared.js once it has loaded; false when it cannot load
+  let gpuOn = false;        // the picture on the canvas came from the GPU
+  let animId = 0;
+  let lastPaint = 0;
+  const clockNow = () => (still() ? 0 : now() / 1000);
+  function still() {
+    try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  const repaint = () => { if (!destroyed && renders > 0) render(); };
+
+  function richPaint(time) {
+    if (!richActive() || typeof fn !== 'function' || typeof document === 'undefined') return false;
+    const src = sourceOf(fn);
+    if (!src) return false;
+    // Single precision: a window narrower than about 1/20000 of its distance from 0 cannot be told apart pixel by pixel.
+    const far = Math.max(Math.abs(xmin), Math.abs(xmax), Math.abs(ymin), Math.abs(ymax));
+    if (!(Math.min(xmax - xmin, ymax - ymin) > far * 5e-5)) return false;
+    if (gpuMod === null) {
+      gpuMod = false;
+      import('../gpu/shared.js').then((m) => { gpuMod = m; if (richActive()) repaint(); }).catch(() => { /* stays on the CPU */ });
+    }
+    if (!gpuMod) return false;
+    return gpuMod.paint(canvas, { f: fn, src, xRange: [xmin, xmax], yRange: [ymin, ymax], rings, time, contour: 1 }, () => { if (richActive()) repaint(); }) === 'drawn';
+  }
+
+  function setGpu(on) {
+    gpuOn = on;
+    if (canvas.dataset) { if (on) canvas.dataset.dcGpu = '1'; else delete canvas.dataset.dcGpu; }
+    if (!on) {
+      if (animId) { cancelAnimationFrame(animId); animId = 0; }
+      return;
+    }
+    if (animId || still() || typeof requestAnimationFrame !== 'function') return;
+    const tick = (t) => {
+      animId = 0;
+      if (destroyed || !gpuOn || !richActive() || !canvas.isConnected) return;   // the next render() starts it again
+      if (t - lastPaint >= 40) {                                               // 25 frames a second is plenty for a slow drift
+        const r = canvas.getBoundingClientRect();
+        const seen = r.width > 0 && r.bottom > 0 && r.top < (window.innerHeight || 0);
+        if (seen) {
+          lastPaint = t;
+          if (!richPaint(t / 1000)) { render(); return; }
+        }
+      }
+      animId = requestAnimationFrame(tick);
+    };
+    animId = requestAnimationFrame(tick);
+  }
+
+  const stopMode = onRenderModeChange(() => {
+    if (destroyed || renders === 0) return;
+    if (!richActive() && current === 'drag') current = 'idle';
+    render();
+  });
 
   return {
     setFunction(g) { fn = g; },
@@ -319,12 +422,14 @@ export function createDomainColoring(canvas, options) {
     },
     render,
     info() {
-      return { mode: current, width: lastW, height: lastH, pending: timer !== null || job !== null, destroyed, renders, state };
+      return { mode: current, width: lastW, height: lastH, pending: timer !== null || job !== null, destroyed, renders, state, gpu: gpuOn };
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
       cancelRefine();
+      setGpu(false);
+      stopMode();
       off = null;
       offCtx = null;
       img = null;

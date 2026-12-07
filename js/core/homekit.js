@@ -395,13 +395,16 @@ export function mapPanel(ctx, opts) {
     paintLit();
     paintDots();
   };
+  // Redraw on the next frame, not inside the observer: drawing changes the height of the host, and a resize made
+  // inside a ResizeObserver callback is reported as a "ResizeObserver loop" error.
   let ro = null;
-  try { ro = new ResizeObserver(() => safe(draw)); ro.observe(host); } catch { /* drawn once below */ }
+  let roFrame = 0;
+  try { ro = new ResizeObserver(() => { if (!roFrame) roFrame = requestAnimationFrame(() => { roFrame = 0; safe(draw); }); }); ro.observe(host); } catch { /* drawn once below */ }
   const panel = h('section', { class: 'panel', id: `${id}-panel`, 'aria-labelledby': `${id}-title` },
     h('h2', { id: `${id}-title` }, opts.title || 'The map'), opts.intro ? richEl('p', { class: 'muted' }, opts.intro) : null,
     threads.length ? legend : null, threads.length ? note : null, host, progress, opts.after || null);
   requestAnimationFrame(() => safe(draw));
-  return { el: panel, redraw: () => { lastW = 0; safe(draw); }, destroy: () => { if (ro) ro.disconnect(); } };
+  return { el: panel, redraw: () => { lastW = 0; safe(draw); }, destroy: () => { if (ro) ro.disconnect(); if (roFrame) cancelAnimationFrame(roFrame); } };
 }
 
 // Nodes for the story map from station ids. dotsOf(stationId) -> [problemId]

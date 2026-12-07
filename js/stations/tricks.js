@@ -5,6 +5,7 @@
 // trick each one generalizes. Routes: #tricks, #tricks-<id> (opens one), #tricks-drill (drill mode).
 import { h, rich, richEl, titleEl, refChip, trapList, addStyle, safe, plainOf } from '../core/rich.js';
 import { problemCard } from '../core/reveal.js';
+import { stepExtras } from '../core/step-extras.js';
 import { get, list, usesOfTrick, isRh, resolveRef } from '../data/index.js';
 import { focusById } from '../data/focus.js';
 import { ALL_THREADS, threadLabel } from '../registry.js';
@@ -234,6 +235,8 @@ export function mount(el, ctx) {
       actions.append(again);
     }
     art.append(actions);
+    const extras = safe(() => stepExtras(`trick:${t.id}`, { ctx }));
+    if (extras) art.append(extras);
     if (isOpen) art.append(safe(() => more(t)) || h('p', { class: 'muted' }, 'Nothing more here yet.'));
     return art;
   }
