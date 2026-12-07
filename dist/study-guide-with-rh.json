@@ -197,7 +197,7 @@
  },
  {
   "type": "ol",
-  "text": "Write the five proof formats marked \"memorize\" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N (both directions of Theorem 4.1.4). Compare with Part D. (20 min)",
+  "text": "Write the six proof formats marked \"memorize\" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N for a given sequence, ε-N for the parts (both directions of Theorem 4.1.4). Compare with Part D. (20 min)",
   "bold": []
  },
  {
@@ -658,12 +658,12 @@
  },
  {
   "type": "h3",
-  "text": "Proof formats: the five to memorize",
+  "text": "Proof formats: the six to memorize",
   "bold": []
  },
  {
   "type": "p",
-  "text": "These are the five the professor's review uses.",
+  "text": "These are the six the professor's review uses.",
   "bold": []
  },
  {
@@ -2016,7 +2016,7 @@
  },
  {
   "type": "p",
-  "text": "Power rule shortcut: The usual antiderivative rules still work with complex constants, because i is just a constant. If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a). For example, ∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) even when c is complex.",
+  "text": "Power rule shortcut: The usual antiderivative rules still work with complex constants, because i is just a constant. If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a). For example, ∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) (for n ≠ −1) even when c is complex.",
   "bold": [
    "Power rule shortcut:"
   ]
@@ -8180,7 +8180,7 @@
  },
  {
   "type": "p",
-  "text": "Steps in outline: (1) Ratio test; (2) Read off the radius; (3) Use c_k = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.",
+  "text": "Steps in outline: (1) Ratio test; (2) Read off the radius; (3) Use cₖ = f⁽ᵏ⁾(α)/k!. Full steps: the site's problem bank.",
   "bold": [
    "Steps in outline:"
   ]

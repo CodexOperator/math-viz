@@ -249,12 +249,29 @@ export function mount(el, ctx) {
   viewHost.setAttribute('aria-describedby', 'volume-hint');
   const live = !view.unavailable;
   const stage = live ? createStage(view, { coarse }) : null;
+  // The frame clock (frame(), further down) is registered with the view only while something moves: the view keeps
+  // asking for animation frames for as long as it has a frame callback. wake() starts the clock for at least one
+  // frame; render() also asks for a drawing. With nothing moving the page asks for no frames at all.
+  let stopFrame = null, fresh = false;
+  function wake() { fresh = true; if (!stopFrame && live && !disposed) stopFrame = view.onFrame(frame); }
+  const render = () => { wake(); view.requestRender(); };
+  if (live) {
+    // A drawing the view starts by itself (a resize, a theme change, coming back on screen) has not had its layout
+    // and labels placed by frame(): give it one more frame that has.
+    const before = view.scene.onBeforeRender;
+    view.scene.onBeforeRender = function onBefore(...args) { if (!stopFrame) wake(); return before.apply(this, args); };
+    view.controls.addEventListener('change', wake);          // a turn by hand, its glide to rest, Slow orbit
+    const types = ['pointerdown', 'keydown', 'input', 'change', 'click'];
+    for (const t of types) el.addEventListener(t, wake, true);
+    cleanups.push(() => { view.controls.removeEventListener('change', wake); for (const t of types) el.removeEventListener(t, wake, true); if (stopFrame) { stopFrame(); stopFrame = null; } });
+  }
   if (stage) stage.setGutter(46, 56, 58);                          // the height slider is docked on the right edge
   hint.textContent = live
     ? (coarse ? 'Drag a handle to move or resize the input; tap it for its numbers. Tap the lower plane to put z there. One finger turns the view, two fingers pan and zoom.'
       : 'Drag a handle to move or resize the input; click it for its numbers. Click the lower plane to put z there. Drag elsewhere to turn the view. Pinch, or hold Ctrl and scroll, to zoom.')
     : 'The 3D picture needs WebGL. The numbers and the sentences below still follow every control.';
   if (!live) { heightBox.hidden = true; pulseBtn.disabled = true; repeatBtn.disabled = true; topBar.hidden = true; }
+  else if (reduced()) { repeatBtn.disabled = true; repeatBtn.title = 'Off while your system asks for reduced motion'; }
 
   // ---- camera
   const cam = { theta: VIEWS.three.theta, phi: VIEWS.three.phi, fov: VIEWS.three.fov, margin: VIEWS.three.margin, zoom: 1, pan: new THREE.Vector3(), tween: null };
@@ -282,7 +299,7 @@ export function mount(el, ctx) {
     k.minDistance = d / cam.zoom * 0.3;
     k.maxDistance = d / cam.zoom * 2.4;
     k.update();
-    view.requestRender();
+    render();
   }
   function readCam() {                                      // after the reader turned, panned or zoomed: take the pose back from the camera
     if (isFlat()) return;
@@ -306,7 +323,7 @@ export function mount(el, ctx) {
     el.classList.toggle('vol-flat', id === 'flat');
     if (!live) return;
     const k = view.controls;
-    if ((id === 'top' || id === 'flat') && state.orbit) setOrbit(false);
+    if (id !== 'three' && state.orbit) setOrbit(false);       // a fixed view stands still
     if (id === 'flat') {                                    // two fixed cameras, straight above: the stage sets them every frame
       cam.tween = null;
       k.enabled = false;
@@ -333,26 +350,33 @@ export function mount(el, ctx) {
     let dTheta = v.theta - cam.theta;
     dTheta -= 2 * PI * Math.round(dTheta / (2 * PI));       // the short way round
     cam.tween = { u: 0, layout: v.layout || 'volume', pan: cam.pan.clone(), from: { theta: cam.theta, phi: cam.phi, fov: cam.fov, margin: cam.margin, zoom: cam.zoom }, to: { theta: cam.theta + dTheta, phi: v.phi, fov: v.fov, margin: v.margin, zoom: 1 } };
+    wake();
   }
   function setOrbit(on) {
     state.orbit = !!on;
     if (!live) return;
     if (state.orbit && (state.view === 'top' || isFlat())) goView('three', true);
+    else if (state.orbit) pressView('three');                // the orbit turns away from Side or Front: that is free orbit
     view.controls.autoRotate = state.orbit;
     view.controls.autoRotateSpeed = 0.7;
-    view.requestRender();
+    render();
   }
+  // A move to a view that is cut short. The camera cannot stop part of the way under a chip that names a pose it
+  // never reached: a zoom or a pan finishes the move first; a press that needs the picture to hold still (a handle, a
+  // sketch) stops it where it is, and that is free orbit.
+  const finishTween = () => { if (cam.tween) goView(state.view, true); };
+  const cancelTween = () => { if (cam.tween) { cam.tween = null; pressView('three'); } };
   // Zoom and pan from the wheel, the trackpad and the keys. factor < 1 comes closer.
   function zoomBy(factor) {
     if (!live) return;
-    cam.tween = null;
+    finishTween();
     if (isFlat()) { const f = stage.flat; stage.setFlatWindow(f.zoom * factor, f.cx, f.cy); } else { readCam(); cam.zoom = clamp(cam.zoom * factor, 0.3, 2.4); applyCam(); }
     densitySoon();
-    view.requestRender();
+    render();
   }
   function panBy(px, py) {                                  // move the picture by (px, py) pixels on screen
     if (!live) return;
-    cam.tween = null;
+    finishTween();
     if (isFlat()) {
       const f = stage.flat, paneH = f.side ? viewHost.clientHeight : viewHost.clientHeight / 2, paneW = f.side ? viewHost.clientWidth / 2 : viewHost.clientWidth;
       const unit = 2 * 2 * 1.14 * f.zoom / Math.min(1, paneW / paneH) / paneH / stage.scale;      // z units per pixel
@@ -366,7 +390,7 @@ export function mount(el, ctx) {
       k.update();
       readCam();
     }
-    view.requestRender();
+    render();
   }
   if (live) {
     const k = view.controls;
@@ -405,7 +429,9 @@ export function mount(el, ctx) {
     viewHost.addEventListener('wheel', onWheel, { capture: true, passive: false });
     cleanups.push(() => { viewHost.removeEventListener('keydown', onKey); viewHost.removeEventListener('wheel', onWheel, { capture: true }); });
     if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => { if (!disposed && !cam.tween) applyCam(); });
+      // Slow orbit turns the camera inside the controls: take the pose back first, or the resize would snap the view
+      // to where the orbit began.
+      const ro = new ResizeObserver(() => { if (disposed) return; wake(); if (!cam.tween) { if (k.autoRotate) readCam(); applyCam(); } });
       ro.observe(viewHost);
       cleanups.push(() => ro.disconnect());
     }
@@ -428,7 +454,7 @@ export function mount(el, ctx) {
       if (disposed || !isRegion(state.path.kind)) return;
       const t = regionTarget();
       if (Math.abs(t - lastTarget) > 0.15 * lastTarget) inputDirty = true;
-      if (live) view.requestRender();
+      if (live) render();
     }, 220);
   }
   cleanups.push(() => clearTimeout(densityTimer));
@@ -541,7 +567,7 @@ export function mount(el, ctx) {
     renderExplain();
     syncDock();
     refreshHandleNames();
-    if (live) view.requestRender();
+    if (live) render();
   }
 
   function syncSparks() {
@@ -583,7 +609,7 @@ export function mount(el, ctx) {
     const fw = frameWords(probeD);
     row('f′(z)', 'vol-k-out', fw.main || fmtCart(probeD, 3), fw.sub);
     syncPopValues();
-    if (live) view.requestRender();
+    if (live) render();
     return probeVals;
   }
   function moveProbe(z) {
@@ -633,7 +659,7 @@ export function mount(el, ctx) {
     const out = heightBox.firstChild;
     if (out.textContent !== txt) out.textContent = txt;
     liftIn.setAttribute('aria-valuetext', `t = ${fmtNum(state.lift, 2)}: ${state.lift <= 0 ? 'on the z-plane' : state.lift >= 1 ? 'on the w-plane' : 'between the planes'}`);
-    if (live) view.requestRender();
+    if (live) render();
   }
   function stopWaves() {
     waves.fill(-1);
@@ -654,11 +680,12 @@ export function mount(el, ctx) {
     waves[slot] = 0;
     byWave = true;
     if (fromUser) repeatClock = 0;
-    view.requestRender();
+    render();
   }
   function setRepeat(on) {
     state.repeat = !!on && live && !reduced();
     repeatBtn.setAttribute('aria-pressed', String(state.repeat));
+    if (live) { repeatBtn.disabled = reduced(); repeatBtn.title = reduced() ? 'Off while your system asks for reduced motion' : ''; }
     repeatClock = 0;
     if (state.repeat) pulse();
   }
@@ -722,7 +749,7 @@ export function mount(el, ctx) {
     }
     refreshHandleNames();
   }
-  const handleMoved = (def) => { if (def.kind === 'probe') return; inputDirty = true; syncPopValues(); view.requestRender(); };
+  const handleMoved = (def) => { if (def.kind === 'probe') return; inputDirty = true; syncPopValues(); render(); };
   // Handles can sit close together (a small disk on a phone), and their tap areas then overlap. So the press goes to the
   // handle whose centre is nearest to the finger, whichever button it landed on; the shape's own handles win a tie.
   let clickFor = null;
@@ -743,7 +770,7 @@ export function mount(el, ctx) {
       const at = stage.screenOf(hd.def.get());
       hDrag = { hd, id: e.pointerId, x: e.clientX, y: e.clientY, dx: at.x - p.x, dy: at.y - p.y, moved: false };
       clickFor = hd;
-      cam.tween = null;
+      cancelTween();
       try { e.target.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
       if (hd.def.kind === 'probe') toneOn();
       e.preventDefault();
@@ -867,6 +894,9 @@ export function mount(el, ctx) {
         : state.shade === 'stretch' ? 'The colour is the size of f′(z) on a log scale: how much the map stretches there.'
           : 'The colour runs from the start of the path to its end. A region has no start, so it keeps the direction of f(z).'));
   }
+  const onEscape = (e) => { if (e.key === 'Escape' && state.armed && !pop) arm(false); };   // Escape puts the pencil down
+  el.addEventListener('keydown', onEscape);
+  cleanups.push(() => el.removeEventListener('keydown', onEscape));
   const onDocDown = (e) => { if (pop && !pop.el.contains(e.target) && !(pop.opener && pop.opener.contains(e.target))) closePop(); };
   document.addEventListener('pointerdown', onDocDown, true);
   cleanups.push(() => document.removeEventListener('pointerdown', onDocDown, true));
@@ -876,6 +906,7 @@ export function mount(el, ctx) {
     state.armed = !!on && live;
     if (live) view.canvas.style.touchAction = state.armed ? 'none' : (coarse ? 'pan-y' : 'none');
     el.classList.toggle('vol-armed', state.armed);
+    wake();                                                  // the handles hide while Sketch is armed
   }
   function defaultsFor(kind) {
     const fn = state.fn, R = fn.R, cfg = pathParam(kind, R), q = { kind, p: 0, c: { re: 0, im: 0 }, a: 0.5, b: 0.5, r0: 0.5 };
@@ -909,6 +940,8 @@ export function mount(el, ctx) {
   }
   function setFn(fn, { path: wantPath = null, quiet = false } = {}) {
     state.fn = fn;
+    customError.hidden = true;                               // an error belongs to the formula that was typed, not to this function
+    customInput.removeAttribute('aria-invalid');
     state.probe = { re: fn.probe.re, im: fn.probe.im };
     for (const [k, b] of fnBtns) b.setAttribute('aria-pressed', String(k === fn.id));
     customForm.hidden = fn.id !== 'custom';
@@ -928,7 +961,8 @@ export function mount(el, ctx) {
   function applyCustom(fromForm, label) {
     const res = customFunc(customInput.value, label);
     customError.hidden = res.ok;
-    if (!res.ok) { customError.textContent = res.error; for (const [k, b] of fnBtns) b.setAttribute('aria-pressed', String(k === 'custom')); return false; }
+    // a formula that cannot be read changes nothing: the function on show keeps its chip
+    if (!res.ok) { customError.textContent = res.error; customInput.setAttribute('aria-invalid', 'true'); return false; }
     state.customSrc = res.fn.src;
     try { if (store && fromForm) store.set('volume.custom', res.fn.src); } catch { /* not saved */ }
     setFn(res.fn);
@@ -937,18 +971,18 @@ export function mount(el, ctx) {
   function setRays(on) {
     state.rays = !!on;
     if (stage) stage.setRays(state.rays);
-    if (live) view.requestRender();
+    if (live) render();
   }
   function setPaint(on) {
     state.paint = !!on;
     if (stage) stage.setPaint(state.paint);
     renderExplain();
-    if (live) view.requestRender();
+    if (live) render();
   }
   function setFlow(on) {
     state.flow = !!on;
     syncSparks();
-    if (live) view.requestRender();
+    if (live) render();
   }
   function syncUrl() {
     try {
@@ -964,7 +998,7 @@ export function mount(el, ctx) {
   }
 
   // ---------------------------------------------------------------- controls wiring
-  tIn.addEventListener('input', () => { state.t = Number(tIn.value); showTraveller(); if (live) view.requestRender(); });
+  tIn.addEventListener('input', () => { state.t = Number(tIn.value); showTraveller(); if (live) render(); });
   liftIn.addEventListener('input', () => {
     if (state.repeat) setRepeat(false);
     waves.fill(-1); byWave = false;
@@ -985,7 +1019,7 @@ export function mount(el, ctx) {
         if (!z) return;
         drag = { kind: 'sketch', id: e.pointerId, pts: [z] };
         view.controls.enabled = false;                       // this drag is ours: the camera stays still
-        cam.tween = null;
+        cancelTween();
         try { canvas.setPointerCapture(e.pointerId); } catch { /* an old browser keeps going without capture */ }
         e.preventDefault();
         return;
@@ -1001,7 +1035,7 @@ export function mount(el, ctx) {
         const p = local(e), z = stage.pickZ(p.x, p.y, true);
         if (!z) return;
         const last = drag.pts[drag.pts.length - 1];
-        if (Math.hypot(z.re - last.re, z.im - last.im) > state.fn.R / 150) { drag.pts.push(z); sketchDirty = true; }
+        if (Math.hypot(z.re - last.re, z.im - last.im) > state.fn.R / 150) { drag.pts.push(z); sketchDirty = true; wake(); }
         return;
       }
       if (!isFlat() || !touches.has(e.pointerId)) return;
@@ -1057,60 +1091,62 @@ export function mount(el, ctx) {
 
   // ---------------------------------------------------------------- the frame clock
   let flowAsked = false;
-  if (live) {
-    view.onFrame((dt) => {
-      if (disposed) return;
-      let dirty = false;
-      if (cam.tween) {
-        const tw = cam.tween;
-        tw.u = Math.min(1, tw.u + dt / 0.8);
-        const e = ease(tw.u), mix = (a, b) => a + (b - a) * e;
-        // the lens is mixed through its tangent, so the picture keeps its size while the perspective flattens
-        const ta = Math.tan(tw.from.fov * PI / 360), tb = Math.tan(tw.to.fov * PI / 360);
-        cam.theta = mix(tw.from.theta, tw.to.theta); cam.phi = mix(tw.from.phi, tw.to.phi);
-        cam.fov = Math.atan(1 / mix(1 / ta, 1 / tb)) * 360 / PI;
-        cam.margin = mix(tw.from.margin, tw.to.margin); cam.zoom = mix(tw.from.zoom, tw.to.zoom);
-        cam.pan.copy(tw.pan).multiplyScalar(1 - e);
-        applyCam();
-        if (tw.u >= 1) { cam.tween = null; stage.setLayout(tw.layout); densitySoon(); }
-        dirty = true;
-      }
-      if (inputDirty) { inputDirty = false; rebuildInput(); dirty = true; }
-      // the waves: every one runs its own clock; the slice (and its slider) follows the youngest wave that is still rising
-      if (state.repeat) { repeatClock += dt; if (repeatClock >= REPEAT_SECONDS) { repeatClock = 0; pulse(); } }
-      let flying = false, young = -1;
-      for (let i = 0; i < 3; i++) {
-        if (waves[i] < 0) continue;
-        const before = waves[i];
-        waves[i] += dt / WAVE_SECONDS;
-        if (before < 1 && waves[i] >= 1) cue('arrive');
-        if (waves[i] > 1.3) { waves[i] = -1; continue; }
-        flying = true;
-        if (waves[i] <= 1 && (young < 0 || waves[i] < young)) young = waves[i];
-      }
-      if (flying || byWave) {
-        if (young >= 0) setLift(ease(young)); else setLift(0);
-        liftIn.value = String(state.lift);
-        if (!flying) byWave = false;
-        stage.setWaves(waves[0], waves[1], waves[2], -1);
-        dirty = true;
-      }
-      if (sketchDirty && drag && drag.kind === 'sketch') {
-        sketchDirty = false;
-        state.sketch = drag.pts.slice();
-        path = pathFromCurves([state.sketch], 'sketch');
-        images = imageOf(state.fn, path);
-        stage.setPath(path, images, { shade: state.shade === 'arg' ? 'arg' : 't', rays: dens().rays });
-        dirty = true;
-      }
-      if (state.rich && state.flow && stage.hasSparks && (!reduced() || flowAsked)) { stage.tickSparks(dt); dirty = true; }
-      if (dirty) view.requestRender();
-      stage.applyLayout();
-      view.camera.updateMatrixWorld();
-      stage.placeLabels();
-      placeHandles();
-    });
+  function frame(dt) {
+    if (disposed) return;
+    let dirty = fresh;
+    fresh = false;
+    if (cam.tween) {
+      const tw = cam.tween;
+      tw.u = Math.min(1, tw.u + dt / 0.8);
+      const e = ease(tw.u), mix = (a, b) => a + (b - a) * e;
+      // the lens is mixed through its tangent, so the picture keeps its size while the perspective flattens
+      const ta = Math.tan(tw.from.fov * PI / 360), tb = Math.tan(tw.to.fov * PI / 360);
+      cam.theta = mix(tw.from.theta, tw.to.theta); cam.phi = mix(tw.from.phi, tw.to.phi);
+      cam.fov = Math.atan(1 / mix(1 / ta, 1 / tb)) * 360 / PI;
+      cam.margin = mix(tw.from.margin, tw.to.margin); cam.zoom = mix(tw.from.zoom, tw.to.zoom);
+      cam.pan.copy(tw.pan).multiplyScalar(1 - e);
+      applyCam();
+      if (tw.u >= 1) { cam.tween = null; stage.setLayout(tw.layout); densitySoon(); }
+      dirty = true;
+    }
+    if (inputDirty) { inputDirty = false; rebuildInput(); dirty = true; }
+    // the waves: every one runs its own clock; the slice (and its slider) follows the youngest wave that is still rising
+    if (state.repeat) { repeatClock += dt; if (repeatClock >= REPEAT_SECONDS) { repeatClock = 0; pulse(); } }
+    let flying = false, young = -1;
+    for (let i = 0; i < 3; i++) {
+      if (waves[i] < 0) continue;
+      const before = waves[i];
+      waves[i] += dt / WAVE_SECONDS;
+      if (before < 1 && waves[i] >= 1) cue('arrive');
+      if (waves[i] > 1.3) { waves[i] = -1; continue; }
+      flying = true;
+      if (waves[i] <= 1 && (young < 0 || waves[i] < young)) young = waves[i];
+    }
+    if (flying || byWave) {
+      if (young >= 0) setLift(ease(young)); else setLift(0);
+      liftIn.value = String(state.lift);
+      if (!flying) byWave = false;
+      stage.setWaves(waves[0], waves[1], waves[2], -1);
+      dirty = true;
+    }
+    if (sketchDirty && drag && drag.kind === 'sketch') {
+      sketchDirty = false;
+      state.sketch = drag.pts.slice();
+      path = pathFromCurves([state.sketch], 'sketch');
+      images = imageOf(state.fn, path);
+      stage.setPath(path, images, { shade: state.shade === 'arg' ? 'arg' : 't', rays: dens().rays });
+      dirty = true;
+    }
+    if (state.rich && state.flow && stage.hasSparks && (!reduced() || flowAsked)) { stage.tickSparks(dt); dirty = true; }
+    if (dirty) view.requestRender();
+    stage.applyLayout();
+    view.camera.updateMatrixWorld();
+    stage.placeLabels();
+    placeHandles();
+    // Nothing moved in this frame and nothing is counting: the clock stops until wake().
+    if (!dirty && !fresh && !state.repeat && stopFrame) { stopFrame(); stopFrame = null; }
   }
+  wake();
 
   // ---------------------------------------------------------------- rich drawing
   let richSeq = 0;
@@ -1125,18 +1161,28 @@ export function mount(el, ctx) {
     rebuildInput();
   }
   cleanups.push(onRenderModeChange(() => { syncRich(); }));
+  // Reduced motion switched on or off while the page is open: Repeat and Slow orbit stop, and the Repeat button follows.
+  try {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = () => { if (mq.matches && state.orbit) setOrbit(false); setRepeat(state.repeat); };
+    mq.addEventListener('change', onMotion);
+    cleanups.push(() => mq.removeEventListener('change', onMotion));
+  } catch { /* no media queries: the setting is read when it is needed */ }
 
   // ---------------------------------------------------------------- start
   let started = false;
+  let badLink = '';
   let fn0 = want.fn && want.fn !== 'custom' ? vfuncById(want.fn) : null;
   if (!fn0 && want.fn === 'custom') {
     customInput.value = state.customSrc;
     const res = customFunc(state.customSrc, want.label);
-    if (res.ok) fn0 = res.fn;
+    if (res.ok) fn0 = res.fn; else badLink = res.error;
   }
   const flight = want.path === 'flight';
   setFn(fn0 || VFUNCS[0], { quiet: true, path: flight ? 'grid' : want.path });
   started = true;
+  // a link with a formula that cannot be read opens the first function, and says why
+  if (badLink) { customForm.hidden = false; customError.textContent = badLink; customError.hidden = false; customInput.setAttribute('aria-invalid', 'true'); }
   goView('three', true);
   if (live) view.controls.saveState();
   syncRich();

@@ -138,12 +138,9 @@ export function drawCross(ctx, plane, z, { color = '--bad', size = 6, width = 2.
   ctx.moveTo(p.x - size, p.y - size); ctx.lineTo(p.x + size, p.y + size);
   ctx.moveTo(p.x - size, p.y + size); ctx.lineTo(p.x + size, p.y - size);
   ctx.stroke();
-  if (label) {
-    ctx.fillStyle = cssColor(color);
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.fillText(label, p.x + size + 4, p.y - size - 2);
-  }
   ctx.restore();
+  // The label goes through the placer, like every other word on a plane, so no later word can land on top of it.
+  if (label) placeWord(ctx, plane, z, label, { color, dx: size + 4, dy: -size - 2, prio: 40, dot: size + 2 });
 }
 
 // A ring (unfilled dot) used for targets and limits.

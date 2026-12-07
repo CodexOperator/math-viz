@@ -297,14 +297,19 @@ export function mount(host) {
           : 'Sound is on. The beat is off, so you hear pitch and left or right only. Pick a beat to hear f′.';
   }
 
+  // Start sound switches the whole site's sound on when it was off. That is this page's doing, so Stop sound and
+  // leaving the page switch it off again; a reader who already had sound on keeps it.
+  let lent = false;
+  const giveBack = () => { if (lent) { lent = false; if (isSoundOn()) setSoundOn(false); } };
   function arm(next) {
     armed = !!next;
-    if (armed && !isSoundOn()) setSoundOn(true);       // inside the click: this unlocks the audio
+    if (armed && !isSoundOn()) { setSoundOn(true); lent = true; }       // inside the click: this unlocks the audio
     for (const s of slots) {
       if (!s.probe) continue;
       s.probe.enable('sound', armed);
       if (armed && s.pointer !== null) show(s);
     }
+    if (!armed) giveBack();
     sync();
   }
   listen(start, 'click', () => arm(!armed));
@@ -332,6 +337,7 @@ export function mount(host) {
     for (const s of slots) { if (s.probe) { try { s.probe.destroy(); } catch { /* gone */ } } }
     byPointer.clear();
     for (const off of cleanup.splice(0)) { try { off(); } catch { /* gone */ } }
+    giveBack();
     root.remove();
   };
 }

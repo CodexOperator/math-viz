@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script>
+    /* Added by tools/stamp-build.mjs. An address inside a build folder that is no longer kept: try the same file at the site root. */
+    (function () {
+      var rootPathOf = function rootPathOf(pathname) {
+        const m = /^(.*?\/)b\/[a-z0-9][a-z0-9._-]{3,63}\/(.*)$/.exec(String(pathname));
+        return m ? m[1] + m[2] : null;
+      };
+      var to = rootPathOf(location.pathname);
+      if (to) location.replace(to + location.search + location.hash);
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">

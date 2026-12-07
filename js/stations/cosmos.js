@@ -49,7 +49,7 @@ export function mount(el, ctx = {}) {
       const glCanvas = h('canvas', { class: 'cz-canvas', 'aria-hidden': 'true' });
       let gl = null;
       try { gl = glCanvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); } catch { gl = null; }
-      if (!gl) { fallback(data, live); return; }
+      if (!gl) { await fallback(data); return; }           // a failure in there is reported by the catch below
       const THREE = await import('../../vendor/three/three.module.min.js');
       if (dead) { const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); return; }
       ro.disconnect();

@@ -12,8 +12,10 @@
 //   stamp() / fresh(now)                              the hand-over note (pure apart from sessionStorage).
 
 const KEY = 'mv:map-through';
-const DIVE_MS = 380;
-const RISE_MS = 620;
+const DIVE_MS = 300;
+const RISE_MS = 560;
+const SHOW_MS = 180;      // the picture is back at full strength well before the rise ends
+const STILL = 3;          // frames the pose must hold still before the rise starts
 const WINDOW_MS = 4000;
 
 export function isMapRoute(hash) {
@@ -50,7 +52,7 @@ export function throughLinks(el, map, { frame, from, here, reduced = () => false
     const size = map.frameSize ? map.frameSize() : null;
     const k = size ? Math.max(p.k * 1.5, (0.9 * Math.min(size.w, size.h)) / Math.max(1e-6, c.r)) : p.k * 5;
     map.setPose({ x: c.x, y: c.y, k }, { animate: true, ms: DIVE_MS });
-    if (frame) { frame.style.transition = `opacity ${DIVE_MS}ms ease-in`; frame.style.opacity = '0.15'; }
+    if (frame) { frame.style.transition = `opacity ${DIVE_MS}ms ease-in`; frame.style.opacity = '0.3'; }
     clearTimeout(timer);
     timer = setTimeout(() => {
       stamp();
@@ -67,16 +69,21 @@ export function arrive(map, { reduced = () => false, frame = null } = {}) {
   const raf = globalThis.requestAnimationFrame || ((f) => setTimeout(f, 16));
   if (frame) frame.style.opacity = '0';
   // Wait until the station has put the camera where its route says (the pose holds still for a few frames), then
-  // start close in and rise to that place. The picture stays hidden while it settles.
-  let last = '', still = 0, n = 0;
+  // start close in and rise to that place. The picture stays hidden while it settles: a few frames, no more.
+  // If the station is already flying the camera somewhere (it opened on a form, say), that flight is the arrival:
+  // show the picture at once and leave the camera alone.
+  let last = '', still = 0, moving = 0, n = 0;
+  const show = () => { if (frame) { frame.style.transition = `opacity ${SHOW_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, SHOW_MS + 40); } };
   const step = () => {
     const p = map.pose();
     const key = `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.k.toFixed(4)}`;
     still = key === last ? still + 1 : 0;
+    moving = last && key !== last ? moving + 1 : 0;
     last = key;
-    if (still < 6 && ++n < 90) { raf(step); return; }
+    if (moving >= 3) { show(); return; }
+    if (still < STILL && ++n < 45) { raf(step); return; }
     map.setPose({ x: p.x, y: p.y, k: p.k * 3.2 });
-    if (frame) { frame.style.transition = `opacity ${RISE_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, RISE_MS + 40); }
+    if (frame) { frame.style.transition = `opacity ${SHOW_MS}ms ease-out`; frame.style.opacity = ''; setTimeout(() => { frame.style.transition = ''; }, SHOW_MS + 40); }
     raf(() => map.setPose(p, { animate: true, ms: RISE_MS }));
   };
   raf(step);

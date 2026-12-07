@@ -131,7 +131,7 @@ export const LECTURE_PROBLEMS = [
     steps: [
       { title: 'Ratio test', text: T`$\left|\dfrac{(n + 1)z^{n+1}}{n z^n}\right| = \dfrac{n + 1}{n}\,|z| \to |z|$.`, refs: ['concept:ratio-test'] },
       { title: 'Read off the radius', text: T`The series converges when $|z| < 1$ and diverges when $|z| > 1$: $\rho = 1$. (At $z = 1$ it is $1 + 2 + 3 + \dots$, which diverges; the test itself is silent on the circle.)`, refs: ['concept:radius'] },
-      { title: 'Use c_k = f⁽ᵏ⁾(α)/k!', text: T`The coefficient of $z^3$ is $c_3 = 3$, and $c_3 = \dfrac{f^{(3)}(0)}{3!}$. So $f^{(3)}(0) = 3\cdot 3! = 18$.`, refs: ['concept:taylor-coeff'] },
+      { title: 'Use cₖ = f⁽ᵏ⁾(α)/k!', text: T`The coefficient of $z^3$ is $c_3 = 3$, and $c_3 = \dfrac{f^{(3)}(0)}{3!}$. So $f^{(3)}(0) = 3\cdot 3! = 18$.`, refs: ['concept:taylor-coeff'] },
     ],
     answer: { tex: T`\rho = 1, \qquad f^{(3)}(0) = 3\cdot 3! = 18`, text: 'radius 1; f\'\'\'(0) = 18' },
     check: [{ type: 'radius', coeff: 'n', expect: 1 }, { type: 'custom', name: 'nzn-third' }],

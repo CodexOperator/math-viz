@@ -4,9 +4,12 @@
 // imported by the unit tests in Node.
 //
 // Imports are limited to the registry and the three shell helpers (theme, store, ids) on purpose.
+// The content tables (js/data/index.js) are never a static import here: the menu must not wait for them. The router
+// loads them, and only the groups a page needs (js/data/plan.js), while it loads the station's own module.
 
 import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForProblem, stationForTopic } from './registry.js';
 import { focusById, enabledFoci, focusStations } from './data/focus.js';
+import { planFor, HOMEWORK, FILES as DATA_FILES } from './data/plan.js';
 import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
 import { mountSettingsMenu } from './core/settings-menu.js';
@@ -31,6 +34,46 @@ export const PART_TITLES = {
 const TOKEN_RE = /^[A-Za-z0-9._~-]+$/;
 const MAX_TOKEN = 120;
 const LOADING_DELAY_MS = 150;
+
+// The content tables a page needs, fetched on demand. groups: null (none: the data module is not even loaded), or a list
+// of group names (js/data/plan.js). Resolves when they are in the tables; rejects when a file did not arrive.
+// The files are asked for all at once first (modulepreload), so the browser does not discover them level by level.
+// A hint only: a wrong or missing one changes nothing but the timing.
+const hinted = new Set();
+function hint(rel) {
+  if (typeof document === 'undefined' || hinted.has(rel)) return;
+  hinted.add(rel);
+  try {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = new URL(rel, import.meta.url).href;
+    document.head.append(link);
+  } catch { /* a hint only */ }
+}
+function hintData(groups) {
+  for (const g of ['core', ...groups]) for (const f of DATA_FILES[g] || []) hint(`./data/${f}`);
+}
+// A deployed page carries the import closure of every station module (index.html #mv-preload, written by
+// tools/stamp-build.mjs). In the repo and on a plain static server there is none, and nothing is hinted.
+let preloadList;
+function hintStation(spec) {
+  if (preloadList === undefined) {
+    preloadList = null;
+    try {
+      const node = typeof document === 'undefined' ? null : document.getElementById('mv-preload');
+      const list = node ? JSON.parse(node.textContent) : null;
+      if (list && Array.isArray(list.files) && list.stations && typeof list.stations === 'object') preloadList = list;
+    } catch { /* no list */ }
+  }
+  const at = preloadList && preloadList.stations[spec];
+  if (!Array.isArray(at)) return;
+  for (const i of at) if (typeof preloadList.files[i] === 'string') hint(`./${preloadList.files[i]}`);
+}
+function loadData(groups) {
+  if (!groups) return Promise.resolve();
+  hintData(groups);
+  return import('./data/index.js').then((m) => m.ensureData(groups));
+}
 
 // ---------------------------------------------------------------- pure helpers
 
@@ -398,8 +441,10 @@ export function start() {
     // A reload, not a second import(): Chromium keeps a failed module, and a failed module that
     // the station itself imports, in its module map for the life of the page, so only a fresh
     // page can recover from a dropped connection. The hash stays, so the same place comes back.
+    // The reload first fetches the page and its modules again, past the browser cache (window.__mvRecover, index.html),
+    // so a stale cached module cannot come back.
     const retry = el('button', { type: 'button', class: 'btn', id: 'under-construction-retry' }, 'Reload the page');
-    retry.addEventListener('click', () => location.reload());
+    retry.addEventListener('click', () => { if (typeof window.__mvRecover === 'function') window.__mvRecover('asked', true); else location.reload(); });
     // No role="status" here: the router already announces this state through #route-status.
     return el('div', { class: 'panel under-construction', 'data-station-error': st.id }, [
       el('h1', { class: 'panel-title' }, st.title),
@@ -526,7 +571,8 @@ export function start() {
       // reader is not left looking at (and pressing) a page whose listeners are gone.
       view.replaceChildren();
       view.dataset.state = 'loading';
-      const to = await import('./core/homework.js').then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
+      // The homework module reads the Test 1 tables when it is first evaluated: they must be there before it.
+      const to = await loadData(HOMEWORK).then(() => import('./core/homework.js')).then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
       if (seq !== state.seq) return;
       if (to) {
         try { history.replaceState(history.state, '', joinHash(split.focus, to)); } catch { /* sandboxed history */ }
@@ -579,8 +625,17 @@ export function start() {
       section.append(placeholder);
     }, LOADING_DELAY_MS);
 
+    let arrived = false;
     try {
-      const mod = await import(st.id === 'home' && focus.home ? focus.home : st.module);
+      // The station's module and the content tables it needs are fetched side by side; mount() waits for both, so the
+      // station reads the tables as plain synchronous lookups.
+      const spec = st.id === 'home' && focus.home ? focus.home : st.module;
+      hintStation(spec);
+      const [mod] = await Promise.all([
+        import(spec),
+        loadData(planFor({ focus: focus.id, station: st.id, route: state.route })),
+      ]);
+      arrived = true;
       if (seq !== state.seq) return;
       if (typeof mod.mount !== 'function') throw new Error(`station module ${st.module} has no mount() export`);
       clearTimeout(state.loadingTimer);
@@ -600,7 +655,7 @@ export function start() {
       addPager(section, st, focus);
       // The homework from the book that lives at a Test 1 place, as one fold above its closing links (js/core/homework.js).
       if (T1_IDS.has(st.id) && st.id !== 'home' && st.id !== 'problems') {
-        import('./core/homework.js').then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
+        loadData(HOMEWORK).then(() => import('./core/homework.js')).then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
       }
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {
@@ -619,6 +674,13 @@ export function start() {
       if (seq !== state.seq) return;
       clearTimeout(state.loadingTimer);
       console.error(`[mv] station "${st.id}" failed to load: ${err && err.message ? err.message : err}`, err);
+      // The module or its data did not arrive or did not link: most often a file from another deploy in the browser
+      // cache, or a deploy that is no longer kept. Fetch fresh files and reload, once (index.html: __mvRecover; it
+      // answers false when it already reloaded lately or the browser is offline, and then the panel below shows).
+      if (!arrived && typeof window.__mvRecover === 'function' && window.__mvRecover(`station "${st.id}" did not load: ${err && err.message ? err.message : err}`)) {
+        if (routeStatus) routeStatus.textContent = 'Loading the newest version of the page.';
+        return;
+      }
       section.replaceChildren(buildUnderConstruction(st, err));
       view.dataset.state = 'error';
       finish(first, `${st.title}: under construction`);

@@ -49,6 +49,9 @@
 //   map.tidy() · map.moved()                forget dragged places · has anything been dragged?
 //   map.units() -> [{ N, shape }]           what is drawn as a unit right now (for a station's own overlays)
 //   map.bundles() -> [{ a, b, n, edges }]   the lines as drawn right now
+//   map.setLoose(on, { animate }) · map.isLoose()   let the children of every group loose (./loose.js): they push
+//                                           apart like soft balls and settle; off eases them back into the packing.
+//                                           Not with a `layout` (those places are fixed). animate: false settles at once.
 //   map.invalidate() · map.vp · map.destroy()
 //
 // One requestAnimationFrame; every write to the page happens in it and only when a value changed; nothing is read back
@@ -61,6 +64,7 @@ import { curveGeom, ctrlOf, headD, lerpShape, labelSpot } from './edges.js';
 import { bundleWeight, bendOf } from './bundle.js';
 import { routeAround } from './route.js';
 import { approach } from './levels.js';
+import { createGroup, setOffset, offsetHere, pin, unpin, release, gather, advance, settle, shrink } from './loose.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -129,7 +133,7 @@ export function createMap(spec) {
   frame.append(svg, html);
 
   const st = { raf: 0, dead: false, last: 0, frame: 0, fw: 1, fh: 1, force: null, d3: false, t3: 0, shown: -1, backD: '', zOn: false,
-    mark: { any: false, isOn: () => true, sel: null, ends: new Set(), lit: new Set() } };
+    loose: false, mark: { any: false, isOn: () => true, sel: null, ends: new Set(), lit: new Set() } };
   const cam = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
   const byId = new Map();
   let live = [];
@@ -139,7 +143,7 @@ export function createMap(spec) {
 
   // ---------------------------------------------------------------- the tree
   function make(data, parent, index) {
-    const N = { id: spec.id(data, parent), data, parent, depth: parent ? parent.depth + 1 : 0, index, kids: null, rel: { x: 0, y: 0, r: 1, x3: 0, y3: 0, z3: 0, r3: 1 }, off: null, hugF: 1, kidR: 1,
+    const N = { id: spec.id(data, parent), data, parent, depth: parent ? parent.depth + 1 : 0, index, kids: null, rel: { x: 0, y: 0, r: 1, x3: 0, y3: 0, z3: 0, r3: 1 }, off: null, lo: null, lg: null, hugF: 1, kidR: 1,
       wx: R0, wy: R0, wz: 0, wr: R0, ox: 0, oy: 0, sx: 0, sy: 0, rho: 0, ps: 1, dz: 0, ok: true, on: false, o: 0, want: false, stamp: -1, seen: -1,
       sh: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, eff: null, effOwn: { x: 0, y: 0, hw: 1, hh: 1, r: 1 }, alpha: 1,
       c: null, cd: '', ccls: '', cop: '', cLayer: null, face: null, faceOn: false, fcls: '', ft: '', fop: '', fz: '', pill: null, pillOn: false, pt: '', toneCss: null, xcls: null };
@@ -169,11 +173,29 @@ export function createMap(spec) {
       if (K.rel.r > big) big = K.rel.r;
     });
     N.kidR = big;
+    N.flat3 = !!own;
     rehug(N);
   }
   // The outline of a node hugs its children, even after one of them has been dragged out.
   function rehug(N) {
     if (!N.kids || spec.layout) { N.hugF = 1; return; }
+    if (N.lg) {
+      // Let loose: the outline follows the children where they are now.
+      const t = st.t3;
+      let out = 1;
+      for (const K of N.kids) {
+        const r = K.rel; const lo = K.lo;
+        const x2 = r.x + (lo ? lo.x : 0); const y2 = r.y + (lo ? lo.y : 0);
+        const x = x2 + (r.x3 + (lo ? lo.x3 : 0) - x2) * t + (K.off ? K.off.dx : 0);
+        const y = y2 + (r.y3 + (lo ? lo.y3 : 0) - y2) * t + (K.off ? K.off.dy : 0);
+        const z = (r.z3 + (lo ? lo.z3 : 0)) * t;
+        const ra = r.r * (lo ? lo.s : 1);
+        const d = Math.hypot(x, y, z) + ra + (r.r3 * (lo ? lo.s3 : 1) - ra) * t;
+        if (d > out) out = d;
+      }
+      N.hugF = out;
+      return;
+    }
     N.hugF = hug(N.kids.map((K) => ({ x: K.rel.x + (K.off ? K.off.dx : 0), y: K.rel.y + (K.off ? K.off.dy : 0), r: K.rel.r })), 1);
   }
   const root = make(spec.root, null, 0);
@@ -195,6 +217,15 @@ export function createMap(spec) {
     const r = N.rel;
     const dx = N.off ? N.off.dx : 0;
     const dy = N.off ? N.off.dy : 0;
+    const lo = N.lo;
+    if (lo) {
+      const x2 = r.x + lo.x; const y2 = r.y + lo.y;
+      N.wx = Q.wx + Q.wr * (x2 + (r.x3 + lo.x3 - x2) * t + dx);
+      N.wy = Q.wy + Q.wr * (y2 + (r.y3 + lo.y3 - y2) * t + dy);
+      N.wz = Q.wz + Q.wr * (r.z3 + lo.z3) * t;
+      N.wr = Q.wr * (r.r * lo.s + (r.r3 * lo.s3 - r.r * lo.s) * t);
+      return;
+    }
     N.wx = Q.wx + Q.wr * (r.x + (r.x3 - r.x) * t + dx);
     N.wy = Q.wy + Q.wr * (r.y + (r.y3 - r.y) * t + dy);
     N.wz = Q.wz + Q.wr * r.z3 * t;
@@ -203,8 +234,103 @@ export function createMap(spec) {
   function circleOf(N) {
     const chain = [];
     for (let x = N; x; x = x.parent) chain.push(x);
-    for (let i = chain.length - 1; i >= 0; i--) world(chain[i]);
+    for (let i = chain.length - 1; i >= 0; i--) { const x = chain[i]; if (st.loose && x.kids && !x.lg) looseBuild(x, false); if (x.lg && (st.t3 > 0 || st.d3)) space(x); world(x); }
     return { x: N.wx, y: N.wy, z: N.wz, r: N.wr * N.hugF };
+  }
+
+  // ---------------------------------------------------------------- let loose (./loose.js)
+  // A node whose children are loose has N.lg = { g2, g3 }: the flat group and the group in space (the same one when
+  // the arrangement is flat anyway). Each child's K.lo is how far it is from its packed place. Only groups that are
+  // awake are in `stirring`, and only those on screen move a step at a time: the rest settle at once. Nothing awake,
+  // nothing done.
+  const stirring = new Set();
+  const strSeed = (id) => { let x = 2166136261; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619); return x | 0; };
+  // Where the bodies are now -> each child's K.lo. The group is drawn a little smaller (shrink) so that, at rest, it
+  // fits the parent's own outline: the parent does not grow, and no other group feels it.
+  function looseWrite(N) {
+    const a = N.lg.g2;
+    const b = N.lg.g3;
+    const sa = shrink(a);
+    const sb = b === a ? sa : shrink(b);
+    for (let i = 0; i < N.kids.length; i++) {
+      const K = N.kids[i];
+      const lo = K.lo || (K.lo = { x: 0, y: 0, s: 1, x3: 0, y3: 0, z3: 0, s3: 1 });
+      const dx = K.off ? K.off.dx : 0;
+      const dy = K.off ? K.off.dy : 0;
+      lo.x = a.x[i] * sa - K.rel.x - dx; lo.y = a.y[i] * sa - K.rel.y - dy; lo.s = sa;
+      lo.x3 = b.x[i] * sb - K.rel.x3 - dx; lo.y3 = b.y[i] * sb - K.rel.y3 - dy; lo.z3 = b.z[i] * sb - K.rel.z3; lo.s3 = sb;
+    }
+    rehug(N);
+  }
+  // Make N's children a loose group, starting exactly where the packing (and any drag) has them.
+  function looseBuild(N, animate) {
+    if (!N.kids || N.kids.length < 2 || spec.layout) return;
+    const kids = N.kids;
+    const seed = strSeed(N.id);
+    const g2 = createGroup({ pts: kids.map((K) => ({ x: K.rel.x, y: K.rel.y, r: K.rel.r })), seed, dim: 2 });
+    N.lg = { g2, g3: g2, held: false };
+    kids.forEach((K, i) => { if (K.off) { g2.x[i] += K.off.dx; g2.y[i] += K.off.dy; setOffset(g2, i, K.off.dx, K.off.dy, true); } });
+    release(g2);
+    if (st.t3 > 0 || st.d3) space(N, animate);
+    if (!animate) { settle(g2); looseWrite(N); } else stirring.add(N);
+  }
+  // The group in space (spheres, from the close packing) is only made when the map is in 3D: already at rest.
+  function space(N, animate = false) {
+    const L = N.lg;
+    if (N.flat3 || L.g3 !== L.g2) return;
+    const g3 = createGroup({ pts: N.kids.map((K) => ({ x: K.rel.x3, y: K.rel.y3, z: K.rel.z3, r: K.rel.r3 })), seed: strSeed(N.id), dim: 3 });
+    N.kids.forEach((K, i) => { if (K.off) { g3.x[i] += K.off.dx; g3.y[i] += K.off.dy; setOffset(g3, i, K.off.dx, K.off.dy, true); } });
+    release(g3);
+    if (!animate) settle(g3);
+    if (L.g2.mode === 'back') gather(g3);
+    L.g3 = g3;
+    looseWrite(N);
+  }
+  function looseDrop(N) {
+    N.lg = null;
+    for (const K of N.kids) K.lo = null;
+    rehug(N);
+  }
+  function setLoose(on, { animate = true } = {}) {
+    on = !!on;
+    if (on === st.loose) return;
+    st.loose = on;
+    if (spec.layout) return;
+    const still = !animate || reduced();
+    // Only the groups on screen are let loose now, a step at a time. The others are made, already settled, when they
+    // are first met (visit, circleOf), so the switch costs the same however big the map is.
+    for (const N of byId.values()) {
+      if (!N.kids || N.kids.length < 2) continue;
+      if (!on) { if (N.lg) { gather(N.lg.g2); gather(N.lg.g3); stirring.add(N); } }
+      else if (N.lg) { release(N.lg.g2); release(N.lg.g3); stirring.add(N); }
+      else if (N === root || (N.on && N.o > 0 && N.seen === st.frame)) looseBuild(N, !still);
+    }
+    if (still) looseTick(0, true);
+    if (!st.raf) st.last = 0;      // the motion starts now: the first frame is a frame long, not as long as the map sat idle
+    invalidate();
+  }
+  // One frame of every group that is awake.
+  function looseTick(dt, still) {
+    if (!stirring.size) return false;
+    const list = [...stirring];
+    const flatNow = st.t3 <= 0;
+    const spaceNow = st.t3 >= 1;
+    for (const N of list) {
+      const L = N.lg;
+      if (!L) { stirring.delete(N); continue; }
+      const seen = !still && (N === root || (N.on && N.o > 0 && N.seen === st.frame));
+      const a = L.g2;
+      const b = L.g3;
+      let movedNow = false;
+      if (a.awake) { movedNow = true; if (seen && (b === a || !spaceNow)) advance(a, dt); else settle(a); }
+      if (b !== a && b.awake) { movedNow = true; if (seen && !flatNow) advance(b, dt); else settle(b); }
+      if (movedNow) looseWrite(N);
+      if (!a.awake && !b.awake) {
+        stirring.delete(N);
+        if (a.mode === 'packed' && b.mode === 'packed') looseDrop(N);
+      }
+    }
+    return stirring.size > 0;
   }
 
   // ---------------------------------------------------------------- drawing one node
@@ -316,7 +442,12 @@ export function createMap(spec) {
     }
     N.on = on;
     if (on) { N.seen = st.frame; live.push(N); }
-    if (N.o > 0 && on) { const a = alpha * (N.o < 1 ? ease(N.o) : 1); for (const K of N.kids) visit(K, a, w, fh, small); }
+    if (N.o > 0 && on) {
+      if (st.loose && !N.lg) looseBuild(N, false);      // a group met for the first time while loose: already settled
+      if (N.lg && st.t3 > 0) space(N);
+      const a = alpha * (N.o < 1 ? ease(N.o) : 1);
+      for (const K of N.kids) visit(K, a, w, fh, small);
+    }
     if (on && rho >= SEE && N.o < 0.5) { unitList.push(N); if (N.depth > topDepth) topDepth = N.depth; }
     draw(N, w, fh, small);
   }
@@ -325,11 +456,12 @@ export function createMap(spec) {
   const bMap = new Map();          // key -> bundle record, kept between frames for its elements
   const pool = [];
   const cMap = new Map();
+  const eMemo = [];
   let bundleList = [];
   const obstacles = [];
   function bundleEl() {
     const B = pool.pop() || (() => { const g = sv('g', { class: 'mp-e' }); const path = sv('path', { class: 'mp-edge' }); const head = sv('path', { class: 'mp-head' }); const hit = sv('path', { class: 'mp-hit' }); g.append(path, head, hit); return { g, path, head, hit, count: null, label: null }; })();
-    B.d = ''; B.hd = ''; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
+    B.d = ''; B.hd = ''; B.bf = undefined; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
     B.g.setAttribute('class', 'mp-e');
     B.g.style.opacity = '';
     B.head.setAttribute('d', '');
@@ -337,6 +469,7 @@ export function createMap(spec) {
   }
   function freeBundle(B) {
     B.g.remove();
+    B.key = null;
     if (B.count) { B.count.remove(); B.count = null; }
     if (B.label) { B.label.remove(); B.label = null; }
     pool.push(B);
@@ -377,15 +510,19 @@ export function createMap(spec) {
       const flip = ua.id > ub.id;
       const a = flip ? ub : ua;
       const b = flip ? ua : ub;
-      const key = `${a.id}~${b.id}${tag}`;
-      let B = bMap.get(key);
+      // The same two units as last frame (nearly always): the same line, with no key to build and no lookup.
+      const E = eMemo[i] || (eMemo[i] = { a: null, b: null, tag: '', B: null, key: '' });
+      let B = E.a === a && E.b === b && E.tag === tag && E.B && E.B.key === E.key ? E.B : null;
+      const key = B ? E.key : `${a.id}~${b.id}${tag}`;
+      if (!B) B = bMap.get(key);
       if (!B) { B = bundleEl(); B.key = key; B.a = a; B.b = b; B.lit = lit; B.dim = tag === '~D'; B.tag = tag; B.fwd = []; B.back = []; B.n = 0; B.kindNow = undefined; bMap.set(key, B); }
       (flip ? B.back : B.fwd).push(i);
       B.n++;
       B.kindNow = B.kindNow === undefined ? e.kind : B.kindNow === e.kind ? e.kind : null;
+      E.a = a; E.b = b; E.tag = tag; E.B = B; E.key = key;
       const ca = coarse(a);
       const cb = coarse(b);
-      if (ca !== cb) { const ck = `${ca.id}~${cb.id}${tag}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
+      if (ca !== cb && (ca !== a || cb !== b)) { const ck = `${ca.id}~${cb.id}${tag}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
     }
     bundleList = [];
     let shownCount = 0;
@@ -418,7 +555,7 @@ export function createMap(spec) {
       const ca = coarse(a);
       const cb = coarse(b);
       const inner = ca === cb;
-      const bf = bendOf(a.id, b.id);
+      const bf = B.bf === undefined ? (B.bf = bendOf(a.id, b.id)) : B.bf;
       const bend = inner || e >= 1 ? bf : bendOf(ca.id, cb.id) * (1 - e) + bf * e;
       let c = ctrlOf(A, Z, bend);
       const small = Math.min(A.r, Z.r);
@@ -517,6 +654,7 @@ export function createMap(spec) {
     stillNow = reduced();
     busy = false;
     if (spec.tick && spec.tick(dtNow)) busy = true;
+    if (stirring.size && looseTick(dtNow, stillNow)) busy = true;
     if (cam.yaw !== cam.toYaw || cam.pitch !== cam.toPitch) {
       const s = stillNow ? 9 : dtNow * 0.0026;
       cam.yaw = approach(cam.yaw, cam.toYaw, s);
@@ -524,7 +662,12 @@ export function createMap(spec) {
       busy = true;
     }
     const t3 = st.d3 ? 1 : 0;
-    if (st.t3 !== t3) { st.t3 = stillNow ? t3 : approach(st.t3, t3, dtNow / 500); if (st.t3 !== t3) busy = true; }
+    if (st.t3 !== t3) {
+      st.t3 = stillNow ? t3 : approach(st.t3, t3, dtNow / 500);
+      if (st.t3 !== t3) busy = true;
+      // Loose groups have a flat rest and a rest in space: outlines follow as one turns into the other.
+      if (st.loose && !spec.layout) for (const N of byId.values()) if (N.lg) rehug(N);
+    }
     const v = vp.get();
     st.viewSig = `${v.k},${v.x},${v.y}`;
     // A big picture is drawn with a wide margin, so a pan can slide it for a few frames before it is drawn again.
@@ -627,6 +770,45 @@ export function createMap(spec) {
         const sy = N.sy;
         const w0 = P.inv(sx, sy, N.wz);
         const unit = spec.layout ? 1 : N.parent.wr;
+        const Q = N.parent;
+        if (Q.lg) {
+          // Let loose: the circle in the hand is a body like the others. It follows the finger and shoves its
+          // neighbours; they wake, make room and settle again. Where it is dropped becomes its resting place.
+          const L = Q.lg;
+          const g = st.d3 ? L.g3 : L.g2;
+          const i = N.index;
+          const x0 = g.x[i];
+          const y0 = g.y[i];
+          return {
+            move(dx, dy) {
+              const w1 = P.inv(sx + dx, sy + dy, N.wz);
+              L.held = true;
+              const sk = shrink(g);
+              pin(g, i, x0 + (w1.x - w0.x) / unit / sk, y0 + (w1.y - w0.y) / unit / sk);
+              if (!st.raf && !stirring.size) st.last = 0;
+              stirring.add(Q);
+              frame.classList.add('is-moving');
+              if (spec.onDrag) spec.onDrag(N);
+              invalidate();
+            },
+            end() {
+              frame.classList.remove('is-moving');
+              if (L.held && Q.lg === L) {
+                const o = offsetHere(g, i);
+                unpin(g);
+                L.held = false;
+                N.off = { dx: o.ox, dy: o.oy };
+                setOffset(L.g2, i, o.ox, o.oy, true);
+                if (L.g3 !== L.g2) setOffset(L.g3, i, o.ox, o.oy, true);
+                looseWrite(Q);
+                stirring.add(Q);
+                drop();
+                invalidate();
+              }
+              if (spec.onDrop) spec.onDrop(N);
+            },
+          };
+        }
         return {
           move(dx, dy) {
             const w1 = P.inv(sx + dx, sy + dy, N.wz);
@@ -722,7 +904,13 @@ export function createMap(spec) {
     is3d: () => st.d3,
     pose() { const v = vp.get(); return { x: (st.fw / 2 - v.x) / v.k, y: (st.fh / 2 - v.y) / v.k, k: v.k, yaw: cam.toYaw, pitch: cam.toPitch }; },
     setPose(z, o) { if (z.yaw != null && st.d3) cam.yaw = cam.toYaw = z.yaw; vp.set({ k: z.k, x: st.fw / 2 - z.x * z.k, y: st.fh / 2 - z.y * z.k }, o); },
-    relayout() { size(); for (const N of byId.values()) { if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; } loadPlaces(); invalidate(); },
+    relayout() {
+      size();
+      stirring.clear();
+      for (const N of byId.values()) { N.lg = null; N.lo = null; if (N.kids) place(N); N.o = N.parent ? 0 : 1; N.want = false; N.seen = -1; }
+      loadPlaces();
+      invalidate();
+    },
     resize() { size(); vp.setContent(2 * R0, 2 * R0); invalidate(); },
     // The station changed what nodes look like (a lens, say): forget every colour and face and build them again.
     refresh() {
@@ -734,7 +922,17 @@ export function createMap(spec) {
       }
       invalidate();
     },
-    tidy() { for (const N of byId.values()) N.off = null; for (const N of byId.values()) if (N.kids) rehug(N); drop(); invalidate(); },
+    tidy() {
+      for (const N of byId.values()) N.off = null;
+      for (const N of byId.values()) {
+        if (!N.kids) continue;
+        if (N.lg) { for (let i = 0; i < N.kids.length; i++) { setOffset(N.lg.g2, i, 0, 0, false); if (N.lg.g3 !== N.lg.g2) setOffset(N.lg.g3, i, 0, 0, false); } stirring.add(N); }
+        rehug(N);
+      }
+      drop(); invalidate();
+    },
+    setLoose, isLoose: () => st.loose,
+    stirring: () => stirring.size,
     units: () => unitList.map((N) => ({ N, shape: N.sh })),
     bundles: () => bundleList.filter((B) => B.layer).map((B) => ({ a: B.a, b: B.b, n: B.n, edges: [...B.fwd, ...B.back], lit: B.lit })),
     frameSize: () => ({ w: st.fw, h: st.fh }),

@@ -921,7 +921,7 @@ export function mount(el, ctx) {
     const pressed = S.sel % S.n;
     for (let k = 0; k < S.n; k++) {
       const r = listRows[k], line = rootLine(M, k);
-      setText(r.kEl, `k = ${k}: `); setText(r.pEl, line.polar); setText(r.cEl, line.cart); setText(r.aEl, ' ' + line.argText);
+      setText(r.kEl, `k = ${k}: `); setProse(r.pEl, line.polar); setText(r.cEl, line.cart); setText(r.aEl, ' ' + line.argText);
       const sig = line.badges.join('|');
       if (sig !== r.sig) {
         r.sig = sig;
