@@ -114,7 +114,7 @@ function answerFor(req, n, faults) {
       if (ctx.type === 'function') return { title: `A function near ${title}`, formula: FORMULAS[seed % FORMULAS.length], note: 'Sample formula, picked from a short list. A real model would choose one that fits the idea.' };
       if (ctx.type === 'melody') {
         const scale = [57, 59, 61, 64, 66, 69, 71, 73];
-        return { title: `Sample melody for ${title}`, bpm: 96 + (seed % 4) * 8, notes: Array.from({ length: 12 }, (_, i) => ({ pitch: scale[(seed >> (i % 16)) % scale.length], beats: i % 4 === 3 ? 1 : 0.5 })) };
+        return { title: `Sample melody for ${title}`, bpm: 96 + (seed % 4) * 8, notes: Array.from({ length: 12 }, (_, i) => ({ pitch: scale[(seed >>> (i % 16)) % scale.length], beats: i % 4 === 3 ? 1 : 0.5 })) };
       }
       if (ctx.type === 'model3d') return bracket(seed);
       return { title: 'Sample', markdown: 'Sample.' };

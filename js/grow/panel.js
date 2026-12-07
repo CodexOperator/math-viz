@@ -279,7 +279,7 @@ export function createPanel(host, { engine, ctx, onGrow, onAxes, onSelect, notif
     const disabled = (op) => (busy(n.id, op) ? '' : null);
     out.push(h('div', { class: 'gw-actions' }, text('h3', 'kicker', 'This node'),
       h('div', { class: 'gw-row' },
-        btn(engine.wasAsked(`refine|${n.id}`) ? 'Detail shown: zoom in' : 'Fill in detail', () => engine.refine(n.id).then((r) => { if (r.cached || (r.ids && r.ids.length)) onSelect(n.id, 2.6); }), { disabled: disabled('refine') }),
+        btn(engine.wasAsked(`refine|${n.id}`) ? 'Detail shown: zoom in' : 'Fill in detail', () => engine.refine(n.id).then((r) => { if (r.cached || (r.ids && r.ids.length)) onSelect(n.id, true); }), { disabled: disabled('refine') }),
         p.by === 'model' ? btn('Check it', () => checkIt(n), { disabled: disabled('critique'), 'data-act': 'check' }) : null,
         p.by === 'model' && n.status !== 'disputed' ? btn('This is wrong', () => { wrongOpen = wrongOpen === n.id ? null : n.id; draw(); }, { 'data-act': 'wrong', 'aria-expanded': String(wrongOpen === n.id) }) : null,
         n.status === 'disputed' ? btn('Not wrong after all', () => engine.undispute(n.id)) : null,

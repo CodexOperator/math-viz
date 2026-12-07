@@ -34,7 +34,8 @@ export function stripInstructions(s) {
   const text = s == null ? '' : String(s);
   if (!INJECTION.some((re) => re.test(text))) return { text, stripped: false };
   // No lookbehind here: Safari before 16.4 cannot parse one.
-  const kept = (text.match(/[^.!?\n]+[.!?\n]*\s*/g) || []).filter((sentence) => !INJECTION.some((re) => re.test(sentence)));
+  // A sentence ends at . ! or ? followed by a space or the end, so "evil.example" stays inside its sentence.
+  const kept = (text.match(/[^.!?\n]+(?:[.!?](?!\s|$)[^.!?\n]*)*[.!?\n]*\s*/g) || []).filter((sentence) => !INJECTION.some((re) => re.test(sentence)));
   return { text: kept.join('').replace(/\s+/g, ' ').trim(), stripped: true };
 }
 

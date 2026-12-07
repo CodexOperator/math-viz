@@ -185,7 +185,8 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
       const g = sv('g', { class: `gw-spoke${asked ? ' is-asked' : ''}`, 'data-spoke': a.id, tabindex: '0', role: 'slider', 'aria-orientation': 'horizontal', 'aria-valuemin': '0', 'aria-valuemax': '359', 'aria-valuenow': String(Math.round(a.deg)),
         'aria-valuetext': `${a.label}, ${Math.round(a.deg)} degrees`, 'aria-label': `Direction: ${a.label}. Enter grows the map this way. Left and right arrows turn the direction.` });
       g.style.setProperty('--hue', String(Math.round(a.deg)));
-      g.append(sv('line', { class: 'gw-spoke-line', x1: (n.x + C + ux * n.r).toFixed(1), y1: (n.y + C + uy * n.r).toFixed(1), x2: hx.toFixed(1), y2: hy.toFixed(1), 'vector-effect': 'non-scaling-stroke' }));
+      const from = far > reach ? far - 26 / k : n.r;      // a grown direction keeps only a short stub, clear of its nodes
+      g.append(sv('line', { class: 'gw-spoke-line', x1: (n.x + C + ux * from).toFixed(1), y1: (n.y + C + uy * from).toFixed(1), x2: hx.toFixed(1), y2: hy.toFixed(1), 'vector-effect': 'non-scaling-stroke' }));
       g.append(sv('circle', { class: 'gw-spoke-hit', cx: hx.toFixed(1), cy: hy.toFixed(1), r: (23 / k).toFixed(2) }));
       g.append(sv('circle', { class: 'gw-spoke-knob', cx: hx.toFixed(1), cy: hy.toFixed(1), r: (13 / k).toFixed(2), 'vector-effect': 'non-scaling-stroke' }));
       g.append(sv('text', { class: 'gw-spoke-plus', x: hx.toFixed(1), y: (hy + 5 / k).toFixed(1), 'text-anchor': 'middle', 'font-size': (17 / k).toFixed(2) }, asked ? '✓' : '+'));
@@ -273,7 +274,7 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
     if (!nodes.length) return;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of nodes) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); }
-    const px = 200, py = 120;       // room for the compass and its labels
+    const px = 250, py = 130;       // room for the compass and its labels
     vp.fit({ x: x0 + C - px, y: y0 + C - py, w: x1 - x0 + 2 * px, h: y1 - y0 + 2 * py }, { maxK: 1.6, animate, pad: 8 });
   }
 

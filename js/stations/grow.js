@@ -160,7 +160,13 @@ export function mount(el, ctx) {
     engine, ctx,
     onGrow: (nodeId, axisId, depth) => grow(nodeId, axisId, depth),
     onAxes: (nodeId, axes) => engine.setAxes(nodeId, axes),
-    onSelect: (id, k) => { view.select(id); view.focusNode(id, k); },
+    onSelect: (id, detail) => {
+      view.select(id);
+      const n = engine.node(id);
+      const sz = view.viewport.size();
+      // "detail": zoom so the node and the ring of finer nodes around it fill the picture
+      view.focusNode(id, detail && n ? Math.max(0.5, (0.9 * Math.min(sz.w, sz.h)) / (n.r * 6.1)) : undefined);
+    },
     notify: say,
   });
 
