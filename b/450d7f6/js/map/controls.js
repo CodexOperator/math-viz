@@ -20,7 +20,8 @@
 //   looseButton(map, { id, reduced, say, cls })   a toggle for any map: Loose lets the circles inside every group push
 //       apart and settle like soft balls (./loose.js); pressed again, they ease back into the packing. The choice is
 //       remembered for each map (by id) in localStorage, and a map that was left loose opens already settled.
-//       -> { el, set(on, { animate, quiet }), on() }
+//       -> { el, dial, set(on, { animate, quiet }), setEntropy(0..100), sync(), on() }   dial: the Entropy slider that
+//       goes beside the button (shown while Loose is on): how far the small circles go towards a sunflower spread.
 import { h, addStyle } from '../core/rich.js';
 
 const PHONE = '(max-width: 47.99rem)';
@@ -47,6 +48,18 @@ const CSS = `
 `;
 
 const LOOSE_KEY = 'mv:map-loose';
+const ENT_KEY = 'mv:map-entropy';
+const DIAL_CSS = `
+.mc-ent{display:inline-flex;align-items:center;gap:.45rem;padding:.2rem .7rem;border:1px solid var(--border-strong);border-radius:999px;font-size:.8rem;color:var(--text-muted,inherit);vertical-align:middle}
+.mc-ent[hidden]{display:none}
+.mc-ent-name{letter-spacing:.06em;text-transform:uppercase;font-size:.68rem}
+.mc-ent-range{width:6.5rem;accent-color:var(--accent,currentColor)}
+.mc-ent-num{min-width:2.4em;text-align:right;font-variant-numeric:tabular-nums}
+.mc-ent-rule{font-family:var(--font-math,serif);font-style:italic;white-space:nowrap;opacity:.85}
+.mc-ent-rule[hidden]{display:none}
+.mc-zoom .mc-ent{background:var(--surface,transparent)}
+.mc-zoom .mc-ent-rule{display:none}
+`;
 const looseSaved = () => { try { const o = JSON.parse(localStorage.getItem(LOOSE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 export function looseButton(map, { id = 'map', reduced = () => false, say = () => {}, cls = '' } = {}) {
   const el = h('button', { type: 'button', class: cls || null, id: `${id}-loose`, 'aria-pressed': 'false', title: 'Let the circles inside each group loose: they push apart and settle. Press again to pack them.' }, 'Loose');
@@ -58,9 +71,29 @@ export function looseButton(map, { id = 'map', reduced = () => false, say = () =
     try { const all = looseSaved(); if (on) all[id] = 1; else delete all[id]; localStorage.setItem(LOOSE_KEY, JSON.stringify(all)); } catch { /* private mode */ }
     say(on ? 'Loose: the circles push apart and settle. Drag one to shove the others.' : 'Packed again.');
   };
-  el.addEventListener('click', () => set(!map.isLoose()));
+  // Entropy: how well mixed the smaller circles are. A sunflower, not dice: circle k heads for sqrt(k)·e^{ikγ}.
+  const offDial = addStyle('map-entropy', DIAL_CSS);
+  const range = h('input', { type: 'range', class: 'mc-ent-range', id: `${id}-entropy`, min: '0', max: '100', step: '1', value: '0', 'aria-label': 'Entropy: how well mixed the small circles are' });
+  const num = h('span', { class: 'mc-ent-num', 'aria-hidden': 'true' }, '0%');
+  const rule = h('span', { class: 'mc-ent-rule', 'aria-hidden': 'true' }, 'z\u2096 = \u221ak \u00b7 e^(2\u03c0i\u00b7k/\u03c6\u00b2)');
+  const dial = h('label', { class: 'mc-ent', hidden: true, title: 'Entropy: how well mixed the small circles are. Not dice: circle k goes to \u221ak \u00b7 e^(2\u03c0i\u00b7k/\u03c6\u00b2). Each step turns by the golden angle (about 137.5\u00b0), a turn that never repeats, so the circles fill the room evenly without making a grid. Sunflower seeds do the same.' }, h('span', { class: 'mc-ent-name' }, 'Entropy'), range, num, rule);
+  const entSaved = () => { try { const o = JSON.parse(localStorage.getItem(ENT_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+  const setEntropy = (v, { animate = true, quiet = false } = {}) => {
+    v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    range.value = String(v); num.textContent = `${v}%`; rule.hidden = v === 0;
+    range.setAttribute('aria-valuetext', v === 0 ? 'none: hives' : `${v} percent mixed`);
+    map.setEntropy(v / 100, { animate: animate && !reduced() });
+    if (quiet) return;
+    try { const all = entSaved(); if (v) all[id] = v; else delete all[id]; localStorage.setItem(ENT_KEY, JSON.stringify(all)); } catch { /* private mode */ }
+  };
+  range.addEventListener('input', () => setEntropy(range.value));
+  range.addEventListener('change', () => say(Number(range.value) ? `Entropy ${range.value} percent: each circle turns by the golden angle from the last, so they spread evenly without a grid.` : 'Entropy none: hives.'));
+  const sync = () => { dial.hidden = el.hidden || !map.isLoose(); };
+  el.addEventListener('click', () => { set(!map.isLoose()); sync(); });
   if (looseSaved()[id]) set(true, { animate: false, quiet: true });
-  return { el, set, on: () => map.isLoose() };
+  setEntropy(entSaved()[id] || 0, { animate: false, quiet: true });
+  sync();
+  return { el, dial, set: (on, o) => { set(on, o); sync(); }, setEntropy, sync, on: () => map.isLoose(), destroy() { if (typeof offDial === 'function') offDial(); } };
 }
 
 export function mapControls(map, { levels, reduced = () => false, say = () => {}, onAll = null, d3 = true, loose = true, extra = [], id = 'map' } = {}) {
@@ -74,10 +107,11 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const name = h('span', { class: 'mc-lod-name', 'aria-hidden': 'true' }, levels[0]);
   const range = h('input', { type: 'range', class: 'mc-lod-range', id: `${id}-lod`, min: '0', max: String(levels.length - 1), step: '1', value: '0', 'aria-label': 'Detail', 'aria-valuetext': levels[0], 'aria-orientation': 'vertical' });
   const auto = h('button', { type: 'button', class: 'mc-btn', id: `${id}-lod-auto`, 'aria-pressed': 'true', title: 'Let the zoom choose the detail' }, 'Auto');
-  const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D') : null;
+  const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D: a turntable. Drag sideways to spin it about its own axis, up or down to tilt it; double-click to level it. Hold Shift to slide it.' }, '3D') : null;
+  const levelBtn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-level`, hidden: true, title: 'Bring the tilt back (or double-click the background)' }, 'Level') : null;
   const lod = h('div', { class: 'mc-lod', role: 'group', 'aria-label': 'Detail' }, name, range, auto);
   const looseBtn = loose ? looseButton(map, { id, reduced, say, cls: 'mc-btn' }) : null;
-  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, looseBtn ? looseBtn.el : null, extra);
+  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, levelBtn, looseBtn ? looseBtn.el : null, looseBtn ? looseBtn.dial : null, extra);
   const el = h('div', { class: 'mc' }, lod, zoom);
 
   const show = (level) => {
@@ -95,8 +129,9 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const set3d = (on) => {
     if (on && reduced()) { say('3D is off while reduced motion is on.'); on = false; }
     if (d3Btn) d3Btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (levelBtn) levelBtn.hidden = !on;
     map.set3d(on);
-    if (on) say('3D. Drag the background to turn the map.');
+    if (on) say('3D. Drag sideways to spin the map, up or down to tilt it.');
   };
   range.addEventListener('input', () => setForce(Number(range.value)));
   auto.addEventListener('click', () => setForce(st.force == null ? st.shown : null));
@@ -105,6 +140,7 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   zFit.addEventListener('click', () => (onAll ? onAll() : map.fitAll({ animate: true })));
   zTidy.addEventListener('click', () => { map.tidy(); zTidy.hidden = true; });
   if (d3Btn) d3Btn.addEventListener('click', () => set3d(!map.is3d()));
+  if (levelBtn) levelBtn.addEventListener('click', () => map.level());
   zTidy.hidden = !map.moved();
 
   return {

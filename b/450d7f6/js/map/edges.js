@@ -46,7 +46,8 @@ export function labelSpot(geom, shapes, room = 16) {
 //                                         starts tipA short of a's border and stops tipB short of b's (0 = on the border)
 //       -> { d, p, q, k, t0, t1, at(t), mx, my, ok }   k is the trimmed control point; ok is false when the two shapes
 //                                         overlap so much that no line fits between them
-//   headD(tip, from, len, half)           an arrowhead as a closed path: its point at `tip`, pointing away from `from`
+//   headPts(tip, from, len, half)         an arrowhead: its point at `tip`, pointing away from `from`, as [x, y, x, y, x, y]
+//   ptsD(pts) · headD(tip, from, len, half)   points as a closed SVG path; the arrowhead as one
 //   lerpShape(a, b, t)                    the shape part-way from a to b (used while a group opens: a line's end slides
 //                                         from the group's border to the border of the thing inside it)
 export function ctrlOf(a, b, bend = 0.13) {
@@ -90,10 +91,10 @@ export function curveGeom(a, b, c, tipA = 0, tipB = 0) {
     y: (1 - t0) * (1 - t1) * a.y + (t0 * (1 - t1) + t1 * (1 - t0)) * c.y + t0 * t1 * b.y,
   };
   const m = at((t0 + t1) / 2);
-  return { d: `M${r1(p.x)} ${r1(p.y)}Q${r1(k.x)} ${r1(k.y)} ${r1(q.x)} ${r1(q.y)}`, mx: m.x, my: m.y, p, q, k, t0, t1, at, ok };
+  return { get d() { return `M${r1(p.x)} ${r1(p.y)}Q${r1(k.x)} ${r1(k.y)} ${r1(q.x)} ${r1(q.y)}`; }, mx: m.x, my: m.y, p, q, k, t0, t1, at, ok };
 }
 
-export function headD(tip, from, len = 8, half = 0.42) {
+export function headPts(tip, from, len = 8, half = 0.42) {
   const dx = tip.x - from.x;
   const dy = tip.y - from.y;
   const d = Math.hypot(dx, dy) || 1;
@@ -102,8 +103,10 @@ export function headD(tip, from, len = 8, half = 0.42) {
   const bx = tip.x - ux * len;
   const by = tip.y - uy * len;
   const w = len * half;
-  return `M${r1(tip.x)} ${r1(tip.y)}L${r1(bx - uy * w)} ${r1(by + ux * w)}L${r1(bx + uy * w)} ${r1(by - ux * w)}Z`;
+  return [tip.x, tip.y, bx - uy * w, by + ux * w, bx + uy * w, by - ux * w];
 }
+export const ptsD = (p) => { let d = `M${r1(p[0])} ${r1(p[1])}`; for (let i = 2; i < p.length; i += 2) d += `L${r1(p[i])} ${r1(p[i + 1])}`; return `${d}Z`; };
+export const headD = (tip, from, len, half) => ptsD(headPts(tip, from, len, half));
 
 export function lerpShape(a, b, t, out = {}) {
   out.x = a.x + (b.x - a.x) * t;
