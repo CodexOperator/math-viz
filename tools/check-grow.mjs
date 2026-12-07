@@ -3,14 +3,19 @@
 //
 // What it covers: the engine's operations against the sample provider (growth along a direction, the cache, the
 // budget stop, cancelling, schema rejection with one repair, merging), the request shapes for the real providers
-// against the fields their documentation names, stream parsing, the key store, the 3D mesher and the STL and MIDI
+// against the fields their documentation names, stream parsing, the key store, bringing your own key (provider from
+// the key's shape, the tiny test call, every failure in plain words, where the key may and may not go; fetch is a
+// stand-in, nothing touches the network), the 3D mesher and the STL and MIDI
 // writers, the share link and file round trips, and the sanitisers (script, event-handler and URL injection).
 import { createEngine, cleanGraph, radiusOf, SYSTEM_PROMPT } from '../js/grow/engine.js';
 import { createMockProvider } from '../js/grow/mock.js';
 import { SCHEMAS, validate, forProvider, parseJsonLoose } from '../js/grow/schema.js';
 import { sanitizeSvg, stripInstructions, safeUrl, cleanText, normTitle, mdBlocks } from '../js/grow/sanitize.js';
 import { buildAnthropicRequest, buildOpenAIRequest, buildSiteRequest, createSSEParser, anthropicAccumulator, openaiAccumulator, siteAccumulator,
-  createMeter, createKeyStore, createProvider, costOf, probeSite, MODELS, ANTHROPIC_VERSION } from '../js/grow/providers.js';
+  createMeter, createKeyStore, createProvider, costOf, probeSite, MODELS, ANTHROPIC_VERSION, PROVIDERS, KEY_SLOTS, detectProvider, looksLikeKey, maskKey, scrub,
+  diagnose, buildTestRequest, connectKey, defaultModel, estimateCost, money, STEP_ESTIMATE, MAP_STEPS } from '../js/grow/providers.js';
+import { liveProvider, providerConfig, migrateSettings } from '../js/grow/keystrip.js';
+import { readFileSync } from 'node:fs';
 import { buildModel, meshReport, stlBinary, toOpenSCAD, midiFile, cleanArtifact, validateModel, csg, functionLink } from '../js/grow/artifacts.js';
 import { exportFile, importFile, encodeShare, decodeShare, contribution, SHARE_MAX } from '../js/grow/storage.js';
 import { spotCheck, matchAtlas } from '../js/grow/check.js';
@@ -271,7 +276,8 @@ section('Providers: request shapes');
   const tl = buildAnthropicRequest(req, { key: KEY, model: 'claude-opus-5-5', structured: 'tool' });
   ok(tl.body.tools[0].strict === true && tl.body.tools[0].input_schema.type === 'object' && tl.body.tool_choice.type === 'auto' && !tl.body.output_config.format, 'Anthropic: tool mode uses a strict tool and tool_choice auto (forced tool use is rejected by these models)');
   ok(!JSON.stringify(a.body).includes('not sent'), 'the structured context for the sample provider is not sent to a real provider');
-  ok(MODELS.anthropic.map((m) => m.id).join() === 'claude-sonnet-5-5,claude-haiku-5-5,claude-opus-5-5,claude-fable-5-2', 'Anthropic: the model list');
+  ok(MODELS.anthropic.map((m) => m.id).join() === 'claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5,claude-fable-5-2', 'Anthropic: the model list, the default first');
+  ok(!('anthropic-workspace-id' in a.headers) && buildAnthropicRequest(req, { key: KEY, workspace: 'wrkspc_01' }).headers['anthropic-workspace-id'] === 'wrkspc_01', 'Anthropic: the workspace header is sent only when a workspace is given');
 
   const o = buildOpenAIRequest(req, { baseUrl: 'https://api.openai.com/v1/', key: 'sk-OPENAI-TEST-123456', model: 'gpt-x' });
   ok(o.url === 'https://api.openai.com/v1/chat/completions' && o.headers.authorization === 'Bearer sk-OPENAI-TEST-123456', 'OpenAI-compatible: URL and bearer header');
@@ -324,7 +330,7 @@ section('Providers: streams, usage, cost, errors');
   sp.push('event: delta\ndata: {"text":"{}"}\n\nevent: usage\ndata: {"input":10,"output":2,"charged":12,"balance":988}\n\nevent: done\ndata: {"stop":"end","model":"x"}\n\n');
   ok(sa.result().text === '{}' && sa.result().usage.input === 10 && sa.result().balance === 988 && sa.result().stop === 'end', 'site stream: delta, usage and done events');
 
-  const sonnet = MODELS.anthropic[0];
+  const sonnet = MODELS.anthropic.find((m) => m.id === 'claude-sonnet-5-5');
   ok(Math.abs(costOf({ input: 1e6, output: 1e6, cacheRead: 1e6, cacheWrite: 0 }, sonnet) - 12.1) < 1e-9, 'cost: Sonnet 5.5 at $2 in, $10 out, $0.10 cached per million');
   ok(costOf({ input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }, null) === null, 'cost: unknown price gives no figure');
   const m = createMeter({ budget: 100 });
@@ -339,13 +345,13 @@ section('Providers: streams, usage, cost, errors');
   const p401 = createProvider('anthropic', { key: KEY, model: 'claude-sonnet-5-5' }, { fetchFn: fakeFetch(401, { error: { type: 'authentication_error', message: `invalid x-api-key ${KEY}` } }) });
   let msg = '';
   try { await p401.call({ op: 'x', system: 's', messages: [{ role: 'user', content: 'u' }], maxTokens: 500 }); } catch (err) { msg = err.message + '|' + err.code; }
-  ok(/refused the key/.test(msg) && /\|auth$/.test(msg) && !msg.includes(KEY), 'a 401 gives a plain message, and the key is scrubbed from the provider’s own error text');
+  ok(/did not accept this key/.test(msg) && /Copy the whole key again/.test(msg) && /\|auth$/.test(msg) && !msg.includes(KEY), 'a 401 gives a plain message with the one thing to fix, and the key is scrubbed from the provider’s own error text');
   ok(seen[0].url === 'https://api.anthropic.com/v1/messages' && !seen[0].url.includes(KEY) && seen[0].init.credentials === 'omit' && seen[0].init.referrerPolicy === 'no-referrer', 'the call sends no cookies and no referrer, and the key is not in the URL');
   let nokey = '';
   try { await createProvider('anthropic', { key: '' }, { fetchFn: fakeFetch(200, {}) }).call({ system: 's', messages: [] }); } catch (err) { nokey = err.code; }
   ok(nokey === 'no-key', 'no key: nothing is sent');
   let badurl = '';
-  try { await createProvider('openai', { baseUrl: 'http://evil.example/v1', model: 'm', key: 'k' }, { fetchFn: fakeFetch(200, {}) }).call({ system: 's', messages: [] }); } catch (err) { badurl = err.code; }
+  try { await createProvider('custom', { baseUrl: 'http://evil.example/v1', model: 'm', key: 'k' }, { fetchFn: fakeFetch(200, {}) }).call({ system: 's', messages: [] }); } catch (err) { badurl = err.code; }
   ok(badurl === 'bad-url', 'OpenAI-compatible: a plain http address that is not this computer is refused, so a key is never sent in the clear');
   ok((await probeSite(fakeFetch(404, {}), 'https://x.test')) === null, 'site probe: a 404 from /api/me means no site account');
   const me = await probeSite(fakeFetch(200, { user: { id: 'u1', name: 'Ada' }, tokens: { balance: 500 } }), 'https://x.test');
@@ -355,20 +361,197 @@ section('Providers: streams, usage, cost, errors');
 section('Providers: where the key lives');
 {
   const box = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), dump: () => [...m.entries()] }; };
-  const session = box(), local = box();
-  const ks = createKeyStore({ session, local });
-  ok(ks.set('anthropic', 'KEY-1') === 'tab' && session.dump().length === 1 && local.dump().length === 0, 'by default the key goes to sessionStorage only');
-  ok(ks.get('anthropic') === 'KEY-1' && ks.where('anthropic') === 'tab', 'it is read back from there');
-  ok(ks.set('anthropic', 'KEY-2', { remember: true }) === 'device' && session.dump().length === 0 && local.dump().length === 1, '"remember" moves it to localStorage and out of sessionStorage');
-  ks.forget('anthropic');
-  ok(ks.get('anthropic') === '' && session.dump().length === 0 && local.dump().length === 0 && ks.where('anthropic') === 'none', 'forget removes it from both');
-  const blocked = createKeyStore({ session: null, local: null });
-  ok(blocked.set('openai', 'KEY-3') === 'page' && blocked.get('openai') === 'KEY-3', 'with storage blocked the key is held for the page only');
-  blocked.forgetAll();
-  ok(blocked.get('openai') === '', 'forget all clears that too');
+  const legacy = box(), local = box();
+  legacy.setItem('mv:grow.key.anthropic', 'OLD-TAB-KEY');
+  const ks = createKeyStore({ local, legacy });
+  ok(legacy.dump().length === 0 && ks.get('anthropic') === '', 'a key an older build left in sessionStorage is removed, not used');
+  ok(ks.set('anthropic', 'KEY-1') === 'memory' && local.dump().length === 0 && legacy.dump().length === 0, 'by default the key is held in memory only: nothing is written to any storage');
+  ok(ks.get('anthropic') === 'KEY-1' && ks.where('anthropic') === 'memory', 'it is read back from memory');
+  ok(createKeyStore({ local, legacy }).get('anthropic') === '', 'a new page (a reload) does not have a key that was only in memory');
+  ks.set('anthropic.workspace', 'wrkspc_01');
+  ks.remember(true);
+  ok(ks.where('anthropic') === 'device' && local.dump().length === 2 && ks.where('anthropic.workspace') === 'device', '"remember on this device" moves the key and its workspace id to localStorage');
+  ok(createKeyStore({ local }).get('anthropic') === 'KEY-1', 'a remembered key is there on the next visit');
+  ks.remember(false);
+  ok(local.dump().length === 0 && ks.get('anthropic') === 'KEY-1' && ks.where('anthropic.workspace') === 'memory', 'unticking it takes both out of localStorage again and keeps them in memory');
+  ks.set('anthropic', 'KEY-2', { remember: true });
+  ks.forgetAll();
+  ok(KEY_SLOTS.every((slot) => ks.get(slot) === '' && ks.where(slot) === 'none') && local.dump().length === 0, '"forget key" removes the key and the workspace id from memory and from localStorage');
+  const blocked = createKeyStore({ local: null });
+  ok(blocked.set('openai', 'KEY-3', { remember: true }) === 'memory' && blocked.get('openai') === 'KEY-3', 'with storage blocked, "remember" falls back to memory');
   const e = newEngine();
   e.seed({ title: 'No key in a map' });
   ok(!/KEY-|sk-/.test(exportFile(e.toJSON())) && !/key/i.test(Object.keys(e.toJSON()).join()), 'a map has no field for a key');
+}
+
+section('Bring your own key: the provider is read off the key, one tiny call tests it');
+{
+  const A = 'sk-ant-api03-FAKEFAKEFAKEFAKEFAKE-Zq9x', O = 'sk-proj-FAKEFAKEFAKEFAKEFAKEFAKE7777', R = 'sk-or-v1-00000000fake00000000fake0000abcd', X = 'gsk_FAKEFAKEFAKEFAKEFAKE1234';
+  ok(detectProvider(A) === 'anthropic' && detectProvider(R) === 'openrouter' && detectProvider(O) === 'openai' && detectProvider('sk-FAKEFAKEFAKEFAKE') === 'openai', 'sk-ant-… is Anthropic, sk-or-… is OpenRouter, any other sk-… is OpenAI');
+  ok(detectProvider(X) === 'custom' && detectProvider('  ') === '' && detectProvider(`  ${A}\n`) === 'anthropic', 'an unknown shape asks for an address; spaces around a paste are ignored');
+  ok(looksLikeKey(A) && !looksLikeKey('hello there, this is a sentence') && !looksLikeKey('short') && !looksLikeKey('https://platform.claude.com/keys/api-keys'), 'a sentence, a few letters or a pasted link is not taken for a key');
+  ok(maskKey(A) === 'sk-ant-••••••••Zq9x' && !maskKey(A).includes('FAKE') && maskKey(X) === '••••••••1234' && maskKey('sk-FAKEFAKEFAKE') === 'sk-••••••••', 'the field shows the public prefix and the last four characters, nothing between');
+  ok(Object.values(PROVIDERS).every((p) => !p.keyUrl || /^https:\/\//.test(p.keyUrl)) && PROVIDERS.anthropic.keyUrl === 'https://platform.claude.com/keys/api-keys' && /openai\.com/.test(PROVIDERS.openai.keyUrl) && PROVIDERS.openrouter.keyUrl === 'https://openrouter.ai/keys', 'step 1 links straight to each provider’s key page');
+  ok(defaultModel('anthropic') === 'claude-opus-5-5' && defaultModel('openai') === 'gpt-6.2-sol' && defaultModel('openrouter') === 'anthropic/claude-opus-5.5' && defaultModel('custom') === '', 'each provider has a default model; a custom service has none');
+  ok(Object.values(MODELS).every((list) => list.length >= 3 && list.every((m) => m.in > 0 && m.out > 0 && m.label)), 'every listed model has a price, so a cost can be shown');
+
+  const ta = buildTestRequest('anthropic', { key: A, model: 'claude-opus-5-5' });
+  ok(ta.url === 'https://api.anthropic.com/v1/messages' && ta.body.max_tokens === 5 && !ta.body.stream && ta.headers['anthropic-dangerous-direct-browser-access'] === 'true' && ta.headers['x-api-key'] === A, 'the Anthropic test call asks for 5 output tokens and carries the browser-access header');
+  ok(!('thinking' in ta.body) && !('temperature' in ta.body) && ta.body.output_config.effort === 'low', 'the test call sets no thinking override and no sampling parameter');
+  const to = buildTestRequest('openai', { key: O, model: 'gpt-6.2-sol' });
+  ok(to.url === 'https://api.openai.com/v1/chat/completions' && to.body.max_completion_tokens === 5 && to.headers.authorization === `Bearer ${O}`, 'the OpenAI test call asks for 5 output tokens');
+  ok(buildTestRequest('openai', { key: R, model: 'm', baseUrl: PROVIDERS.openrouter.baseUrl }).body.max_tokens === 5, 'the OpenRouter test call asks for 5 output tokens');
+
+  // A stand-in for fetch: it records every request and answers from a script. Nothing here touches the network.
+  const net = (script) => { const seen = []; const fn = async (url, init) => { seen.push({ url, init, headers: init.headers, body: JSON.parse(init.body) }); const step = typeof script === 'function' ? script(seen.length, url, init) : script; if (step === 'throw') throw new TypeError('Failed to fetch'); return { ok: step.status < 400, status: step.status, json: async () => step.body, text: async () => JSON.stringify(step.body), body: null }; }; fn.seen = seen; return fn; };
+  const okA = { status: 200, body: { model: 'claude-opus-5-5', stop_reason: 'max_tokens', usage: { input_tokens: 12, output_tokens: 4 } } };
+
+  const f1 = net(okA);
+  const r1 = await connectKey({ key: `  ${A} ` }, { fetchFn: f1 });
+  ok(r1.ok && r1.provider === 'anthropic' && r1.model === 'claude-opus-5-5' && r1.usage.input === 12 && r1.usage.output === 4 && r1.price.in === 4, 'a pasted Anthropic key: one call, a tick, the model it will use and the tokens the test took');
+  ok(f1.seen.length === 1 && f1.seen[0].init.credentials === 'omit' && f1.seen[0].init.referrerPolicy === 'no-referrer' && f1.seen[0].init.cache === 'no-store', 'the test call sends no cookies and no referrer');
+  const f2 = net({ status: 200, body: { model: 'gpt-6.2-sol', usage: { prompt_tokens: 9, completion_tokens: 5 } } });
+  const r2 = await connectKey({ key: O }, { fetchFn: f2 });
+  ok(r2.ok && r2.provider === 'openai' && r2.model === 'gpt-6.2-sol' && r2.usage.input === 9 && r2.usage.output === 5 && new URL(f2.seen[0].url).host === 'api.openai.com', 'a pasted OpenAI key goes to api.openai.com');
+  const f3 = net({ status: 200, body: { model: 'anthropic/claude-opus-5.5', usage: { prompt_tokens: 9, completion_tokens: 5 } } });
+  const r3 = await connectKey({ key: R }, { fetchFn: f3 });
+  ok(r3.ok && r3.provider === 'openrouter' && new URL(f3.seen[0].url).host === 'openrouter.ai' && f3.seen[0].headers.authorization === `Bearer ${R}`, 'a pasted OpenRouter key goes to openrouter.ai');
+  const f4 = net(okA);
+  const r4 = await connectKey({ key: X }, { fetchFn: f4 });
+  ok(!r4.ok && r4.code === 'need-address' && f4.seen.length === 0, 'a key of unknown shape sends nothing until an address is given');
+  const r4b = await connectKey({ key: X, baseUrl: 'https://api.groq.example/openai/v1', model: 'some-model' }, { fetchFn: f4 });
+  ok(r4b.ok && r4b.provider === 'custom' && f4.seen.length === 1 && f4.seen[0].url === 'https://api.groq.example/openai/v1/chat/completions', 'with an address it is tested there as an OpenAI-compatible service');
+  const f5 = net(okA);
+  const r5 = await connectKey({ key: X, baseUrl: 'http://plain.example/v1', model: 'm' }, { fetchFn: f5 });
+  ok(!r5.ok && r5.code === 'bad-url' && f5.seen.length === 0, 'a plain http address that is not this computer is refused before the key is sent');
+  const r6 = await connectKey({ key: 'not a key at all' }, { fetchFn: f5 });
+  ok(!r6.ok && r6.code === 'not-a-key' && f5.seen.length === 0, 'pasted text that is not a key sends nothing');
+  const f7 = net({ status: 200, body: { model: 'llama', usage: {} } });
+  const r7 = await connectKey({ provider: 'custom', baseUrl: 'http://localhost:11434/v1', model: 'llama' }, { fetchFn: f7 });
+  ok(r7.ok && !('authorization' in f7.seen[0].headers), 'a local server is tested with no key and no auth header');
+  const f8 = net((n) => (n === 1 ? { status: 400, body: { error: { message: 'max_tokens must be at least 16 for this model' } } } : { status: 200, body: { usage: { prompt_tokens: 8, completion_tokens: 16 } } }));
+  const r8 = await connectKey({ key: R }, { fetchFn: f8 });
+  ok(r8.ok && f8.seen.length === 2 && f8.seen[1].body.max_tokens === 16, 'a service that refuses fewer than 16 output tokens is tested once more with 16');
+
+  section('Bring your own key: a failure says what happened and the one thing to fix');
+  const failWith = async (step, args = { key: A }) => connectKey(args, { fetchFn: net(step) });
+  const bad = await failWith({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } });
+  ok(!bad.ok && bad.code === 'auth' && /did not accept this key/.test(bad.message) && /Copy the whole key again/.test(bad.fix) && bad.detail === 'invalid x-api-key', 'bad key (401): says so, and to copy the key again; the provider’s exact words ride along');
+  const c1 = await failWith({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.' } } });
+  const c2 = await failWith({ status: 402, body: { type: 'error', error: { type: 'billing_error', message: 'Payment required.' } } });
+  const c3 = await failWith({ status: 429, body: { error: { type: 'insufficient_quota', code: 'credit_balance_exhausted', message: 'You exceeded your current quota.' } } }, { key: O });
+  const c4 = await failWith({ status: 402, body: { error: { code: 402, message: 'Insufficient credits. Add more using https://openrouter.ai/credits' } } }, { key: R });
+  ok([c1, c2, c3, c4].every((c) => !c.ok && c.code === 'credit' && /no credit/.test(c.message) && /Add credit/.test(c.fix)), 'no credit (Anthropic 400 and 402, OpenAI 429 quota, OpenRouter 402): one message, "add credit"');
+  const rate = await failWith({ status: 429, body: { error: { type: 'rate_limit_error', message: 'Rate limit reached for requests' } } });
+  ok(rate.code === 'rate' && /Wait a minute/.test(rate.fix), 'a plain rate limit is not mistaken for missing credit');
+  const m1 = await failWith({ status: 404, body: { type: 'error', error: { type: 'not_found_error', message: 'model: claude-opus-5-5' } } });
+  const m2 = await failWith({ status: 404, body: { error: { code: 'model_not_found', message: 'The model `gpt-6.2-sol` does not exist or you do not have access to it.' } } }, { key: O });
+  const m3 = await failWith({ status: 400, body: { error: { code: 400, message: 'anthropic/claude-opus-5.5 is not a valid model ID' } } }, { key: R });
+  ok([m1, m2, m3].every((m) => m.code === 'model' && /Pick another model/.test(m.fix)) && /claude-opus-5-5/.test(m1.message), 'model not available (404, model_not_found, invalid model id): names the model and says to pick another');
+  const cors = await failWith('throw', { key: X, baseUrl: 'https://api.nocors.example/v1', model: 'm' });
+  ok(cors.code === 'network' && /could not reach api\.nocors\.example/.test(cors.message) && /CORS/.test(cors.fix), 'a call the browser blocks (CORS): names the address and says the service must allow calls from a web page');
+  const off = await failWith('throw');
+  ok(off.code === 'network' && /api\.anthropic\.com/.test(off.message) && /connection/.test(off.fix), 'a known provider that cannot be reached: check the connection');
+  const loc = await failWith('throw', { provider: 'custom', baseUrl: 'http://localhost:11434/v1', model: 'llama' });
+  ok(loc.code === 'network' && /local server is running/.test(loc.fix), 'a local server that does not answer: check it is running and allows this page');
+  const org = await failWith({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'CORS requests are not allowed for this Organization because of its settings.' } } });
+  ok(org.code === 'cors' && /does not allow calls sent straight from a web page/.test(org.message), 'an organisation that blocks browser calls is told apart from a bad key');
+  const busy = await failWith({ status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } });
+  ok(busy.code === 'busy' && /Nothing to fix on your side/.test(busy.fix), 'an overloaded provider: nothing to fix, try again');
+  const perm = await failWith({ status: 403, body: { type: 'error', error: { type: 'permission_error', message: 'Your API key does not have permission to use the specified resource.' } } });
+  ok(perm.code === 'permission', 'a key without permission is reported as that');
+
+  const WS = 'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header.';
+  const fw = net((n, url, init) => (init.headers['anthropic-workspace-id'] === 'wrkspc_01ABC' ? okA : { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: WS } } }));
+  const w1 = await connectKey({ key: A }, { fetchFn: fw });
+  ok(!w1.ok && w1.code === 'workspace' && /which one/.test(w1.message) && /workspace ID below, or create a key scoped to a workspace/.test(w1.fix), 'a key not scoped to a workspace (400): asks for the workspace ID, or a scoped key');
+  ok(!('anthropic-workspace-id' in fw.seen[0].headers), 'no workspace header is sent until the reader gives one');
+  const w2 = await connectKey({ key: A, workspace: 'wrkspc_01ABC' }, { fetchFn: fw });
+  ok(w2.ok && fw.seen[1].headers['anthropic-workspace-id'] === 'wrkspc_01ABC', 'with the workspace ID the same key passes, and the id travels in the anthropic-workspace-id header');
+  ok(![bad, c1, m1, rate, cors, busy, perm].some((r) => r.code === 'workspace'), 'no other failure asks for a workspace');
+  const fwc = net(okA);
+  await createProvider('anthropic', { key: A, workspace: 'wrkspc_01ABC' }, { fetchFn: fwc }).call({ op: 'x', system: 's', messages: [{ role: 'user', content: 'u' }], maxTokens: 500 }).catch(() => {});
+  ok(fwc.seen[0].headers['anthropic-workspace-id'] === 'wrkspc_01ABC', 'grow calls carry the workspace header too');
+  ok(!('anthropic-workspace-id' in buildTestRequest('openai', { key: O, workspace: 'wrkspc_01ABC', model: 'm' }).headers), 'the workspace id is never sent to another provider');
+
+  section('Bring your own key: where the key may and may not go');
+  const HOSTS = { anthropic: 'api.anthropic.com', openai: 'api.openai.com', openrouter: 'openrouter.ai' };
+  const logged = [];
+  const real = {};
+  for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) { real[k] = console[k]; console[k] = (...a) => logged.push(a.map(String).join(' ')); }
+  const shown = [];
+  let hostsOk = true, placeOk = true;
+  try {
+    for (const [id, key] of [['anthropic', A], ['openai', O], ['openrouter', R]]) {
+      const echo = { status: 401, body: { error: { type: 'authentication_error', message: `Incorrect API key provided: ${key}. Also seen as ${key.slice(0, 14)}***${key.slice(-4)} and Bearer ${key}` } } };
+      for (const step of [okA, echo, 'throw', { status: 500, body: { error: { message: `boom ${key}` } } }]) {
+        const f = net(step);
+        shown.push(JSON.stringify(await connectKey({ key }, { fetchFn: f })));
+        const prov = createProvider(id, { key }, { fetchFn: f });
+        try { await prov.call({ op: 'expand', system: 's', messages: [{ role: 'user', content: 'u' }], maxTokens: 500 }); } catch (err) { shown.push(`${err.message}|${err.plain}|${err.fix}|${err.detail}|${err.stack}`); }
+        for (const q of f.seen) {
+          if (new URL(q.url).host !== HOSTS[id] || !q.url.startsWith('https://')) hostsOk = false;
+          const auth = id === 'anthropic' ? q.headers['x-api-key'] === key : q.headers.authorization === `Bearer ${key}`;
+          const elsewhere = Object.entries(q.headers).filter(([h]) => h !== 'x-api-key' && h !== 'authorization').some(([, v]) => String(v).includes(key));
+          if (!auth || elsewhere || q.url.includes(key) || q.init.body.includes(key)) placeOk = false;
+        }
+      }
+    }
+  } finally { Object.assign(console, real); }
+  ok(hostsOk, 'the key is sent only to the provider’s own API host, over https');
+  ok(placeOk, 'it travels in the auth header only: never in the URL, the body or another header');
+  ok(shown.length >= 20 && shown.every((t) => ![A, O, R].some((k) => t.includes(k) || t.includes(k.slice(-12)))), 'no result and no error text contains the key, even when the provider echoes it back');
+  ok(scrub('Incorrect API key provided: sk-proj-abc***********7777.') === 'Incorrect API key provided: [key].' && scrub('plain words stay') === 'plain words stay', 'a partly starred key in a provider’s sentence is removed too');
+  ok(diagnose(401, { error: { message: `bad ${A}` } }, { key: A }).detail === 'bad [key]', 'diagnose scrubs the provider’s sentence');
+  ok(logged.length === 0, 'nothing is written to the console during a test call, a grow call or a failure');
+  const src = ['js/grow/providers.js', 'js/grow/keystrip.js', 'js/stations/grow.js', 'js/grow/engine.js'].map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]);
+  ok(src.every(([, t]) => !/console\.\w+\(/.test(t)), 'the Grow code has no console call at all, so a key cannot be logged');
+  const strip = src[1][1];
+  ok(/type: 'password'/.test(strip) && /input\.value = maskKey\(/.test(strip) && !/input\.value = k\b/.test(strip) && !/\.value = keys\.get\((?!'anthropic\.workspace')/.test(strip), 'the page: the field is a password field, and after a paste it holds the mask, never the key');
+  ok(/keys\.forgetAll\(\)/.test(strip) && /id: 'gw-forget'/.test(strip) && /id: 'gw-remember'/.test(strip) && /stays in this page’s memory and goes only to the provider’s own API/.test(strip), 'the page: a "Forget key" button, a "remember on this device" box, and one line saying where the key goes');
+  ok(!/<dialog|showModal|confirm\(|alert\(|prompt\(/.test(strip) && !/gw-model-dialog|showModal\(\)[^;]*;\s*\}\);\s*\n\s*\/\/ -+ the model/.test(src[2][1]), 'the page: bringing a key opens no dialog and asks no question');
+  ok(/target: '_blank', rel: 'noopener noreferrer'/.test(strip), 'the page: key-page links open in a new tab and pass no opener or referrer');
+  const all = ['providers', 'keystrip', 'engine', 'mock', 'panel', 'view', 'storage'].map((f) => readFileSync(new URL(`../js/grow/${f}.js`, import.meta.url), 'utf8')).join('') + src[2][1];
+  ok(!/subscription|subscriber|subscribed|subscribe to/i.test(all), 'no subscription wording anywhere in Grow');
+
+  section('Bring your own key: settings, the live provider, cost before and after');
+  const mem = createKeyStore({});
+  const st = migrateSettings({});
+  ok(st.provider === 'mock' && liveProvider(st, mem) === null, 'a first visit has no provider: sample answers, no key needed');
+  mem.set('anthropic', A);
+  st.provider = 'anthropic';
+  ok(liveProvider(st, mem) === null, 'a pasted key is not used for growing until its test has passed');
+  st.tested = 'anthropic|claude-opus-5-5|';
+  const lp = liveProvider(st, mem, { fetchFn: net(okA) });
+  ok(lp && lp.id === 'anthropic' && lp.model === 'claude-opus-5-5' && lp.price.out === 20, 'after the test the real provider is live, with the default model');
+  st.models = { anthropic: 'claude-haiku-5-5' };
+  ok(liveProvider(st, mem) === null, 'picking another model asks for a new test first');
+  mem.forgetAll();
+  st.tested = 'anthropic|claude-haiku-5-5|';
+  ok(liveProvider(st, mem) === null, 'with the key forgotten there is no live provider, whatever the settings say');
+  ok(!JSON.stringify(st).includes('FAKE') && !('key' in providerConfig(st, mem) && providerConfig(st, mem).key), 'the saved settings hold no key');
+  const old = migrateSettings({ provider: 'openai', anthropicModel: 'claude-sonnet-5-5', openaiBase: 'http://localhost:11434/v1', openaiModel: 'llama', budget: 5000 });
+  ok(old.provider === 'custom' && old.customBase === 'http://localhost:11434/v1' && old.models.custom === 'llama' && old.budget === 5000 && !('openaiBase' in old), 'settings from the first build are carried over');
+  ok(migrateSettings({ provider: 'nonsense' }).provider === 'mock', 'an unknown saved provider falls back to sample answers');
+  const opus = MODELS.anthropic[0];
+  ok(Math.abs(estimateCost(opus) - (STEP_ESTIMATE.input * 4 + STEP_ESTIMATE.output * 20) / 1e6) < 1e-12 && Math.abs(estimateCost(opus, MAP_STEPS) - MAP_STEPS * estimateCost(opus)) < 1e-12 && estimateCost(null) === null, 'the estimate for a step and for a map comes from the model’s price; no price, no figure');
+  ok(money(0.283) === '$0.28' && money(0.004) === 'under $0.01' && money(0) === '$0' && money(null) === '', 'money is shown to the cent, and small amounts as "under $0.01"');
+  const e = newEngine();
+  const sid = e.seed({ title: 'Cost' });
+  const spent = [];
+  e.on('spent', (x) => spent.push(x));
+  const run = await e.expand(sid, e.effectiveAxes(sid)[0].id, 1);
+  ok(run.usage && run.usage.input > 0 && run.usage.output > 0 && spent.length === 1 && spent[0].usage.output === run.usage.output && e.meter.read().tokens === run.usage.input + run.usage.output, 'a grow run reports the tokens it really used, and they match the session meter');
+  const e2 = newEngine({ mock: { malformed: 1 } });
+  const s2 = e2.seed({ title: 'Repair' });
+  const rr = await e2.expand(s2, e2.effectiveAxes(s2)[0].id, 1);
+  ok(rr.usage.input + rr.usage.output === e2.meter.read().tokens && e2.meter.read().calls === 2, 'a run that needed a repair reports both calls as one figure');
+  const slow = createEngine({ provider: createMockProvider({ latency: 30 }), budget: 0, debounce: 0 });
+  const s3 = slow.seed({ title: 'Stop' });
+  const pending = slow.expand(s3, slow.effectiveAxes(s3)[0].id, 1);
+  slow.cancelAll();
+  const stopped = await pending;
+  ok(stopped.aborted === true && Object.keys(slow.graph.nodes).length === 1 && slow.pending().length === 0 && slow.meter.read().tokens === 0, 'Stop in the middle of an answer adds nothing, charges nothing to the meter and leaves nothing pending');
 }
 
 // ------------------------------------------------------------------ artifacts
