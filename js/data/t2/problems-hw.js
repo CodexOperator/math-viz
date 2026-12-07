@@ -100,7 +100,7 @@ export const HW_PROBLEMS = [
     statement: T`Show that the Julia set for $f_{-2}(z)$ is connected.`,
     tricks: [], procedure: null, proofType: null,
     concepts: ['bounded-seq'],
-    idea: 'Theorem 4.2.11: the Julia set for f_c is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …',
+    idea: T`Theorem 4.2.11: the Julia set for $f_c$ is connected exactly when the orbit of 0 is bounded. For c = −2 the orbit is 0, −2, 2, 2, 2, …`,
     steps: [
       { title: 'State the tool', text: T`Here $f_c(z) = z^2 + c$, so $f_{-2}(z) = z^2 - 2$. Theorem 4.2.11: the Julia set for $f_c$ is connected if and only if the orbit of $0$ is bounded (that is, $0 \in K_c$).`, refs: [] },
       { title: 'Compute the orbit of 0', text: T`$z_0 = 0$. $z_1 = f_{-2}(0) = 0^2 - 2 = -2$. $z_2 = f_{-2}(-2) = 4 - 2 = 2$. $z_3 = f_{-2}(2) = 4 - 2 = 2$. Since $f_{-2}(2) = 2$, every later iterate is $2$.`, refs: [] },
