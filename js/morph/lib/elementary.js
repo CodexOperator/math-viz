@@ -22,6 +22,8 @@ export const ELEMENTARY = [
       { tex: R`${LOGZ}\,z «=:=» «m:\ln|z|» + i\,«a:\operatorname{Arg} z»`, say: R`**Write Log.** The real $\ln$ of the modulus, plus $i$ times the principal angle. One value.`, eq: ['Log(x + i*y)', 'ln(abs(x + i*y)) + i*Arg(x + i*y)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'Log(z)', answer: (v, F) => F.X.log(v.z),
       vars: [{ sym: 'z', keys: ['x', 'y'] }],
       presets: [{ z: '-sqrt(3)+i' }, { z: 'sqrt(3)-i' }, { z: '-1+sqrt(3)i' }, { z: '-sqrt(2)+sqrt(2)i' }, { z: '-3' }],
       ok: (v) => (isZero(v.z) ? 'Log 0 is not defined.' : true),
@@ -66,6 +68,8 @@ export const ELEMENTARY = [
       { tex: R`«c:w\cos\theta» + «s:i\,w\sin\theta»`, say: R`**Multiply** $w$ into the bracket, then use $i^2 = -1$ and collect to read $x + iy$.`, eq: ['exp(Log(w) + i*theta)', 'w*cos(theta) + i*w*sin(theta)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'exp(Log(w) + i*theta)', answer: (v, F) => F.X.mul(v.w, { re: Math.cos(v.theta.re), im: Math.sin(v.theta.re) }),
       vars: [{ sym: 'w', keys: ['L'] }, { sym: 'theta', tex: R`\theta`, real: true, keys: ['t'] }],
       presets: [{ w: '2i', theta: 'pi/4' }, { w: '1+i', theta: 'pi/2' }, { w: '-2', theta: 'pi/3' }],
       ok: (v) => (isZero(v.w) ? 'Log 0 is not defined.' : !realOnly(v.theta) ? 'θ must be real.' : true),
@@ -181,6 +185,8 @@ export const ELEMENTARY = [
       { tex: R`\left(«t1:ac» «t4:- bd»\right) + \left(«t2:ad» «t3:+ bc»\right)i`, say: R`**Collect** the real terms and the imaginary terms.`, eq: ['(a + b*i)*(c + d*i)', '(a*c - b*d) + (a*d + b*c)*i'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'z*w', answer: (v, F) => F.X.mul(v.z, v.w),
       vars: [{ sym: 'z', keys: ['p'] }, { sym: 'w', keys: ['q'] }],
       presets: [{ z: '3-2i', w: '-1+4i' }, { z: '1+i', w: '1-i' }, { z: '2+i', w: '3+4i' }],
       steps: (v, F) => {
@@ -206,6 +212,8 @@ export const ELEMENTARY = [
       { tex: R`\left(«s1:a^2» «s3:- b^2»\right) + «s2:2ab»\,i`, say: R`**Collect.** The real part is $a^2 - b^2$, not $a^2 + b^2$.`, eq: ['(a + b*i)^2', '(a^2 - b^2) + 2*a*b*i'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'z^2', answer: (v, F) => F.X.mul(v.z, v.z),
       vars: [{ sym: 'z', keys: ['p'] }],
       presets: [{ z: '2+4i' }, { z: '1+2i' }, { z: '2+i' }, { z: '1-i' }, { z: '2+2i' }],
       steps: (v, F) => {
@@ -293,6 +301,8 @@ export const ELEMENTARY = [
       { tex: R`\lim_{\substack{z \to 0 \\ y = mx}} f(z) «=:=» \frac{«a:1 - m^2» + i\,«b:2m»}{«c:1 + m^2»}`, say: R`$f$ is constant along the line, so that constant is the limit. It changes with the slope $m$: two lines, two limits, so $\lim_{z\to 0} f(z)$ does not exist.` },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: '(1 + i*m)^2/abs(1 + i*m)^2', answer: (v, F) => ({ re: (1 - v.m.re ** 2) / (1 + v.m.re ** 2), im: (2 * v.m.re) / (1 + v.m.re ** 2) }),
       vars: [{ sym: 'm', real: true, keys: ['a', 'b', 'c'] }],
       presets: [{ m: '1' }, { m: '2' }, { m: '-1' }],
       ok: (v) => (realOnly(v.m) ? true : 'The slope m must be real.'),
@@ -340,6 +350,8 @@ export const ELEMENTARY = [
       { tex: R`«z:z_k» «=:=» «m:\rho^{1/n}»\,e^{\,i\,(«a:\varphi + 2k\pi»)/«n2:n»}, \qquad k = 0, 1, \dots, n - 1`, from: { z: ['r', 't'] }, say: R`The $n$ roots: evenly spaced on a circle of radius $\rho^{1/n}$, an angle $\tfrac{2\pi}{n}$ apart. After $k = n - 1$ they repeat.`, eq: ['(rho^(1/n)*exp(i*(phi + 2*k*pi)/n))^n', 'rho*exp(i*phi)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: '(abs(w)^(1/n)*exp(i*Arg(w)/n))^n - w', answer: (v, F) => ({ re: 0, im: 0 }),
       vars: [{ sym: 'w', keys: ['w'] }, { sym: 'n', int: true, keys: ['n', 'n2'] }],
       presets: [{ w: '-16', n: '4' }, { w: '-64', n: '4' }, { w: '64i', n: '3' }, { w: '2i', n: '2' }, { w: '1', n: '5' }],
       ok: (v) => (isZero(v.w) ? 'Choose w other than 0.' : !(realOnly(v.n) && Number.isInteger(v.n.re) && v.n.re >= 2 && v.n.re <= 12) ? 'Choose n from 2 to 12.' : true),

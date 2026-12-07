@@ -23,6 +23,8 @@ export const CONTOUR = [
       { tex: R`«k:i\,r^2»\cdot 2\pi = 2\pi i\,r^2`, say: R`**Integrate** a constant over an interval of length $2\pi$. The answer is not $0$: $\bar z$ is not analytic.`, eq: ['loop(z, 0, r, conj(z))', '2*pi*i*r^2'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'loop(z, 0, r, conj(z))', answer: (v, F) => ({ re: 0, im: 2 * Math.PI * v.r.re * v.r.re }),
       vars: [{ sym: 'r', keys: ['zt'] }],
       presets: [{ r: '4' }, { r: '1' }, { r: '2' }],
       ok: (v) => (realOnly(v.r) && v.r.re > 0 ? true : 'r must be a positive real number.'),
@@ -54,6 +56,8 @@ export const CONTOUR = [
       { tex: R`«m:-i»\cdot 2\pi = -2\pi i`, say: R`**Integrate.** Counterclockwise gives $2\pi i$. Clockwise gives the opposite.`, eq: ['-loop(z, 0, r, 1/z)', '-2*pi*i'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: '-loop(z, 0, r, 1/z)', answer: (v, F) => ({ re: 0, im: -2 * Math.PI }),
       vars: [{ sym: 'r', keys: ['zt'] }],
       presets: [{ r: '2' }, { r: '1' }, { r: '5' }],
       ok: (v) => (realOnly(v.r) && v.r.re > 0 ? true : 'r must be a positive real number.'),
@@ -85,6 +89,8 @@ export const CONTOUR = [
       { tex: R`«dz:(b - a)»\left(«f:\bar a + \tfrac12\,\overline{(b - a)}»\right) = (b - a)\cdot\frac{\overline{a + b}}{2}`, say: R`Top end minus bottom end. The bracket is the conjugate of the midpoint.`, eq: ['(b - a)*(conj(a) + conj(b - a)/2)', '(b - a)*conj(a + b)/2'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, conj(a + t*(b - a))*(b - a))', answer: (v, F) => F.X.mul(F.X.sub(v.b, v.a), F.X.add(F.X.conj(v.a), F.X.scale(F.X.conj(F.X.sub(v.b, v.a)), 0.5))),
       vars: [{ sym: 'a', keys: ['a'] }, { sym: 'b', keys: ['b'] }],
       presets: [{ a: '1+i', b: '2-i' }, { a: '0', b: '1+i' }, { a: 'i', b: '1' }],
       ok: (v) => (same(v.a, v.b) ? 'a and b must be different.' : true),
@@ -121,6 +127,8 @@ export const CONTOUR = [
       { tex: R`«ea:e^{a}»\left(e^{«z:b - a»} - 1\right) = e^{b} - e^{a}`, say: R`Top end minus bottom end. It is $e^z$ at $b$ minus $e^z$ at $a$: the antiderivative shortcut gives the same.`, eq: ['exp(a)*(exp(b - a) - 1)', 'exp(b) - exp(a)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, exp(a + t*(b - a))*(b - a))', answer: (v, F) => F.X.sub(F.X.exp(v.b), F.X.exp(v.a)),
       vars: [{ sym: 'a' }, { sym: 'b' }],
       presets: [{ a: '1', b: '1+pi*i' }, { a: '0', b: 'pi*i/2' }, { a: '0', b: '1+i' }],
       ok: (v) => (same(v.a, v.b) ? 'a and b must be different.' : true),
@@ -156,6 +164,8 @@ export const CONTOUR = [
       { tex: R`\frac{«f:b^3 - a^3»}{3}`, say: R`At $t = 1$ the point is $b$, at $t = 0$ it is $a$. This is $\tfrac{z^3}{3}$ at the two ends: the path did not matter.`, eq: ['int(t, 0, 1, (a + t*(b - a))^2*(b - a))', '(b^3 - a^3)/3'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, (a + t*(b - a))^2*(b - a))', answer: (v, F) => F.X.scale(F.X.sub(F.X.pow(v.b, 3), F.X.pow(v.a, 3)), 1 / 3),
       vars: [{ sym: 'a' }, { sym: 'b' }],
       presets: [{ a: '1', b: '1+i' }, { a: '1', b: 'i' }, { a: '0', b: '2+i' }],
       ok: (v) => (same(v.a, v.b) ? 'a and b must be different.' : true),
@@ -272,7 +282,7 @@ export const CONTOUR = [
       { tex: R`\left|\int_C \frac{dz}{z^2 + 1}\right| \le «M:M»\cdot«L:L», \qquad C:\ 2 \to 2 + i`, say: R`The ML inequality on the vertical segment from $2$ to $2 + i$.` },
       { tex: R`\left|\frac{1}{z^2 + 1}\right| «=:=» \frac{1}{«p:|z + i|»\,«q:|z - i|»}`, say: R`Factor the bottom. $|z + i|$ is the distance from $z$ to $-i$, and $|z - i|$ is the distance from $z$ to $i$.`, eq: ['abs(1/(z^2 + 1))', '1/(abs(z + i)*abs(z - i))'] },
       { tex: R`z = 2 + iy,\ \ 0 \le y \le 1: \qquad «p:|z + i| = \sqrt{4 + (y + 1)^2} \ge \sqrt5»`, say: R`On the path the distance to $-i$ is smallest at the bottom end, $y = 0$.`, eq: ['abs(z + i)', 'sqrt(4 + (y + 1)^2)'], le: ['sqrt(5)', 'abs(z + i)'] },
-      { tex: R`z = 2 + iy,\ \ 0 \le y \le 1: \qquad «p:|z + i| \ge \sqrt5», \qquad «q:|z - i| = \sqrt{4 + (y - 1)^2} \ge 2»`, say: R`The distance to $i$ is smallest at the top end, $y = 1$.`, eq: ['abs(z - i)', 'sqrt(4 + (y - 1)^2)'], le: ['2', 'abs(z - i)'] },
+      { tex: R`«p:|z + i| \ge \sqrt5», \qquad «q:|z - i| = \sqrt{4 + (y - 1)^2} \ge 2»`, say: R`The distance to $i$ is smallest at the top end, $y = 1$.`, eq: ['abs(z - i)', 'sqrt(4 + (y - 1)^2)'], le: ['2', 'abs(z - i)'] },
       { tex: R`\left|\frac{1}{z^2 + 1}\right| \le \frac{1}{«p:\sqrt5»\cdot«q:2»} = M`, say: R`A smaller bottom makes a larger fraction, so the two lower bounds underneath give an **upper** bound for the fraction.`, le: ['abs(1/(z^2 + 1))', '1/(2*sqrt(5))'] },
       { tex: R`«L:L» «=:=» |(2 + i) - 2| = |i| = 1`, say: R`The length of a segment is the distance between its ends.` },
       { tex: R`\left|\int_C \frac{dz}{z^2 + 1}\right| \le «M:\frac{1}{2\sqrt5}»\cdot«L:1» = \frac{1}{2\sqrt5}`, say: R`Multiply $M$ by $L$.`, le: ['abs(int(t, 0, 1, i/((2 + i*t)^2 + 1)))', '1/(2*sqrt(5))'] },
@@ -290,6 +300,8 @@ export const CONTOUR = [
       { tex: R`«tp:2\pi i»\left(«f:a z_0^2 + b z_0»\right)`, say: R`Plug $z_0$ into $f$.`, eq: ['loop(z, z0, 1, (a*z^2 + b*z)/(z - z0))', '2*pi*i*(a*z0^2 + b*z0)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'loop(z, z0, 1, (a*z^2 + b*z)/(z - z0))', answer: (v, F) => F.X.mul({ re: 0, im: 2 * Math.PI }, F.X.add(F.X.mul(v.a, F.X.mul(v.z0, v.z0)), F.X.mul(v.b, v.z0))),
       vars: [{ sym: 'a' }, { sym: 'b' }, { sym: 'z0', tex: 'z_0', keys: ['d'] }],
       presets: [{ a: '-i', b: '1', z0: '1' }, { a: '1', b: '-2', z0: 'i' }, { a: '1', b: '0', z0: '1+i' }],
       steps: (v, F) => {
@@ -322,6 +334,8 @@ export const CONTOUR = [
       { tex: R`«r:\pi i\,a^2 e^{a z_0}»`, from: { r: ['tp', 'n', 'f'] }, say: R`Simplify. No integration was done.`, eq: ['loop(w, z0, 1, exp(a*w)/(w - z0)^3)', 'pi*i*a^2*exp(a*z0)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'loop(z, z0, 1, exp(a*z)/(z - z0)^3)', answer: (v, F) => F.X.mul({ re: 0, im: Math.PI }, F.X.mul(F.X.mul(v.a, v.a), F.X.exp(F.X.mul(v.a, v.z0)))),
       vars: [{ sym: 'a', keys: ['f'] }, { sym: 'z0', tex: 'z_0', keys: ['d'] }],
       presets: [{ a: '2', z0: 'pi*i' }, { a: '1', z0: '0' }, { a: 'i', z0: '1' }],
       ok: (v) => (isZero(v.a) ? 'a must not be 0.' : true),
@@ -391,6 +405,8 @@ export const CONTOUR = [
       { tex: R`\left[\frac{(t + bi)^4}{4}\right]_0^1 = \frac{(1 + bi)^4 - (bi)^4}{4}`, say: R`**Check** with the power rule, treating $i$ as a constant. It is the same number.`, eq: ['((1 + b*i)^4 - (b*i)^4)/4', '(1/4 - 3*b^2/2) + i*(b - b^3)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, (t + b*i)^3)', answer: (v, F) => ({ re: 0.25 - 1.5 * v.b.re * v.b.re, im: v.b.re - v.b.re ** 3 }),
       vars: [{ sym: 'b', real: true, keys: ['p'] }],
       presets: [{ b: '2' }, { b: '-1' }, { b: '1' }],
       ok: (v) => (realOnly(v.b) && v.b.re !== 0 ? true : 'b must be a real number other than 0.'),
@@ -428,6 +444,8 @@ export const CONTOUR = [
       { tex: R`\left[\frac{(at + bi)^3}{3a}\right]_0^1 = \frac{(a + bi)^3 - (bi)^3}{3a}`, say: R`**Check** with the power rule. The extra $a$ underneath undoes the chain rule.`, eq: ['((a + b*i)^3 - (b*i)^3)/(3*a)', '(a^2/3 - b^2) + i*a*b'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, (a*t + b*i)^2)', answer: (v, F) => ({ re: (v.a.re * v.a.re) / 3 - v.b.re * v.b.re, im: v.a.re * v.b.re }),
       vars: [{ sym: 'a', real: true, keys: ['p'] }, { sym: 'b', real: true, keys: ['p'] }],
       presets: [{ a: '3', b: '-1' }, { a: '1', b: '2' }, { a: '2', b: '1' }],
       ok: (v) => (realOnly(v.a) && realOnly(v.b) && v.a.re !== 0 && v.b.re !== 0 ? true : 'a and b must be real numbers other than 0.'),
@@ -465,6 +483,8 @@ export const CONTOUR = [
       { tex: R`\tfrac12\left(«re:e^{p}\cos q» - 1\right) + \tfrac{i}{2}\,«im:e^{p}\sin q», \qquad b^2 = p + iq`, from: { re: ['e'], im: ['e'] }, say: R`**Cartesian form:** peel the exponent, $e^{p + iq} = e^{p}(\cos q + i\sin q)$, and collect.`, eq: ['(exp(b^2) - 1)/2', '(exp(p)*cos(q) - 1)/2 + i/2*exp(p)*sin(q)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, (b*t)*exp((b*t)^2)*b)', answer: (v, F) => F.X.scale(F.X.sub(F.X.exp(F.X.mul(v.b, v.b)), F.X.ONE), 0.5),
       vars: [{ sym: 'b', keys: ['e'] }],
       presets: [{ b: '2+4i' }, { b: 'i' }, { b: '1+i' }],
       ok: (v) => (isZero(v.b) ? 'Choose an end other than 0.' : true),
@@ -498,6 +518,8 @@ export const CONTOUR = [
       { tex: R`\left(«e:e^b» «e2:- e^a»\right) + «q:\frac{b^3 - a^3}{3}» + \left(«o:b» «o2:- a»\right)`, from: { q: ['q', 'q2'] }, say: R`Pair like with like. Then work out the powers.`, eq: ['int(t, 0, 1, (exp(a + t*(b - a)) + (a + t*(b - a))^2 + 1)*(b - a))', '(exp(b) - exp(a)) + (b^3 - a^3)/3 + (b - a)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'int(t, 0, 1, (exp(a + t*(b - a)) + (a + t*(b - a))^2 + 1)*(b - a))', answer: (v, F) => F.X.add(F.X.add(F.X.sub(F.X.exp(v.b), F.X.exp(v.a)), F.X.scale(F.X.sub(F.X.pow(v.b, 3), F.X.pow(v.a, 3)), 1 / 3)), F.X.sub(v.b, v.a)),
       vars: [{ sym: 'a' }, { sym: 'b' }],
       presets: [{ a: '-i', b: '2+i' }, { a: '0', b: 'i' }, { a: '1', b: '1+i' }],
       steps: (v, F) => {

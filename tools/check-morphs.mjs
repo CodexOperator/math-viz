@@ -7,6 +7,7 @@
 //      well formed and unique, the TeX typesets in KaTeX, `from` and `cancel` name pieces that exist where they
 //      should, and every `eq` / `le` identity holds at 24 random values of the morph's variables.
 //   2. every "plug in values" track: each preset passes ok(), gives one line per step, and every line typesets.
+//      Where a track names `expr` and `answer`, the number it ends on is recomputed by the calculator for every preset.
 //   3. the algebra map: families, nodes, edges and threads refer to each other correctly, every identity typesets and
 //      every identity with an `eq` holds numerically, every linked concept and morph exists.
 //   4. MORPH_LINKS: every key names a real concept, trick, procedure step or problem step; every value names a real
@@ -146,6 +147,7 @@ let stepCount = 0;
 let stepsChecked = 0;
 let identityCount = 0;
 let subLines = 0;
+let answersChecked = 0;
 
 // ------------------------------------------------------------------------------------------------ 1, 2: the morphs
 for (const m of MORPHS) {
@@ -210,6 +212,20 @@ for (const m of MORPHS) {
         if (new Set(keys).size !== keys.length) fail(w2, 'a key is used twice');
         typesets(prepare(tex).tex, w2);
       });
+    }
+    // The number a values track ends on (sub.answer) against the same quantity through the calculator (sub.expr).
+    if (sub.expr && sub.answer) {
+      let f = null;
+      try { f = compileExpr(sub.expr); } catch (err) { fail(at, `values: ${err.message}`); }
+      for (const pre of f ? sub.presets || [] : []) {
+        const v = {};
+        for (const spec of sub.vars) v[spec.sym] = parseValue(pre[spec.sym]);
+        if (Object.values(v).some((x) => !x)) continue;
+        let got; let want;
+        try { got = sub.answer(v, F); want = f(v); } catch (err) { fail(at, `values ${JSON.stringify(pre)}: ${err.message}`); continue; }
+        if (!close(got, want, 1e-6)) fail(at, `values ${JSON.stringify(pre)}: the track ends on ${F.c(got, 6)} but ${sub.expr} = ${F.c(want, 6)}`);
+        else { answersChecked++; checks++; }
+      }
     }
     // The keys a value flows into must exist somewhere in the symbolic track.
     const all = new Set(m.steps.flatMap((st) => prepare(st.tex).keys));
@@ -293,6 +309,6 @@ const threadIds = new Set(THREADS.map((t) => t.id));
   if (missing.length) console.log(`  concepts with a formula and no link: ${missing.map((c) => c.id).join(', ')}`);
 }
 
-console.log(`\n${MORPHS.length} morphs, ${stepCount} steps (${stepsChecked} with a numeric identity), ${identityCount} identities held at 24 random points each, ${subLines} lines of plugged-in values typeset.`);
+console.log(`\n${MORPHS.length} morphs, ${stepCount} steps (${stepsChecked} with a numeric identity), ${identityCount} identities held at 24 random points each, ${subLines} lines of plugged-in values typeset, ${answersChecked} plugged-in answers recomputed.`);
 console.log(failures ? `${failures} FAILURE${failures === 1 ? '' : 'S'}` : `All ${checks} checks passed.`);
 process.exit(failures ? 1 : 0);

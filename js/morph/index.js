@@ -18,8 +18,9 @@ import { CALCULUS } from './lib/calculus.js';
 import { CONTOUR } from './lib/contour.js';
 import { SEQUENCES } from './lib/sequences.js';
 import { ELEMENTARY } from './lib/elementary.js';
+import { PROOFS } from './lib/proofs.js';
 
-export const MORPHS = Object.freeze([...BASE, ...COMPLEX, ...SERIES, ...CALCULUS, ...CONTOUR, ...SEQUENCES, ...ELEMENTARY]);
+export const MORPHS = Object.freeze([...BASE, ...COMPLEX, ...SERIES, ...CALCULUS, ...CONTOUR, ...SEQUENCES, ...ELEMENTARY, ...PROOFS]);
 const BY_ID = new Map(MORPHS.map((m) => [m.id, m]));
 
 export const hasMorph = (id) => BY_ID.has(String(id));

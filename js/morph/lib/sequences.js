@@ -55,6 +55,8 @@ export const SEQUENCES = [
       { tex: R`\lim_{n\to\infty} z_n «=:=» \frac{«a:a»}{«n2:1» «b:+ 0»} = a`, say: R`Now let $n \to \infty$: $\tfrac{b}{n} \to 0$. If this limit is not $0$, a series with these terms **diverges**.`, eq: ['a*n/(n + b)', 'a'], at: { n: 1e8 }, tol: 1e-6 },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'a*100000000/(100000000 + b)', answer: (v, F) => v.a,
       vars: [{ sym: 'a', keys: ['a'] }, { sym: 'b', keys: ['b'] }],
       presets: [{ a: '2i', b: '-2+i' }, { a: '1', b: 'i' }, { a: '3', b: '-1' }],
       ok: (v) => (isZero(v.a) ? 'a must not be 0.' : true),
@@ -142,6 +144,8 @@ export const SEQUENCES = [
       { tex: R`\frac{«k1:\overline{1 - q}»}{«m:|1 - q|^2»}`, from: { m: ['d', 'k2'] }, say: R`The bottom is now real: a number times its conjugate is its modulus squared. Split to read $x + iy$.`, eq: ['1/(1 - q)', 'conj(1 - q)/abs(1 - q)^2'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'sum(n, 0, 400, q^n)', answer: (v, F) => F.X.inv(F.X.sub(F.X.ONE, v.q)),
       vars: [{ sym: 'q', keys: ['q'] }],
       presets: [{ q: '1/(2+i)' }, { q: '(1+i)/2' }, { q: 'i/2' }],
       ok: (v) => (Math.hypot(v.q.re, v.q.im) < 1 - 1e-9 ? true : '|q| must be less than 1, or the series diverges.'),
@@ -172,6 +176,8 @@ export const SEQUENCES = [
       { tex: R`\frac{1}{«z:z» - 1}`, from: { z: ['w1', 'w'] }, say: R`Multiply the two bottoms: $z\left(1 - \tfrac1z\right) = z - 1$.`, eq: ['sum(n, 1, 200, z^(-n))', '1/(z - 1)'] },
     ],
     sub: {
+      // The last line's number, worked out a second way: `expr` goes through the checker's calculator.
+      expr: 'sum(n, 1, 400, z^(-n))', answer: (v, F) => F.X.inv(F.X.sub(v.z, F.X.ONE)),
       vars: [{ sym: 'z', keys: ['z'] }],
       presets: [{ z: '2i' }, { z: '3' }, { z: '1+i' }],
       ok: (v) => (Math.hypot(v.z.re, v.z.im) > 1 + 1e-9 ? true : '|z| must be greater than 1.'),

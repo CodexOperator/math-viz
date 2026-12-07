@@ -49,6 +49,7 @@ const HOME = {
   'mult-cartesian': ['z-xy', 'complex'], 'square-cartesian': ['binomial', 'power'], 'uv-split': ['z-xy', 'complex'], 'uv-cube': ['z-xy', 'complex'],
   'cr-check-exp': ['cauchy-riemann', 'calculus'], 'diff-quotient-poly': ['derivative', 'calculus'], 'quotient-modsq': ['derivative', 'calculus'],
   'limit-along-line': ['limit', 'calculus'], 'limit-along-parabola': ['limit', 'calculus'], 'nth-roots': ['root-x', 'power'],
+  'liouville-bound': ['triangle', 'additive'], 'liouville-proof': ['cif', 'calculus'], 'terms-grow': ['sigma', 'series'], 'loop-power-n': ['contour', 'calculus'],
   'conj-divide': ['x-over-y', 'multiplicative'], 'modulus-sq': ['modulus', 'complex'], 'de-moivre': ['de-moivre', 'power'], 'series-for-reciprocal': ['geometric-disguise', 'series'],
 };
 const H = (morph, step, caption) => L(morph, step, HOME[morph][0], HOME[morph][1], caption);
@@ -153,6 +154,20 @@ const OWN = Object.fromEntries([
   ...P('lec-cif-deriv', 'cif-deriv-chain', { 1: 2, 2: 6, 3: 8 }),
   ...P('pr-cif-two-inside', 'cif-two-inside', { 1: 2, 3: [3, 'How the split is found: Partial fractions, on the Algebra Map.'], 4: 4, 5: 6 }),
   ...P('lec-ftc-line', 'ftc-sum', { 1: 2, 2: 3, 3: 4 }),
+
+  // -- proof chains and a few borrowed moves
+  ['concept:cauchy-inequality', H('liouville-proof', 4)],
+  ...P('rev-pf-2', 'liouville-bound', { 1: 2 }),
+  ...P('rev-pf-3', 'ratio-z2n', { 3: [5, 'The same translation between $|z|^2 < R$ and $|z| < \\sqrt R$.'] }),
+  ...P('rev-pf-4', 'terms-grow', { 5: 4, 6: 5, 7: 5 }),
+  ...P('pr-liouville-proof', 'liouville-proof', { 1: 1, 2: 4, 3: 5 }),
+  ...P('pr-liouville-bounded-re', 'exp-modulus', { 1: [4, 'The same peel: $|e^{w}| = e^{\\operatorname{Re} w}$.'] }),
+  ...P('pr-two-pi-i', 'loop-power-n', { 3: 3, 5: 6 }),
+  ...P('lec-z2-two-paths', 'param-segment-z2', { 1: [4, 'Plug in $a = 1$ and $b = i$. The problem multiplies out instead; both routes give the same number.'], 3: 6 }),
+  ...P('hw-4-4-6', 'log-compute', { 3: [2, 'The modulus step.'] }),
+  ...P('hw-5-2-12a', 'log-image-halfplane', { 1: [2, 'The same reading of Log in polar form.'] }),
+  ...P('pr-5-2-12b', 'log-image-halfplane', { 1: [2, 'The same reading of Log in polar form.'] }),
+  ...P('pr-exp-line-ray', 'exp-image-rect', { 1: [3, 'The same reading of $e^z$ in polar form.'] }),
 
   // -- Test 1 material (also on the final)
   ...P('t1-1-1-1', 'mult-cartesian', { 1: 2, 2: 4 }),

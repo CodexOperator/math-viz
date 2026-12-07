@@ -57,7 +57,7 @@ export const NODES = Object.freeze([
       { tex: R`|a + b| \le |a| + |b|`, note: 'For the top of a fraction.', le: ['abs(a + b)', 'abs(a) + abs(b)'], vars: { a: V.C, b: V.C } },
       { tex: R`|a + b| \ge \big|\,|a| - |b|\,\big|`, note: 'For the bottom of a fraction.', le: ['abs(abs(a) - abs(b))', 'abs(a + b)'], vars: { a: V.C, b: V.C } },
       { tex: R`|\operatorname{Re} w| \le |w|, \qquad |\operatorname{Im} w| \le |w|`, note: 'A leg is never longer than the hypotenuse.', le: ['abs(re(w))', 'abs(w)'], vars: { w: V.C } },
-    ], morphs: ['triangle-reverse'], stations: [{ id: 'distance', label: 'Distance' }] },
+    ], morphs: ['triangle-reverse', 'liouville-bound'], stations: [{ id: 'distance', label: 'Distance' }] },
 
   // ------------------------------------------------------------------------------------------- multiplicative
   { id: 'a-times-x', family: 'multiplicative', tex: R`a\,x`, name: 'Multiply: a scaling', words: 'product times scale stretch distribute',
@@ -290,7 +290,7 @@ export const NODES = Object.freeze([
       { tex: R`\int_C f(z)\,dz = \int_a^b f(z(t))\,z'(t)\,dt`, note: 'Replace $z$ by $z(t)$ and $dz$ by $z\'(t)\\,dt$.' },
       { tex: R`\oint_{|z - z_0| = r}\frac{dz}{z - z_0} = 2\pi i`, eq: ['loop(z, c, r, 1/(z - c))', '2*pi*i'], vars: { c: V.C, r: V.pos } },
       { tex: R`\int_{-C} f\,dz = -\int_C f\,dz`, note: 'Walk it backwards and the sign flips.' },
-    ], morphs: ['two-pi-i', 'param-circle-zbar', 'param-circle-clockwise', 'param-segment-zbar', 'param-segment-exp', 'param-segment-z2', 'param-speed', 'param-int-one', 'param-int-z'], stations: [{ id: 'contour', label: 'Contour integrals' }] },
+    ], morphs: ['two-pi-i', 'param-circle-zbar', 'param-circle-clockwise', 'param-segment-zbar', 'param-segment-exp', 'param-segment-z2', 'param-speed', 'param-int-one', 'param-int-z', 'loop-power-n'], stations: [{ id: 'contour', label: 'Contour integrals' }] },
   { id: 'ml', family: 'calculus', tex: R`\left|\int_C f\,dz\right| \le ML`, name: 'The ML bound', words: 'ml inequality estimate bound length',
     blurb: 'A walk cannot end farther away than the biggest step size times the length of the path.',
     concepts: ['ml-inequality', 'int-abs-inequality', 'arc-length', 'cauchy-inequality'],
@@ -310,7 +310,7 @@ export const NODES = Object.freeze([
     identities: [
       { tex: R`\oint_C\frac{f(z)}{z - z_0}\,dz = 2\pi i\,f(z_0)`, eq: ['loop(z, 1, 1, exp(z)/(z - 1))', '2*pi*i*exp(1)'] },
       { tex: R`\oint_C\frac{f(z)}{(z - z_0)^{n+1}}\,dz = \frac{2\pi i}{n!}\,f^{(n)}(z_0)`, eq: ['loop(z, 0, 1, exp(2*z)/z^3)', '2*pi*i/fact(2)*4'] },
-    ], morphs: ['cif-apply', 'cif-poly', 'cif-derivative', 'cif-deriv-chain', 'cif-two-inside'], stations: [{ id: 'cif', label: 'Cauchy’s formula' }] },
+    ], morphs: ['cif-apply', 'cif-poly', 'cif-derivative', 'cif-deriv-chain', 'cif-two-inside', 'liouville-proof'], stations: [{ id: 'cif', label: 'Cauchy’s formula' }] },
 
   // ------------------------------------------------------------------------------------------- series
   { id: 'sigma', family: 'series', tex: R`\sum_{n=0}^{\infty} a_n`, name: 'An infinite sum', words: 'series sum sigma partial sums converge diverge',
@@ -319,7 +319,7 @@ export const NODES = Object.freeze([
     identities: [
       { tex: R`\sum_{n=0}^{\infty} a_n = \lim_{N\to\infty}\sum_{n=0}^{N} a_n`, note: 'The sum **is** the limit of its partial sums.' },
       { tex: R`a_n \not\to 0 \ \Longrightarrow\ \sum a_n \text{ diverges}`, note: 'Check the terms first.' },
-    ], morphs: ['geo-sum', 'telescope'], stations: [{ id: 'series', label: 'Series' }] },
+    ], morphs: ['geo-sum', 'telescope', 'terms-grow'], stations: [{ id: 'series', label: 'Series' }] },
   { id: 'geometric', family: 'series', tex: R`\sum_{n=0}^{\infty} z^n = \dfrac{1}{1 - z}`, name: 'The geometric series', words: 'geometric series ratio 1/(1-z)',
     blurb: 'The one series that folds into a function by pure algebra. Almost every other series in the course is compared with it or disguised as it.',
     concepts: ['geometric-series', 'real-geometric-sum'],
