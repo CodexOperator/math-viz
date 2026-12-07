@@ -60,12 +60,21 @@ const TF = {
   // (t + i)² = t² − 1 + 2it on [0, 2]: 2/3 + 4i.
   poly2: { f: (t) => [t * t - 1, 2 * t], a: 0, b: 2, name: '(t + i)²', exact: [2 / 3, 4] },
   e2it: { f: (t) => polar(1, 2 * t), a: 0, b: PI / 2, name: 'e^(2it)', exact: [0, 1] },
+  // e^(it) on [0, π]: 0 + 2i.
+  eitPi: { f: (t) => polar(1, t), a: 0, b: PI, name: 'e^(it)', exact: [0, 2] },
+  // (t − i)³ = t³ − 3t + i(1 − 3t²) on [0, 1]: −5/4 + 0i.
+  cubeMinusI: { f: (t) => [t * t * t - 3 * t, 1 - 3 * t * t], a: 0, b: 1, name: '(t − i)³', exact: [-5 / 4, 0] },
+  // (t + 2i)³ = t³ − 12t + i(6t² − 8) on [0, 1]: −23/4 − 6i.
+  cubePlus2I: { f: (t) => [t * t * t - 12 * t, 6 * t * t - 8], a: 0, b: 1, name: '(t + 2i)³', exact: [-23 / 4, -6] },
+  // (3t − i)² = 9t² − 1 − 6it on [0, 1]: 2 − 3i.
+  sq3tMinusI: { f: (t) => [9 * t * t - 1, -6 * t], a: 0, b: 1, name: '(3t − i)²', exact: [2, -3] },
 };
+export const T_INTEGRANDS = TF;
 const tintegral = defScene({
   id: 'tintegral', title: 'Integrate f(t) = u + iv: two real integrals', duration: 8, panels: 2,
   beats: [[0, 'the value f(t) at the start'], [0.8, 'each small step of the total points along f(t)'], [5.5, 'the total'], [6.2, 'its two shadows are ∫u dt and ∫v dt']],
   defaults: { kind: 'eit' },
-  presets: { eit: {}, poly: { kind: 'poly' }, poly2: { kind: 'poly2' }, e2it: { kind: 'e2it' } },
+  presets: { eit: {}, poly: { kind: 'poly' }, poly2: { kind: 'poly2' }, e2it: { kind: 'e2it' }, eitPi: { kind: 'eitPi' }, cubeMinusI: { kind: 'cubeMinusI' }, cubePlus2I: { kind: 'cubePlus2I' }, sq3tMinusI: { kind: 'sq3tMinusI' } },
   total(u, p) {
     const F = TF[p.kind] || TF.eit;
     const n = 200;
