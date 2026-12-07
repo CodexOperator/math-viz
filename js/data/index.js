@@ -2,12 +2,13 @@
 // Owner: CONTENT agent (architect-authored; keep the exported names and return shapes stable, the UI depends on them).
 // Stations import from here, not from the individual data files. See ARCHITECTURE.md section 3.8.
 //
-// LOADING. The tables come in four groups (js/data/plan.js says which page needs which):
-//   core  concepts, Test 2 places, tricks, procedures, proof types, the guide, topics: imported here, always there
-//   t2p   PROBLEMS_T2
-//   t1    T1_SOLUTIONS, PROOF_TYPES_T1, PROBLEMS_T1_VIEW, PROBLEMS_T1_HW
-//   rh    every RH_ table except the places (js/data/rh/places.js is small and the registry needs it)
-// In a browser the last three are fetched on demand: `await ensureData(['t2p'])` or `await ensureData('all')`. The
+// LOADING. The tables come in five groups (js/data/plan.js says which page needs which):
+//   core   concepts, Test 2 places, tricks, procedures, proof types, topics: imported here, always there
+//   t2p    PROBLEMS_T2
+//   t1     T1_SOLUTIONS, PROOF_TYPES_T1, PROBLEMS_T1_VIEW, PROBLEMS_T1_HW
+//   guide  GUIDE, GUIDE_META (js/data/guide.js builds its sections from the problem files, so it fetches them too)
+//   rh     every RH_ table except the places (js/data/rh/places.js is small and the registry needs it)
+// In a browser the last four are fetched on demand: `await ensureData(['t2p'])` or `await ensureData('all')`. The
 // router (js/app.js) does that before it mounts a station, so station code keeps calling get(), list() and problems()
 // as plain synchronous functions. Under Node every group is loaded when this module is imported, so validate() and
 // every checker in tools/ see everything, as before.
@@ -19,13 +20,12 @@ import { PLACES, SPINE } from './t2/places.js';
 import { TRICKS } from './t2/tricks.js';
 import { PROCEDURES } from './t2/procedures.js';
 import { PROOF_TYPES } from './t2/proofs.js';
-import { GUIDE, GUIDE_META } from './guide.js';
 import { TOPICS } from './topics.js';
 import { RH_STORY, RH_PARTS, RH_SPINE, RH_PLACES } from './rh/places.js';
 import { GROUPS } from './plan.js';
 import { setRefResolver } from './refs.js';
 
-export { CONCEPTS, LEVELS, PLACES, SPINE, TRICKS, PROCEDURES, PROOF_TYPES, GUIDE, GUIDE_META };
+export { CONCEPTS, LEVELS, PLACES, SPINE, TRICKS, PROCEDURES, PROOF_TYPES };
 export { RH_STORY, RH_PARTS, RH_SPINE, RH_PLACES };
 
 // Group t2p.
@@ -39,6 +39,9 @@ export const PROBLEMS_T1_VIEW = [];
 // Test 1 homework from the book (HW1 to HW5, Chapters 1 and 2) and the practice problems like them. They are
 // already in the unified problem shape and have no `t1` id, so PROBLEMS_T1_VIEW stays the professor's 29 review problems.
 export const PROBLEMS_T1_HW = [];
+// Group guide. The study guide: the same data tools/build-guide.mjs turns into the Google Doc.
+export const GUIDE = [];
+export const GUIDE_META = {};
 // Group rh. The experimental Riemann Hypothesis focus (js/data/rh/**). Its rows live in their own tables, so every
 // course list below is unchanged. Every RH id starts with 'rh-' (guide sections: 'grh'). See "RH focus" further down.
 export const RH_LEVELS = [];
@@ -114,6 +117,9 @@ function install(group, mods) {
     const solutions = new Map(T1_SOLUTIONS.map((x) => [x.id, x]));
     sealed(PROBLEMS_T1_VIEW, prob.PROBLEMS.map((p) => adaptT1(p, solutions, prob.routeFor)));
     sealed(PROBLEMS_T1_HW, [...ch1.HW_CH1_PROBLEMS, ...ch2.T1_HW_CH2]);
+  } else if (group === 'guide') {
+    sealed(GUIDE, mods[0].GUIDE);
+    sealedObj(GUIDE_META, mods[0].GUIDE_META);
   } else if (group === 'rh') {
     const m = mods[0];
     sealed(RH_LEVELS, m.RH_LEVELS); sealed(RH_CONCEPTS, m.RH_CONCEPTS); sealed(RH_TRICKS, m.RH_TRICKS);
@@ -128,6 +134,7 @@ function install(group, mods) {
 const FETCH = {
   t2p: () => Promise.all([import('./t2/problems.js')]),
   t1: () => Promise.all([import('./problems.js'), import('./t1/solutions.js'), import('./t1/problems-hw-ch1.js'), import('./t1/problems-hw-ch2.js')]),
+  guide: () => Promise.all([import('./guide.js')]),
   rh: () => Promise.all([import('./rh/index.js')]),
 };
 const fetching = new Map();
@@ -168,6 +175,7 @@ export function dataMisses() {
     const SYNC = {
       t2p: () => [req('./t2/problems.js')],
       t1: () => [req('./problems.js'), req('./t1/solutions.js'), req('./t1/problems-hw-ch1.js'), req('./t1/problems-hw-ch2.js')],
+      guide: () => [req('./guide.js')],
       rh: () => [req('./rh/index.js')],
     };
     for (const g of want) if (SYNC[g]) install(g, SYNC[g]());

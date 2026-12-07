@@ -89,4 +89,83 @@
     window.__measure = rows;
     return rows.map((r) => `${r.route} ${r.state} ready=${r.ready} req=${r.req} kb=${r.kb} gz=${r.gz} data=${r.data} | all req=${r.reqAll} kb=${r.kbAll} gz=${r.gzAll} data=${r.dataAll}`).join('\n');
   };
+
+  // await compare()   every station of the course focuses, drawn twice: once the way a visitor gets it (only the data
+  // groups its plan names, js/data/plan.js) and once more in the same page after every group was loaded. The text of
+  // the two pages must be the same: a difference means the plan left out something the page shows.
+  // Also collected per route: console errors and warnings, failed requests, lookups that missed while a group was absent.
+  window.compare = async function compare({ foci = ['t1', 't2', 'all'], extra = ['t2/tricks-ml', 't2/procedures-ratio-test', 't2/proofs', 't2/guide', 't1/problem-hw-1-2-4a', 't1/problem-1-4-2', 't1/topic-T2-4',
+    'all/bank-t1-1-4-2', 't2/tricks-rh-mirror', 'rh/home', 'rh/tricks', 'rh/proofs', 'rh/guide', 'rh/rh-zeta'], routes = null, base = '/', settle = 900 } = {}) {
+    window.__compare = null;
+    const out = document.getElementById('out');
+    const frame = document.getElementById('frame');
+    if (!routes) {
+      const f = await import(`${base}js/data/focus.js`);
+      routes = [];
+      for (const id of foci) for (const st of f.focusStations(id)) routes.push(`${id}/${st}`);
+      routes.push(...extra);
+    }
+    const norm = (t) => t.replace(/\s+/g, ' ').trim();
+    const waitReady = async (win, max = 20000) => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < max) {
+        try { const v = win.document.getElementById('view'); if (v && ['ready', 'error', 'nosuchplace'].includes(v.dataset.state)) return v.dataset.state; } catch { /* loading */ }
+        await sleep(25);
+      }
+      return 'timeout';
+    };
+    const rows = [];
+    out.textContent = `comparing ${routes.length} routes\n`;
+    let n = 0;
+    for (const route of routes) {
+      frame.src = 'about:blank';
+      await sleep(40);
+      frame.src = `${base}?c=${Date.now()}-${n++}#${route}`;
+      const log = [];
+      let hooked = false;
+      const hook = () => {
+        try {
+          const win = frame.contentWindow;
+          if (hooked || !win || win.location.href === 'about:blank') return;
+          hooked = true;
+          for (const kind of ['error', 'warn']) { const native = win.console[kind].bind(win.console); win.console[kind] = (...a) => { log.push(`console.${kind}: ${a.map((x) => (x && x.message) || String(x)).join(' ').slice(0, 200)}`); native(...a); }; }
+          win.addEventListener('error', (e) => log.push(`error: ${e.target && e.target !== win ? (e.target.src || e.target.href || e.target.tagName) : e.message}`), true);
+          win.addEventListener('unhandledrejection', (e) => log.push(`rejection: ${String(e.reason && e.reason.message ? e.reason.message : e.reason).slice(0, 200)}`));
+        } catch { /* not yet */ }
+      };
+      const t0 = performance.now();
+      while (!hooked && performance.now() - t0 < 5000) { hook(); await sleep(2); }
+      const win = frame.contentWindow;
+      const state1 = await waitReady(win);
+      await sleep(settle);
+      const view = win.document.getElementById('view');
+      const text1 = norm(view.textContent);
+      const data = await win.eval(`import('${base}js/data/index.js')`).catch(() => null);
+      const dataFiles = win.performance.getEntriesByType('resource').filter((e) => /\/js\/data\//.test(e.name)).length;
+      const groups = data ? ['t2p', 't1', 'rh'].filter((g) => data.hasData(g)).join('+') || 'core' : '';
+      // A lookup that missed on the plan and hits once everything is loaded is a real gap.
+      let gaps = [];
+      let text2 = text1; let state2 = state1;
+      if (data) {
+        const missed = data.dataMisses();
+        await data.ensureData('all');
+        gaps = missed.filter((m) => { const i = m.indexOf(':'); return !!data.get(m.slice(0, i), m.slice(i + 1)); });
+        await win.__mv.app.render();
+        state2 = await waitReady(win);
+        await sleep(settle);
+        text2 = norm(win.document.getElementById('view').textContent);
+      }
+      const failed = win.performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => `http ${e.responseStatus} ${e.name.replace(location.origin, '')}`);
+      let diffAt = -1;
+      if (text1 !== text2) { diffAt = 0; while (diffAt < text1.length && text1[diffAt] === text2[diffAt]) diffAt++; }
+      const row = { route, state: state1, state2, groups, dataFiles, chars: text1.length, chars2: text2.length, same: text1 === text2, gaps, log: [...log, ...failed],
+        diff: diffAt < 0 ? null : { at: diffAt, lazy: text1.slice(Math.max(0, diffAt - 60), diffAt + 100), full: text2.slice(Math.max(0, diffAt - 60), diffAt + 100) } };
+      rows.push(row);
+      out.textContent += `${route.padEnd(26)} ${state1.padEnd(6)} ${String(row.chars).padStart(7)} chars  data ${groups.padEnd(10)} ${row.same ? 'same' : 'DIFFERENT'}${gaps.length ? ` GAPS ${gaps.length}` : ''}${row.log.length ? ` LOG ${row.log.length}` : ''}\n`;
+      out.scrollTop = out.scrollHeight;
+    }
+    window.__compare = rows;
+    const bad = rows.filter((r) => !r.same || r.gaps.length || r.log.length || r.state !== 'ready');
+    return `${rows.length} routes, ${bad.length} to look at\n` + bad.map((r) => JSON.stringify(r).slice(0, 900)).join('\n');
+  };
 </script>

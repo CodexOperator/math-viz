@@ -9,7 +9,7 @@
 
 import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForProblem, stationForTopic } from './registry.js';
 import { focusById, enabledFoci, focusStations } from './data/focus.js';
-import { planFor, HOMEWORK } from './data/plan.js';
+import { planFor, HOMEWORK, FILES as DATA_FILES } from './data/plan.js';
 import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
 import { mountSettingsMenu } from './core/settings-menu.js';
@@ -37,8 +37,27 @@ const LOADING_DELAY_MS = 150;
 
 // The content tables a page needs, fetched on demand. groups: null (none: the data module is not even loaded), or a list
 // of group names (js/data/plan.js). Resolves when they are in the tables; rejects when a file did not arrive.
+// The files are asked for all at once first (modulepreload), so the browser does not discover them level by level.
+const hinted = new Set();
+function hintData(groups) {
+  if (typeof document === 'undefined') return;
+  for (const g of ['core', ...groups]) {
+    if (hinted.has(g)) continue;
+    hinted.add(g);
+    for (const f of DATA_FILES[g] || []) {
+      try {
+        const link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.href = new URL(`./data/${f}`, import.meta.url).href;
+        document.head.append(link);
+      } catch { /* a hint only */ }
+    }
+  }
+}
 function loadData(groups) {
-  return groups ? import('./data/index.js').then((m) => m.ensureData(groups)) : Promise.resolve();
+  if (!groups) return Promise.resolve();
+  hintData(groups);
+  return import('./data/index.js').then((m) => m.ensureData(groups));
 }
 
 // ---------------------------------------------------------------- pure helpers
@@ -407,8 +426,10 @@ export function start() {
     // A reload, not a second import(): Chromium keeps a failed module, and a failed module that
     // the station itself imports, in its module map for the life of the page, so only a fresh
     // page can recover from a dropped connection. The hash stays, so the same place comes back.
+    // The reload first fetches the page and its modules again, past the browser cache (window.__mvRecover, index.html),
+    // so a stale cached module cannot come back.
     const retry = el('button', { type: 'button', class: 'btn', id: 'under-construction-retry' }, 'Reload the page');
-    retry.addEventListener('click', () => location.reload());
+    retry.addEventListener('click', () => { if (typeof window.__mvRecover === 'function') window.__mvRecover('asked', true); else location.reload(); });
     // No role="status" here: the router already announces this state through #route-status.
     return el('div', { class: 'panel under-construction', 'data-station-error': st.id }, [
       el('h1', { class: 'panel-title' }, st.title),
@@ -589,6 +610,7 @@ export function start() {
       section.append(placeholder);
     }, LOADING_DELAY_MS);
 
+    let arrived = false;
     try {
       // The station's module and the content tables it needs are fetched side by side; mount() waits for both, so the
       // station reads the tables as plain synchronous lookups.
@@ -596,6 +618,7 @@ export function start() {
         import(st.id === 'home' && focus.home ? focus.home : st.module),
         loadData(planFor({ focus: focus.id, station: st.id, route: state.route })),
       ]);
+      arrived = true;
       if (seq !== state.seq) return;
       if (typeof mod.mount !== 'function') throw new Error(`station module ${st.module} has no mount() export`);
       clearTimeout(state.loadingTimer);
@@ -634,6 +657,13 @@ export function start() {
       if (seq !== state.seq) return;
       clearTimeout(state.loadingTimer);
       console.error(`[mv] station "${st.id}" failed to load: ${err && err.message ? err.message : err}`, err);
+      // The module or its data did not arrive or did not link: most often a file from another deploy in the browser
+      // cache, or a deploy that is no longer kept. Fetch fresh files and reload, once (index.html: __mvRecover; it
+      // answers false when it already reloaded lately or the browser is offline, and then the panel below shows).
+      if (!arrived && typeof window.__mvRecover === 'function' && window.__mvRecover(`station "${st.id}" did not load: ${err && err.message ? err.message : err}`)) {
+        if (routeStatus) routeStatus.textContent = 'Loading the newest version of the page.';
+        return;
+      }
       section.replaceChildren(buildUnderConstruction(st, err));
       view.dataset.state = 'error';
       finish(first, `${st.title}: under construction`);

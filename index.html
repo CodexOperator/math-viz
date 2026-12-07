@@ -23,6 +23,11 @@
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="The site mark: one point with a blue Cartesian address and an orange polar address.">
   <meta name="twitter:card" content="summary">
+  <!-- Which deploy this page belongs to. "dev" in the repo and on any plain static server. The deploy
+       (tools/stamp-build.mjs) writes the commit here and points every js/, css/ and vendor/ address in this file at
+       b/<commit>/, so one page only ever runs the modules of one deploy. Keep the three address forms as they are:
+       href="css/…", src="vendor/…", import('./js/…'). -->
+  <meta name="mv-build" content="dev">
   <style>
     /* The page colour before css/theme.css arrives, so neither theme flashes the other. Keep in step with --bg. */
     html { background: #f6f3ec; }
@@ -41,6 +46,60 @@
       } catch (e) {}
     })();
   </script>
+  <script>
+    /* Self-repair. When a module does not load or does not link (a file from another deploy in the browser cache, a
+       file that is gone), fetch this page and every script and style it has loaded again, past the cache, then reload:
+       once. A second failure within ten minutes in the same tab gets no second reload, so the page cannot loop, and
+       there is no automatic reload while offline.
+         window.__mvRecover(why)        -> true when a reload is on its way, false when it was not allowed
+         window.__mvRecover(why, true)  -> the reader pressed a reload button: always goes
+       Called by the entry script below, by the router when a station does not load, and by the two
+       listeners here for a module error nobody caught. tools/check-build.mjs runs this script against a fake page. */
+    /* mv-recover:start */
+    (function () {
+      var KEY = 'mv:recover';
+      var QUIET_MS = 10 * 60 * 1000;
+      var going = false;
+      function lately() {
+        try { var t = Number(sessionStorage.getItem(KEY)); return t > 0 && Date.now() - t < QUIET_MS; } catch (e) { return true; }
+      }
+      function refetchThenReload() {
+        var urls = {};
+        urls[location.pathname + location.search] = true;
+        try {
+          performance.getEntriesByType('resource').forEach(function (e) {
+            if (e.name.indexOf(location.origin + '/') === 0 && /\.(?:m?js|css|json)(?:\?|$)/.test(e.name)) urls[e.name] = true;
+          });
+        } catch (e) { /* no resource timing: the page alone */ }
+        var done = false;
+        function reload() { if (!done) { done = true; location.reload(); } }
+        var jobs = Object.keys(urls).map(function (u) {
+          return fetch(u, { cache: 'reload' }).then(function (r) { return r.arrayBuffer(); }).catch(function () { /* the reload decides */ });
+        });
+        Promise.all(jobs).then(reload, reload);
+        setTimeout(reload, 8000);
+      }
+      window.__mvRecover = function (why, asked) {
+        if (going) return true;
+        if (!asked) {
+          if (navigator.onLine === false || lately()) return false;
+          try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { return false; }
+        } else {
+          try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { /* the reader asked: go anyway */ }
+        }
+        going = true;
+        console.warn('[mv] fetching fresh files and reloading: ' + why);
+        refetchThenReload();
+        return true;
+      };
+      /* A module error that nothing caught: a static import that does not link, a lazy import without a handler. */
+      var MODULE_ERROR = /does not provide an export named|Importing binding name|ambiguous indirect export|dynamically imported module|Importing a module script failed|Failed to load module script/i;
+      function seen(text) { if (MODULE_ERROR.test(String(text || ''))) window.__mvRecover(String(text).slice(0, 160)); }
+      window.addEventListener('error', function (e) { seen(e && e.message); });
+      window.addEventListener('unhandledrejection', function (e) { seen(e && e.reason && (e.reason.message || e.reason)); });
+    })();
+    /* mv-recover:end */
+  </script>
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
@@ -56,6 +115,7 @@
   <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/registry.js">
   <link rel="modulepreload" href="js/data/focus.js">
+  <link rel="modulepreload" href="js/data/plan.js">
   <link rel="modulepreload" href="js/data/util.js">
   <link rel="modulepreload" href="js/data/rh/places.js">
   <link rel="modulepreload" href="js/core/focus.js">
@@ -152,8 +212,13 @@
       .catch(function (err) {
         console.error('[mv] the app failed to start', err);
         if (location.protocol === 'file:') return;
+        // Most often a module from another deploy in the browser cache: fetch fresh files and reload, once.
+        if (window.__mvRecover && window.__mvRecover('the app did not start: ' + (err && err.message ? err.message : err))) return;
         var v = document.getElementById('view');
-        if (v) v.innerHTML = '<div class="panel fatal" data-boot-error><h1 class="panel-title">The page could not start</h1><p>Reload it. If it keeps happening, the details are in the browser console.</p></div>';
+        if (!v) return;
+        v.innerHTML = '<div class="panel fatal" data-boot-error><h1 class="panel-title">The page could not start</h1><p>Reload it. If it keeps happening, the details are in the browser console.</p><div class="row"><button type="button" class="btn btn-primary" id="boot-reload">Reload with fresh files</button></div></div>';
+        var b = document.getElementById('boot-reload');
+        if (b) b.addEventListener('click', function () { if (window.__mvRecover) window.__mvRecover('asked', true); else location.reload(); });
       });
   </script>
 

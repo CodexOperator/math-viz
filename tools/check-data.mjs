@@ -44,14 +44,14 @@ function strings(value, out = new Set()) {
   return out;
 }
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-function forward(part, rows, what) {
+function forward(part, rows, what, bareKinds = full.KINDS) {
   const seen = new Set();
   for (const row of rows) {
     for (const s of strings(row)) {
       if (seen.has(s)) continue;
       seen.add(s);
       const i = s.indexOf(':');
-      const cands = i > 0 && full.KINDS.includes(s.slice(0, i)) ? [[s.slice(0, i), s.slice(i + 1)]] : ID.test(s) ? full.KINDS.map((k) => [k, s]) : [];
+      const cands = i > 0 && full.KINDS.includes(s.slice(0, i)) ? [[s.slice(0, i), s.slice(i + 1)]] : ID.test(s) ? bareKinds.map((k) => [k, s]) : [];
       for (const [kind, id] of cands) {
         const want = full.get(kind, id);
         if (!want) continue;
@@ -63,9 +63,10 @@ function forward(part, rows, what) {
 }
 // The rows a course page of a focus can show.
 const KINDS_SHOWN = ['concept', 'trick', 'proc', 'proof', 'problem', 'place'];
-function shownRows(mod, focus) {
+function shownRows(mod, focus, guide) {
   const rows = [];
   for (const kind of KINDS_SHOWN) rows.push(...mod.list(kind, focus));
+  if (!guide) return rows;
   // The guide: only the sections of the parts this focus prints (js/stations/guide.js picks them the same way).
   const parts = (mod.GUIDE_META.parts || []).filter((p) => focus === 'all' || focus === 'rh' || (p.focus || []).includes(focus));
   const wanted = new Set(parts.flatMap((p) => p.sections || []));
@@ -76,31 +77,50 @@ function shownRows(mod, focus) {
 const usesIds = (u) => JSON.stringify(Object.fromEntries(Object.entries(u || {}).map(([k, rows]) => [k, (rows || []).map((x) => x.id)])));
 
 // ---- 1 to 3: each course plan against the full tables ------------------------------------------------------------------
-for (const [focus, groups] of Object.entries(plan.COURSE_BY_FOCUS)) {
-  const part = await import(url('js/data/index.js', `?groups=${groups.join(',')}`));
-  section(`course pages, focus ${focus} [core ${groups.join(' ')}]`, () => {
-    ok(plan.GROUPS.every((g) => part.hasData(g) === groups.includes(g)), `focus ${focus}: the partial copy did not load exactly its groups`);
-    // A course page asks for its own focus, and the Test 2 lists when it is the whole-class or Test 1 view of a Test 2 place.
-    for (const f of new Set([focus, 't2'])) {
-      for (const kind of full.KINDS) sameRows(full.list(kind, f), part.list(kind, f), `list('${kind}', '${f}') in focus ${focus}`);
-      sameRows(full.problems({ focus: f }), part.problems({ focus: f }), `problems({ focus: '${f}' }) in focus ${focus}`);
-    }
-    ok(ids(full.levels(focus)) === ids(part.levels(focus)), `levels('${focus}') differ`);
-    // "Used by", narrowed the way the pages narrow it (js/stations/tricks.js shows a trick's problems of the focus only).
-    const inF = (p) => focus === 'rh' || focus === 'all' || !Array.isArray(p.focus) || p.focus.includes(focus);
-    for (const t of full.list('trick', focus)) {
-      const a = full.usesOfTrick(t.id, focus); const b = part.usesOfTrick(t.id, focus);
-      a.problems = a.problems.filter((p) => inF(p) || full.isRh(t.id)); b.problems = b.problems.filter((p) => inF(p) || full.isRh(t.id));
-      ok(usesIds(a) === usesIds(b), `usesOfTrick('${t.id}', '${focus}') differs on the plan`);
-    }
-    for (const p of full.list('proc', focus)) sameRows(full.problems({ procedure: p.id, focus }), part.problems({ procedure: p.id, focus }), `problems({ procedure: '${p.id}' }) in focus ${focus}`);
-    for (const p of full.list('place', focus)) {
-      const f = focus === 't1' ? 't2' : focus;
-      sameRows(full.problems({ place: p.id, focus: f }), part.problems({ place: p.id, focus: f }), `problems({ place: '${p.id}' }) in focus ${focus}`);
-    }
-    for (const t of full.list('proof', focus)) sameRows(full.problems({ proofType: t.id, focus }), part.problems({ proofType: t.id, focus }), `problems({ proofType: '${t.id}' }) in focus ${focus}`);
-    forward(part, shownRows(part, focus), `focus ${focus}`);
-  });
+// Two plans per focus: the pages that only link to the guide, and the pages that read its text (plan.GUIDE_PAGES).
+const NO_GUIDE_KINDS = full.KINDS.filter((k) => k !== 'guide');
+for (const focus of Object.keys(plan.COURSE_BY_FOCUS)) {
+  const variants = [
+    { name: 'places, tricks, proofs', station: 'tricks', guide: false },
+    { name: 'guide, procedures', station: 'guide', guide: true },
+  ];
+  for (const v of variants) {
+    const groups = plan.planFor({ focus, station: v.station, route: v.station });
+    if (v.guide === false && groups.includes('guide')) continue;        // the RH focus: every page has every group
+    const part = await import(url('js/data/index.js', `?groups=${groups.join(',')}`));
+    const kinds = v.guide ? full.KINDS : NO_GUIDE_KINDS;
+    section(`focus ${focus}: ${v.name} [core ${groups.join(' ')}]`, () => {
+      ok(plan.GROUPS.every((g) => part.hasData(g) === groups.includes(g)), `focus ${focus}: the partial copy did not load exactly its groups`);
+      // A course page asks for its own focus, and the Test 2 lists when it is the whole-class or Test 1 view of a Test 2 place.
+      for (const f of new Set([focus, 't2'])) {
+        for (const kind of kinds) sameRows(full.list(kind, f), part.list(kind, f), `list('${kind}', '${f}') in focus ${focus}`);
+        sameRows(full.problems({ focus: f }), part.problems({ focus: f }), `problems({ focus: '${f}' }) in focus ${focus}`);
+      }
+      ok(ids(full.levels(focus)) === ids(part.levels(focus)), `levels('${focus}') differ`);
+      // "Used by", narrowed the way the pages narrow it (js/stations/tricks.js shows a trick's problems of the focus only).
+      const inF = (p) => focus === 'rh' || focus === 'all' || !Array.isArray(p.focus) || p.focus.includes(focus);
+      for (const t of full.list('trick', focus)) {
+        const a = full.usesOfTrick(t.id, focus); const b = part.usesOfTrick(t.id, focus);
+        a.problems = a.problems.filter((p) => inF(p) || full.isRh(t.id)); b.problems = b.problems.filter((p) => inF(p) || full.isRh(t.id));
+        ok(usesIds(a) === usesIds(b), `usesOfTrick('${t.id}', '${focus}') differs on the plan`);
+      }
+      for (const p of full.list('proc', focus)) sameRows(full.problems({ procedure: p.id, focus }), part.problems({ procedure: p.id, focus }), `problems({ procedure: '${p.id}' }) in focus ${focus}`);
+      for (const p of full.list('place', focus)) {
+        const f = focus === 't1' ? 't2' : focus;
+        sameRows(full.problems({ place: p.id, focus: f }), part.problems({ place: p.id, focus: f }), `problems({ place: '${p.id}' }) in focus ${focus}`);
+      }
+      for (const t of full.list('proof', focus)) sameRows(full.problems({ proofType: t.id, focus }), part.problems({ proofType: t.id, focus }), `problems({ proofType: '${t.id}' }) in focus ${focus}`);
+      // A page without the guide group never looks a bare id up as a guide section (checked on its source below); a
+      // written 'guide:…' ref is still followed.
+      forward(part, shownRows(part, focus, v.guide), `focus ${focus}, ${v.name}`, kinds);
+      if (v.guide) {
+        ok(usesIds({ g: full.GUIDE }) === usesIds({ g: part.GUIDE }) && JSON.stringify(full.GUIDE_META) === JSON.stringify(part.GUIDE_META), 'the guide differs on the plan');
+        // The Test 2 home reads two blocks of the guide's plan section.
+        const sec = part.GUIDE.find((g) => g.id === 'g-plan');
+        ok(!!sec && (sec.blocks || []).some((b) => b.t === 'h' && /^A night-before plan/i.test(b.text)) && (sec.blocks || []).some((b) => b.t === 'h' && /^What kind of problem/i.test(b.text)), 'guide section g-plan lost the two blocks the Test 2 home shows');
+      }
+    });
+  }
 }
 
 // The homework fold and the Test 1 Problem Index: core and t1 only.
@@ -168,6 +188,29 @@ section('import graph', () => {
   for (const st of registry.ALL_STATIONS) {
     if (plan.NO_DATA.includes(st.id) || st.id === 'problems') continue;
     ok(plan.planFor({ focus: 't2', station: st.id }) !== null, `${st.id} has no data plan`);
+  }
+  // The course pages without the guide group must not read the guide: only link to it.
+  const READS_GUIDE = /guideUnder\(|\bGUIDE(?:_META)?\b|(?:get|list|rhGet|rhList)\(\s*'guide'|'guide:/;
+  const code = (f) => read(f).replace(/^\s*\/\/.*$/gm, '');
+  for (const f of ['js/stations/t2-place.js', 'js/stations/tricks.js', 'js/stations/proofs.js', 'js/stations/all-home.js', 'js/core/reveal.js', 'js/core/step-extras.js']) ok(!READS_GUIDE.test(code(f)), `${f} reads the guide tables, but its pages are planned without the guide group`);
+  ok((code('js/core/homekit.js').match(/\bGUIDE\b/g) || []).length === 2 && /function guideUnder\(sectionId, headingStart\) \{\s*const sec = GUIDE\.find/.test(code('js/core/homekit.js')), 'js/core/homekit.js reads GUIDE outside guideUnder()');
+  for (const [f, fn] of [['js/stations/t2-home.js', true], ['js/stations/all-home.js', false], ['js/stations/rh-home.js', false]]) ok(/guideUnder\(/.test(code(f)) === fn, `${f}: its use of guideUnder() does not match plan.GUIDE_PAGES`);
+  for (const [st, foci] of Object.entries(plan.GUIDE_PAGES)) for (const f of foci) ok(plan.planFor({ focus: f, station: st }).includes('guide'), `planFor(${f}, ${st}) leaves the guide out`);
+  ok(!plan.planFor({ focus: 't2', station: 'series' }).includes('guide') && !plan.planFor({ focus: 'all', station: 'home' }).includes('guide'), 'a page that only links to the guide should not fetch it');
+
+  // plan.FILES (the router's preload hint) is exactly what each group loads.
+  const dataRel = (f) => f.replace(/^js\/data\//, '');
+  const coreSet = [...closure(INDEX)].map(dataRel).sort();
+  ok(coreSet.join() === [...plan.FILES.core].sort().join(), `plan.FILES.core does not match what js/data/index.js imports: ${coreSet.join(' ')}`);
+  const indexSrc = read(INDEX);
+  for (const g of plan.GROUPS) {
+    const body = new RegExp(`\\b${g}: \\(\\) => Promise\\.all\\(\\[([^\\]]*)\\]\\)`).exec(indexSrc);
+    if (!ok(!!body, `js/data/index.js has no FETCH entry for group ${g}`)) continue;
+    const entries = [...body[1].matchAll(/import\('\.\/([^']+)'\)/g)].map((m) => `js/data/${m[1]}`);
+    const set = [...new Set(entries.flatMap((e) => [...closure(e)]))].map(dataRel).filter((f) => !plan.FILES.core.includes(f)).sort();
+    ok(set.join() === [...plan.FILES[g]].sort().join(), `plan.FILES.${g} does not match what the group loads: ${set.join(' ')}`);
+    const sync = new RegExp(`\\b${g}: \\(\\) => \\[([^\\]]*)\\]`).exec(indexSrc);
+    ok(!!sync && [...sync[1].matchAll(/req\('\.\/([^']+)'\)/g)].map((m) => `js/data/${m[1]}`).join() === entries.join(), `the Node loader of group ${g} does not load the same files as the browser loader`);
   }
   // A late table read at module top level is read once, perhaps before its group is there. Flag every file that names a
   // late table outside a function body. The allow-list is the files the router loads only after the group they copy.
