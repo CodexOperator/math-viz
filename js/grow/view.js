@@ -58,7 +58,7 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
     const g = sv('g', { class: 'gw-node', 'data-node': n.id, tabindex: '0', role: 'button' });
     g.append(sv('circle', { class: 'gw-hit', r: n.r + 6 }), sv('circle', { class: 'gw-disc', r: n.r, 'vector-effect': 'non-scaling-stroke' }));
     g.append(sv('line', { class: 'gw-strike', x1: -n.r * 0.7, y1: n.r * 0.7, x2: n.r * 0.7, y2: -n.r * 0.7, 'vector-effect': 'non-scaling-stroke' }));
-    g.append(sv('circle', { class: 'gw-mark', cx: n.r * 0.72, cy: -n.r * 0.72, r: n.r * 0.17, 'vector-effect': 'non-scaling-stroke' }));
+    g.append(sv('circle', { class: 'gw-mark', cx: n.r * 0.72, cy: -n.r * 0.72, r: n.r * 0.11, 'vector-effect': 'non-scaling-stroke' }));
     const text = sv('text', { class: 'gw-label', 'text-anchor': 'middle', 'font-size': (n.r * 0.25).toFixed(2) });
     g.append(text, sv('title', null, ''));
     g.addEventListener('keydown', (e) => {

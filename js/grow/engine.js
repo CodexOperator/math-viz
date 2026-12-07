@@ -685,8 +685,16 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
         if (off) e.abort();
       }
       if (!want || [...inflight.values()].some((e) => e.auto) || meter.spent()) return;
-      if (want.op === 'refine') refine(want.nodeId, { auto: true });
-      else expand(want.nodeId, want.axisId, 1, { auto: true });
+      const target = node(want.nodeId);
+      const done = (what) => (r) => { if (r.ids && r.ids.length) notice('info', `${r.ids.length} ${what} added${provider.sample ? ' (sample text)' : ''}. Generated: may be wrong.`); };
+      if (want.op === 'refine') {
+        notice('info', `You zoomed in on “${target.title}”. Asking for its finer parts…`);
+        refine(want.nodeId, { auto: true }).then(done(`finer nodes around “${target.title}”`));
+      } else {
+        const axis = effectiveAxes(want.nodeId).find((a) => a.id === want.axisId);
+        notice('info', `You moved past the edge. Asking what lies “${axis.label}” of “${target.title}”…`);
+        expand(want.nodeId, want.axisId, 1, { auto: true }).then(done(`nodes “${axis.label}”`));
+      }
     }, debounce);
   }
 
