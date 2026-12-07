@@ -1,13 +1,34 @@
-# Handoff: the explore round (written 2026-12-06)
+# Handoff: the unified-map round (written 2026-12-07)
 
-Read this first if you are a new session picking up this work. Delete this file once its last step is done.
+Read this first if you are a new session picking up this work.
 
 ## Where things stand
 
-- **The explore round is on `main` and live** (pushed 2026-12-07). The maths review is applied and the code review is done: its fixes are merged. Pushing to `main` runs `.github/workflows/deploy.yml`, which copies the site to `gh-pages` (GitHub Pages).
-- **What is left:** Cloudflare (below), then the known gaps at the end, including the ones the review left open.
+- **The first unified-map round is on `main` and live.** Work branch: `unified-map`. Pushing to `main` runs `.github/workflows/deploy.yml` (GitHub Pages).
+- **Remote branches were pruned on 2026-12-07.** Only `main`, `gh-pages` and `unified-map` remain. The old `cursor/*`, `council/*` and `claude/*` branches shared no history with `main`; their 18 distinct tips are kept as tags `archive/<name>` (playground levels, practice engine, book chapters, sign-in, films, the study-site kit, council write-ups).
+- **Playwright is not installed on the owner's Mac.** `tools/browser/*.cjs` need `NODE_PATH` pointing at a Playwright install, or check by hand in a browser (`python3 -m http.server 8140`).
 
-## What the explore round added (all on the work branch)
+## What the unified-map round added
+
+- **Algebra Map** (`js/stations/algebra.js`, `js/map/*`, `js/mindmap/viewport.js`): lines end exactly on node borders; forms and family labels drag (saved, Tidy resets); a Detail slider with Auto (Families, Forms, Round, Parts, Steps); parts and steps open flash cards with the moving algebra and a moment, arrows hop card to card, with a breadcrumb; a Mandelbrot arrangement with local detail levels; a 3D projection and tours. Check: `node tools/check-map.mjs` (109).
+- **The Function as a Fluid** (`js/stations/flow.js`, `js/field/*`): contour builder (line, bend, arc, circle, snapping shut), the integral as a walk with residues and Polya circulation and flux, a pulse tool, controls inside the picture. `js/field/contour.js` is reusable; its contract is at the top of the file. Check: `tools/browser/flow.cjs`.
+- **Two Planes, One Volume** (`js/stations/volume.js`, `js/volume/*`): Disk, Annulus and Patch inputs, derivative discs in the volume, Pulse and Repeat, projections Orbit, Side, Front, Top, Flat, handles and popovers in the picture. Check: `node tools/check-volume.mjs` (179).
+- **Sound** (`js/core/sound.js`, `js/core/probe.js`, `js/core/settings-menu.js`): `stereoVoice` (true binaural or speaker beat), probes that turn f and f' into pitch, pan, beat, colour, brightness and a haptic hook, a Beat row with a "Best with headphones" bubble.
+- **The Experimental Lab** (`js/stations/xlab.js`, `js/xlab/*`, route `xlab-<id>`): Fluid tank, Stereo sound, Touch feedback, Star map walk. Each loads only when opened. `js/xlab/haptics.js` exports `hapticTick` and `hapticPulse`.
+- **The Wider Map** (`js/stations/frontier.js`, `js/data/atlas/*`, route `frontier-<field>`): 504 statements in 17 fields with a status and sources each. Check: `node tools/check-atlas.mjs`. Statuses were checked on the web on 2026-12-06 and will go stale; `docs/research/frontier-sources.md` lists the judgement calls (chiefly the Riemann hypothesis as machine-checked but not refereed).
+- **Research notes:** `docs/research/multisensory-math.md` (24 design rules with evidence strength) and `docs/research/web-3d-stack.md`.
+
+## Next round (the owner's list, not yet done)
+
+- **One physical graph.** Move the mind map and the Wider Map onto the `js/map/` engine, and let a node open into its picture (flow, two planes, tank) in place.
+- **Join flow and two planes:** z to f(z) pulses in the flow land on the same plane; the contour builder is not yet an input of Two Planes; the integral walk is not in the volume.
+- **Probes everywhere:** `js/core/probe.js` and the haptic hook are used only in the Lab.
+- **Never checked on real hardware:** sound by ear, any phone (sensors, vibration, the iOS tick, WebXR), Safari, WebGPU under the flow overlays.
+- **Algebra Map:** in 3D nodes cannot be dragged and fit is flat maths; Mandelbrot far view crowds family labels; second-level bulbs are only approximately the true set; cards are not in the route.
+- **Wider Map:** straight edges pass behind boxes; no all-fields drawing of cross-field links yet.
+- Each agent's own gap list is in its merge on `unified-map` history; the older gaps follow below.
+
+## What the explore round added (the round before)
 
 The routes below are hash routes: `#<focus>/<place>-<detail>`, where focus is `t1`, `t2`, `all` or `rh`. The new places are in an "Explore" part of every focus menu (`js/data/focus.js`, `EXPLORE`).
 

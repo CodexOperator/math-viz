@@ -10,7 +10,7 @@ import { h, addStyle } from '../core/rich.js';
 
 export const EXPERIMENTS = Object.freeze([
   { id: 'tank', label: 'Fluid tank', module: '../xlab/tank.js', blurb: 'A tank of coloured water that sloshes the way a function moves.' },
-  { id: 'binaural', label: 'Stereo sound', module: '../xlab/binaural.js', blurb: 'Hear a value with both ears: pitch, loudness and a true stereo beat. Best with headphones.' },
+  { id: 'binaural', label: 'Stereo sound', module: '../xlab/binaural.js', blurb: 'Hear a value with both ears: pitch, side and a true stereo beat. Best with headphones.' },
   { id: 'haptics', label: 'Touch feedback', module: '../xlab/haptics.js', blurb: 'Feel a value under your finger, where the device allows it.' },
   { id: 'ar', label: 'Star map walk', module: '../xlab/ar.js', blurb: 'The map as constellations around you. Turn and step with the phone to move through it.' },
 ]);
