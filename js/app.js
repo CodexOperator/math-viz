@@ -4,9 +4,12 @@
 // imported by the unit tests in Node.
 //
 // Imports are limited to the registry and the three shell helpers (theme, store, ids) on purpose.
+// The content tables (js/data/index.js) are never a static import here: the menu must not wait for them. The router
+// loads them, and only the groups a page needs (js/data/plan.js), while it loads the station's own module.
 
 import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForProblem, stationForTopic } from './registry.js';
 import { focusById, enabledFoci, focusStations } from './data/focus.js';
+import { planFor, HOMEWORK } from './data/plan.js';
 import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
 import { mountSettingsMenu } from './core/settings-menu.js';
@@ -31,6 +34,12 @@ export const PART_TITLES = {
 const TOKEN_RE = /^[A-Za-z0-9._~-]+$/;
 const MAX_TOKEN = 120;
 const LOADING_DELAY_MS = 150;
+
+// The content tables a page needs, fetched on demand. groups: null (none: the data module is not even loaded), or a list
+// of group names (js/data/plan.js). Resolves when they are in the tables; rejects when a file did not arrive.
+function loadData(groups) {
+  return groups ? import('./data/index.js').then((m) => m.ensureData(groups)) : Promise.resolve();
+}
 
 // ---------------------------------------------------------------- pure helpers
 
@@ -526,7 +535,8 @@ export function start() {
       // reader is not left looking at (and pressing) a page whose listeners are gone.
       view.replaceChildren();
       view.dataset.state = 'loading';
-      const to = await import('./core/homework.js').then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
+      // The homework module reads the Test 1 tables when it is first evaluated: they must be there before it.
+      const to = await loadData(HOMEWORK).then(() => import('./core/homework.js')).then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
       if (seq !== state.seq) return;
       if (to) {
         try { history.replaceState(history.state, '', joinHash(split.focus, to)); } catch { /* sandboxed history */ }
@@ -580,7 +590,12 @@ export function start() {
     }, LOADING_DELAY_MS);
 
     try {
-      const mod = await import(st.id === 'home' && focus.home ? focus.home : st.module);
+      // The station's module and the content tables it needs are fetched side by side; mount() waits for both, so the
+      // station reads the tables as plain synchronous lookups.
+      const [mod] = await Promise.all([
+        import(st.id === 'home' && focus.home ? focus.home : st.module),
+        loadData(planFor({ focus: focus.id, station: st.id, route: state.route })),
+      ]);
       if (seq !== state.seq) return;
       if (typeof mod.mount !== 'function') throw new Error(`station module ${st.module} has no mount() export`);
       clearTimeout(state.loadingTimer);
@@ -600,7 +615,7 @@ export function start() {
       addPager(section, st, focus);
       // The homework from the book that lives at a Test 1 place, as one fold above its closing links (js/core/homework.js).
       if (T1_IDS.has(st.id) && st.id !== 'home' && st.id !== 'problems') {
-        import('./core/homework.js').then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
+        loadData(HOMEWORK).then(() => import('./core/homework.js')).then((m) => { if (seq === state.seq) m.mountHomework(section, ctx); }).catch((err) => console.warn('[mv] homework skipped', err));
       }
       finish(first, st.title);
       if (anchor && anchor.station === st.id) {

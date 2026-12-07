@@ -46,7 +46,8 @@ export function planFor({ focus, station, route = '' } = {}) {
   else if (NO_DATA.includes(station)) plan = null;
   else if (COURSE.includes(station)) plan = COURSE_BY_FOCUS[focus] || ALL;
   else plan = ALL;                                                // the bank, the mind map, the explore maps, the RH places, anything new
-  if (plan === null || plan.length === ALL.length) return plan;
+  if (plan === null) return null;
+  if (focus === 'rh' || plan.length === ALL.length) return ALL;       // the RH focus adds RH rows to every list
   const extra = [];
   if (RH_TOKEN.test(raw) && !plan.includes('rh')) extra.push('rh');
   if (T1_TOKEN.test(raw) && !plan.includes('t1')) extra.push('t1');
