@@ -36,6 +36,7 @@ import { ringD, circleD, flightAt } from '../map/project.js';
 import { ringPack } from '../map/pack.js';
 import { createMap } from '../map/engine.js';
 import { partsOf, stepsOf, morphsOfNode, plainText } from '../map/parts.js';
+import { graphLens } from '../map/lens.js';
 
 const PHONE = '(max-width: 47.99rem)';
 const LEVELS = ['Families', 'Forms', 'Parts', 'Steps'];
@@ -282,7 +283,8 @@ export function mount(el, ctx) {
   const layBtn = h('button', { type: 'button', id: 'algebra-layout', 'aria-pressed': 'false', title: 'Arrange the map on the Mandelbrot set' }, 'Mandelbrot');
   const d3Btn = h('button', { type: 'button', id: 'algebra-3d', 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D');
   const tourBtn = h('button', { type: 'button', id: 'algebra-tour', 'aria-pressed': 'false', title: 'Fly through the map: family by family, or along the thread that is lit' }, 'Tour');
-  const viewBox = h('div', { class: 'am-view', role: 'group', 'aria-label': 'Picture' }, layBtn, d3Btn, tourBtn);
+  const graphBtn = h('button', { type: 'button', id: 'algebra-graph', 'aria-pressed': 'false', title: 'Read the picture as a graph: degrees, bridges, crossings, and one walk over every line' }, 'Graph');
+  const viewBox = h('div', { class: 'am-view', role: 'group', 'aria-label': 'Picture' }, layBtn, d3Btn, tourBtn, graphBtn);
   const crumbsEl = h('nav', { class: 'am-crumbs', id: 'algebra-crumbs', 'aria-label': 'Where you are', hidden: true });
   const panel = h('aside', { class: 'am-panel', id: 'algebra-panel', hidden: true, 'aria-label': 'About the selection' });
   const wrap = h('div', { class: 'am-wrap' }, frame, hint, lodBox, h('div', { class: 'am-zoom', role: 'group', 'aria-label': 'Zoom' }, zIn, zOut, zFit, zTidy), viewBox, crumbsEl, card, panel);
@@ -483,6 +485,29 @@ export function mount(el, ctx) {
   }
   frame.addEventListener('scroll', () => { frame.scrollLeft = 0; frame.scrollTop = 0; });   // focus must never scroll the picture
 
+  // ---------------------------------------------------------------- the map as a graph (one lens; ../map/lens.js)
+  const nameOf = (N) => { const d = N.data; return d.t === 'fam' ? d.f.name : d.t === 'form' ? d.n.name : plainText(d.it.title); };
+  const lens = graphLens(map, {
+    name: nameOf, reduced, say: (t) => { status.textContent = t; },
+    mark: (m) => map.mark({ any: true, isOn: (N) => { for (let x = N; x; x = x.parent) if (m.nodes.has(x.id)) return true; return false; }, sel: null, ends: m.nodes, lit: m.edges }),
+    unmark: () => { if (!state.dead) paint(); },
+  });
+  function openLens() {
+    const was = !!(state.sel && state.sel.kind === 'graph');
+    closeCard(false);
+    state.sel = { kind: 'graph' };
+    state.thread = null;
+    paint();
+    const again = h('button', { type: 'button', class: 'am-move' }, h('span', { class: 'am-play', 'aria-hidden': 'true' }, '↻'), h('span', null, 'Count again', h('small', null, 'after you zoom, drag, or move the Detail slider')), h('span', null));
+    again.addEventListener('click', openLens);
+    openPanel('var(--accent)', 'A lens', 'The map as a graph', [lens.body(), again]);
+    graphBtn.setAttribute('aria-pressed', 'true');
+    status.textContent = 'The map as a graph.';
+    if (!was) refocus(true);      // make room for the panel
+    setRoute(routeNow());
+  }
+  graphBtn.addEventListener('click', () => (state.sel && state.sel.kind === 'graph' ? clearSel(false) : openLens()));
+
   // ---------------------------------------------------------------- flights
   const formNode = (id) => map.node(id);
   const cardNode = (cd) => { const F = formNode(cd.node); const K = F && map.kidsOf(F)[cd.j]; return !K ? null : cd.i < 0 ? K : map.kidsOf(K)[cd.i] || K; };
@@ -618,6 +643,7 @@ export function mount(el, ctx) {
     map.mark({ any, isOn: (N) => (N.data.t === 'fam' ? famOn.has(N.data.f.id) : nodesOn.has(N.data.n.id)), sel: sel && sel.kind === 'node' ? sel.id : sel && sel.kind === 'family' ? FID(sel.id) : null, ends, lit });
     for (const f of ALGEBRA_FAMILIES) famChips.get(f.id).setAttribute('aria-pressed', sel && sel.kind === 'family' && sel.id === f.id ? 'true' : 'false');
     for (const [id, b] of threadChips) b.setAttribute('aria-pressed', state.thread === id ? 'true' : 'false');
+    if (!(sel && sel.kind === 'graph')) { lens.stop(true); graphBtn.setAttribute('aria-pressed', 'false'); }
     crumbs();
   }
 
@@ -735,6 +761,7 @@ export function mount(el, ctx) {
     if (s && s.kind === 'family') return s.id;
     if (s && s.kind === 'edge') { const e = edgeEls[s.id].e; return e.morph ? `${e.from}.${e.morph}` : e.from; }
     if (s && s.kind === 'bundle') return '';
+    if (s && s.kind === 'graph') return 'graph';
     if (state.thread) return `thread.${state.thread}`;
     return state.morph && state.morph !== 'solve-linear' ? `morph.${state.morph}` : '';
   };
@@ -923,6 +950,7 @@ export function mount(el, ctx) {
       if (cd.i >= 0) { const st = kidsOf(part)[cd.i]; list.push({ text: /^Step \d+$/.test(st.title) ? st.title : `${st.label} ${cd.i + 1}: ${plainText(st.title)}`, go: null }); }
     }
     if (!fam && s && s.kind === 'edge') { const e = edgeEls[s.id].e; list.push({ text: `${nodeById.get(e.from).name} → ${nodeById.get(e.to).name}`, go: null }); }
+    if (s && s.kind === 'graph') list.push({ text: 'The map as a graph', go: null });
     if (!fam && s && s.kind === 'bundle') list.push({ text: `${s.list.length} operations on one line`, go: null });
     if (!list.length && state.thread) list.push({ text: `Thread: ${threadById.get(state.thread).name}`, go: null });
     crumbsEl.hidden = !list.length;
@@ -1086,7 +1114,8 @@ export function mount(el, ctx) {
   const [first, second, third, fourth] = token.split('.');
   let startMorph = 'solve-linear';
   let startStep = 0;
-  if (first === 'thread' && threadById.has(second)) selectThread(second);
+  if (first === 'graph') requestAnimationFrame(() => requestAnimationFrame(() => { if (!state.dead) openLens(); }));
+  else if (first === 'thread' && threadById.has(second)) selectThread(second);
   else if (first === 'morph' && getMorph(second)) { startMorph = second; startStep = Number(third) || 0; selectNode(morphHome(second), { fly: true, quiet: true }); }
   else if (nodeById.has(first)) {
     selectNode(first, { fly: true, quiet: true });
@@ -1105,6 +1134,7 @@ export function mount(el, ctx) {
     closeCard(false);
     state.tour = null;
     if (ro) ro.disconnect();
+    lens.destroy();
     map.destroy();
     root.remove();
     for (const fn of off) fn();

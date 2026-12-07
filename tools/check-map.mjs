@@ -11,6 +11,8 @@ import { unitOf, bundleEdges, bundleWeight, bendOf } from '../js/map/bundle.js';
 import { hits, routeAround } from '../js/map/route.js';
 import { curveGeom, ctrlOf, headD, lerpShape } from '../js/map/edges.js';
 import { poseFor } from '../js/map/project.js';
+import { degrees, components, bridgesAndCuts, eulerTrail, crossings, planarBound } from '../js/map/graph.js';
+import { stripPack } from '../js/map/pack.js';
 import { NODES } from '../js/data/algebra/index.js';
 import { ALGEBRA_FAMILIES, MORPH_LINKS } from '../js/data/morph-links.js';
 
@@ -242,6 +244,8 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const ring = ringPack(8, 0.5);
   const gaps = ring.pts.slice(1).map((q, i) => Math.hypot(q.x - ring.pts[1 + ((i + 1) % 7)].x, q.y - ring.pts[1 + ((i + 1) % 7)].y) - 2);
   ok(ring.pts.length === 8 && gaps.every((gap) => near(gap, 0.5, 1e-9)) && near(Math.hypot(ring.pts[1].x, ring.pts[1].y) - 1 - ring.pts[0].r, 0.5, 1e-9) && ring.pts[0].r > 1, 'ringPack: seven round one, the same gap between neighbours and to the hub, and the hub is the largest');
+  const strip = stripPack(9, 4);
+  ok(strip.pts.length === 9 && strip.pts[0].y > strip.pts[4].y && strip.pts[4].y > strip.pts[7].y && strip.pts[0].x < strip.pts[3].x && closest(strip.pts) >= s - 1e-9 && strip.pts.every((q) => Math.hypot(q.x, q.y) + 1 <= strip.R + 1e-9), 'stripPack: nine levels rack as rows of 4, 3 and 2, in order from the bottom left up');
   ok(near(hug([{ x: 0.5, y: 0, r: 0.2 }, { x: 0, y: 1.4, r: 0.3 }], 1), 1.7) && hug([{ x: 0.1, y: 0, r: 0.2 }], 1) === 1, 'hug: the outline grows to hold a child that was dragged out, and never shrinks below its own size');
 }
 
@@ -322,6 +326,41 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const edgeOn = poseFor({ ...view, yaw: 1.35, pitch: -1.25 }, { x: 300, y: 200, z: 0 }, { x: 200, y: 300 });
   const mid = projector({ ...view, yaw: 1.35, pitch: -1.25, ...edgeOn })(300, 200, 0);
   ok(mid.ok && near(mid.x, 450, 1e-6) && near(mid.y, 300, 1e-6), 'when the wanted place is beyond the horizon of the turned map, the point lands in the middle of the frame instead');
+}
+
+// ---- the map read as a graph
+{
+  const E = (list) => list.map(([a, b]) => ({ a, b }));
+  // The seven bridges of Königsberg: four land masses, all of odd degree.
+  const konigsberg = E([['A', 'B'], ['A', 'B'], ['A', 'C'], ['A', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]);
+  const land = ['A', 'B', 'C', 'D'];
+  const kd = degrees(land, konigsberg);
+  ok(kd.get('A') === 5 && kd.get('B') === 3 && [...kd.values()].reduce((x, y) => x + y, 0) === 2 * konigsberg.length, 'degrees: Königsberg has degrees 5, 3, 3, 3, and they add up to twice the bridges');
+  const ke = eulerTrail(land, konigsberg);
+  ok(!ke.exists && ke.why === 'odd' && ke.odd.length === 4, 'Königsberg: no walk crosses every bridge once, because four land masses have an odd number of bridges');
+  const fixed = eulerTrail(land, [...konigsberg, { a: 'B', b: 'C' }]);
+  const valid = (ids, edges, r) => {
+    if (r.walk.length !== edges.length || new Set(r.walk).size !== edges.length) return false;
+    let at = r.from;
+    for (const i of r.walk) { const e = edges[i]; if (e.a === at) at = e.b; else if (e.b === at) at = e.a; else return false; }
+    return at === r.to;
+  };
+  ok(fixed.exists && !fixed.closed && fixed.odd.length === 2 && valid(land, [...konigsberg, { a: 'B', b: 'C' }], fixed), 'add one bridge and a walk exists: it starts and ends at the two odd land masses and uses every bridge once');
+  const square = E([['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a']]);
+  const sq = eulerTrail(['a', 'b', 'c', 'd'], square);
+  ok(sq.exists && sq.closed && sq.from === sq.to && valid(['a', 'b', 'c', 'd'], square, sq), 'a loop has a walk that comes home');
+  const bow = E([['a', 'b'], ['b', 'c'], ['c', 'a'], ['c', 'd'], ['d', 'e'], ['e', 'c']]);
+  ok(valid(['a', 'b', 'c', 'd', 'e'], bow, eulerTrail(['a', 'b', 'c', 'd', 'e'], bow)), 'two loops that share a point: the leftover loop is spliced into the walk');
+  ok(eulerTrail(['a', 'b', 'c', 'd'], E([['a', 'b'], ['c', 'd']])).why === 'pieces' && eulerTrail(['a'], []).why === 'no-lines', 'edges in two pieces, or no edges at all: no walk, and the reason is given');
+  const tail = [...square, { a: 'd', b: 'e' }];
+  const bc = bridgesAndCuts(['a', 'b', 'c', 'd', 'e'], tail);
+  ok(bc.bridges.join() === '4' && bc.cuts.join() === 'd', 'a square with a tail: the tail is the only bridge and the corner it hangs on is the only cut point');
+  const chain = bridgesAndCuts(['a', 'b', 'c'], E([['a', 'b'], ['b', 'c']]));
+  ok(chain.bridges.length === 2 && chain.cuts.join() === 'b' && bridgesAndCuts(land, konigsberg).bridges.length === 0, 'a chain is all bridges; a doubled edge is never a bridge');
+  ok(components(['a', 'b', 'c', 'd', 'z'], E([['a', 'b'], ['c', 'd']])).length === 3, 'components: two pieces and a point on its own');
+  const pts = new Map([['a', { x: 0, y: 0 }], ['b', { x: 1, y: 1 }], ['c', { x: 0, y: 1 }], ['d', { x: 1, y: 0 }]]);
+  ok(crossings(pts, E([['a', 'b'], ['c', 'd'], ['a', 'c']])) === 1 && crossings(pts, E([['a', 'c'], ['c', 'b'], ['b', 'd']])) === 0, 'crossings: the two diagonals of a square cross once; edges that share an end do not count');
+  ok(planarBound(5, 10).over && planarBound(5, 10).max === 9 && !planarBound(4, 6).over, 'five points with all ten edges are too many to draw flat (at most 3v - 6 = 9); four points with six are within the limit');
 }
 
 // ---- the station itself, on a stand-in DOM
@@ -525,6 +564,15 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   S.tap(bundleHit);
   ok(!!bundleHit && !S.q('.am-panel').hidden && count(S.root, '.am-panel .am-move') >= 2 && count(S.root, '.mp-e.is-lit') === 1, `tapping a thick line lists the operations it stands for (${count(S.root, '.am-panel .am-move')})`);
   S.click(S.root.querySelectorAll('.am-zoom button')[2]);
+  // The map as a graph: the lens counts what is on screen.
+  S.click(S.q('#algebra-graph'));
+  const facts = S.root.querySelectorAll('.gl-fact').map((f) => f.textContent);
+  ok(facts.length === 5 && /8 points and \d+ edges/.test(S.q('.gl').textContent) && /Degree: .+ has \d+ edges/.test(facts[0]) && /One walk over every edge: (yes|no)/.test(facts[4]) && g.location.hash.endsWith('algebra-graph'), `the graph lens reads the families as a graph (${facts.map((f) => f.split(/(?<=\d|none|yes|no)(?=[A-Z])/)[0]).join(' · ')})`);
+  const glBtn = S.root.querySelectorAll('.gl-btn')[0];
+  S.click(glBtn);
+  ok(count(S.root, '.mp-e.is-lit') >= 1 && glBtn.getAttribute('aria-pressed') === 'true', `Show it lights the edges of the point with the most (${count(S.root, '.mp-e.is-lit')} lines)`);
+  S.click(S.q('#algebra-graph'));
+  ok(count(S.root, '.mp-e.is-lit') === 0 && S.q('.am-panel').hidden, 'closing the lens takes its marks away');
   // Zoom until the families open, then go frame by frame: no line end may jump (the bundles fan out smoothly).
   const endsNow = () => new Map(S.root.querySelectorAll('.mp-e').map((x) => [x.children[2].dataset.b, numsOf(x.children[0].attrs.get('d') || '')]).filter((kv) => kv[1].length >= 6));
   const famKey = (id) => (id.startsWith('f:') ? id.slice(2) : famOf.get(id));
