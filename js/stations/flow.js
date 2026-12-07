@@ -1574,6 +1574,16 @@ export function mount(el, ctx) {
     if (busy()) wake(); else last = 0;
   }
 
+  // Reduced motion switched on while the page is open: the flow and the walk stop, and Auto pulse is turned off.
+  try {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    listen(mq, 'change', () => {
+      if (mq.matches) { state.playing = false; march.auto = false; state.pulse.auto = false; syncPlay(); }
+      syncPulseUi();
+      autoBtn.title = mq.matches ? 'Off while your system asks for reduced motion' : 'Pulse again and again';
+      needOverlay();
+    });
+  } catch { /* no media queries: the setting is read when it is needed */ }
   off.push(onRenderModeChange(() => { rebuild(); }));
   off.push(onThemeChange(() => { applyOptions(); if (stage && stage.kind === 'cpu') stage.viewChanged(); }));
 

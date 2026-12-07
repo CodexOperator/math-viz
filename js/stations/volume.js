@@ -1161,6 +1161,13 @@ export function mount(el, ctx) {
     rebuildInput();
   }
   cleanups.push(onRenderModeChange(() => { syncRich(); }));
+  // Reduced motion switched on or off while the page is open: Repeat and Slow orbit stop, and the Repeat button follows.
+  try {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = () => { if (mq.matches && state.orbit) setOrbit(false); setRepeat(state.repeat); };
+    mq.addEventListener('change', onMotion);
+    cleanups.push(() => mq.removeEventListener('change', onMotion));
+  } catch { /* no media queries: the setting is read when it is needed */ }
 
   // ---------------------------------------------------------------- start
   let started = false;
