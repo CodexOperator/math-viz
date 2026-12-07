@@ -127,6 +127,7 @@ const CSS = `
 .flow-dock .flow-sep { width: 1px; align-self: stretch; margin: 0.3rem 0.1rem; background: var(--border-strong); opacity: 0.6; }
 .flow-menu { position: absolute; z-index: 5; display: grid; gap: 0.25rem; padding: 0.35rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); max-width: calc(100% - 1rem); }
 .flow-menu .flow-tool { flex-direction: row; justify-content: flex-start; gap: 0.5rem; padding: 0 0.7rem; font-size: 0.86rem; background: var(--surface); }
+.flow-menu .flow-tool[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .flow-menu .flow-tool small { font-size: 0.74rem; font-weight: 500; color: inherit; opacity: 0.85; white-space: normal; text-align: left; }
 .flow-opts { position: absolute; z-index: 5; top: 0.5rem; right: 3.7rem; display: grid; gap: 0.4rem; padding: 0.55rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); max-width: calc(100% - 4.4rem); max-height: calc(100% - 1rem); overflow: auto; }
 .flow-opts .kicker { display: block; margin-bottom: 0.15rem; }
@@ -327,7 +328,7 @@ export function mount(el, ctx) {
   }
 
   // the dock along the bottom: what it holds depends on the tool
-  const playBtn = tool('flow-play', 'Pause', [icon('pause')], { 'data-for': 'look pulse' });
+  const playBtn = tool('flow-play', 'Pause', [icon('pause')], { 'data-for': 'look' });
   const marchDial = createDial({
     label: 'Place along the path', min: 0, max: 1, step: 0.005, value: march.t, size: 50,
     text: (v) => `${Math.round(v * 100)}%`, say: (v) => `${Math.round(v * 100)} percent of the way along the path`,
@@ -345,7 +346,6 @@ export function mount(el, ctx) {
   }
   const undoBtn = tool('flow-undo', 'Undo the last piece', [icon('undo')], { 'data-for': 'draw' });
   const numsBtn = tool('flow-nums', 'Numbers of the selected piece', [icon('nums')], { 'data-for': 'draw' });
-  const closeBtn = tool('flow-close', 'Close the loop with a straight line', ['Close'], { 'data-for': 'draw' });
   const newBtn = tool('flow-new', 'Clear the path and start a new one', ['New'], { 'data-for': 'draw' });
 
   const shapePick = picker('flow-pulse-shape', 'Pulse from', [
@@ -367,7 +367,7 @@ export function mount(el, ctx) {
 
   const dock = h('div', { class: 'flow-dock flow-ui', id: 'flow-dock', role: 'toolbar', 'aria-label': 'Controls for the tool in use' },
     playBtn, marchDial.el, layerPick.btn, fieldPick.btn,
-    toolBtns.line, toolBtns.bend, toolBtns.arc, toolBtns.circle, undoBtn, numsBtn, closeBtn, newBtn,
+    toolBtns.line, toolBtns.bend, toolBtns.arc, toolBtns.circle, undoBtn, numsBtn, newBtn,
     shapePick.btn, carryPick.btn, borderBtn, fireBtn, autoBtn, rateDial.el);
 
   wrap.append(pulseCanvas, overlay, caption, modeBox, sideBox, dock, optsBox, layerPick.menu, fieldPick.menu, shapePick.menu, carryPick.menu);
@@ -700,6 +700,7 @@ export function mount(el, ctx) {
   function viewChanged() {
     if (stage) stage.viewChanged();
     dirty = true;
+    wrap.dataset.view = `${state.view.cx.toPrecision(6)},${state.view.cy.toPrecision(6)},${state.view.hy.toPrecision(6)}`;
     readProbe(false);
     needOverlay();
   }
@@ -760,25 +761,25 @@ export function mount(el, ctx) {
   // The one sentence in the picture: what the colours and the dots mean right now.
   function captionNow() {
     if (state.mode === 'draw') {
-      if (contour.closed) return 'The loop is closed. Drag its points to reshape it, or tap a piece for its numbers.';
-      if (!contour.count) return 'Tap or drag in the picture to start a path. Each piece starts where the last one ended.';
-      return 'Add pieces by tapping or dragging. Bring the end back to the start and it snaps shut.';
+      if (contour.closed) return 'A closed loop. Drag its points, or tap a piece for its numbers.';
+      if (!contour.count) return 'Tap or drag to start a path. Each piece starts where the last one ended.';
+      return 'Tap or drag to add a piece. Bring the end back to the start to close the loop.';
     }
     if (state.mode === 'pulse') {
-      const from = { point: 'a drop', circle: 'a ring', contour: 'your path', disk: 'a disk', inside: 'the inside of your loop' }[pulseKind()];
-      if (state.pulse.carry === 'map') return `The bright dots start on ${from}. Each one travels from z to f(z), on the same plane.`;
+      const from = { point: 'in a drop', circle: 'on a ring', contour: 'on your path', disk: 'in a disk', inside: 'inside your loop' }[pulseKind()];
+      if (state.pulse.carry === 'map') return `The bright dots start ${from}. Each one travels from z to f(z).`;
       if (state.pulse.carry === 'deriv') {
         const d = fprime(pulseCentre());
-        const turn = finite(d) && (d.re || d.im) ? `Here it turns by ${fmtNum(Math.atan2(d.im, d.re) * 180 / Math.PI, 1)}° and stretches ${fmtNum(Math.hypot(d.re, d.im), 2)} times.` : 'Here f′ is 0 or not defined.';
-        return `Near the centre c, f acts like f′(c): one turn and one stretch. ${turn}`;
+        const turn = finite(d) && (d.re || d.im) ? `Here: turn ${fmtNum(Math.atan2(d.im, d.re) * 180 / Math.PI, 1)}°, stretch × ${fmtNum(Math.hypot(d.re, d.im), 2)}.` : 'Here f′ is 0 or not defined.';
+        return `Near c, f acts like f′(c): one turn and one stretch. ${turn}`;
       }
-      return `The bright dots start on ${from} and are carried by the ${state.field === 'polya' ? 'Pólya field' : state.field === 'flow' ? 'flow z′ = f(z)' : 'Newton flow'}.`;
+      return `The bright dots start ${from}. The ${state.field === 'polya' ? 'Pólya field' : state.field === 'flow' ? 'flow z′ = f(z)' : 'Newton flow'} carries them.`;
     }
-    const colour = 'Colour shows the direction of f(z); brighter means bigger.';
-    const dots = { polya: 'The dots drift along the mirror image of f(z), the Pólya field.', flow: 'The dots move with velocity f(z) and stand still at its zeros.', newton: 'The dots slide into the zeros of f, each keeping one colour.' }[state.field];
+    const colour = 'Colour is the direction of f(z); brighter means bigger.';
+    const dots = { polya: 'The dots follow its mirror image, the Pólya field.', flow: 'The dots move with velocity f(z).', newton: 'The dots slide into the zeros of f.' }[state.field];
     if (state.layers === 'colour') return colour;
-    if (state.layers === 'flow') return dots;
-    return `Colour shows the direction of f(z). ${dots}`;
+    if (state.layers === 'flow') return { polya: 'The dots follow the mirror image of f(z), the Pólya field.', flow: 'The dots move with velocity f(z). They stand still at its zeros.', newton: 'The dots slide into the zeros of f, each keeping one colour.' }[state.field];
+    return `Colour is the direction of f(z). ${dots}`;
   }
   function explain() {
     captionText.textContent = captionNow();
@@ -887,7 +888,6 @@ export function mount(el, ctx) {
   function syncDrawUi() {
     undoBtn.disabled = contour.empty && !prevContour;
     numsBtn.disabled = !contour.count;
-    closeBtn.disabled = contour.closed || !contour.count;
     newBtn.disabled = contour.empty;
   }
   function contourChanged(why) {
@@ -1074,10 +1074,11 @@ export function mount(el, ctx) {
       // the marker: where the walk has come to
       const mk = contour.at(t);
       const mp = toPx(mk);
-      arrow(mp.x, mp.y, mp.x + mk.tx * 26, mp.y - mk.ty * 26, ink, 2.6, 7);
+      const busy = editor.dragging;      // keep the path clear while it is being drawn
+      if (!busy) arrow(mp.x, mp.y, mp.x + mk.tx * 26, mp.y - mk.ty * 26, ink, 2.6, 7);
       octx.beginPath(); octx.arc(mp.x, mp.y, 7.5, 0, TAU); octx.fillStyle = halo; octx.fill();
       octx.beginPath(); octx.arc(mp.x, mp.y, 5.2, 0, TAU); octx.fillStyle = warm; octx.fill(); octx.lineWidth = 1.6; octx.strokeStyle = '#fff'; octx.stroke();
-      if (at >= 0 && t < 1) text2('f(z)·Δz', mp.x + 12, mp.y + (mk.ty > 0 ? 16 : -16), 'left', 700, warm);
+      if (at >= 0 && t < 1 && !busy) text2('f(z)·Δz', mp.x + 12, mp.y + (mk.ty > 0 ? 16 : -16), 'left', 700, warm);
 
       // the box: the same arrows tip to tail, from 0
       const box = insetBox();
@@ -1229,7 +1230,6 @@ export function mount(el, ctx) {
   }
   listen(undoBtn, 'click', () => { undo(); cue('tick'); });
   listen(newBtn, 'click', () => { newContour(); cue('step'); say('The path is cleared. Tap the picture to start a new one.'); });
-  listen(closeBtn, 'click', closeLoop);
   listen(numsBtn, 'click', () => { if (contour.count) editor.openPopover(editor.activePiece()); });
   listen(borderBtn, 'click', () => { state.pulse.border = state.pulse.border === 'closed' ? 'open' : 'closed'; syncPulseUi(); cue('tick'); needOverlay(); });
   listen(fireBtn, 'click', () => firePulse(false));
