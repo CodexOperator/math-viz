@@ -74,10 +74,11 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const name = h('span', { class: 'mc-lod-name', 'aria-hidden': 'true' }, levels[0]);
   const range = h('input', { type: 'range', class: 'mc-lod-range', id: `${id}-lod`, min: '0', max: String(levels.length - 1), step: '1', value: '0', 'aria-label': 'Detail', 'aria-valuetext': levels[0], 'aria-orientation': 'vertical' });
   const auto = h('button', { type: 'button', class: 'mc-btn', id: `${id}-lod-auto`, 'aria-pressed': 'true', title: 'Let the zoom choose the detail' }, 'Auto');
-  const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D') : null;
+  const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D: a turntable. Drag sideways to spin it about its own axis, up or down to tilt it; double-click to level it. Hold Shift to slide it.' }, '3D') : null;
+  const levelBtn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-level`, hidden: true, title: 'Bring the tilt back (or double-click the background)' }, 'Level') : null;
   const lod = h('div', { class: 'mc-lod', role: 'group', 'aria-label': 'Detail' }, name, range, auto);
   const looseBtn = loose ? looseButton(map, { id, reduced, say, cls: 'mc-btn' }) : null;
-  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, looseBtn ? looseBtn.el : null, extra);
+  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, levelBtn, looseBtn ? looseBtn.el : null, extra);
   const el = h('div', { class: 'mc' }, lod, zoom);
 
   const show = (level) => {
@@ -95,8 +96,9 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const set3d = (on) => {
     if (on && reduced()) { say('3D is off while reduced motion is on.'); on = false; }
     if (d3Btn) d3Btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (levelBtn) levelBtn.hidden = !on;
     map.set3d(on);
-    if (on) say('3D. Drag the background to turn the map.');
+    if (on) say('3D. Drag sideways to spin the map, up or down to tilt it.');
   };
   range.addEventListener('input', () => setForce(Number(range.value)));
   auto.addEventListener('click', () => setForce(st.force == null ? st.shown : null));
@@ -105,6 +107,7 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   zFit.addEventListener('click', () => (onAll ? onAll() : map.fitAll({ animate: true })));
   zTidy.addEventListener('click', () => { map.tidy(); zTidy.hidden = true; });
   if (d3Btn) d3Btn.addEventListener('click', () => set3d(!map.is3d()));
+  if (levelBtn) levelBtn.addEventListener('click', () => map.level());
   zTidy.hidden = !map.moved();
 
   return {

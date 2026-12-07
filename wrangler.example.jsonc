@@ -1,5 +1,7 @@
 // Cloudflare Pages configuration. Nothing here is a secret. See docs/platform/SETUP.md.
-// database_id is a placeholder: replace it after `wrangler d1 create mathviz`.
+// This is a template. Cloudflare Pages fails the whole deploy on the placeholder database id, so it is kept under
+// a name Cloudflare does not read. To switch the account service on: copy it to wrangler.jsonc with the real id
+// from `wrangler d1 create mathviz`, and delete _routes.json (which keeps the functions from answering until then).
 {
   "name": "complexanalysis",
   "pages_build_output_dir": ".",

@@ -42,7 +42,7 @@ function walk(d, out = []) {
   return out;
 }
 if (!want.length) {
-  const owned = [...walk(path.join(root, 'functions')), ...walk(path.join(root, 'js/account')), ...walk(path.join(root, 'migrations')), ...walk(path.join(root, 'docs/platform')).filter((f) => !f.endsWith('grow.md')), path.join(root, 'wrangler.jsonc'), path.join(root, 'css/account.css')].filter(existsSync);
+  const owned = [...walk(path.join(root, 'functions')), ...walk(path.join(root, 'js/account')), ...walk(path.join(root, 'migrations')), ...walk(path.join(root, 'docs/platform')).filter((f) => !f.endsWith('grow.md')), path.join(root, 'wrangler.example.jsonc'), path.join(root, 'css/account.css')].filter(existsSync);
   const text = Object.fromEntries(owned.map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]));
   // 1. no live keys or real-looking secrets anywhere
   const secret = /(sk_live_|rk_live_|pk_live_|whsec_[A-Za-z0-9]{24,}|sk-ant-api[0-9A-Za-z-]{20,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)/;
@@ -98,7 +98,7 @@ if (!want.length) {
   const markupAt = Object.entries(text).filter(([f, t]) => f.startsWith('functions/') && /'LLM_MARKUP_BPS'/.test(code(t))).map(([f]) => f);
   note(markupAt.length === 1 && markupAt[0] === 'functions/_lib/config.js', `LLM_MARKUP_BPS must be read in config.js only (found in: ${markupAt.join(', ')})`);
   note(/'LLM_MARKUP_BPS', 11000,/.test(text['functions/_lib/config.js'] || ''), 'the default markup must be a flat 10% (11000 bps)');
-  note(!/LLM_MARKUP_BPS|CLEARING_DAYS/.test(code(text['wrangler.jsonc'] || '')), 'wrangler.jsonc must not override money defaults; they live in config.js');
+  note(!/LLM_MARKUP_BPS|CLEARING_DAYS/.test(code(text['wrangler.example.jsonc'] || '')), 'wrangler.example.jsonc must not override money defaults; they live in config.js');
   // 12. the words the account sheet must and must not use (string literals only; the sign-in
   //     method behind AUTH_PROVIDERS keeps its wording in wallet.js, which is off by default)
   const sheet = code(text['js/account/account.js'] || '').split('\n').filter((l) => !/^\s*import\s/.test(l)).join('\n');

@@ -1,5 +1,8 @@
 # Setup checklist: accounts, credits, model helper
 
+> **The account service is switched off in the repo so the site can deploy.** Cloudflare Pages reads `wrangler.jsonc` and `functions/` on every push and fails the whole deploy on a placeholder database id. Until the steps below are done, the config is kept as `wrangler.example.jsonc` and `_routes.json` routes no address to the functions. To switch on: `cp wrangler.example.jsonc wrangler.jsonc`, put the real D1 id in it, delete `_routes.json`, push.
+
+
 Written 2026-12-07. Nothing here is deployed. No cloud account, key or provider app was made while building it, and no real value appears in this repo. Until the steps below are done the site behaves as it does today: the account button stays hidden.
 
 Other pages in this folder: `ECONOMICS.md` (why the numbers are what they are), `SPREAD.md` (gift and trial rules), `api.md` (client contract), `THREAT_MODEL.md`, `LEGAL_FLAGS.md` (what to ask a lawyer, and which limits to tune), `RESEARCH.md`.
@@ -14,7 +17,7 @@ Required for launch:
 |---|---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id (used by Wrangler only) | step 1 |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token: Pages edit + D1 edit (used by Wrangler only) | step 1 |
-| `D1_DATABASE_ID` | id of the D1 database; copied into `wrangler.jsonc` (not read by the server) | step 2 |
+| `D1_DATABASE_ID` | id of the D1 database; copied into `wrangler.example.jsonc` (not read by the server) | step 2 |
 | `SITE_ORIGIN` | the public address, e.g. `https://complexanalysis.pages.dev` | step 1 |
 | `HASH_SECRET` | 32+ random characters; keys the hashes of IP addresses and card fingerprints | `openssl rand -base64 32`, once, never changed |
 | `ADMIN_TOKEN` | 32+ random characters; without it `/api/admin/*` answers 404 | `openssl rand -base64 32` |
@@ -50,13 +53,13 @@ Getting the values from Doppler into Cloudflare (not tried; check Doppler's curr
 
 - [ ] Pages project connected to the repo (see `docs/HANDOFF.md`): branch `main`, no build command, output directory `/`.
 - [ ] Note the account id → `CLOUDFLARE_ACCOUNT_ID`. Make an API token (Pages: edit, D1: edit) → `CLOUDFLARE_API_TOKEN`.
-- [ ] `SITE_ORIGIN` = the production address. It is also in `wrangler.jsonc`; keep the two the same. Leave it unset in Preview.
+- [ ] `SITE_ORIGIN` = the production address. It is also in `wrangler.example.jsonc`; keep the two the same. Leave it unset in Preview.
 - [ ] Add `.dev.vars` and `.wrangler/` to `.gitignore` (the one edit outside the platform files).
 - [ ] Wrangler 4.59.1 or newer.
 
 ### 2. Database
 
-- [ ] `wrangler d1 create mathviz` → printed id → `D1_DATABASE_ID` → paste into `wrangler.jsonc` (`database_id`).
+- [ ] `wrangler d1 create mathviz` → printed id → `D1_DATABASE_ID` → paste into `wrangler.example.jsonc` (`database_id`).
 - [ ] `wrangler d1 migrations apply mathviz --remote` (applies `0001_init.sql` and `0002_launch.sql`). Always pass `--local` or `--remote`.
 
 ### 3. Sign-in: Google and GitHub only
