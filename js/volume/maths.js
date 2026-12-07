@@ -15,7 +15,12 @@
 //   winding(w, brk)                          how many times a closed image path goes around 0
 //   stretchAt / fastestOf                    how fast the image moves
 //   findSeams(f, R, n)                       the cuts and poles of an unknown function, found numerically
-//   parseToken(token)                        '#volume-<fnId>[-<path>]' deep links
+//   parseToken(token)                        '#volume-<fnId>[-<input>][~<formula>]' deep links
+//   sampleRegion / regionOutline             a whole region as input: a patch of the plane, a disk, an annulus
+//   derivAt / sliceDeriv / frameAt           f'(z), and the spin and stretch of the in-between slice (1 - t) z + t f(z)
+//   classifySingularity / singularPoints     pole (with its order), essential singularity or branch point
+//   findCritical(f, R)                       the points where f' = 0
+//   encodeFormula / decodeFormula            a typed formula in the alphabet a route may use
 
 import { exp, log, sqrt, sin, inv, mul, add, sub, div, Arg } from '../core/complex.js';
 import { compile, toTex } from '../core/parse.js';
@@ -109,15 +114,16 @@ export function pathParam(kind, R) {
  * own clock t, which is evenly spaced in arc length for every preset but the spiral. A closed path repeats its first
  * point at the end.
  */
-export function samplePath(kind, p, R = 2, n = 240) {
+export function samplePath(kind, p, R = 2, n = 240, c = null) {
   n = Math.max(8, Math.floor(n));
+  const cx = c && Number.isFinite(c.re) ? c.re : 0, cy = c && Number.isFinite(c.im) ? c.im : 0;   // the centre of a circle
   const z = [];
   let closed = false;
   const pens = [];
   switch (kind) {
     case 'circle': {
       const r = Math.abs(+p) || 1;
-      for (let k = 0; k <= n; k++) { const a = TAU * k / n; z.push(k === n ? C(r, 0) : C(r * Math.cos(a), r * Math.sin(a))); }
+      for (let k = 0; k <= n; k++) { const a = TAU * k / n; z.push(k === n ? C(cx + r, cy) : C(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
       closed = true;
       break;
     }
@@ -382,15 +388,39 @@ export function findSeams(f, R = 2, n = 48) {
 
 // ---------------------------------------------------------------- deep links
 
-const PATH_ALIASES = Object.freeze({ __proto__: null, circle: 'circle', line: 'vline', vline: 'vline', hline: 'hline', ray: 'ray', spiral: 'spiral', square: 'square', grid: 'grid', flight: 'flight', point: 'none', none: 'none' });
+const PATH_ALIASES = Object.freeze({ __proto__: null, circle: 'circle', line: 'vline', vline: 'vline', hline: 'hline', ray: 'ray', spiral: 'spiral', square: 'square', grid: 'grid', flight: 'flight', point: 'none', none: 'none',
+  patch: 'patch', disk: 'disk', disc: 'disk', annulus: 'annulus', ring: 'annulus' });
 
 /**
- * '#volume-<fn>[-<path>]' -> { fn, path, src }. fn is a VFUNCS id, or 'custom' with src when the token names a function
- * of js/data/functions.js that the view has no preset for (volume-linear-i, volume-conj). path is a path kind,
- * 'flight' (the grid, lifting) or null. An unknown token gives { fn: null, path: null }.
+ * A typed formula in the alphabet of a route ([A-Za-z0-9._~-]): letters and digits stay, every other character becomes
+ * '.' and its two hex digits, and spaces are dropped. 'z^2 + 1' -> 'z.5e2.2b1'. decodeFormula undoes it (null when the
+ * code is not one).
+ */
+export function encodeFormula(src) {
+  let out = '';
+  for (const ch of String(src == null ? '' : src).replace(/\s+/g, '')) {
+    if (/[A-Za-z0-9]/.test(ch)) out += ch;
+    else { const n = ch.codePointAt(0); if (n > 255) return ''; out += '.' + n.toString(16).padStart(2, '0'); }
+  }
+  return out;
+}
+export function decodeFormula(code) {
+  const text = String(code == null ? '' : code);
+  if (!text || !/^(?:[A-Za-z0-9]|\.[0-9a-fA-F]{2})+$/.test(text)) return null;
+  return text.replace(/\.([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+/**
+ * '#volume-<fn>[-<input>][~<formula>]' -> { fn, path, src }. fn is a VFUNCS id, or 'custom' with src when the token
+ * names a function of js/data/functions.js that the view has no preset for (volume-linear-i, volume-conj) or carries a
+ * typed formula (volume-custom-disk~z.5e2.2b1). path is a path kind, a region kind, 'flight' (the grid, lifting) or
+ * null. An unknown token gives { fn: null, path: null }.
  */
 export function parseToken(token) {
-  const raw = String(token == null ? '' : token).trim().toLowerCase();
+  const whole = String(token == null ? '' : token).trim();
+  const cut = whole.indexOf('~');
+  const typed = cut >= 0 ? decodeFormula(whole.slice(cut + 1)) : null;
+  const raw = (cut >= 0 ? whole.slice(0, cut) : whole).toLowerCase();
   const none = { fn: null, path: null, src: null };
   if (!raw) return none;
   const parts = raw.split('-');
@@ -399,13 +429,266 @@ export function parseToken(token) {
     const tail = parts.slice(k).join('-');
     const path = tail === '' ? null : PATH_ALIASES[tail];
     if (tail !== '' && !path) continue;
+    if (head === 'custom') return { fn: 'custom', path: path || null, src: typed };
     if (BY_ID.has(head)) return { fn: head, path: path || null, src: null };
     const cat = fnById(head);
     if (cat) return { fn: 'custom', path: path || null, src: cat.src, label: cat.label };
-    if (head === 'custom') return { fn: 'custom', path: path || null, src: null };
   }
   if (PATH_ALIASES[raw]) return { fn: null, path: PATH_ALIASES[raw], src: null };
   return none;
+}
+
+// ---------------------------------------------------------------- a whole region as input
+//
+// A region is { kind, c: {re, im}, ... }: 'patch' has half-widths a and b, 'disk' a radius r, 'annulus' radii r0 < r.
+// Its sample points are a lattice with spacing about h, so the count is about area / h^2: a square lattice for a patch,
+// rings of evenly spaced points for a disk and an annulus (the rings are h apart, the points on a ring about h apart).
+
+export const REGION_KINDS = Object.freeze(['patch', 'disk', 'annulus']);
+export const isRegion = (kind) => REGION_KINDS.includes(kind);
+
+export function regionArea(g) {
+  if (!g) return 0;
+  if (g.kind === 'patch') return 4 * Math.abs(g.a) * Math.abs(g.b);
+  if (g.kind === 'disk') return PI * g.r * g.r;
+  if (g.kind === 'annulus') return PI * Math.abs(g.r * g.r - g.r0 * g.r0);
+  return 0;
+}
+export function inRegion(g, z, eps = 1e-9) {
+  const dx = z.re - g.c.re, dy = z.im - g.c.im, d = Math.hypot(dx, dy);
+  if (g.kind === 'patch') return Math.abs(dx) <= Math.abs(g.a) + eps && Math.abs(dy) <= Math.abs(g.b) + eps;
+  if (g.kind === 'disk') return d <= g.r + eps;
+  if (g.kind === 'annulus') return d <= g.r + eps && d >= g.r0 - eps;
+  return false;
+}
+/** The spacing that gives about `target` sample points. */
+export const regionSpacing = (g, target) => Math.sqrt(regionArea(g) / Math.max(1, target));
+
+/** The sample points of a region, about h apart: [{re, im}]. Every point lies in the region (its edge included). */
+export function sampleRegion(g, h) {
+  const out = [];
+  if (!g || !(h > 0)) return out;
+  const { re: cx, im: cy } = g.c;
+  if (g.kind === 'patch') {
+    const a = Math.abs(g.a), b = Math.abs(g.b);
+    const nx = Math.max(2, Math.round(2 * a / h) + 1), ny = Math.max(2, Math.round(2 * b / h) + 1);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) out.push(C(cx - a + 2 * a * i / (nx - 1), cy - b + 2 * b * j / (ny - 1)));
+    return out;
+  }
+  const r1 = Math.abs(g.r), r0 = g.kind === 'annulus' ? Math.min(Math.abs(g.r0), r1) : 0;
+  const m = Math.max(1, Math.round((r1 - r0) / h));
+  for (let j = 0; j <= m; j++) {
+    const r = r0 + (r1 - r0) * j / m;
+    if (r < 1e-12) { out.push(C(cx, cy)); continue; }
+    const n = Math.max(6, Math.round(TAU * r / h));
+    const turn = (j % 2) * PI / n;                          // every other ring is turned half a step, so no spokes line up
+    for (let i = 0; i < n; i++) { const t = turn + TAU * i / n; out.push(C(cx + r * Math.cos(t), cy + r * Math.sin(t))); }
+  }
+  return out;
+}
+
+/** The edge of a region as a path (pen up between the two circles of an annulus), n samples per closed curve. */
+export function regionOutline(g, n = 120) {
+  const z = [], pens = [];
+  const { re: cx, im: cy } = g.c;
+  const ring = (r) => { for (let k = 0; k <= n; k++) { const t = TAU * k / n; z.push(k === n ? C(cx + r, cy) : C(cx + r * Math.cos(t), cy + r * Math.sin(t))); } pens.push(z.length - 1); };
+  if (g.kind === 'patch') {
+    const a = Math.abs(g.a), b = Math.abs(g.b), V = [C(cx - a, cy - b), C(cx + a, cy - b), C(cx + a, cy + b), C(cx - a, cy + b), C(cx - a, cy - b)];
+    const m = Math.max(2, Math.round(n / 4));
+    for (let e = 0; e < 4; e++) for (let j = e === 0 ? 0 : 1; j <= m; j++) z.push(C(V[e].re + (V[e + 1].re - V[e].re) * j / m, V[e].im + (V[e + 1].im - V[e].im) * j / m));
+    pens.push(z.length - 1);
+  } else {
+    ring(Math.abs(g.r));
+    if (g.kind === 'annulus' && g.r0 > 1e-9) ring(Math.abs(g.r0));
+  }
+  const pen = new Uint8Array(z.length);
+  for (const i of pens) pen[i] = 1;
+  return { z, pen, closed: g.kind !== 'annulus', kind: g.kind };
+}
+
+// ---------------------------------------------------------------- the derivative: the local spin and stretch
+
+/**
+ * f'(z) by central differences, taken along the real and along the imaginary direction: { re, im, ok }. ok is false
+ * when the two disagree, which means f is not complex-differentiable at z (a seam passes here, or f is like conj z).
+ * null when f has no value around z.
+ */
+export function derivAt(f, z, h = 1e-4) {
+  let a, b, c, d;
+  try { a = f(C(z.re + h, z.im)); b = f(C(z.re - h, z.im)); c = f(C(z.re, z.im + h)); d = f(C(z.re, z.im - h)); } catch { return null; }
+  if (!isNumC(a) || !isNumC(b) || !isNumC(c) || !isNumC(d)) return null;
+  const xr = (a.re - b.re) / (2 * h), xi = (a.im - b.im) / (2 * h);           // df/dx
+  const yr = (c.im - d.im) / (2 * h), yi = -(c.re - d.re) / (2 * h);          // (df/dy) / i
+  if (![xr, xi, yr, yi].every(Number.isFinite)) return null;
+  const size = Math.hypot(xr, xi) + Math.hypot(yr, yi);
+  return { re: (xr + yr) / 2, im: (xi + yi) / 2, ok: Math.hypot(xr - yr, xi - yi) <= 1e-4 * (1 + size) };
+}
+
+/**
+ * The slice of the volume at height t holds the map g_t(z) = (1 - t) z + t f(z). Its derivative is (1 - t) + t f'(z):
+ * 1 at the bottom (nothing has happened yet) and f'(z) at the top.
+ */
+export const sliceDeriv = (d, t) => C(1 - t + t * d.re, t * d.im);
+/** The frame riding a ray at height t: it has turned by `turn` (radians) and grown by the factor `scale`. */
+export function frameAt(d, t = 1) {
+  const s = sliceDeriv(d, t);
+  return { turn: Math.atan2(s.im, s.re), scale: Math.hypot(s.re, s.im) };
+}
+
+// ---------------------------------------------------------------- singular points and critical points
+
+const sizeOf = (w) => (isNumC(w) ? Math.hypot(w.re, w.im) : Infinity);
+
+/**
+ * Newton's method for a zero of F near z0, where F(z) -> { v, dv } (the value and its derivative). A zero of order m
+ * makes plain Newton crawl (every step covers 1/m of the way), so after two steps the order is read off the ratio of
+ * the steps and each later step is taken m times as long. -> the zero, or null when the walk leaves (a step longer
+ * than maxStep) or does not settle.
+ */
+export function newtonZero(F, z0, maxStep = 0.2, iters = 60) {
+  let z = C(z0.re, z0.im), m = 1, prev = null, plain = 0;
+  for (let k = 0; k < iters; k++) {
+    let o;
+    try { o = F(z); } catch { return null; }
+    if (!o || !isNumC(o.v) || !isNumC(o.dv)) return null;
+    const size = Math.hypot(o.v.re, o.v.im), den = o.dv.re * o.dv.re + o.dv.im * o.dv.im;
+    if (size === 0) return z;
+    if (!(den > 0)) return size < 1e-12 ? z : null;
+    const step = C((o.v.re * o.dv.re + o.v.im * o.dv.im) / den, (o.v.im * o.dv.re - o.v.re * o.dv.im) / den);
+    const len = Math.hypot(step.re, step.im);
+    if (!(len < maxStep)) return null;
+    if (m === 1 && prev && plain >= 2) {
+      const ratio = len / prev.len, cos = (step.re * prev.step.re + step.im * prev.step.im) / (len * prev.len);
+      if (cos > 0.9 && ratio > 0.4 && ratio < 0.97) m = Math.max(1, Math.round(1 / (1 - ratio)));
+    } else if (m > 1 && prev && len > 2 * prev.len) m = 1;      // the guess made things worse: back to plain steps
+    if (m === 1) plain += 1;
+    prev = { step, len };
+    z = C(z.re - m * step.re, z.im - m * step.im);
+    if (len < 1e-10) return z;
+  }
+  return prev && prev.len < 1e-6 ? z : null;                // crawling over the last millionth: close enough
+}
+
+/**
+ * What kind of point is z0 for f? -> { kind, order, at }.
+ *   'branch'     f does not come back to its value around a small circle: a branch point (sqrt z, Log z at 0)
+ *   'pole'       |f| grows like 1 / r^order on small circles, evenly in every direction
+ *   'essential'  |f| is huge in some directions and not in others, and no power of r keeps up (exp(1/z) at 0)
+ *   'removable'  f stays bounded but has no value at z0 itself; 'regular' when it has one
+ * A pole is first re-centred by Newton's method on 1/f, so a rough z0 is enough.
+ */
+export function classifySingularity(f, z0, rho = 0.06) {
+  const g = safe(f);
+  let at = C(z0.re, z0.im);
+  // 1. climb to where |f| is largest: the biggest value on a tiny circle around the point, by compass search
+  {
+    const peak = (c) => { let m = 0; for (let i = 0; i < 12; i++) { const t = TAU * (i + 0.29) / 12; m = Math.max(m, sizeOf(g(C(c.re + 0.004 * Math.cos(t), c.im + 0.004 * Math.sin(t))))); } return m; };
+    let best = peak(at);
+    for (let step = rho / 2; step > 5e-5 && Number.isFinite(best); step /= 2) {
+      for (let moved = true, guard = 0; moved && guard < 24 && Number.isFinite(best); guard++) {
+        moved = false;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const c = C(at.re + dx * step, at.im + dy * step);
+          if (dist(c, z0) > 2 * rho) continue;
+          const m = peak(c);
+          if (m > best) { best = m; at = c; moved = true; }
+        }
+      }
+    }
+    // only a real blow-up moves the point: the peak has to tower over the values a little further out
+    const ring = Array.from({ length: 16 }, (_, i) => sizeOf(g(C(at.re + 2 * rho * Math.cos(TAU * (i + 0.4) / 16), at.im + 2 * rho * Math.sin(TAU * (i + 0.4) / 16))))).sort((a, b) => a - b);
+    if (!(best > 20 * ring[8])) at = C(z0.re, z0.im);
+  }
+  // 1b. near an essential singularity the values overflow in whole lobes, and the climb stops at the first of them:
+  // the lobes meet at the point itself, so take the middle of every lattice point around here where |f| is beyond 1e100
+  {
+    let sx = 0, sy = 0, count = 0;
+    for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) {
+      const c = C(at.re + 0.001 * i, at.im + 0.001 * j);
+      if (sizeOf(g(c)) > 1e100) { sx += c.re; sy += c.im; count += 1; }
+    }
+    if (count > 2) at = C(sx / count, sy / count);
+  }
+  // 2. a pole is a zero of 1/f: Newton's method lands on it exactly
+  {
+    const q = (z) => { const w = g(z); if (!isNumC(w)) return C(0, 0); const m = w.re * w.re + w.im * w.im; return m > 0 ? C(w.re / m, -w.im / m) : NANC; };
+    const z = newtonZero((x) => { const h = 1e-6, a = q(C(x.re + h, x.im)), b = q(C(x.re - h, x.im)); return { v: q(x), dv: C((a.re - b.re) / (2 * h), (a.im - b.im) / (2 * h)) }; }, at, rho / 2);
+    if (z && dist(z, at) <= rho / 2) at = z;
+  }
+  const N = 48, radii = [rho, rho / 2, rho / 4];
+  const circle = (r) => Array.from({ length: N }, (_, i) => C(at.re + r * Math.cos(TAU * (i + 0.37) / N), at.im + r * Math.sin(TAU * (i + 0.37) / N)));
+  const jumps = () => {                                     // does the value jump somewhere on a small circle?
+    for (const r of [rho, rho / 2]) {
+      const pts = circle(r);
+      for (let i = 0; i < N; i++) if (isJump(g, pts[i], pts[(i + 1) % N], 1e-6, isNumC) === 'cut') return true;
+    }
+    return false;
+  };
+  const hi = [], lo = [];
+  for (const r of radii) {
+    let mx = 0, mn = Infinity;
+    for (const z of circle(r)) { const m = sizeOf(g(z)); if (m > mx) mx = m; if (m < mn) mn = m; }
+    hi.push(mx); lo.push(mn);
+  }
+  if (!Number.isFinite(hi[2])) return { kind: 'essential', order: Infinity, at };
+  const s1 = Math.log(hi[1] / hi[0]) / Math.LN2, s2 = Math.log(hi[2] / hi[1]) / Math.LN2;
+  if (s1 < 0.3 && s2 < 0.3) return { kind: jumps() ? 'branch' : isNumC(g(at)) ? 'regular' : 'removable', order: 0, at };
+  const even = hi[2] / lo[2] < 50;                          // about the same size in every direction
+  const m = Math.round(s2);
+  if (m >= 1 && Math.abs(s2 - m) < 0.3 && Math.abs(s1 - s2) < 0.4 && even && !jumps()) return { kind: 'pole', order: m, at };
+  if (even && jumps()) return { kind: 'branch', order: 0, at };   // 1 / sqrt z: it grows, but it also jumps
+  return { kind: 'essential', order: Infinity, at };
+}
+
+/**
+ * The marked points of f in the window: findSeams, with every pole it found classified. -> { cuts, points: [{ at, kind,
+ * order }] }. A point that turns out to be regular is dropped. known: a list of points to classify instead of searching.
+ */
+export function singularPoints(f, R = 2, n = 56, known = null) {
+  const found = known ? { cuts: [], poles: known } : findSeams(f, R, n);
+  const points = [];
+  for (const p of found.poles) {
+    const c = classifySingularity(f, p);
+    if (c.kind === 'regular') continue;
+    // an essential singularity is only located to within its overflow lobes: two finds a lobe apart are one point
+    const twin = c.kind === 'essential' ? points.find((q) => q.kind === 'essential' && dist(q.at, c.at) < 0.04 * R) : null;
+    if (twin) { twin.at = mid(twin.at, c.at); continue; }
+    if (!points.some((q) => dist(q.at, c.at) < 0.01 * R)) points.push(c);
+  }
+  return { cuts: found.cuts, points };
+}
+
+/**
+ * The critical points of f in the window |x|, |y| <= R: where f'(z) = 0, so the map keeps no angle and a small disc is
+ * squashed to nothing. Found from the lattice nodes where |f'| is a local minimum, by Newton's method on f'.
+ */
+export function findCritical(f, R = 2, n = 36, avoid = []) {
+  const g = safe(f);
+  const h = 2 * R / n;
+  const node = (i, j) => C(-R + (i + 0.5) * h + 1.3e-4 * h, -R + (j + 0.5) * h + 2.1e-4 * h);
+  const size = new Float64Array(n * n).fill(Infinity);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = derivAt(g, node(i, j)); if (d && d.ok) size[i + j * n] = Math.hypot(d.re, d.im); }
+  const finite = Array.from(size).filter(Number.isFinite).sort((a, b) => a - b);
+  if (!finite.length) return [];
+  const typical = finite[Math.floor(finite.length / 2)];
+  const at = (i, j) => (i < 0 || j < 0 || i >= n || j >= n ? Infinity : size[i + j * n]);
+  const F = (z) => {
+    const d = derivAt(g, z), e = 1e-3, a = derivAt(g, C(z.re + e, z.im)), b = derivAt(g, C(z.re - e, z.im));
+    if (!d || !d.ok || !a || !b) return null;
+    return { v: C(d.re, d.im), dv: C((a.re - b.re) / (2 * e), (a.im - b.im) / (2 * e)) };
+  };
+  const out = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const m = at(i, j);
+    if (!Number.isFinite(m) || m > at(i - 1, j) || m > at(i + 1, j) || m > at(i, j - 1) || m > at(i, j + 1)) continue;
+    const z = newtonZero(F, node(i, j), 3 * h);
+    if (!z || Math.abs(z.re) > R || Math.abs(z.im) > R || dist(z, node(i, j)) > 4 * h) continue;
+    const d = derivAt(g, z);
+    if (!d || !d.ok || !(Math.hypot(d.re, d.im) < 1e-5 * (1 + typical)) || !isNumC(g(C(z.re + 1e-7, z.im)))) continue;
+    if ((avoid || []).some((q) => dist(q, z) < 0.08 * R)) continue;
+    if (!out.some((q) => dist(q, z) < 0.02 * R)) out.push(C(Math.abs(z.re) < 1e-6 ? 0 : z.re, Math.abs(z.im) < 1e-6 ? 0 : z.im));
+  }
+  return out;
 }
 
 export { Arg };
