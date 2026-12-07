@@ -155,6 +155,22 @@ function closure(entry) {
   return [...seen];
 }
 
+// ---- cycles among static imports (Tarjan's strongly connected components)
+function cycles() {
+  let idx = 0; const open = []; const on = new Set(); const ix = new Map(); const low = new Map(); const found = [];
+  const visit = (v) => {
+    ix.set(v, idx); low.set(v, idx); idx++; open.push(v); on.add(v);
+    for (const im of info.get(v).imports) {
+      if (im.dynamic || !info.has(im.to)) continue;
+      if (!ix.has(im.to)) { visit(im.to); low.set(v, Math.min(low.get(v), low.get(im.to))); }
+      else if (on.has(im.to)) low.set(v, Math.min(low.get(v), ix.get(im.to)));
+    }
+    if (low.get(v) === ix.get(v)) { const c = []; let w; do { w = open.pop(); on.delete(w); c.push(w); } while (w !== v); if (c.length > 1) found.push(c); }
+  };
+  for (const f of siteFiles) if (!ix.has(f)) visit(f);
+  return found;
+}
+
 // ---- directory graph
 const dirOf = (f) => { const p = f.split('/'); return p.length <= 2 ? p[0] + '/' + (p[1] === 'app.js' || p[1] === 'registry.js' ? p[1] : '') : p.slice(0, p[1] === 'data' && p.length > 3 ? 3 : 2).join('/'); };
 const edges = new Map();
@@ -168,6 +184,19 @@ const out = {
   importers: Object.fromEntries(siteFiles.map((f) => [f, siteFiles.filter((g) => info.get(g).imports.some((im) => im.to === f)).length])),
 };
 
+if (flag('cycles')) {         // --cycles : import cycles and the most imported modules
+  const found = cycles();
+  console.log(`static import cycles: ${found.length}`);
+  for (const c of found) console.log(`  ${c.join('  <->  ')}`);
+  const top = Object.entries(out.importers).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  console.log(`\nmost imported: ${top.map(([f, n]) => `${f.replace(/^js\//, '')} ${n}`).join(', ')}`);
+  process.exit(0);
+}
+if (flag('edges')) {          // --edges js/gpu js/viz : the file-level imports behind one arrow of the directory graph
+  const [a, b] = args.slice(args.indexOf('--edges') + 1);
+  for (const f of siteFiles) if (f.startsWith(a)) for (const im of info.get(f).imports) if (im.to.startsWith(b)) console.log(`${f} -> ${im.to}${im.dynamic ? ' (dynamic)' : ''}`);
+  process.exit(0);
+}
 if (val('json')) fs.writeFileSync(val('json'), JSON.stringify({ ...out, graph: Object.fromEntries([...info].map(([f, r]) => [f, { bytes: r.bytes, imports: r.imports, exports: [...r.exports] }])) }, null, 1));
 if (val('closure')) {
   const list = closure(val('closure')).map((f) => ({ f, bytes: info.get(f).bytes })).sort((a, b) => b.bytes - a.bytes);

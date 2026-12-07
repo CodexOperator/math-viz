@@ -4,8 +4,8 @@
 //        [--rich] [--gpu none|webgl2] [--phone] [--json out.json] [--stress 300]
 //
 // For every station: open it once and leave (the warm-up: modules, style tags and caches that are kept on purpose),
-// take a snapshot at the focus home, then mount and unmount it N times and take a second snapshot. The difference,
-// divided by N, is what one visit leaks. Counted: all JS event listeners (CDP), listeners on window / document /
+// then mount and unmount it N times, take a snapshot at the focus home, do N more visits and take a second snapshot.
+// The difference, divided by N, is what one visit leaks (one-off retention falls in the first round and is not counted). Counted: all JS event listeners (CDP), listeners on window / document /
 // body / html / visualViewport / media queries, live observers, intervals, pending timeouts and animation frames,
 // DOM nodes (CDP, after a forced GC), <style> tags, WebGL contexts created and not handed back, audio nodes, JS heap.
 // --stress N then fires N hash changes at random stations with 0 to 40 ms between them and checks that the router
@@ -79,10 +79,18 @@ const DEEP = ['t1/volume-sqrt-circle', 'rh/flow-zeta', 't2/mindmap-cif~motion', 
     await go('#' + route, 600);                      // warm-up
     const state = await page.evaluate(() => document.getElementById('view').dataset.state);
     await go(home, 350);
+    // Two rounds of N visits. Only the second round is counted: something kept once (the last page the browser
+    // still holds for focus, a cache that fills on the second visit) shows in the first round and not in the second;
+    // a real leak shows in both.
+    for (let i = 0; i < CYCLES; i++) { await go('#' + route, 450); await go(home, 250); }
+    await page.waitForTimeout(SETTLE);
     const a = await measure();
     for (let i = 0; i < CYCLES; i++) { await go('#' + route, 450); await go(home, 250); }
     await page.waitForTimeout(SETTLE);
-    const b = await measure();
+    let b = await measure();
+    // One page still held by the browser at the moment of the snapshot (a pending frame, the last focused element)
+    // looks like a leak of a few hundred nodes. Look again after a pause before believing it.
+    for (let tries = 0; tries < 2 && (b.nodes - a.nodes >= 5 * CYCLES || b.listeners - a.listeners >= CYCLES); tries++) { await page.waitForTimeout(1500); b = await measure(); }
     // idle animation at home after leaving: frames asked for in one second
     const r0 = await page.evaluate(() => window.__audit.rafCalls); await page.waitForTimeout(1000);
     const rafIdle = (await page.evaluate(() => window.__audit.rafCalls)) - r0;
