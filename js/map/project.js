@@ -6,6 +6,10 @@
 //       pitch about its horizontal, then a perspective divide from a camera `dist` pixels away. wz < 0 is towards the
 //       reader. s is pixels per world unit at that point (use it to scale a label); depth sorts back to front (larger
 //       is further); ok is false for a point behind the camera.
+//       P.inv(sx, sy, wz) -> { x, y }: the point of the map, at height wz, that is drawn at the screen point (sx, sy).
+//       P.flat is true when nothing is turned.
+//   poseFor(view, target, at)  the view { k, x, y } that draws the map point target = { x, y, z } at the screen point
+//                              at = { x, y }, with the same zoom and turn. view carries w, h, yaw, pitch, dist too.
 //   tracePath(f, n, w, h)      a closed curve f(t), t in [0, 1), as screen points: n coarse points, more wherever the
 //                              curve comes near the w-by-h frame, so it stays smooth at any zoom. f returns a new
 //                              { x, y } each call. Far points are clamped; the picture inside the frame is unchanged.
@@ -17,7 +21,12 @@
 const LIMIT = 1e5;
 
 export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
-  if (!yaw && !pitch) return (wx, wy) => ({ x: k * wx + x, y: k * wy + y, s: k, depth: 0, ok: true });
+  if (!yaw && !pitch) {
+    const F = (wx, wy) => ({ x: k * wx + x, y: k * wy + y, s: k, depth: 0, ok: true });
+    F.inv = (sx, sy) => ({ x: (sx - x) / k, y: (sy - y) / k });
+    F.flat = true;
+    return F;
+  }
   const cx = (w / 2 - x) / k;
   const cy = (h / 2 - y) / k;
   const cs = Math.cos(yaw);
@@ -25,7 +34,7 @@ export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
   const D = dist || Math.max(w, h) * 1.7;
-  return (wx, wy, wz = 0) => {
+  const P = (wx, wy, wz = 0) => {
     const dx = (wx - cx) * k;
     const dy = (wy - cy) * k;
     const dz = wz * k;
@@ -36,6 +45,33 @@ export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
     const f = D / Math.max(D + z2, 0.05 * D);
     return { x: w / 2 + x1 * f, y: h / 2 + y2 * f, s: k * f, depth: z2, ok: D + z2 > 0.15 * D };
   };
+  P.inv = (sx, sy, wz = 0) => {
+    const X = sx - w / 2;
+    const Y = sy - h / 2;
+    const dz = wz * k;
+    const a11 = -X * sn * cp - D * cs;
+    const a12 = X * sp;
+    const b1 = D * dz * sn - X * D - X * dz * cs * cp;
+    const a21 = -Y * sn * cp - D * sn * sp;
+    const a22 = Y * sp - D * cp;
+    const b2 = -D * dz * cs * sp - Y * D - Y * dz * cs * cp;
+    const det = a11 * a22 - a12 * a21 || 1e-9;
+    return { x: cx + (b1 * a22 - a12 * b2) / det / k, y: cy + (a11 * b2 - b1 * a21) / det / k };
+  };
+  P.flat = false;
+  return P;
+}
+
+export function poseFor(view, target, at) {
+  // The picture depends only on where a point is relative to the turning point, and the turning point slides with the
+  // view. So find the map point (at the target's height) that is drawn at `at` now, and slide the view by the difference.
+  const q = projector(view).inv(at.x, at.y, target.z || 0);
+  const out = { k: view.k, x: view.x - (target.x - q.x) * view.k, y: view.y - (target.y - q.y) * view.k };
+  // Turned far enough, the map's horizon crosses the frame and `at` may lie beyond it: then no view does it. Put the
+  // target at the turning point instead, which is always in the middle of the frame.
+  const p = projector({ ...view, ...out })(target.x, target.y, target.z || 0);
+  if (!p.ok || !(Math.hypot(p.x - at.x, p.y - at.y) < 2)) return { k: view.k, x: view.w / 2 - target.x * view.k, y: view.h / 2 - target.y * view.k };
+  return out;
 }
 
 const clampC = (v, hi) => (v < -LIMIT ? -LIMIT : v > hi + LIMIT ? hi + LIMIT : v);

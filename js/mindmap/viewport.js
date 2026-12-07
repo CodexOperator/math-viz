@@ -14,6 +14,8 @@
 //   vp.rescale(f, [px, py])                 the drawing grew by f about its origin: keep the point under (px, py) still,
 //                                           in the view and in any flight in progress (no clamping)
 //   vp.setMaxK(k)                           change the deepest zoom allowed
+//   vp.setSlack(px)                         let the drawing slide this much further out of the frame (a map turned in
+//                                           3D is not where the flat limits think it is)
 //   vp.destroy()
 // Options (all optional; the mind map uses none of the last three):
 //   onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
@@ -34,6 +36,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const view = { k: 1, x: 0, y: 0 };
   const content = { w: 1, h: 1 };
   let minK = 0.2;
+  let slack = 0;
   let raf = 0;
   let anim = 0;
   let flight = null;
@@ -42,7 +45,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 });
   const limit = (v) => {
     const s = size();
-    const keep = Math.min(120, s.w * 0.4, s.h * 0.4);       // never let the whole drawing leave the frame
+    const keep = Math.min(120, s.w * 0.4, s.h * 0.4) - slack;       // never let the whole drawing leave the frame
     v.k = clamp(v.k, minK, maxK);
     v.x = clamp(v.x, keep - content.w * v.k, s.w - keep);
     v.y = clamp(v.y, keep - content.h * v.k, s.h - keep);
@@ -136,7 +139,19 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const pts = new Map();
   let tap = null;
   let pinch = null;
-  const local = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Where the picture sits on the page. Asking the browser forces a layout, so one answer serves a whole gesture:
+  // it is asked again on a new press, after a pause, and after the page scrolls or resizes.
+  let box = null;
+  let boxAt = 0;
+  const dropBox = () => { box = null; };
+  const win = typeof window !== 'undefined' && window.addEventListener ? window : null;
+  if (win) { win.addEventListener('scroll', dropBox, { passive: true, capture: true }); win.addEventListener('resize', dropBox, { passive: true }); }
+  const local = (e, fresh = false) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (fresh || !box || now - boxAt > 400) box = svg.getBoundingClientRect();
+    boxAt = now;
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
   const startPinch = () => {
     const [a, b] = [...pts.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: { ...view } };
@@ -144,7 +159,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   const down = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     stopAnim();
-    const p = local(e);
+    const p = local(e, true);
     pts.set(e.pointerId, p);
     try { svg.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     if (pts.size === 1) tap = { id: e.pointerId, x: p.x, y: p.y, target: e.target, moved: false, t: performance.now(), grab: onGrab ? onGrab(e.target, e) || null : null };
@@ -221,6 +236,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       schedule();
     },
     setMaxK(k) { maxK = k; },
+    setSlack(px) { slack = Math.max(0, px || 0); },
     destroy() {
       dead = true;
       stopAnim();
@@ -230,6 +246,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
       svg.removeEventListener('pointerup', up);
       svg.removeEventListener('pointercancel', up);
       svg.removeEventListener('wheel', wheel);
+      if (win) { win.removeEventListener('scroll', dropBox, { capture: true }); win.removeEventListener('resize', dropBox); }
     },
   };
 }
