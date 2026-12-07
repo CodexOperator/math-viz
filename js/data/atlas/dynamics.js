@@ -1,7 +1,7 @@
 // js/data/atlas/dynamics.js — atlas field: dynamical systems and complex ("big") systems.
 // Much of "complexity science" is model-building and observed regularity. Those nodes are 'heuristic' or
 // 'not-a-theorem', with the note saying which part, if any, is a theorem.
-import { N, E, ax, wp } from './_h.js';
+import { N, E, ax, wp, SRC } from './_h.js';
 const R = String.raw;
 const { root, area, node } = N('dynamics');
 
@@ -24,9 +24,9 @@ export const NODES = [
   node('solar-system', 'dy-stability', 'open-problem', 'open', 'Is the solar system stable?',
     'Will the planets keep to roughly their present orbits for ever?', 'Open as mathematics. Numerical work (Laskar, 1989 onward) shows the inner planets’ orbits are chaotic over millions of years, with a small chance of a collision in billions.',
     [wp('Stability_of_the_Solar_System')]),
-  node('hilbert-16', 'dy-stability', 'open-problem', 'open', 'Hilbert’s sixteenth problem (second part)',
-    'How many isolated closed orbits can a polynomial flow in the plane have, in terms of its degree?', 'Open since 1900, even for degree two. Known: the number is finite for each given flow (Écalle, Ilyashenko, 1991–92).',
-    [wp('Hilbert%27s_sixteenth_problem', 'Hilbert’s sixteenth problem')], { since: 1900 }),
+  node('hilbert-16', 'dy-stability', 'open-problem', 'disputed', 'Hilbert’s sixteenth problem (second part)',
+    'How many isolated closed orbits can a polynomial flow in the plane have, in terms of its degree?', 'Open since 1900, even for degree two. Known: the number is finite for each given flow (Écalle, Ilyashenko, 1991–92). An OpenAI manuscript of 24 Sep 2026 claims uniform bounds. We found no independent check of it (unverified, looked on 6 Dec 2026).',
+    [wp('Hilbert%27s_sixteenth_problem', 'Hilbert’s sixteenth problem'), SRC.openaiRepo], { since: 1900 }),
 
   area('dy-chaos', 'Chaos', 'Simple rules, unpredictable orbits.', wp('Chaos_theory')),
   node('sharkovskii', 'dy-chaos', 'theorem', 'proved', 'Sharkovskii’s theorem',

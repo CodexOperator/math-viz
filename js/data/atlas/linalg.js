@@ -1,5 +1,5 @@
 // js/data/atlas/linalg.js — atlas field: linear algebra.
-import { N, E, ax, wp } from './_h.js';
+import { N, E, ax, wp, SRC } from './_h.js';
 const R = String.raw;
 const { root, area, node } = N('linalg');
 
@@ -72,10 +72,10 @@ export const NODES = [
     'For every multiple of $4$ there is a square matrix of that size with entries $\\pm1$ and mutually perpendicular rows.',
     'Open since 1893. The smallest size with no known example is $668$. (A manuscript in OpenAI’s 2026 release concerns the separate circulant case; unverified.)',
     [wp('Hadamard_matrix')], { since: 1893 }),
-  node('crouzeix', 'la-open', 'conjecture', 'conjecture', 'Crouzeix’s conjecture',
+  node('crouzeix', 'la-open', 'conjecture', 'disputed', 'Crouzeix’s conjecture',
     'For any matrix $A$ and polynomial $p$, the size of $p(A)$ is at most twice the largest value of $|p|$ on the numerical range of $A$.',
-    'Posed in 2004. Open. Proved with $1 + \\sqrt2$ in place of $2$ (Crouzeix and Palencia, 2017).',
-    [wp('Crouzeix%27s_conjecture', 'Crouzeix’s conjecture')], { tex: R`\|p(A)\| \le 2 \max_{z \in W(A)} |p(z)|`, since: 2004, course: { concept: 'max-modulus' } }),
+    'Posed in 2004. Proved with $1 + \\sqrt2$ in place of $2$ (Crouzeix and Palencia, 2017). Two OpenAI manuscripts of September 2026 claim the full conjecture. We found no independent check of them (unverified, looked on 6 Dec 2026).',
+    [wp('Crouzeix%27s_conjecture', 'Crouzeix’s conjecture'), SRC.openaiRepo], { tex: R`\|p(A)\| \le 2 \max_{z \in W(A)} |p(z)|`, since: 2004, course: { concept: 'max-modulus' } }),
   node('omega-two', 'la-open', 'conjecture', 'conjecture', 'Can matrices be multiplied in about n² steps?',
     'The conjecture that the exponent of matrix multiplication is exactly $2$.',
     'Open. The best refereed-style bound is about $2.3712$. An OpenAI manuscript of November 2026 claims the exponent is exactly $9/4$, which would make this conjecture false; that claim is unverified.',

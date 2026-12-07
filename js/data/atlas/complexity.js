@@ -50,9 +50,9 @@ export const NODES = [
   node('natural-proofs', 'cx-lower', 'theorem', 'conditional', 'The natural proofs barrier',
     'The known style of circuit lower bound cannot prove P ≠ NP.', 'Razborov and Rudich, 1994: proved assuming that strong pseudorandom generators exist, itself an unproved hardness assumption.',
     [wp('Natural_proof')], { since: 1994 }),
-  node('eth', 'cx-lower', 'conjecture', 'conjecture', 'Exponential time hypothesis',
-    'Satisfiability with three variables per clause cannot be solved in time $2^{o(n)}$.', 'Impagliazzo and Paturi, 1999. A stronger assumption than P ≠ NP, used to derive matching lower bounds for many problems.',
-    [wp('Exponential_time_hypothesis')], { since: 1999 }),
+  node('eth', 'cx-lower', 'conjecture', 'disputed', 'Exponential time hypothesis',
+    'Satisfiability with three variables per clause cannot be solved in time $2^{o(n)}$.', 'Impagliazzo and Paturi, 1999. A stronger assumption than P ≠ NP, used to derive matching lower bounds for many problems. An OpenAI manuscript of 25 Oct 2026 is titled “The Exponential Time Hypothesis is False”. We found no independent check of it (unverified, looked on 6 Dec 2026).',
+    [wp('Exponential_time_hypothesis'), SRC.openaiRepo], { since: 1999 }),
 
   area('cx-algorithms', 'Fast algorithms', 'Upper bounds: each one is a theorem with a date.', wp('Analysis_of_algorithms')),
   node('strassen', 'cx-algorithms', 'theorem', 'proved', 'Strassen’s algorithm',
