@@ -419,7 +419,7 @@ export function start() {
   function navigate(token) {
     const sp = splitHash(String(token));
     const hash = joinHash(sp.focus || getFocus(), sp.route);
-    if (location.hash === hash) render();
+    if (location.hash === hash) renderSafe();
     else location.hash = hash;
   }
 
@@ -445,13 +445,13 @@ export function start() {
       state.anchor = { station: here, own: own == null ? null : own, dom: captureAnchor(view) };
     }
     const hash = joinHash(id, stays ? liveRoute : 'home');
-    if (location.hash === hash) render();
+    if (location.hash === hash) renderSafe();
     else location.hash = hash;
   }
 
   const T1_IDS = new Set(STATIONS.map((x) => x.id));
 
-  function makeCtx(route, st, focus) {
+  function makeCtx(route, st, focus, seq) {
     // Legacy contract: a Test 1 station sees exactly the Test 1 lists it was written against.
     const legacy = T1_IDS.has(st.id) && !(st.id === 'home' && focus.id !== 't1');
     const lit = new Set(focus.threads || []);
@@ -473,7 +473,8 @@ export function start() {
       //   restore(key) -> put that item back under the header in THIS mount; return true when handled (may be async:
       //                   return a Promise of true). Anything else falls back to the router's own id-based re-anchor.
       // Only called when the focus switch keeps the same station.
-      scrollAnchor: (hook) => { if (hook && typeof hook === 'object') state.anchorHook = hook; },
+      // A mount that was overtaken by a newer navigation while it was still loading must not install its hook.
+      scrollAnchor: (hook) => { if (hook && typeof hook === 'object' && seq === state.seq) state.anchorHook = hook; },
     });
   }
 
@@ -521,6 +522,10 @@ export function start() {
     // does not load, so look it up and go to '<station>-<id>' in the focus the reader is in.
     const hw = route.station ? null : /^problem-((?:hw|pr)-[a-z0-9-]+)$/i.exec(split.route);
     if (hw) {
+      // The old station was unmounted above. Take its page off the screen while the homework data loads, so the
+      // reader is not left looking at (and pressing) a page whose listeners are gone.
+      view.replaceChildren();
+      view.dataset.state = 'loading';
       const to = await import('./core/homework.js').then((m) => m.homeworkRouteById(hw[1].toLowerCase()), () => null);
       if (seq !== state.seq) return;
       if (to) {
@@ -581,7 +586,7 @@ export function start() {
       clearTimeout(state.loadingTimer);
       if (placeholder) placeholder.remove();
       section.replaceChildren();
-      const ctx = makeCtx(route, st, focus);
+      const ctx = makeCtx(route, st, focus, seq);
       const unmount = await mod.mount(section, ctx);
       if (seq !== state.seq) {
         runUnmount(st.id, unmount);
@@ -679,7 +684,10 @@ export function start() {
   cleanups.push(watchWideMath(view));
   cleanups.push(watchRangeFill(document.body));
   cleanups.push(watchCompactHeader(document.getElementById('site-header')));
-  listen(window, 'hashchange', render);
+  // render() catches a station that fails to load. Anything else that throws (the shell, a panel) is logged here
+  // rather than left as an unhandled rejection.
+  const renderSafe = () => render().catch((err) => console.error('[mv] the router failed to render', err));
+  listen(window, 'hashchange', renderSafe);
 
   const mv = (window.__mv = window.__mv || { planes: new Map() });
   if (!mv.planes) mv.planes = new Map();
@@ -697,6 +705,6 @@ export function start() {
   }
 
   running = { stop };
-  render();
+  renderSafe();
   return stop;
 }

@@ -70,9 +70,11 @@ export async function createFieldView(canvas, { flow = false, maxCount = 120000,
       const device = await getDevice();
       if (!device) throw new Error('no device');
       const { createWebGPUView } = await import('./view-webgpu.js');
+      stopLost = onDeviceLost(fireLost);   // before the pipelines are built: a device lost during the build must be heard
       backend = await createWebGPUView(canvas, device, { flow, maxCount, readback: readbackPresent() });
-      stopLost = onDeviceLost(fireLost);
     } catch (err) {
+      stopLost();
+      stopLost = () => {};
       console.warn('[mv] WebGPU did not start; trying WebGL2.', err && err.message ? err.message : err);
       failBackend('webgpu');
       kind = await getBackend();

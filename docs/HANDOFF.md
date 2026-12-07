@@ -8,6 +8,24 @@ Read this first if you are a new session picking up this work.
 - **Remote branches were pruned on 2026-12-07.** Only `main`, `gh-pages` and `unified-map` remain. The old `cursor/*`, `council/*` and `claude/*` branches shared no history with `main`; their 18 distinct tips are kept as tags `archive/<name>` (playground levels, practice engine, book chapters, sign-in, films, the study-site kit, council write-ups).
 - **Playwright is not installed on the owner's Mac.** `tools/browser/*.cjs` need `NODE_PATH` pointing at a Playwright install, or check by hand in a browser (`python3 -m http.server 8140`).
 
+## Loop 2 (2026-12-07), on `main`
+
+- **One map engine** (`js/map/engine.js` and friends; contracts at the top of each file): children packed in hexagonal rings inside their parent, lines end on the border of the coarsest drawn unit, parallel lines bundle with a count and fan out, fine lines go behind nodes. The Algebra Map and the Wider Map run on it; the mind map has a "Circles" view on it (Graph and List are still the old renderer). Panel links fly between the three maps (`js/map/through.js`); they are not yet one world space. A "Graph" lens on the Algebra Map (degrees, bridges, Euler trail). Check: `node tools/check-map.mjs` (184).
+- **Inside the Map** (`js/stations/cosmos.js`, `js/cosmos/*`, route `cosmos`): all three maps as one 3D space, continuous zoom, view angles, and Vertigo mode behind a confirmation sheet. Its flash governor (`js/cosmos/governor.js`) is a safety control: keep the limits. Check: `node js/cosmos/test.mjs` (637).
+- **Grow a Map** (`js/stations/grow.js`, `js/grow/*`, route `grow`): a language model grows a map along the reader's own axes; own key in the browser, or sample answers with no key; artifacts (note, diagram, function, melody, 3D part as STL and OpenSCAD). No real provider has been called yet. Server seam and the shared-graph contract: `docs/platform/grow.md`. Check: `node tools/check-grow.mjs` (264).
+- **Account service, code only** (`functions/**`, `migrations/`, `js/account/*`, `docs/platform/`): sign-in, credit ledger, Stripe one-time purchases, gifts, a one-level bounty, a metered model proxy. Not deployed; the account button stays hidden until `/api/me` answers. The owner's steps: `docs/platform/SETUP.md`; `LEGAL_FLAGS.md` goes to a lawyer first. Check: `node tools/check-platform.mjs` (260). The GitHub Pages copy leaves `functions/`, `migrations/`, `tests/` out.
+- **Audit** (`docs/architecture/`, `tools/audit/`): 39 state machines drawn, error sweep, eight fixes. Its open findings for other files are listed in `docs/architecture/README.md` (it read `algebra.js` before the engine rewrite, so recheck those).
+- **Business research** (`docs/business/`): growth and monetization, launch playbook, compute and pricing with a first price sheet, bring-your-own compute and a dated security advisory list (recheck before relying on it).
+- **Owner rule:** show every round in the owner's Chrome (Claude in Chrome), rough stages included; no separate headless browser. Module files are cached by the browser: after a merge, reload with the cache bypassed, and note that returning visitors can get mixed old and new modules for about ten minutes after a deploy (versioned module URLs would fix it).
+
+## Next
+
+- Lazy per-focus data (about 1 MB on nearly every route): plan in `docs/architecture/performance.md` section 3.
+- Versioned module URLs, as above.
+- Mind map default view onto the engine; one world space for the three maps; graph lens on the other maps; 60 fps on the full Wider Map (now 38 to 46 on large moves).
+- Owner findings from the audit: star map cannot start twice (`js/xlab/ar.js`), a pinch wipes a closed loop in the flow's Draw tool, Two Planes draws while idle, sound cues pile up while the audio context sleeps.
+- Join flow and Two Planes; probes and haptics outside the Lab; real hardware checks (sound by ear, phones, Safari).
+
 ## What the unified-map round added
 
 - **Algebra Map** (`js/stations/algebra.js`, `js/map/*`, `js/mindmap/viewport.js`): lines end exactly on node borders; forms and family labels drag (saved, Tidy resets); a Detail slider with Auto (Families, Forms, Round, Parts, Steps); parts and steps open flash cards with the moving algebra and a moment, arrows hop card to card, with a breadcrumb; a Mandelbrot arrangement with local detail levels; a 3D projection and tours. Check: `node tools/check-map.mjs` (109).
@@ -17,16 +35,6 @@ Read this first if you are a new session picking up this work.
 - **The Experimental Lab** (`js/stations/xlab.js`, `js/xlab/*`, route `xlab-<id>`): Fluid tank, Stereo sound, Touch feedback, Star map walk. Each loads only when opened. `js/xlab/haptics.js` exports `hapticTick` and `hapticPulse`.
 - **The Wider Map** (`js/stations/frontier.js`, `js/data/atlas/*`, route `frontier-<field>`): 504 statements in 17 fields with a status and sources each. Check: `node tools/check-atlas.mjs`. Statuses were checked on the web on 2026-12-06 and will go stale; `docs/research/frontier-sources.md` lists the judgement calls (chiefly the Riemann hypothesis as machine-checked but not refereed).
 - **Research notes:** `docs/research/multisensory-math.md` (24 design rules with evidence strength) and `docs/research/web-3d-stack.md`.
-
-## Next round (the owner's list, not yet done)
-
-- **One physical graph.** Move the mind map and the Wider Map onto the `js/map/` engine, and let a node open into its picture (flow, two planes, tank) in place.
-- **Join flow and two planes:** z to f(z) pulses in the flow land on the same plane; the contour builder is not yet an input of Two Planes; the integral walk is not in the volume.
-- **Probes everywhere:** `js/core/probe.js` and the haptic hook are used only in the Lab.
-- **Never checked on real hardware:** sound by ear, any phone (sensors, vibration, the iOS tick, WebXR), Safari, WebGPU under the flow overlays.
-- **Algebra Map:** in 3D nodes cannot be dragged and fit is flat maths; Mandelbrot far view crowds family labels; second-level bulbs are only approximately the true set; cards are not in the route.
-- **Wider Map:** straight edges pass behind boxes; no all-fields drawing of cross-field links yet.
-- Each agent's own gap list is in its merge on `unified-map` history; the older gaps follow below.
 
 ## What the explore round added (the round before)
 

@@ -356,6 +356,7 @@ export function createDomainColoring(canvas, options) {
   let gpuMod = null;        // js/gpu/shared.js once it has loaded; false when it cannot load
   let gpuOn = false;        // the picture on the canvas came from the GPU
   let animId = 0;
+  let napId = 0;            // the slow timer that stands in for the frame loop while the canvas is off screen
   let lastPaint = 0;
   const clockNow = () => (still() ? 0 : now() / 1000);
   function still() {
@@ -383,18 +384,24 @@ export function createDomainColoring(canvas, options) {
     if (canvas.dataset) { if (on) canvas.dataset.dcGpu = '1'; else delete canvas.dataset.dcGpu; }
     if (!on) {
       if (animId) { cancelAnimationFrame(animId); animId = 0; }
+      if (napId) { clearTimeout(napId); napId = 0; }
       return;
     }
-    if (animId || still() || typeof requestAnimationFrame !== 'function') return;
+    if (animId || napId || still() || typeof requestAnimationFrame !== 'function') return;
     const tick = (t) => {
       animId = 0;
-      if (destroyed || !gpuOn || !richActive() || !canvas.isConnected) return;   // the next render() starts it again
+      // The next render() starts it again. still(): reduced motion switched on while the page was open.
+      if (destroyed || !gpuOn || !richActive() || !canvas.isConnected || still()) return;
       if (t - lastPaint >= 40) {                                               // 25 frames a second is plenty for a slow drift
         const r = canvas.getBoundingClientRect();
         const seen = r.width > 0 && r.bottom > 0 && r.top < (window.innerHeight || 0);
         if (seen) {
           lastPaint = t;
           if (!richPaint(t / 1000)) { render(); return; }
+        } else {
+          // Scrolled out of sight: look again four times a second instead of asking for every frame.
+          napId = setTimeout(() => { napId = 0; if (!destroyed && gpuOn && !animId) animId = requestAnimationFrame(tick); }, 250);
+          return;
         }
       }
       animId = requestAnimationFrame(tick);
