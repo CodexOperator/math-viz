@@ -10,7 +10,7 @@ import { sceneIds } from '../js/motion/scenes.js';
 import { MOMENTS } from '../js/data/moments.js';
 import { getScene } from '../js/motion/scenes.js';
 import { resolvePreset } from '../js/motion/scene.js';
-import { pathIntData, mlAreaData } from '../js/motion/scenes/steps-integrals.js';
+import { pathIntData, mlAreaData, twoCutsData } from '../js/motion/scenes/steps-integrals.js';
 import { SEQ, seqData, COEF, testNumber } from '../js/motion/scenes/steps-series.js';
 import { curveImageData, approachLimit } from '../js/motion/scenes/steps-maps.js';
 import { T_INTEGRANDS } from '../js/motion/scenes/integrals.js';
@@ -91,6 +91,12 @@ for (const [key, mo] of Object.entries(MOMENTS)) {
   } else if (mo.scene === 'approach') {
     p.ways.forEach((w, i) => expect(near(approachLimit(p, w), p.lims[i], 1e-5), `${key}: ${w} ends at ${approachLimit(p, w)}, the picture says ${p.lims[i]}`));
   }
+}
+// The deformation proof: each cut piece gives 0, the two loops give the same number, and that number is 2πi·e⁰.
+{
+  const D = twoCutsData();
+  expect(near(D.k1.value, [0, 0], 1e-6) && near(D.k2.value, [0, 0], 1e-6), `two-cuts: the pieces give ${D.k1.value} and ${D.k2.value}, not 0`);
+  expect(near(D.c1.value, D.c2.value, 1e-6) && near(D.c2.value, [0, 2 * Math.PI], 1e-6), `two-cuts: the loops give ${D.c1.value} and ${D.c2.value}`);
 }
 // ∫ f(t) dt for every integrand of the tintegral scene (Simpson, 2000 steps) against its stated value.
 for (const [kind, F] of Object.entries(T_INTEGRANDS)) {

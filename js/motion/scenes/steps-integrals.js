@@ -171,4 +171,65 @@ const mlArea = defScene({
   focusAt(t, p) { const D = mlAreaData(p); return { at: D.path.at(ease(ramp(t, 0, 3.4))), r: fit(D.curve, 1.35, 0.6).r * 0.6, panel: 0 }; },
 });
 
-export const SCENES = [pathInt, mlArea];
+// ---------------------------------------------------------------- two-cuts: the proof that two nested loops give the same integral
+// C₂ is the circle |z − 0.4| = 2, C₁ the circle |z| = 0.8 inside it, and f = e^z/z is singular only at 0, inside C₁.
+// Two cuts along the real axis split the region between the loops into an upper piece and a lower piece.
+const PI = Math.PI;
+const CUTS = {
+  fn: 'expOverZ',
+  c1: [['arc', [0, 0], 0.8, 0, 2 * PI]],
+  c2: [['arc', [0.4, 0], 2, 0, 2 * PI]],
+  k1: [['arc', [0.4, 0], 2, 0, PI], ['seg', [-1.6, 0], [-0.8, 0]], ['arc', [0, 0], 0.8, PI, 0], ['seg', [0.8, 0], [2.4, 0]]],
+  k2: [['arc', [0.4, 0], 2, PI, 2 * PI], ['seg', [2.4, 0], [0.8, 0]], ['arc', [0, 0], 0.8, 0, -PI], ['seg', [-0.8, 0], [-1.6, 0]]],
+};
+// tools/check-moments.mjs reads this: both pieces give 0, and the two loops give the same number.
+export function twoCutsData() {
+  return memo('two-cuts', CUTS, () => {
+    const F = fnOf(CUTS.fn);
+    const mk = (spec) => { const path = makePath(spec); return { path, pts: sampleOf(path, 240), run: runningTotal(F.f, path, K), value: integrate(F.f, path) }; };
+    return { F, c1: mk(CUTS.c1), c2: mk(CUTS.c2), k1: mk(CUTS.k1), k2: mk(CUTS.k2) };
+  });
+}
+const twoCuts = defScene({
+  id: 'two-cuts', title: 'Two nested loops give the same integral', duration: 9, panels: 2,
+  beats: [[0, 'two loops, one inside the other; f is singular only inside the small one'], [1.2, 'join the loops by two cuts'], [2.4, 'the upper piece K₁: nothing singular inside it'], [4.8, 'the lower piece K₂: nothing singular inside it'], [7.2, 'add the two: each cut is walked both ways and cancels']],
+  defaults: {},
+  presets: { plain: {} },
+  draw(g, t) {
+    const D = twoCutsData();
+    const u1 = ramp(t, 2.4, 4.6), u2 = ramp(t, 4.8, 7), cut = seg(t, 1.2, 2.2), gone = seg(t, 7.2, 8.2);
+    g.panel(0, 2, { c: [0.4, 0], r: 2.5 }, 'z').axes({ ticks: false });
+    g.path(D.c2.pts, { color: 'seam', width: 1.6 });
+    g.path(D.c1.pts, { color: 'seam', width: 1.6 });
+    g.cross([0, 0], { color: 'bad' });
+    g.label([0.4, 2], 'C₂', { color: 'muted', dy: -6 });
+    g.label([0, 0.8], 'C₁', { color: 'muted', dy: -6 });
+    if (cut > 0) {
+      const a = (1 - gone) * cut;
+      g.line([0.8, 0], [0.8 + 1.6 * cut, 0], { color: 'cart', width: 2.4, alpha: a, dash: [5, 4] });
+      g.line([-0.8, 0], [-0.8 - 0.8 * cut, 0], { color: 'cart', width: 2.4, alpha: a, dash: [5, 4] });
+      if (t < 7.2) { g.label([1.6, 0], 'L₁', { color: 'cart', size: 11, dy: 16 }); g.label([-1.2, 0], 'L₂', { color: 'cart', size: 11, dy: 16 }); }
+    }
+    const piece = (S, u, col, name, at) => {
+      if (u <= 0) return;
+      // Keep the pieces a hair apart so that the two walks along a cut can both be seen.
+      g.path(upTo(S.pts, u), { color: col, width: 3, alpha: t >= 7.2 ? 0.9 : 1 });
+      if (u < 1) g.dot(S.path.at(u), { color: col, r: 5 });
+      g.label(at, name, { color: col, size: 12 });
+    };
+    piece(D.k1, u1, 'input', 'K₁', [0.4, 1.3]);
+    piece(D.k2, u2, 'polar', 'K₂', [0.4, -1.3]);
+    if (t >= 7.2) { arrowsAlong(g, D.c2.path, { color: 'text' }, 3); const back = makePath([['arc', [0, 0], 0.8, 2 * PI, 0]]); arrowsAlong(g, back, { color: 'text' }, 2); }
+    g.note(0, 1, `f(z) = ${D.F.tex}`, { color: 'text' });
+    g.panel(1, 2, fit([[0, 0], ...D.k1.run.tot, ...D.k2.run.tot], 1.3, 0.5), 'the total round each piece').axes();
+    g.dot([0, 0], { color: 'seam', r: 3 });
+    const tot = (S, u, col) => { if (u <= 0) return; const c = upTo(S.run.tot, u); g.path(c, { color: col, width: 2.6 }); g.dot(c[c.length - 1], { color: col, r: 5 }); };
+    tot(D.k1, u1, 'input');
+    tot(D.k2, u2, 'polar');
+    if (t >= 4.6) g.note(0, 0.76, `round K₁: ${cnum(D.k1.value, 3)}`, { color: 'input' });
+    if (t >= 7) g.note(0, 0.88, `round K₂: ${cnum(D.k2.value, 3)}`, { color: 'polar' });
+    if (t >= 7.2) g.note(0, 1, `so ∮C₂ − ∮C₁ = 0:  both are ${cnum(D.c2.value, 3)}`, { color: 'output' });
+  },
+});
+
+export const SCENES = [pathInt, mlArea, twoCuts];

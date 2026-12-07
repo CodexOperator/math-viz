@@ -28,6 +28,7 @@ export const FN = {
   inv: { f: inv, tex: '1/z' },
   invz2: { f: (z) => inv(csq(z)), tex: '1/z²' },
   exp: { f: cexp, tex: 'e^z' },
+  expOverZ: { f: (z) => div(cexp(z), z), tex: 'e^z/z' },
   zp1: { f: (z) => add(z, ONE), tex: 'z + 1' },
   z2p1: { f: (z) => add(csq(z), ONE), tex: 'z² + 1' },
   invz2p1: { f: (z) => inv(add(csq(z), ONE)), tex: '1/(z² + 1)' },

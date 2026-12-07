@@ -1,7 +1,7 @@
 # Step pictures: what each picture is, where it comes from, and why
 
 Written 2026-12-07 for loop 7 (`agent/pics7`). Scope: the geometric "moments" attached to single steps of worked
-problems (`js/data/moments.js`, section "step pictures"), and the seven scenes built for them
+problems (`js/data/moments.js`, section "step pictures"), and the eight scenes built for them
 (`js/motion/scenes/steps-*.js`). The algebra animations are a separate piece of work and are not covered here.
 
 How to read the source marks:
@@ -161,7 +161,7 @@ reversal effect (Kalyuga and others) says worked-example support can stop helpin
 
 ### 2.7 `approach`: come in along a path, where does the value go
 
-- **Serves** 25 step moments (Test 1 review limits and derivative-by-definition problems, and the homework set on
+- **Serves** 28 step moments (Test 1 review limits and derivative-by-definition problems, and the homework set on
   z²/|z|²).
 - **Picture.** Left: up to three named paths into the point (real axis, imaginary axis, y = x, y = 2x, y = x², a
   spiral). Right: the value of the step's own quotient along each path, in the same colour, with a ring where it ends.
@@ -174,9 +174,26 @@ reversal effect (Kalyuga and others) says worked-example support can stop helpin
 - **Rejected.** A domain-colouring picture of the quotient near 0: it shows all directions at once but is hard to read
   and adds colour that the step does not need.
 
-### 2.8 Existing scenes pointed at with the step's numbers
+### 2.8 `two-cuts`: why two nested loops give the same integral
 
-227 further step moments reuse scenes that already existed, with a preset built from the step: `address`
+- **Serves** the four steps of the lecture proof `lec-deformation-proof`.
+- **Picture.** Two circles, one inside the other, and f = e^z/z, singular only inside the small one. Two cuts join the
+  loops. The boundary of the upper piece is walked and its running total returns to 0; the same for the lower piece.
+  Then the cuts fade, because each was walked once each way, and what is left is the outer loop counterclockwise and
+  the inner loop clockwise.
+- **Source.** The proof as given in the course lecture (cut the region, apply Cauchy-Goursat to each piece, add).
+  Orloff §4.7 draws the same region with one cut walked both ways **[read]**
+  https://math.libretexts.org/Bookshelves/Analysis/Complex_Variables_with_Applications_(Orloff)/04%3A_Line_Integrals_and_Cauchys_Theorem/4.07%3A_Extensions_of_Cauchy's_theorem .
+  Stein & Shakarchi's keyhole "toy contour" is the same device **[not verified: publisher contents only]**.
+- **Why it fits.** The proof is an argument about which pieces of path are walked and in which direction. That is
+  motion along curves, which is what an animation shows well; the existing `deform` scene shows the result (the loop
+  shrinking) but not the argument.
+- **Watch.** Each piece's total coming back to 0, then the two walks along a cut running opposite ways.
+- **Check.** Both pieces integrate to 0 and both loops to 2πi (1e-6).
+
+### 2.9 Existing scenes pointed at with the step's numbers
+
+230 further step moments reuse scenes that already existed, with a preset built from the step: `address`
 (modulus, reference angle, quadrant), `multiply` (products, quotients as multiplication by 1/z₂, counterexamples such
 as i·i), `add` (sums, differences as arrows, distances), `conjugate`, `powers`, `roots`, `param` (segments, arcs,
 circles with their velocity arrow), `exp-point`, `log-map`, `mapping`, `tintegral` (four new integrands),
@@ -213,8 +230,6 @@ were reported by the tool.
   exists (the caption starts "An example"), otherwise left without a picture.
 - **Regions** (image of a rectangle under z², of a half-plane under a linear map, branches of the square root on
   sectors): the curve tracer does not fill regions, and the existing region scenes do not take these shapes.
-- **The deformation proof with two cuts** (`lec-deformation-proof`, steps 1 to 3): needs its own scene; only the
-  conclusion has a picture.
 - **Sets** (open, closed, connected, for specific sets): the `sets` scene is one fixed ring.
 
 ## 5. Sources consulted, in one list
