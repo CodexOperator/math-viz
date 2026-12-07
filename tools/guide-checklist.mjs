@@ -95,7 +95,7 @@ export const CHECKLIST = [
   tip(8, 'Equations 6.1 and 6.2'),
   tip(8, 'Power rule shortcut: The usual antiderivative rules still work with complex constants, because i is just a constant'),
   tip(8, 'If F′(t) = f(t), then ∫[a to b] f(t) dt = F(b) − F(a)'),
-  tip(8, '∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) even when c is complex'),
+  tip(8, '∫ (t + c)ⁿ dt = (t + c)ⁿ⁺¹/(n + 1) (for n ≠ −1) even when c is complex'),
   tip(8, 'Expand and split: (t + 2i)³ = t³ + 6it² − 12t − 8i, so u = t³ − 12t and v = 6t² − 8'),
   tip(8, '∫₀¹ u dt = 1/4 − 6 = −23/4 and ∫₀¹ v dt = 2 − 8 = −6, so the answer is −23/4 − 6i'),
   tip(8, '(1 + 2i)⁴ = (−3 + 4i)² = −7 − 24i and (2i)⁴ = 16, so (−7 − 24i − 16)/4 = −23/4 − 6i'),
