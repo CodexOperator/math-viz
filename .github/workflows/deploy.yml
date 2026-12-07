@@ -15,7 +15,7 @@
 # never runs modules from two deploys at once (see the "Stamp the build" step and tools/stamp-build.mjs).
 #
 # Not deployed: .github/, tools/ (build and check scripts), docs/, the account service's server code
-# (functions/, migrations/, tests/, wrangler.jsonc: GitHub Pages cannot run it) and README.md.
+# (functions/, migrations/, tests/, wrangler.example.jsonc: GitHub Pages cannot run it) and README.md.
 name: Deploy site
 
 on:
@@ -59,7 +59,7 @@ jobs:
       - name: Build the site folder
         run: |
           mkdir -p site
-          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'functions/' --exclude 'migrations/' --exclude 'tests/' --exclude 'wrangler.jsonc' --exclude 'README.md' src/ site/
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'functions/' --exclude 'migrations/' --exclude 'tests/' --exclude 'wrangler.example.jsonc' --exclude '_routes.json' --exclude 'README.md' src/ site/
           touch site/.nojekyll
 
       # One page, one build. The code folders are copied into site/b/<commit>/ and index.html is pointed there, so a
