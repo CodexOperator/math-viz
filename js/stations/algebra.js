@@ -285,7 +285,7 @@ button.am-crumb:hover{background:var(--surface-2)}
   .am-card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:70%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-hint{bottom:.5rem;left:.5rem;transform:none}
   .am-view{left:auto;right:.5rem;top:calc(.5rem + var(--tap) + .35rem);bottom:auto;flex-direction:column;align-items:flex-end}
-  .am-view button{min-height:var(--tap)}
+  .am-view button{min-height:var(--tap);min-width:var(--tap)}
   .am-crumbs{top:calc(.5rem + var(--tap) + .35rem);left:3.4rem;max-width:calc(100% - 11rem)}
   .am-crumb{min-height:var(--tap)}
   .am-legend-row .kicker{min-width:0}
@@ -598,6 +598,7 @@ export function mount(el, ctx) {
   function placeParts(R, c, p, P, M, w, fh, small) {
     const pr = M ? null : partRing(R, c);
     const cd = state.card && state.card.node === R.id ? state.card : null;
+    const flat = !cam.yaw && !cam.pitch;
     let spokes = '';
     let open = false;
     R.kids.forEach((K, j) => {
@@ -606,8 +607,11 @@ export function mount(el, ctx) {
       const rho = pc.r * pp.s;
       const ext = M ? rho * 1.8 + 20 : rho + 230 * pp.s;
       const near = pp.ok && pp.x > -ext && pp.x < w + ext && pp.y > -ext && pp.y < fh + ext;
-      const vis = near && rho >= 3 && rho < small * 1.5;
+      // A part that has grown past the frame is drawn as its bare outline, so the steps on it are not covered.
+      const giant = rho >= small * 0.6;
+      const vis = near && rho >= 3 && !giant;
       placeSat(K, pp, rho, vis, !!cd && cd.j === j && cd.i < 0);
+      if (M && near && giant) spokes += flat ? circleD(pp.x, pp.y, rho, w, fh) : ringD((t) => P(pc.x + pc.r * Math.cos(TAU * t), pc.y + pc.r * Math.sin(TAU * t), pc.z), 24, w, fh, { budget: 300 });
       if (!M && vis) {
         const dx = pp.x - p.x;
         const dy = pp.y - p.y;

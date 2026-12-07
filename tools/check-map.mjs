@@ -252,18 +252,24 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     addEventListener(t, fn) { if (!this.listeners.has(t)) this.listeners.set(t, []); this.listeners.get(t).push(fn); }
     removeEventListener(t, fn) { const l = this.listeners.get(t); if (l && l.includes(fn)) l.splice(l.indexOf(fn), 1); }
     fire(t, ev = {}) { const e = { type: t, target: this, preventDefault() {}, stopPropagation() {}, detail: 0, pointerId: 1, pointerType: 'mouse', button: 0, ...ev }; for (const fn of [...(this.listeners.get(t) || [])]) fn(e); return e; }
+    matchesOne(c) {
+      if (c.includes(':')) return false;
+      const m = c.match(/^([a-z0-9*]*)((?:[.#][\w-]+|\[[^\]]+\])*)$/i);
+      if (!m) return false;
+      if (m[1] && m[1] !== '*' && m[1].toUpperCase() !== this.tagName) return false;
+      for (const part of m[2].match(/[.#][\w-]+|\[[^\]]+\]/g) || []) {
+        if (part[0] === '.') { if (!this.classes.has(part.slice(1))) return false; }
+        else if (part[0] === '#') { if (this.id !== part.slice(1)) return false; }
+        else { const [k, v] = part.slice(1, -1).split('='); if (!this.attrs.has(k)) return false; if (v !== undefined && this.attrs.get(k) !== v.replace(/^"|"$/g, '')) return false; }
+      }
+      return true;
+    }
     matches(sel) {
       return String(sel).split(',').some((one) => {
-        const last = one.trim().split(/\s+/).pop();
-        if (last.includes(':')) return false;
-        const m = last.match(/^([a-z0-9]*)((?:[.#][\w-]+|\[[^\]]+\])*)$/i);
-        if (!m) return false;
-        if (m[1] && m[1].toUpperCase() !== this.tagName) return false;
-        for (const part of m[2].match(/[.#][\w-]+|\[[^\]]+\]/g) || []) {
-          if (part[0] === '.') { if (!this.classes.has(part.slice(1))) return false; }
-          else if (part[0] === '#') { if (this.id !== part.slice(1)) return false; }
-          else { const [k, v] = part.slice(1, -1).split('='); if (!this.attrs.has(k)) return false; if (v !== undefined && this.attrs.get(k) !== v.replace(/^"|"$/g, '')) return false; }
-        }
+        const chain = one.trim().split(/\s+/);
+        if (this.tagName === '#TEXT' || !this.matchesOne(chain.pop())) return false;
+        let x = this.parentNode;
+        while (chain.length) { const want = chain.pop(); while (x && !(x.matchesOne && x.matchesOne(want))) x = x.parentNode; if (!x) return false; x = x.parentNode; }
         return true;
       });
     }
@@ -304,6 +310,9 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const late = [];
   process.on('unhandledRejection', (err) => { const st = String((err && err.stack) || err); if (/stations\/algebra\.js|js\/map\//.test(st)) late.push(st.split('\n').slice(0, 3).join(' | ')); });
 
+  // The morph player and the moment player have no KaTeX here; their warnings are not what this checks.
+  const realWarn = console.warn;
+  console.warn = () => {};
   const { mount } = await import('../js/stations/algebra.js');
   const { EDGES } = await import('../js/data/algebra/index.js');
   const frames = (count, step = 16.7) => { for (let i = 0; i < count; i++) { clock += step; const q = queue; queue = []; for (const x of q) { if (dropped.has(x.id)) dropped.delete(x.id); else x.fn(clock); } } };
@@ -433,7 +442,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const sc = stepEl ? numsOf(stepEl.style.transform) : [];
   ok(stepEl && sc[2] > 0.8 && sc[2] < 4 && sc[0] > 0 && sc[0] < FRAME.w, `the step it flew to is on screen at a readable size (scale ${sc[2]})`);
   S.zoom(60, -240, sc[0] || 450, sc[1] || 300);
-  const size = count(S.root, '.am-html *') || S.q('.am-html').querySelectorAll('.am-node,.am-sat,.am-fam,.am-hero,.am-elabel').length;
+  const size = count(S.root, '.am-html *');
   ok(badWrites(S.root).length === 0, `deep zoom writes only finite numbers${badWrites(S.root).slice(0, 2).join('; ')}`);
   ok(size < 400, `deep zoom keeps the page small (${size} elements in the picture)`);
   S.q('.am-card').fire('keydown', { key: 'Escape' });
@@ -476,6 +485,42 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     ok(badWrites(S.root).length === 0, `route algebra-${token}: finite numbers`);
     S.close();
   }
+  // Dragging, Tidy, a line and its label, a thread and its tour, the forced levels: on the wheel, then on the set.
+  for (const layout of ['wheel', 'mandel']) {
+    store.delete('mv:algebra-pos');
+    store.set('mv:algebra-view', JSON.stringify({ layout, d3: false }));
+    S = open('');
+    const zoomIn = () => { for (let i = 0; i < 80 && S.root.querySelectorAll('.am-node').filter((b) => !b.classes.has('is-off') && !b.classes.has('is-out') && !b.classes.has('is-brief')).length < 3; i++) S.zoom(1, -40, 430, 300); };
+    zoomIn();
+    const node = S.root.querySelectorAll('.am-node').find((b) => !b.classes.has('is-off') && !b.classes.has('is-out') && !b.classes.has('is-brief'));
+    const at = numsOf(node.style.transform);
+    run('drag', () => { S.frame.fire('pointerdown', { target: node, clientX: at[0], clientY: at[1] }); for (let i = 1; i <= 8; i++) { S.frame.fire('pointermove', { target: node, clientX: at[0] + 5 * i, clientY: at[1] + 3 * i }); frames(1); } S.frame.fire('pointerup', { target: node, clientX: at[0] + 40, clientY: at[1] + 24 }); frames(5); });
+    const moved = numsOf(node.style.transform);
+    const saved = JSON.parse(store.get('mv:algebra-pos') || '{}');
+    ok(Math.abs(moved[0] - at[0] - 40) < 1 && Math.abs(moved[1] - at[1] - 24) < 1 && Object.keys(saved).length === 1 && !S.root.querySelectorAll('.am-zoom button')[3].hidden, `${layout}: a dragged form follows the pointer and its place is saved (${Object.keys(saved)[0]})`);
+    miss = edgeMiss(S.root);
+    ok(miss.worst < 0.6, `${layout}: after the drag the lines still end on the borders (${miss.seen} ends, worst ${miss.worst.toFixed(2)} px)`);
+    S.click(S.root.querySelectorAll('.am-zoom button')[3]);
+    const back = numsOf(node.style.transform);
+    ok(Math.abs(back[0] - at[0]) < 1 && Math.abs(back[1] - at[1]) < 1, `${layout}: Tidy puts it back`);
+    const hitEl = S.root.querySelectorAll('.am-hit').find((x) => { const p = x.parentNode.children[x.parentNode.children.indexOf(x) - 1]; return p.style.display !== 'none' && !x.classes.has('is-far'); });
+    S.tap(hitEl);
+    const label = S.q('.am-elabel.is-key');
+    const shapesNow = S.root.querySelectorAll('.am-node').filter((b) => !b.classes.has('is-off') && !b.classes.has('is-out')).map((b) => { const [x, y, s2] = numsOf(b.style.transform); return { x, y, hw: (parseFloat(b.style['--nw']) / 2) * s2, hh: (parseFloat(b.style['--nh']) / 2) * s2, r: parseFloat(b.style['--nr']) * s2 }; });
+    const lp = label ? numsOf(label.style.transform) : [0, 0];
+    const clear = Math.min(...shapesNow.map((sh) => sdf(lp[0], lp[1], sh)));
+    ok(label && !label.classes.has('is-hid') && clear > 0 && !S.q('.am-panel').hidden, `${layout}: a tapped line is selected and its label sits clear of the forms (${clear.toFixed(0)} px clear)`);
+    S.click(S.q('#algebra-thread-inverse'));
+    ok(count(S.root, '.am-edge.is-lit') > 3 && g.location.hash.endsWith('algebra-thread.inverse'), `${layout}: a thread lights its lines (${count(S.root, '.am-edge.is-lit')})`);
+    S.click(S.q('#algebra-tour'));
+    run('thread tour', () => frames(1600, 60));
+    ok(S.q('#algebra-tour').getAttribute('aria-pressed') === 'false' && badWrites(S.root).length === 0, `${layout}: the tour follows the thread and ends`);
+    for (const lv of ['3', '4', '0', '2']) { const rg = S.q('#algebra-lod'); rg.value = lv; rg.fire('input'); run('force', () => frames(60)); }
+    S.zoom(20, 240);
+    ok(errors.length === 0 && badWrites(S.root).length === 0, `${layout}: every forced level draws, near and far`);
+    S.close();
+  }
+  store.delete('mv:algebra-pos');
   store.delete('mv:algebra-view');
   reducedMotion = true;
   S = open('euler');
@@ -485,6 +530,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   ok(S.root.dataset.layout === 'mandel' && !!S.q('.am-node.is-sel') && badWrites(S.root).length === 0, 'under reduced motion the set still opens, without flights');
   S.close();
   await new Promise((r) => setTimeout(r, 50));
+  console.warn = realWarn;
   ok(errors.length === 0 && late.length === 0, `the station ran without an exception${[...errors, ...late].slice(0, 4).map((e) => `\n      ${e}`).join('')}`);
 }
 
