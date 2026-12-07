@@ -5,7 +5,7 @@ const R = String.raw;
 const { root, area, node } = N('analysis');
 
 export const NODES = [
-  root('Analysis and PDE', 'Limits, function spaces, waves and fluids. The equations of physics live here, and some of their basic questions were open until very recently.', wp('Mathematical_analysis')),
+  root('Analysis and PDE', 'Limits, function spaces, waves and fluids. The equations of physics live here, and some of their most basic questions are still open or newly contested.', wp('Mathematical_analysis')),
 
   area('an-functional', 'Function spaces', 'Treating functions as points in a space with a notion of distance.', wp('Functional_analysis')),
   node('banach-fixed-point', 'an-functional', 'theorem', 'proved', 'Banach fixed-point theorem',

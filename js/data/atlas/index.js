@@ -48,15 +48,15 @@
 export const KINDS = Object.freeze(['definition', 'theorem', 'conjecture', 'open-problem', 'method', 'framework', 'application']);
 
 export const STATUSES = Object.freeze([
-  { id: 'proved', label: 'Proved', mark: 'solid', plain: 'A proof is published and accepted.' },
-  { id: 'proved-formalized', label: 'Proved and machine-checked', mark: 'double ring', plain: 'A proof has also been checked line by line by a computer proof assistant.' },
-  { id: 'conditional', label: 'Conditional', mark: 'half filled', plain: 'Proved only if some other, named, statement is true.' },
-  { id: 'conjecture', label: 'Conjecture', mark: 'dashed', plain: 'Believed, with evidence. Not proved.' },
-  { id: 'open', label: 'Open', mark: 'hollow', plain: 'No answer is known.' },
-  { id: 'disputed', label: 'Contested', mark: 'hatched', plain: 'A proof has been claimed and not confirmed, or experts disagree.' },
-  { id: 'refuted', label: 'Refuted', mark: 'crossed out', plain: 'Shown to be false.' },
-  { id: 'heuristic', label: 'Rule of thumb', mark: 'dotted', plain: 'An estimate, a simulation or a pattern seen in data. Not a proof.' },
-  { id: 'not-a-theorem', label: 'Not a theorem', mark: 'grey outline', plain: 'A definition, a model, or a statement the standard axioms cannot decide.' },
+  { id: 'proved', label: 'Proved', short: 'Proved', mark: 'solid', plain: 'A proof is published and accepted.' },
+  { id: 'proved-formalized', label: 'Proved and machine-checked', short: 'Machine-checked', mark: 'double ring', plain: 'A proof has also been checked line by line by a computer proof assistant.' },
+  { id: 'conditional', label: 'Conditional', short: 'Conditional', mark: 'half filled', plain: 'Proved only if some other, named, statement is true.' },
+  { id: 'conjecture', label: 'Conjecture', short: 'Conjecture', mark: 'dashed', plain: 'Believed, with evidence. Not proved.' },
+  { id: 'open', label: 'Open', short: 'Open', mark: 'hollow', plain: 'No answer is known.' },
+  { id: 'disputed', label: 'Contested', short: 'Contested', mark: 'hatched', plain: 'A proof has been claimed and not confirmed, or experts disagree.' },
+  { id: 'refuted', label: 'Refuted', short: 'Refuted', mark: 'crossed out', plain: 'Shown to be false.' },
+  { id: 'heuristic', label: 'Rule of thumb', short: 'Rule of thumb', mark: 'dotted', plain: 'An estimate, a simulation or a pattern seen in data. Not a proof.' },
+  { id: 'not-a-theorem', label: 'Not a theorem', short: 'Not a theorem', mark: 'grey outline', plain: 'A definition, a model, or a statement the standard axioms cannot decide.' },
 ]);
 
 // The statuses that count as gaps in the gap-hunting view.
@@ -178,6 +178,7 @@ export function validate({ nodes, edges }) {
     if (n.since != null && (!Number.isInteger(n.since) || n.since > 2026)) errors.push(`${at}: since must be a year`);
     if (n.status === 'conditional' && !/assum|hypothes|conjecture|follows from|\bif\b/i.test(n.statusNote)) errors.push(`${at}: a conditional result must name its hypothesis in statusNote`);
     if (n.tex != null && (typeof n.tex !== 'string' || !n.tex.trim())) errors.push(`${at}: empty tex`);
+    if (n.level <= 1 && n.id !== n.field && /\$/.test(n.blurb)) errors.push(`${at}: an area's blurb is drawn as plain text, so it cannot hold TeX`);
     if (`${n.blurb} $$ ${n.statusNote}`.split('$').some((seg, i) => i % 2 === 1 && /[’“”]/.test(seg))) errors.push(`${at}: a curly quote inside $…$`);
     if ((`${n.blurb}${n.statusNote}`.split('$').length - 1) % 2) errors.push(`${at}: unbalanced $ in blurb or statusNote`);
   }

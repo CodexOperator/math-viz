@@ -41,7 +41,7 @@ export const NODES = [
     { tex: R`N(T) = \frac{T}{2\pi}\log\frac{T}{2\pi e} + O(\log T)`, since: 1905, course: { station: 'rh-count' } }),
 
   // ---------------------------------------------------------------------------------------------- counting primes
-  area('ant-primes', 'Counting primes', 'How many primes are there up to $x$, and how good is the estimate?', wp('Prime-counting_function')),
+  area('ant-primes', 'Counting primes', 'How many primes are there up to a given size, and how good is the estimate?', wp('Prime-counting_function')),
   node('zeta-nonvanishing-line', 'ant-primes', 'theorem', 'proved', 'No zeros on the line Re s = 1',
     'Zeta has no zero with real part exactly $1$. This one fact is equivalent to the prime number theorem.',
     'Hadamard and de la Vallée Poussin, 1896.',
@@ -84,7 +84,7 @@ export const NODES = [
     [wp('Prime_gap')], { since: 1920, level: 3 }),
 
   // ---------------------------------------------------------------------------------------------- RH
-  area('ant-rh', 'The Riemann hypothesis', 'The claim that every non-trivial zero of zeta has real part $\\tfrac12$, and what was known on the way.', wp('Riemann_hypothesis')),
+  area('ant-rh', 'The Riemann hypothesis', 'The claim that every non-trivial zero of zeta has real part one half, and what was known on the way.', wp('Riemann_hypothesis')),
   node('riemann-hypothesis', 'ant-rh', 'theorem', 'proved-formalized', 'The Riemann hypothesis',
     'Every non-trivial zero of $\\zeta(s)$ lies on the line $\\operatorname{Re} s = \\tfrac12$. Posed by Riemann in 1859.',
     RH_NOTE,
