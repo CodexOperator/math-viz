@@ -122,7 +122,8 @@ const conjugate = defScene({
   beats: [[0, 'z'], [1, 'fold over the real axis'], [3, 'the conjugate'], [3.5, 'z + z̄ lands on the real axis'], [4.8, 'z times z̄ is |z|²']],
   defaults: { z: [1.6, 1.1] },
   presets: { plain: {}, steep: { z: [0.8, 1.7] }, left: { z: [-1.4, 1.2] } },
-  frameOf(p) { return fit([[0, 0], p.z, [p.z[0], -p.z[1]], [abs(p.z) ** 2, 0], [2 * p.z[0], 0]], 1.3); },
+  // fold: true keeps the frame on z and its mirror image, for moments that stop before the product z z̄ is shown.
+  frameOf(p) { return fit([[0, 0], p.z, [p.z[0], -p.z[1]], ...(p.fold ? [] : [[abs(p.z) ** 2, 0]]), [2 * p.z[0], 0]], 1.3); },
   draw(g, t, p) {
     const z = p.z;
     const u = seg(t, 1, 3);
