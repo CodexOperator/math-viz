@@ -137,10 +137,12 @@ function ensure() {
     hooked = true;
     document.addEventListener('visibilitychange', onVisibility);
     // A page that starts with sound already on has a context that is asleep until the first touch.
-    const wake = () => { try { if (on && ac && ac.state === 'suspended' && !document.hidden) ac.resume(); } catch { /* still asleep */ } };
+    // (Safari calls a context stopped by a phone call or Siri 'interrupted': anything but 'running' is asleep.)
+    const wake = () => { try { if (on && ac && ac.state !== 'running' && !document.hidden) ac.resume(); } catch { /* still asleep */ } };
     window.addEventListener('pointerdown', wake, { passive: true });
     window.addEventListener('pointerup', wake, { passive: true });   // a finger counts as a gesture when it lifts, not when it lands
     window.addEventListener('keydown', wake);
+    ac.addEventListener('statechange', playHeld);
   }
   return ac;
 }
@@ -152,14 +154,22 @@ function rampMaster(seconds = 0.12) {
   master.gain.setTargetAtTime(targetGain(), t, seconds / 3);
 }
 
+// The context sleeps whenever nobody can hear it: the tab is hidden, or sound is switched off. A running context
+// keeps an audio thread busy with silence.
 let sleepTimer = 0;
+function sleepSoon() {
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => {
+    try { if ((document.hidden || !on) && ac && ac.state === 'running') ac.suspend(); } catch { /* gone */ }
+  }, 400);
+}
 function onVisibility() {
   try {
     if (!ac) return;
     clearTimeout(sleepTimer);
     if (document.hidden) {
       rampMaster(0.25);
-      sleepTimer = setTimeout(() => { try { if (document.hidden && ac.state === 'running') ac.suspend(); } catch { /* gone */ } }, 400);
+      sleepSoon();
     } else if (on) {
       const p = ac.resume();
       if (p && p.catch) p.catch(() => {});
@@ -172,7 +182,8 @@ function ready() {
   if (!on) return null;
   const ctx = ensure();
   if (!ctx) return null;
-  if (ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) {
+  if (ctx.state !== 'running' && !(typeof document !== 'undefined' && document.hidden)) {
+    clearTimeout(sleepTimer);
     const p = ctx.resume();
     if (p && p.catch) p.catch(() => {});
   }
@@ -191,6 +202,8 @@ export function setSoundOn(next) {
     } else {
       rampMaster(0.12);
       for (const v of voices) v.sleep();
+      held = null;
+      if (ac) sleepSoon();
     }
   } catch { /* never throws */ }
   if (was !== on) for (const cb of [...subs]) { try { cb(on); } catch { /* a listener must not break the switch */ } }
@@ -277,12 +290,28 @@ const CUES = {
 };
 export const CUE_NAMES = Object.freeze(Object.keys(CUES));
 
+// A sleeping context's clock stands still, so every cue scheduled on it would start at the same instant when it
+// wakes. While it sleeps only the newest cue is kept, and it sounds only if the context wakes within HOLD_MS (the
+// click that turns sound on asks for its cue a moment before the context runs). Older ones are dropped.
+const HOLD_MS = 300;
+let held = null;
+function playHeld() {
+  const h = held;
+  if (!h || !ac || ac.state !== 'running') return;
+  held = null;
+  if (on && !document.hidden && performance.now() - h.at <= HOLD_MS) cue(h.name, h.opts);
+}
+
 export function cue(name, opts) {
   try {
     const spec = CUES[name];
     if (!spec) return;
     const ctx = ready();
     if (!ctx) return;
+    if (ctx.state !== 'running') {
+      held = typeof performance !== 'undefined' ? { name, opts, at: performance.now() } : null;
+      return;
+    }
     if (name === 'tick') {                       // a dragged slider can ask for hundreds: keep at most ~30 a second
       const now = ctx.currentTime;
       if (now - lastTick < 0.03) return;
@@ -575,7 +604,10 @@ export function stereoVoice(opts) {
       if (stopped) return;
       stopped = true;
       voices.delete(self);
+      const had = !!nodes;
       release(0.15);
+      // A place is free: start the first stereo voice that was made past the cap.
+      if (had && on) for (const v of voices) { if (v.reroute) v.wake(); if (stereoLive >= MAX_STEREO) break; }
     },
   };
   voices.add(self);
