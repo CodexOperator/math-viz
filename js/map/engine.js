@@ -120,6 +120,8 @@ const CSS = `
 .mp-label{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;border:1.5px solid var(--tone,var(--border-strong));background:var(--surface);color:var(--text);
   font:500 14px/1.25 var(--font);white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 .mp-label .katex{font-size:1.02em}
+.mp-token{position:absolute;left:0;top:0;z-index:4100;padding:2px 8px;border-radius:999px;border:1.5px solid var(--tone,var(--border-strong));background:var(--surface);color:var(--text);
+  font:500 12px/1.2 var(--font);white-space:nowrap;pointer-events:none;box-shadow:var(--shadow);will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){.mp-e.is-flow .mp-edge{animation:none}.mp-c,.mp-edge{transition:none}}
 `;
 
@@ -268,7 +270,46 @@ export function createMap(spec) {
     fld.backT = 0;
     if (still) { for (const N of homing) { N.fd = null; N.fk = 1; } homing.clear(); }
   }
+  // ---- values travelling in: what the content says arrives along a line (made.tokens: [{ from, el }]) rides that line
+  // into the expanded node, once each, a moment after it has opened. Nothing under reduced motion.
+  let tok = null;
+  function dropTokens() { if (tok && tok.el) tok.el.remove(); tok = null; }
+  function tokenTick(now) {
+    if (!tok) return false;
+    if (focus !== tok.N || stillNow) { dropTokens(); return false; }
+    if (fld.F && fld.F.awake) return true;      // the bubble is still making room
+    if (!tok.t0) tok.t0 = now + 200;
+    const u = (now - tok.t0) / 1150;
+    if (u < 0) return true;
+    const item = tok.list[tok.i];
+    const U = unitFor(item.from);
+    const A = U && U.eff;
+    const Z = tok.N.eff;
+    const good = U && U !== tok.N && U.ok && tok.N.ok && item.el && sdf(A.x, A.y, Z) > A.r * 0.5;
+    if (u >= 1 || !good) {
+      if (tok.el) { tok.el.remove(); tok.el = null; }
+      if (good && tok.made.land) tok.made.land();
+      tok.i++; tok.t0 = now + (good ? 350 : 0);
+      if (tok.i >= tok.list.length) { tok = null; return false; }
+      return true;
+    }
+    if (!tok.el) { tok.el = h('div', { class: 'mp-token', style: toneOf(tok.N) || '' }, item.el); html.append(tok.el); }
+    // The same bowed course the line between the two takes, from the border of the one to the border of the bubble.
+    const flip = U.id > tok.N.id;
+    const c = flip ? ctrlOf(Z, A, bendOf(tok.N.id, U.id)) : ctrlOf(A, Z, bendOf(U.id, tok.N.id));
+    const at = (t) => { const v = 1 - t; return { x: v * v * A.x + 2 * v * t * c.x + t * t * Z.x, y: v * v * A.y + 2 * v * t * c.y + t * t * Z.y }; };
+    let lo = 0; let hi = 1;
+    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; const q = at(m); if (sdf(q.x, q.y, Z) > 0) lo = m; else hi = m; }
+    const tEnd = lo;
+    lo = 0; hi = tEnd;
+    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; const q = at(m); if (sdf(q.x, q.y, A) < 0) lo = m; else hi = m; }
+    const p = at(lo + (tEnd - lo) * ease(clamp(u, 0, 1)));
+    tok.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`;
+    tok.el.style.opacity = Math.min(1, u * 6, (1 - u) * 5).toFixed(2);
+    return true;
+  }
   function dropContent(N) {
+    if (tok && tok.N === N) dropTokens();
     if (N.cMade && typeof N.cMade.destroy === 'function') { try { N.cMade.destroy(); } catch { /* already gone */ } }
     if (N.cEl) N.cEl.remove();
     N.cEl = null; N.cMade = null; N.ct = ''; N.co = '';
@@ -416,6 +457,7 @@ export function createMap(spec) {
         N.cEl.addEventListener('pointerdown', (e) => e.stopPropagation());
         N.cEl.addEventListener('wheel', (e) => { const el = N.cEl; if (el && el.scrollHeight > el.clientHeight + 1) e.stopPropagation(); }, { passive: true });
         html.append(N.cEl);
+        if (made.tokens && made.tokens.length && !reduced()) tok = { N, made, list: made.tokens, i: 0, t0: 0, el: null };
       }
     }
   }
@@ -923,6 +965,7 @@ export function createMap(spec) {
     for (const N of prevLive) if (N.seen !== st.frame) hide(N);
     const motion = busy;      // things are moving (a line easing its bend afterwards does not count)
     lines(w, fh);
+    if (tok && tokenTick(now)) busy = true;
     const bd = spec.layout && spec.layout.backdrop ? spec.layout.backdrop(P, w, fh) : '';
     if (bd !== st.backD) { st.backD = bd; back.setAttribute('d', bd); }
     // In 3D nearer things paint over further ones (sorted out again once the picture rests: re-stacking every face

@@ -721,7 +721,22 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   // and what is related to it floats round the rim.
   S.close();
   S = open('exp-x');
-  frames(200);
+  {
+    // What arrives along its lines rides in as small tokens, once each, and then the map sleeps again.
+    let seen = 0; let first = -1; let lastAt = -1; let inFrame = true; let jump = 0; let prev = null;
+    for (let i = 0; i < 520; i++) {
+      frames(1);
+      const t = S.q('.mp-token');
+      if (t) {
+        seen++; if (first < 0) first = i; lastAt = i;
+        const v = numsOf(t.style.transform);
+        if (v[0] < -20 || v[0] > FRAME.w + 20 || v[1] < -20 || v[1] > FRAME.h + 20) inFrame = false;
+        if (prev && prev.el === t) jump = Math.max(jump, Math.hypot(v[0] - prev.x, v[1] - prev.y));
+        prev = { el: t, x: v[0], y: v[1] };
+      }
+    }
+    ok(seen > 30 && first > 5 && inFrame && jump < 30 && !S.q('.mp-token') && queue.length === 0, `values travel in along the lines as small tokens (${seen} frames of flight, from frame ${first} to ${lastAt}, biggest step ${jump.toFixed(1)} px), and afterwards nothing runs`);
+  }
   const focusOf = () => S.root.querySelectorAll('.mp-c').filter((c) => c.classes.has('is-focus'));
   const boxOf = (c) => { const v = numsOf(c.attrs.get('d') || ''); return { x0: v[0] - v[4], x1: v[0] + v[2] + v[4], y0: v[1], w: v[2] + 2 * v[4] }; };
   {
@@ -926,6 +941,7 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   S = open('euler');
   S.click(S.q('#algebra-3d'));
   ok(S.root.dataset.proj === 'flat', 'under reduced motion the map stays flat');
+  { let any = false; for (let i = 0; i < 200; i++) { frames(1); if (S.q('.mp-token')) any = true; } ok(!any && !!S.q('.mp-content'), 'under reduced motion the form is open and no tokens travel'); }
   S.click(S.q('#algebra-layout'));
   ok(S.root.dataset.layout === 'mandel' && !!S.root.querySelectorAll('.mp-c').find((c) => c.classes.has('is-sel')) && badWrites(S.root).length === 0, 'under reduced motion the set still opens, without flights');
   S.close();

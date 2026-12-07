@@ -29,7 +29,6 @@
 //       ctx = { byId, fieldOf(n), statusOf(n) -> { word, cls, note }, kindWord, linksOf(n) -> [{ id, name, verb }],
 //               sources(n) -> [{ text, href }], course(n) -> [{ text, href }], kids(n) -> [n], toneOf(n) }
 const plain = (s) => String(s == null ? '' : s).replace(/\$([^$]*)\$/g, '$1').replace(/\\[a-zA-Z]+|[{}]/g, ' ').replace(/\s+/g, ' ').trim();
-const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 export function algebraContent(d, ctx, level = 2) {
   const fam = (id) => ctx.families.find((f) => f.id === id);
@@ -118,6 +117,6 @@ export function atlasContent(n, ctx, level = 2) {
   block('Linked statements', 'moves', ctx.linksOf(n).map((l) => ({ text: l.name, sub: l.verb || '', go: l.id })));
   block('In this course', 'links', ctx.course(n));
   block('Sources', 'links', ctx.sources(n));
-  for (const l of ctx.linksOf(n)) if (l.into && l.tex && out.tokens.length < 3) out.tokens.push({ from: l.id, tex: l.tex, text: cap(l.verb || '') });
+  for (const l of ctx.linksOf(n)) if (l.into && out.tokens.length < 3) out.tokens.push({ from: l.id, tex: l.tex || '', text: l.name });
   return out;
 }
