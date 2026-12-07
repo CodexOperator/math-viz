@@ -40,10 +40,10 @@ export const LOOSE = {
   GAP: 0.045,        // the rest distance between two circles is this much more than touching
   ROOM: 0.025,       // extra room in the resting places, so the unevenness has somewhere to go
   JIT: 0.1,          // the unevenness of the resting places, in mean radii
-  KC: 1500,          // contact spring (1/s^2 per unit mass)
+  KC: 800,           // contact spring (1/s^2 per unit mass)
   KH: 140,           // home spring
-  KB: 1500,          // wall spring
-  DAMP: 24,          // velocity decay (1/s)
+  KB: 800,           // wall spring
+  DAMP: 20,          // velocity decay (1/s)
   CAP: 0.06,         // the most a circle moves in one step, in mean radii
   SLEEP: 0.05,       // mean radii per second
   CALM: 30,          // steps
@@ -119,7 +119,7 @@ function targets(G) {
     if (!G.free[i]) bound = Math.max(bound, Math.hypot(G.tx[i], G.ty[i], G.tz[i]) + Math.min(r[i], 1.3 * r0[i]));
   }
   G.scale = scale;
-  G.bound = bound * 1.01;
+  G.bound = bound;
 }
 
 export function wake(G) { if (G.n) { G.awake = true; G.calm = 0; } }

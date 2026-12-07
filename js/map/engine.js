@@ -298,6 +298,7 @@ export function createMap(spec) {
       else if (N === root || (N.on && N.o > 0 && N.seen === st.frame)) looseBuild(N, !still);
     }
     if (still) looseTick(0, true);
+    if (!st.raf) st.last = 0;      // the motion starts now: the first frame is a frame long, not as long as the map sat idle
     invalidate();
   }
   // One frame of every group that is awake.
@@ -769,6 +770,7 @@ export function createMap(spec) {
               L.held = true;
               const sk = shrink(g);
               pin(g, i, x0 + (w1.x - w0.x) / unit / sk, y0 + (w1.y - w0.y) / unit / sk);
+              if (!st.raf && !stirring.size) st.last = 0;
               stirring.add(Q);
               frame.classList.add('is-moving');
               if (spec.onDrag) spec.onDrag(N);
