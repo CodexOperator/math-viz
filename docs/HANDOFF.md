@@ -1,4 +1,4 @@
-# Handoff: through loop 6 (written 2026-12-07)
+# Handoff: through loop 7 (written 2026-12-07)
 
 Read this first if you are a new session picking up this work.
 
@@ -54,6 +54,14 @@ Read this first if you are a new session picking up this work.
 - **Entropy dial** beside Loose (`looseButton` in `js/map/controls.js` returns `{ el, dial }`; `map.setEntropy(0..1)`; `mix`/`mixPlan` in `js/map/loose.js`). The groups two levels down leave their families and head for one golden-angle sunflower over the whole map; family outlines and name tags fade. Remembered per map in `mv:map-entropy`.
 - **One Map** (`#<focus>/one`, `js/stations/one.js`, `js/one/items.js`, `tools/check-one.mjs`). 447 items (100 concepts, 16 tricks, 18 procedures, 16 proof formats, 241 problems, 56 forms) and 2,042 relations, one id each. Four layers (Ideas, Moves, Forms, Practice), a Flat/Layered switch, five projections (topic, kind, source, form, what it uses); `map.reproject()` flies the same nodes to their new places. Layers stack as planes in 3D. 275 walk-throughs (1,065 steps) step through the map with the step's morph and moment players. Deep link: `one-<proj>[~<layers>][.<item>[.<step>]]`.
 - **Rough:** an open item shows no lit lines outside a walk-through; a step's bubble has two sets of next/back controls; 811 of 1,065 steps have no animation of their own (501 borrow the idea's); forms carry no focus tag, so all 56 show under Test 1; no Tour or Graph lens on the One Map; only checked at a 466 px wide frame; reduced motion, touch and screen reader not exercised; the RH tables are not on it.
+
+## Loop 7 (2026-12-07), on `main`
+
+- **Step pictures.** Eight new scenes (`js/motion/scenes/steps-*.js`: `path-int`, `curve-image`, `seq-terms`, `ratio-test`, `approach`, `ml-area`, `disc-points`, `two-cuts`), each drawn from the step's own numbers; problem-step moments 53 to 523. `check-moments` ends with 180 numeric checks of what the pictures claim. Why each picture: `docs/research/step-pictures.md`.
+- **Step algebra.** Sixty new morphs (`js/morph/lib/contour.js`, `sequences.js`, `elementary.js`, `proofs.js`), linked in `js/data/morph-links.js`; `check-morphs` 836 checks, and it recomputes 66 final answers. Display rules: `docs/research/step-algebra.md`.
+- **Count (check-one):** of 1,065 walk-through steps, 678 now have their own animation (79 algebra, 253 picture, 346 both); 387 have neither, 163 of those text only. Before the loop: 254 and 811.
+- **Not done:** about 400 pictures and 54 morphs were checked by numbers only, never looked at; captions for Test 2 practice and Test 1 homework/practice were written from statements and step titles; a link cannot carry a preset, so a step opens the symbolic derivation and the student presses "Plug in values"; no pictures of region images; CIF proof chain and `pr-reverse-path` have no morph; in a dev server `__mvRecover(true)` may not refresh module files (refetch with `cache: 'reload'`).
+- **Working copy:** searching or running git inside the iCloud folder often times out. Work in a worktree under a local temp folder and fast-forward the iCloud checkout afterwards.
 
 ## Next
 
