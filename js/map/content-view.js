@@ -8,6 +8,7 @@
 //     edge(i), play(id, step),   an operation was picked (the station may light its line); a derivation was started
 //     hop(dir), out(),           the arrows and the way out (bubble mode)
 //     mountMorph(host, id, opts) -> Promise<{ destroy }>, mountMoment(host, ref, opts) -> Promise<{ destroy }>
+//     ladder(id) -> element,     a problem's step-by-step reveal (the One Map; js/core/reveal.js builds it)
 //     reduced(),                 is reduced motion on
 //     lazy,                      true: the live pieces (a derivation that moves, a moment) are mounted by view.start(),
 //                                not now. The map builds content ahead of a click and starts it when it is on show.
@@ -116,7 +117,8 @@ export function renderContent(desc, env = {}) {
     if (started || dead) return;
     started = true;
     for (const p of desc.players) {
-      if (p.type === 'moment' && env.mountMoment) { const host = h('div', { class: 'cv-player' }); main.append(host); keep(env.mountMoment(host, p.id, { compact: true })); }
+      if (p.type === 'ladder' && env.ladder) { const made = env.ladder(p.id); if (made) main.append(h('div', { class: 'cv-player cv-ladder' }, made)); }
+      else if (p.type === 'moment' && env.mountMoment) { const host = h('div', { class: 'cv-player' }); main.append(host); keep(env.mountMoment(host, p.id, { compact: true })); }
       else if (p.type === 'morph' && !hasPlayer) { hasPlayer = true; main.append(playerHost); playMorph(p.id, p.step, bubble && !desc.players.some((q) => q.type === 'moment')); }
     }
   };

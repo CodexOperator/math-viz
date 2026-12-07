@@ -181,6 +181,7 @@ export const STATIONS_T2 = [
   tool2(43, 'xlab', 'The Experimental Lab', './stations/xlab.js', [], 'Experiments that load only when you open them: a fluid tank, true stereo sound, touch feedback and a walk-through star map.'),
   tool2(44, 'cosmos', 'Inside the Map', './stations/cosmos.js', [], 'Every map of the site as one space to drift through: families, ideas and open questions, near and far at once.'),
   tool2(45, 'grow', 'Grow a Map', './stations/grow.js', [], 'Pick a starting idea and your own directions of meaning, and let a language model grow the map as you zoom. Sample answers work at once; paste your own key for real ones.'),
+  tool2(46, 'one', 'One Map', './stations/one.js', [], 'Every idea, move, form and problem of the course on one map, in four layers. Sort it by topic, kind, source, form or by what uses what, and the same circles move to new places.'),
 ];
 // The Riemann Hypothesis focus (experimental): eleven places, all drawn by the generic place page.
 const plainTex = (t) => String(t || '').replace(/\$/g, '').replace(/\\operatorname\{([^}]*)\}/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
