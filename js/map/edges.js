@@ -90,10 +90,26 @@ export function curveGeom(a, b, c, tipA = 0, tipB = 0) {
     for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; const p = at(m); if (sdf(p.x, p.y, shape) < gap) lo = m; else hi = m; }
     return (lo + hi) / 2;
   };
+  // Two circles (every node of the map engine is one): the same search with plain numbers, no objects made on the way.
+  const round = (shape, gap, inside) => {
+    const R = shape.r + gap;
+    const R2 = R * R;
+    let lo = inside;
+    let hi = 0.5;
+    for (let k = 0; k < 22; k++) {
+      const m = (lo + hi) / 2;
+      const u = 1 - m;
+      const ex = u * u * a.x + 2 * u * m * c.x + m * m * b.x - shape.x;
+      const ey = u * u * a.y + 2 * u * m * c.y + m * m * b.y - shape.y;
+      if (ex * ex + ey * ey < R2) lo = m; else hi = m;
+    }
+    return (lo + hi) / 2;
+  };
+  const circles = a.hw === a.r && a.hh === a.r && b.hw === b.r && b.hh === b.r;
   const mid = at(0.5);
   const ok = sdf(mid.x, mid.y, a) > tipA && sdf(mid.x, mid.y, b) > tipB;
-  const t0 = cross(a, tipA, 0, 0.5);
-  const t1 = Math.max(t0 + 0.001, cross(b, tipB, 1, 0.5));
+  const t0 = circles ? round(a, tipA, 0) : cross(a, tipA, 0, 0.5);
+  const t1 = Math.max(t0 + 0.001, circles ? round(b, tipB, 1) : cross(b, tipB, 1, 0.5));
   const p = at(t0);
   const q = at(t1);
   const k = {

@@ -234,7 +234,7 @@ export function createMap(spec) {
   function circleOf(N) {
     const chain = [];
     for (let x = N; x; x = x.parent) chain.push(x);
-    for (let i = chain.length - 1; i >= 0; i--) { const x = chain[i]; if (st.loose && x.kids && !x.lg) looseBuild(x, false); world(x); }
+    for (let i = chain.length - 1; i >= 0; i--) { const x = chain[i]; if (st.loose && x.kids && !x.lg) looseBuild(x, false); if (x.lg && (st.t3 > 0 || st.d3)) space(x); world(x); }
     return { x: N.wx, y: N.wy, z: N.wz, r: N.wr * N.hugF };
   }
 
@@ -268,15 +268,23 @@ export function createMap(spec) {
     const kids = N.kids;
     const seed = strSeed(N.id);
     const g2 = createGroup({ pts: kids.map((K) => ({ x: K.rel.x, y: K.rel.y, r: K.rel.r })), seed, dim: 2 });
-    const g3 = N.flat3 ? g2 : createGroup({ pts: kids.map((K) => ({ x: K.rel.x3, y: K.rel.y3, z: K.rel.z3, r: K.rel.r3 })), seed, dim: 3 });
-    N.lg = { g2, g3, held: false };
-    kids.forEach((K, i) => {
-      if (!K.off) return;
-      for (const g of g3 === g2 ? [g2] : [g2, g3]) { g.x[i] += K.off.dx; g.y[i] += K.off.dy; setOffset(g, i, K.off.dx, K.off.dy, true); }
-    });
+    N.lg = { g2, g3: g2, held: false };
+    kids.forEach((K, i) => { if (K.off) { g2.x[i] += K.off.dx; g2.y[i] += K.off.dy; setOffset(g2, i, K.off.dx, K.off.dy, true); } });
     release(g2);
-    if (g3 !== g2) release(g3);
-    if (!animate) { settle(g2); if (g3 !== g2) settle(g3); looseWrite(N); } else stirring.add(N);
+    if (st.t3 > 0 || st.d3) space(N, animate);
+    if (!animate) { settle(g2); looseWrite(N); } else stirring.add(N);
+  }
+  // The group in space (spheres, from the close packing) is only made when the map is in 3D: already at rest.
+  function space(N, animate = false) {
+    const L = N.lg;
+    if (N.flat3 || L.g3 !== L.g2) return;
+    const g3 = createGroup({ pts: N.kids.map((K) => ({ x: K.rel.x3, y: K.rel.y3, z: K.rel.z3, r: K.rel.r3 })), seed: strSeed(N.id), dim: 3 });
+    N.kids.forEach((K, i) => { if (K.off) { g3.x[i] += K.off.dx; g3.y[i] += K.off.dy; setOffset(g3, i, K.off.dx, K.off.dy, true); } });
+    release(g3);
+    if (!animate) settle(g3);
+    if (L.g2.mode === 'back') gather(g3);
+    L.g3 = g3;
+    looseWrite(N);
   }
   function looseDrop(N) {
     N.lg = null;
@@ -436,6 +444,7 @@ export function createMap(spec) {
     if (on) { N.seen = st.frame; live.push(N); }
     if (N.o > 0 && on) {
       if (st.loose && !N.lg) looseBuild(N, false);      // a group met for the first time while loose: already settled
+      if (N.lg && st.t3 > 0) space(N);
       const a = alpha * (N.o < 1 ? ease(N.o) : 1);
       for (const K of N.kids) visit(K, a, w, fh, small);
     }
@@ -447,11 +456,12 @@ export function createMap(spec) {
   const bMap = new Map();          // key -> bundle record, kept between frames for its elements
   const pool = [];
   const cMap = new Map();
+  const eMemo = [];
   let bundleList = [];
   const obstacles = [];
   function bundleEl() {
     const B = pool.pop() || (() => { const g = sv('g', { class: 'mp-e' }); const path = sv('path', { class: 'mp-edge' }); const head = sv('path', { class: 'mp-head' }); const hit = sv('path', { class: 'mp-hit' }); g.append(path, head, hit); return { g, path, head, hit, count: null, label: null }; })();
-    B.d = ''; B.hd = ''; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
+    B.d = ''; B.hd = ''; B.bf = undefined; B.cls = ''; B.w = ''; B.kind = undefined; B.layer = null; B.sig = ''; B.ct = ''; B.cn = 0; B.lt = ''; B.fade = ''; B.labelTried = false; B.kiss = false; B.du = 0; B.dv = 0;
     B.g.setAttribute('class', 'mp-e');
     B.g.style.opacity = '';
     B.head.setAttribute('d', '');
@@ -459,6 +469,7 @@ export function createMap(spec) {
   }
   function freeBundle(B) {
     B.g.remove();
+    B.key = null;
     if (B.count) { B.count.remove(); B.count = null; }
     if (B.label) { B.label.remove(); B.label = null; }
     pool.push(B);
@@ -499,15 +510,19 @@ export function createMap(spec) {
       const flip = ua.id > ub.id;
       const a = flip ? ub : ua;
       const b = flip ? ua : ub;
-      const key = `${a.id}~${b.id}${tag}`;
-      let B = bMap.get(key);
+      // The same two units as last frame (nearly always): the same line, with no key to build and no lookup.
+      const E = eMemo[i] || (eMemo[i] = { a: null, b: null, tag: '', B: null, key: '' });
+      let B = E.a === a && E.b === b && E.tag === tag && E.B && E.B.key === E.key ? E.B : null;
+      const key = B ? E.key : `${a.id}~${b.id}${tag}`;
+      if (!B) B = bMap.get(key);
       if (!B) { B = bundleEl(); B.key = key; B.a = a; B.b = b; B.lit = lit; B.dim = tag === '~D'; B.tag = tag; B.fwd = []; B.back = []; B.n = 0; B.kindNow = undefined; bMap.set(key, B); }
       (flip ? B.back : B.fwd).push(i);
       B.n++;
       B.kindNow = B.kindNow === undefined ? e.kind : B.kindNow === e.kind ? e.kind : null;
+      E.a = a; E.b = b; E.tag = tag; E.B = B; E.key = key;
       const ca = coarse(a);
       const cb = coarse(b);
-      if (ca !== cb) { const ck = `${ca.id}~${cb.id}${tag}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
+      if (ca !== cb && (ca !== a || cb !== b)) { const ck = `${ca.id}~${cb.id}${tag}`; cMap.set(ck, (cMap.get(ck) || 0) + 1); }
     }
     bundleList = [];
     let shownCount = 0;
@@ -540,7 +555,7 @@ export function createMap(spec) {
       const ca = coarse(a);
       const cb = coarse(b);
       const inner = ca === cb;
-      const bf = bendOf(a.id, b.id);
+      const bf = B.bf === undefined ? (B.bf = bendOf(a.id, b.id)) : B.bf;
       const bend = inner || e >= 1 ? bf : bendOf(ca.id, cb.id) * (1 - e) + bf * e;
       let c = ctrlOf(A, Z, bend);
       const small = Math.min(A.r, Z.r);
