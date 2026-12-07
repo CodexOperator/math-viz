@@ -1,6 +1,6 @@
 // js/map/project.js — from the map's own coordinates to the screen: flat, or lifted into 3D. Pure maths, no DOM.
 //
-//   projector({ k, x, y, w, h, yaw, pitch, dist })  -> P(wx, wy, wz) -> { x, y, s, depth, ok }
+//   projector({ k, x, y, w, h, spin, pitch, yaw, dist, ox, oy })  -> P(wx, wy, wz) -> { x, y, s, depth, ok }
 //       The flat view is screen = k * world + (x, y). With yaw = pitch = 0 the projector is exactly that (wz ignored).
 //       Otherwise the map turns about the point at the middle of the w-by-h frame: yaw about the screen's vertical,
 //       pitch about its horizontal, then a perspective divide from a camera `dist` pixels away. wz < 0 is towards the
@@ -8,6 +8,9 @@
 //       is further); ok is false for a point behind the camera.
 //       P.inv(sx, sy, wz) -> { x, y }: the point of the map, at height wz, that is drawn at the screen point (sx, sy).
 //       P.flat is true when nothing is turned.
+//       A turntable: `spin` turns the map in its own plane, about the axis through the turning point that stands
+//       upright on the map (applied first, so it means the same whatever the tilt); `pitch` then tilts it, from 0
+//       (face on) towards -pi/2 (edge on). (ox, oy) is the turning point on screen: the middle of the frame by default.
 //   poseFor(view, target, at)  the view { k, x, y } that draws the map point target = { x, y, z } at the screen point
 //                              at = { x, y }, with the same zoom and turn. view carries w, h, yaw, pitch, dist too.
 //   tracePath(f, n, w, h)      a closed curve f(t), t in [0, 1), as screen points: n coarse points, more wherever the
@@ -20,34 +23,38 @@
 //                              the middle); the end that is zoomed in further slides across the screen at a steady pace.
 const LIMIT = 1e5;
 
-export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
-  if (!yaw && !pitch) {
+export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, spin = 0, dist = 0, ox = w / 2, oy = h / 2 }) {
+  if (!yaw && !pitch && !spin) {
     const F = (wx, wy) => ({ x: k * wx + x, y: k * wy + y, s: k, depth: 0, ok: true });
     F.inv = (sx, sy) => ({ x: (sx - x) / k, y: (sy - y) / k });
     F.flat = true;
     return F;
   }
-  const cx = (w / 2 - x) / k;
-  const cy = (h / 2 - y) / k;
+  const cx = (ox - x) / k;
+  const cy = (oy - y) / k;
+  const ct = Math.cos(spin);
+  const st = Math.sin(spin);
   const cs = Math.cos(yaw);
   const sn = Math.sin(yaw);
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
   const D = dist || Math.max(w, h) * 1.7;
   const P = (wx, wy, wz = 0) => {
-    const dx = (wx - cx) * k;
-    const dy = (wy - cy) * k;
+    const ax = (wx - cx) * k;
+    const ay = (wy - cy) * k;
+    const dx = ax * ct - ay * st;
+    const dy = ax * st + ay * ct;
     const dz = wz * k;
     const x1 = dx * cs + dz * sn;
     const z1 = -dx * sn + dz * cs;
     const y2 = dy * cp - z1 * sp;
     const z2 = dy * sp + z1 * cp;
     const f = D / Math.max(D + z2, 0.05 * D);
-    return { x: w / 2 + x1 * f, y: h / 2 + y2 * f, s: k * f, depth: z2, ok: D + z2 > 0.15 * D };
+    return { x: ox + x1 * f, y: oy + y2 * f, s: k * f, depth: z2, ok: D + z2 > 0.15 * D };
   };
   P.inv = (sx, sy, wz = 0) => {
-    const X = sx - w / 2;
-    const Y = sy - h / 2;
+    const X = sx - ox;
+    const Y = sy - oy;
     const dz = wz * k;
     const a11 = -X * sn * cp - D * cs;
     const a12 = X * sp;
@@ -56,7 +63,9 @@ export function projector({ k, x, y, w, h, yaw = 0, pitch = 0, dist = 0 }) {
     const a22 = Y * sp - D * cp;
     const b2 = -D * dz * cs * sp - Y * D - Y * dz * cs * cp;
     const det = a11 * a22 - a12 * a21 || 1e-9;
-    return { x: cx + (b1 * a22 - a12 * b2) / det / k, y: cy + (a11 * b2 - b1 * a21) / det / k };
+    const u = (b1 * a22 - a12 * b2) / det;
+    const v = (a11 * b2 - b1 * a21) / det;
+    return { x: cx + (u * ct + v * st) / k, y: cy + (-u * st + v * ct) / k };
   };
   P.flat = false;
   return P;
@@ -70,7 +79,7 @@ export function poseFor(view, target, at) {
   // Turned far enough, the map's horizon crosses the frame and `at` may lie beyond it: then no view does it. Put the
   // target at the turning point instead, which is always in the middle of the frame.
   const p = projector({ ...view, ...out })(target.x, target.y, target.z || 0);
-  if (!p.ok || !(Math.hypot(p.x - at.x, p.y - at.y) < 2)) return { k: view.k, x: view.w / 2 - target.x * view.k, y: view.h / 2 - target.y * view.k };
+  if (!p.ok || !(Math.hypot(p.x - at.x, p.y - at.y) < 2)) return { k: view.k, x: (view.ox == null ? view.w / 2 : view.ox) - target.x * view.k, y: (view.oy == null ? view.h / 2 : view.oy) - target.y * view.k };
   return out;
 }
 

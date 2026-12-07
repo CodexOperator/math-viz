@@ -20,6 +20,7 @@
 // Options (all optional; the mind map uses none of the last three):
 //   onGrab(target, event) -> { move(dx, dy), end() } | null: when it returns a handle, a one-finger drag moves that
 //       thing instead of the map. dx and dy are screen pixels since the press.
+//   onWheel(event) -> true when the caller has used the wheel itself (a map turned in 3D spins on a sideways scroll)
 //   maxK   the deepest zoom (default 2.2)
 //   deep   true for a map that zooms over many orders of magnitude: a flight then slides its far end in at a steady
 //          pace instead of sweeping across the world, takes longer the further it zooms, and the wheel zooms faster
@@ -31,7 +32,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const NO_INSET = Object.freeze({ l: 0, t: 0, r: 0, b: 0 });
 
-export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, onGrab = null, maxK: maxK0 = 2.2, deep = false } = {}) {
+export function createViewport(svg, layer, { reduced = () => false, onChange = () => {}, onTap = () => {}, onGrab = null, onWheel = null, maxK: maxK0 = 2.2, deep = false } = {}) {
   let maxK = maxK0;
   const view = { k: 1, x: 0, y: 0 };
   const content = { w: 1, h: 1 };
@@ -200,6 +201,7 @@ export function createViewport(svg, layer, { reduced = () => false, onChange = (
   };
   const wheel = (e) => {
     e.preventDefault();
+    if (onWheel && onWheel(e)) return;
     stopAnim();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     const dy = clamp(e.deltaY * unit, -240, 240);

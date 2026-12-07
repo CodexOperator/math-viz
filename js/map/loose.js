@@ -1,297 +1,279 @@
-// js/map/loose.js — packed circles let loose: soft balls that were squeezed together, released. Pure maths, no DOM.
+// js/map/loose.js — soft bodies in the plane of the map: the solver behind Loose and behind the float of the other
+// circles round an expanded one. Pure maths, no DOM.
 //
-// A group is the children of one node, in units of the parent's radius (the parent is the unit circle about the
-// origin). It starts exactly where the packing put it (pack.js), where neighbours overlap a little. Let loose, the
-// circles push each other apart like soft bodies, jiggle for about half a second and come to rest in a roomier,
-// slightly uneven arrangement. The same start always gives the same rest: there is no Math.random here.
+// A field is a set of circles in map units inside a convex boundary (the part of the map the frame shows). They never
+// start anywhere new: every body begins exactly where it is drawn. Two uses:
+//   loose   no body has a place to go to. They repel each other and the boundary like charges (softly, over a short
+//           range) and touch softly, so they burst apart from the packing, jiggle for about half a second and come to
+//           rest spread evenly over the whole boundary, like released balls of wool.
+//   float   every body has a target place and size (the expanded bubble in the middle, the ones related to it round
+//           its rim, the rest further out). A spring takes it there; soft contact keeps them from passing through each
+//           other; sizes ease to their targets.
+// The same start always gives the same rest: there is no Math.random here.
 //
-//   createGroup({ pts, seed, dim })   pts: [{ x, y, z?, r }] the packed places. seed: any integer (it only decides
-//                                     the small unevenness of the resting places). dim: 2 (circles) or 3 (spheres).
-//       -> G, with G.x, G.y, G.z (where each one is now), G.r (radii), G.awake, G.bound, G.scale, G.maxStep
-//   setRadii(G, r)                    a child grew or shrank (its own children were let loose): make room. Wakes G.
-//   setOffset(G, i, ox, oy, free)     child i was dragged: its resting place moves by (ox, oy). free: it may rest
-//                                     outside the parent. Wakes G.
-//   pin(G, i, x, y) / unpin(G)        child i is held by a finger at (x, y): it goes there (no faster than the cap) and
-//                                     pushes its neighbours. Wakes G.
-//   release(G) / gather(G)            let loose / ease every child back to its packed place (no contact: they pass
-//                                     back into the packing). Wakes G.
-//   step(G)                           one fixed step of H seconds
-//   advance(G, ms) -> awake           as many fixed steps as `ms` of real time holds (at most 50 ms worth), so the
-//                                     motion is the same at any frame rate
-//   settle(G, max) -> steps           run to rest at once (reduced motion, groups out of sight)
-//   shrink(G)                         the factor to draw the group with (places and radii alike) so that, at rest, it
-//                                     fits the parent's own outline again: 1 while packed, easing to 1 / G.bound.
-//                                     The parent does not grow, so letting one group loose never disturbs another.
-//   energy(G)                         kinetic plus stored energy (falls to nothing as the group comes to rest)
-//   worstOverlap(G)                   the deepest overlap of two circles, as a fraction of the smaller radius (<= 0: none)
+//   createField({ bodies, planes, unit, px, area, charge })
+//       bodies: [{ x, y, r, tx?, ty?, tr?, kh?, fixed?, box?: { hw, hh, rr, thw, thh, trr } }]
+//               fixed: an obstacle that never moves. box: this body is a rounded box (the expanded bubble), easing
+//               from its circle to half-width thw, half-height thh, corner radius trr. At most one box.
+//       planes: [{ nx, ny, c }] the boundary as half-planes nx*x + ny*y >= c (inward unit normals)
+//       unit:   a typical radius, in map units (caps and gaps are measured in it)
+//       px:     one screen pixel in map units (rest is judged in pixels per second)
+//       area:   the area of the boundary (for the range of the charge); charge: true for loose
+//     -> F with F.x, F.y, F.r (where and how big each body is now), F.bx (the box: { i, hw, hh, rr } or null),
+//        F.awake, F.maxStep (the furthest any body moved in the last step), F.steps, F.time
+//   step(F) · advance(F, ms) -> awake · settle(F, max) -> steps      one fixed step of H seconds; as many steps as
+//       `ms` of real time holds (at most 50 ms worth), the same motion at any frame rate; run to rest at once
+//   pin(F, i, x, y) / unpin(F)   body i is held by a finger: it goes there (no faster than the cap) and shoves the rest
+//   wake(F)                      something changed: move again
+//   worstOverlap(F)              the deepest overlap of two bodies, as a fraction of the smaller radius (<= 0: none)
+//   spread(F)                    { gap, cover }: the mean distance from a moving body's rim to its nearest neighbour's
+//                                rim, in units; the share of the boundary that lies within one range of some body
+//   outside(F)                   how far the worst moving body pokes out of the boundary, in units (<= 0: all inside)
+//   backFactor(t)                how much of its displacement a body still has t seconds after being sent home:
+//                                1 at first, easing to 0 (a critically damped spring: it never swings past)
 //
-// The forces, per unit of mass (a circle's mass goes with its area):
-//   contact      a spring on how far two circles reach into each other's rest distance (r_i + r_j)(1 + GAP): soft, so
-//                they squash rather than bounce
-//   home         a weak spring to the circle's resting place: its packed place scaled out until nothing overlaps,
-//                plus a small fixed unevenness
-//   wall         a spring back inside the parent's boundary (G.bound) for a circle that leans out of it
-//   damping      strong, so the jiggle dies in a few swings
-// Every step moves a circle by at most CAP mean radii, so nothing ever jumps. When every circle is slower than SLEEP
-// for CALM steps in a row the group stops and costs nothing until something wakes it. Contacts are found with a
-// spatial hash (a grid of cells one largest diameter wide), so a step costs about n, not n squared.
+// Every step moves a body by at most CAP units, so nothing ever jumps. When every body is slower than SLEEP pixels a
+// second for CALM steps in a row the field stops and costs nothing until something wakes it. Pairs are found with a
+// spatial hash, so a step costs about n, not n squared.
 export const LOOSE = {
   H: 1 / 240,        // seconds per step
-  GAP: 0.045,        // the rest distance between two circles is this much more than touching
-  ROOM: 0.025,       // extra room in the resting places, so the unevenness has somewhere to go
-  JIT: 0.1,          // the unevenness of the resting places, in mean radii
-  KC: 800,           // contact spring (1/s^2 per unit mass)
-  KH: 140,           // home spring
-  KB: 800,           // wall spring
-  DAMP: 20,          // velocity decay (1/s)
-  CAP: 0.06,         // the most a circle moves in one step, in mean radii
-  SLEEP: 0.05,       // mean radii per second
-  CALM: 30,          // steps
-  BACK: 17,          // how briskly a gathered circle goes back to its packed place (1/s)
-  MAX_SCALE: 1.6,
-  FIT: 0.22,         // seconds for the drawing factor (shrink) to ease in or out
+  GAP: 0.1,          // bodies rest this many units apart at least
+  KC: 2200,          // contact spring (1/s^2)
+  KQ: 230,           // charge: acceleration per range at zero gap (1/s^2)
+  KH: 150,           // spring to a target place
+  KW: 1400,          // wall spring
+  DAMP: 9.5,         // velocity decay (1/s): light enough for a short jiggle
+  DAMP_T: 15,        // the same for bodies that have places to go to: they arrive, with one soft overshoot
+  THICK: 7,          // how fast the damping grows after the first 0.6 s (1/s)
+  CAP: 0.25,         // the most a body moves in one step, in units ...
+  CAPPX: 3.5,        // ... and in screen pixels (whichever is less)
+  SLEEP: 10,         // pixels per second
+  CALM: 40,          // steps
+  GROW: 9,           // how briskly a size eases to its target (1/s)
+  MAXT: 2.4,         // seconds: a field that is still creeping by then is stopped where it is
+  BACK: 11,          // how briskly a body goes home (1/s)
+  RANGE: 1.25,       // the reach of the charge, in mean spacings
 };
 
-// A small fixed pseudo-random number in [0, 1) from two integers.
-function hash01(a, b) {
-  let t = (Math.imul(a | 0, 0x9e3779b1) ^ Math.imul((b | 0) + 0x7f4a7c15, 0x85ebca6b)) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
+export const backFactor = (t) => { const w = LOOSE.BACK * Math.max(0, t); return w > 9 ? 0 : (1 + w) * Math.exp(-w); };
 
-export function createGroup({ pts, seed = 1, dim = 2 }) {
-  const n = pts.length;
-  const F = () => new Float64Array(n);
-  const G = {
-    n, dim: dim === 3 ? 3 : 2, seed: seed | 0,
-    hx: F(), hy: F(), hz: F(), r0: F(), r: F(), m: F(),
-    ox: F(), oy: F(), free: new Uint8Array(n),
-    jx: F(), jy: F(), jz: F(), tx: F(), ty: F(), tz: F(),
-    x: F(), y: F(), z: F(), vx: F(), vy: F(), vz: F(), ax: F(), ay: F(), az: F(),
-    u: 1, scale: 1, bound: 1, grow: 0, mode: 'packed', awake: false, calm: 0, acc: 0, pinI: -1, pinX: 0, pinY: 0, maxStep: 0, steps: 0,
-    cell: 1, cx: new Int32Array(n), cy: new Int32Array(n), cz: new Int32Array(n), next: new Int32Array(n), head: new Int32Array(1), mask: 0,
-  };
+export function createField({ bodies, planes = [], unit = 1, px = 1, area = 0, charge = false }) {
+  const n = bodies.length;
+  const A = () => new Float64Array(n);
+  const F = { n, planes, unit, px, charge: !!charge, x: A(), y: A(), r: A(), vx: A(), vy: A(), ax: A(), ay: A(), tx: A(), ty: A(), tr: A(), kh: A(), has: new Uint8Array(n), fixed: new Uint8Array(n),
+    bx: null, range: 0, awake: n > 0, calm: 0, acc: 0, pinI: -1, pinX: 0, pinY: 0, maxStep: 0, steps: 0, time: 0,
+    cx: new Int32Array(n), cy: new Int32Array(n), next: new Int32Array(n), head: null, mask: 0 };
   let size = 16;
   while (size < 2 * n) size *= 2;
-  G.head = new Int32Array(size);
-  G.mask = size - 1;
-  let sum = 0;
+  F.head = new Int32Array(size);
+  F.mask = size - 1;
+  let disc = 0;
+  let moving = 0;
   for (let i = 0; i < n; i++) {
-    const p = pts[i];
-    G.hx[i] = G.x[i] = p.x; G.hy[i] = G.y[i] = p.y; G.hz[i] = G.z[i] = G.dim === 3 ? p.z || 0 : 0;
-    G.r0[i] = G.r[i] = p.r;
-    sum += p.r;
-    // A direction and a length for the unevenness: fixed by the seed and the child's place in the list.
-    const a = 2 * Math.PI * hash01(G.seed, 3 * i);
-    const len = 0.35 + 0.65 * hash01(G.seed, 3 * i + 1);
-    const up = G.dim === 3 ? 2 * hash01(G.seed, 3 * i + 2) - 1 : 0;
-    const flat = Math.sqrt(1 - up * up);
-    G.jx[i] = len * flat * Math.cos(a); G.jy[i] = len * flat * Math.sin(a); G.jz[i] = len * up;
+    const b = bodies[i];
+    F.x[i] = b.x; F.y[i] = b.y; F.r[i] = b.r;
+    F.tr[i] = b.tr == null ? b.r : b.tr;
+    F.fixed[i] = b.fixed ? 1 : 0;
+    if (b.tx != null) { F.has[i] = 1; F.tx[i] = b.tx; F.ty[i] = b.ty; F.kh[i] = b.kh == null ? 1 : b.kh; }
+    if (b.box && !F.bx) F.bx = { i, hw: b.box.hw, hh: b.box.hh, rr: b.box.rr, thw: b.box.thw, thh: b.box.thh, trr: b.box.trr };
+    if (!b.fixed) { disc += Math.PI * b.r * b.r; moving++; }
   }
-  G.u = n ? sum / n : 1;
-  for (let i = 0; i < n; i++) { const q = G.r0[i] / G.u; G.m[i] = Math.min(4, Math.max(0.5, q * q)); }
-  targets(G);
-  return G;
+  // The charge reaches a little past the spacing the bodies would have if they shared the free room evenly.
+  if (F.charge && moving) F.range = LOOSE.RANGE * Math.sqrt(Math.max(area - disc, 0.12 * area, unit * unit) / moving);
+  return F;
 }
 
-// The resting places: the packing scaled out about the parent's centre until every pair is clear, and the boundary
-// that holds them.
-function targets(G) {
-  const { n, hx, hy, hz, r, r0 } = G;
-  const g = 1 + LOOSE.GAP + LOOSE.ROOM;
-  let scale = 1;
-  for (let i = 0; i < n; i++) {
-    const ri = Math.min(r[i], 1.3 * r0[i]);
-    for (let j = i + 1; j < n; j++) {
-      const d = Math.hypot(hx[i] - hx[j], hy[i] - hy[j], hz[i] - hz[j]);
-      const need = (ri + Math.min(r[j], 1.3 * r0[j])) * g;
-      if (d > 1e-9 && need > d * scale) scale = need / d;
-    }
-  }
-  scale = Math.min(scale, LOOSE.MAX_SCALE);
-  const jit = LOOSE.JIT * G.u * Math.min(1, (scale - 1) / 0.1);
-  let bound = 1;
-  for (let i = 0; i < n; i++) {
-    G.tx[i] = hx[i] * scale + G.jx[i] * jit + G.ox[i];
-    G.ty[i] = hy[i] * scale + G.jy[i] * jit + G.oy[i];
-    G.tz[i] = hz[i] * scale + G.jz[i] * jit;
-    if (!G.free[i]) bound = Math.max(bound, Math.hypot(G.tx[i], G.ty[i], G.tz[i]) + Math.min(r[i], 1.3 * r0[i]));
-  }
-  G.scale = scale;
-  G.bound = bound;
+export function wake(F) { if (F.n) { F.awake = true; F.calm = 0; F.time = 0; } }
+export function pin(F, i, x, y) { F.pinI = i; F.pinX = x; F.pinY = y; wake(F); }
+export function unpin(F) { F.pinI = -1; wake(F); }
+
+// The signed distance from a point to the rounded box, and the direction away from it.
+function boxDist(B, cx, cy, px, py, out) {
+  const dx = px - cx; const dy = py - cy;
+  const qx = Math.abs(dx) - (B.hw - B.rr); const qy = Math.abs(dy) - (B.hh - B.rr);
+  const sx = dx < 0 ? -1 : 1; const sy = dy < 0 ? -1 : 1;
+  if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1e-12; out.d = l - B.rr; out.nx = (sx * qx) / l; out.ny = (sy * qy) / l; }
+  else if (qx > qy) { out.d = qx - B.rr; out.nx = sx; out.ny = 0; }
+  else { out.d = qy - B.rr; out.nx = 0; out.ny = sy; }
+  return out;
 }
+const tmp = { d: 0, nx: 0, ny: 0 };
 
-export function wake(G) { if (G.n) { G.awake = true; G.calm = 0; } }
-
-export function setRadii(G, r) {
-  let changed = false;
-  for (let i = 0; i < G.n; i++) if (Math.abs(r[i] - G.r[i]) > 1e-6 * G.u) { G.r[i] = r[i]; changed = true; }
-  if (changed) { targets(G); if (G.mode === 'loose') wake(G); }
-  return changed;
-}
-
-export function setOffset(G, i, ox, oy, free = true) {
-  G.ox[i] = ox; G.oy[i] = oy; G.free[i] = free ? 1 : 0;
-  targets(G);
-  if (G.mode !== 'packed') wake(G);
-}
-
-// The offset that makes child i rest where the finger last held it (after a drag), or where it is now.
-export function offsetHere(G, i) {
-  const held = G.pinI === i;
-  return { ox: (held ? G.pinX : G.x[i]) - (G.tx[i] - G.ox[i]), oy: (held ? G.pinY : G.y[i]) - (G.ty[i] - G.oy[i]) };
-}
-
-export function pin(G, i, x, y) { G.pinI = i; G.pinX = x; G.pinY = y; wake(G); }
-export function unpin(G) { G.pinI = -1; wake(G); }
-export function release(G) { G.mode = 'loose'; wake(G); }
-export function gather(G) { G.mode = 'back'; G.pinI = -1; wake(G); }
-
-// Where a packed (or gathered) child belongs: its packed place plus its drag.
-const homeX = (G, i) => G.hx[i] + G.ox[i];
-const homeY = (G, i) => G.hy[i] + G.oy[i];
-
-function contacts(G, each) {
-  const { n, x, y, z, r, cx, cy, cz, next, head, mask } = G;
+function pairs(F, reach, each) {
+  const { n, x, y, r, cx, cy, next, head, mask } = F;
+  const skip = F.bx ? F.bx.i : -1;
   let big = 0;
-  for (let i = 0; i < n; i++) if (r[i] > big) big = r[i];
-  const cell = Math.max(1e-9, 2 * big * (1 + LOOSE.GAP));
-  const three = G.dim === 3;
+  for (let i = 0; i < n; i++) if (i !== skip && r[i] > big) big = r[i];
+  const cell = Math.max(1e-9, 2 * big + reach);
   head.fill(-1);
   for (let i = 0; i < n; i++) {
-    cx[i] = Math.floor(x[i] / cell); cy[i] = Math.floor(y[i] / cell); cz[i] = three ? Math.floor(z[i] / cell) : 0;
-    const k = (Math.imul(cx[i], 73856093) ^ Math.imul(cy[i], 19349663) ^ Math.imul(cz[i], 83492791)) & mask;
+    if (i === skip) continue;
+    cx[i] = Math.floor(x[i] / cell); cy[i] = Math.floor(y[i] / cell);
+    const k = (Math.imul(cx[i], 73856093) ^ Math.imul(cy[i], 19349663)) & mask;
     next[i] = head[k]; head[k] = i;
   }
   for (let i = 0; i < n; i++) {
-    for (let dz = three ? -1 : 0; dz <= (three ? 1 : 0); dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const qx = cx[i] + dx; const qy = cy[i] + dy; const qz = cz[i] + dz;
-      const k = (Math.imul(qx, 73856093) ^ Math.imul(qy, 19349663) ^ Math.imul(qz, 83492791)) & mask;
+    if (i === skip) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const qx = cx[i] + dx; const qy = cy[i] + dy;
+      const k = (Math.imul(qx, 73856093) ^ Math.imul(qy, 19349663)) & mask;
       for (let j = head[k]; j >= 0; j = next[j]) {
-        if (j <= i || cx[j] !== qx || cy[j] !== qy || cz[j] !== qz) continue;      // each pair once; another cell may share the slot
-        const rest = (r[i] + r[j]) * (1 + LOOSE.GAP);
-        const ex = x[j] - x[i]; const ey = y[j] - y[i]; const ez = z[j] - z[i];
-        const d2 = ex * ex + ey * ey + ez * ez;
-        if (d2 < rest * rest) each(i, j, ex, ey, ez, Math.sqrt(d2), rest);
+        if (j <= i || cx[j] !== qx || cy[j] !== qy) continue;      // each pair once; another cell may share the slot
+        const ex = x[j] - x[i]; const ey = y[j] - y[i];
+        const d = Math.sqrt(ex * ex + ey * ey);
+        const gap = d - r[i] - r[j];
+        if (gap < reach) each(i, j, ex, ey, d, gap);
       }
     }
   }
 }
 
-export function step(G) {
-  const { n, x, y, z, vx, vy, vz, ax, ay, az, m } = G;
+export function step(F) {
+  const { n, x, y, r, vx, vy, ax, ay, fixed } = F;
   const h = LOOSE.H;
-  const cap = LOOSE.CAP * G.u;
-  const three = G.dim === 3;
+  const u = F.unit;
+  const cap = Math.min(LOOSE.CAP * u, LOOSE.CAPPX * F.px);
+  const rest = LOOSE.GAP * u;
+  const R = F.range;
+  F.steps++;
+  F.time += h;
+  // Sizes ease to their targets.
+  const g = 1 - Math.exp(-LOOSE.GROW * h);
+  let growing = false;
+  const skip = F.bx ? F.bx.i : -1;
+  for (let i = 0; i < n; i++) { const d = i === skip ? 0 : F.tr[i] - r[i]; if (d !== 0) { if (Math.abs(d) < 1e-3 * u) r[i] = F.tr[i]; else { r[i] += d * g; growing = true; } } }
+  const B = F.bx;
+  if (B) {
+    for (const [k, t] of [['hw', 'thw'], ['hh', 'thh'], ['rr', 'trr']]) { const d = B[t] - B[k]; if (d !== 0) { if (Math.abs(d) < 1e-3 * u) B[k] = B[t]; else { B[k] += d * g; growing = true; } } }
+    r[B.i] = Math.max(B.hw, B.hh);
+  }
+  for (let i = 0; i < n; i++) {
+    ax[i] = 0; ay[i] = 0;
+    if (fixed[i]) continue;
+    if (F.has[i]) { const k = LOOSE.KH * F.kh[i]; ax[i] = k * (F.tx[i] - x[i]); ay[i] = k * (F.ty[i] - y[i]); }
+    if (B && i === B.i) continue;
+    for (const p of F.planes) {
+      const gap = p.nx * x[i] + p.ny * y[i] - p.c - r[i];
+      let f = 0;
+      if (gap < 0) f = -LOOSE.KW * gap;
+      if (R > 0 && gap < R / 2) { const s = 1 - Math.max(gap, 0) / (R / 2); f += LOOSE.KQ * R * s * s; }
+      if (f) { ax[i] += f * p.nx; ay[i] += f * p.ny; }
+    }
+    if (B) {
+      const o = boxDist(B, x[B.i], y[B.i], x[i], y[i], tmp);
+      const over = r[i] + rest - o.d;
+      if (over > 0) { const f = LOOSE.KC * over; ax[i] += f * o.nx; ay[i] += f * o.ny; }
+    }
+  }
+  pairs(F, Math.max(rest, R), (i, j, ex, ey, d, gap) => {
+    if (d < 1e-12) { const a = 2.399963229728653 * (i + 1); ex = Math.cos(a); ey = Math.sin(a); d = 1; }      // dead centre: a fixed direction
+    let f = 0;
+    if (gap < rest) f = LOOSE.KC * (rest - gap);
+    if (R > 0 && gap < R) { const s = 1 - Math.max(gap, 0) / R; f += LOOSE.KQ * R * s * s; }
+    f /= d;
+    ax[i] -= f * ex; ay[i] -= f * ey;
+    ax[j] += f * ex; ay[j] += f * ey;
+  });
+  // Lively at first; then the damping thickens, so the slow shuffling at the end dies down instead of dragging on.
+  const keep = Math.exp(-(F.charge ? LOOSE.DAMP : LOOSE.DAMP_T) * (1 + LOOSE.THICK * Math.max(0, F.time - 0.6)) * h);
   let far = 0;
   let fast = 0;
-  G.steps++;
-  const dg = h / LOOSE.FIT;
-  G.grow = G.mode === 'back' ? Math.max(0, G.grow - dg) : Math.min(1, G.grow + dg);
-  if (G.mode === 'back') {
-    // No contact on the way back: a damped spring to the packed place (critical, so it eases in and does not swing).
-    const w = LOOSE.BACK;
-    let off = 0;
-    for (let i = 0; i < n; i++) {
-      const ex = homeX(G, i) - x[i]; const ey = homeY(G, i) - y[i]; const ez = G.hz[i] - z[i];
-      vx[i] += (w * w * ex - 2 * w * vx[i]) * h; vy[i] += (w * w * ey - 2 * w * vy[i]) * h; vz[i] += (w * w * ez - 2 * w * vz[i]) * h;
-      let sx = vx[i] * h; let sy = vy[i] * h; let sz = vz[i] * h;
-      const s = Math.hypot(sx, sy, sz);
-      if (s > cap) { const f = cap / s; sx *= f; sy *= f; sz *= f; vx[i] *= f; vy[i] *= f; vz[i] *= f; }
-      x[i] += sx; y[i] += sy; z[i] += sz;
-      far = Math.max(far, Math.min(s, cap));
-      off = Math.max(off, Math.hypot(ex, ey, ez));
-    }
-    G.maxStep = far;
-    if (G.grow === 0 && off < 2e-3 * G.u && far / h < LOOSE.SLEEP * G.u * 4) {
-      // Close enough that the last hop cannot be seen: sit exactly on the packing.
-      for (let i = 0; i < n; i++) { x[i] = homeX(G, i); y[i] = homeY(G, i); z[i] = G.hz[i]; vx[i] = vy[i] = vz[i] = 0; }
-      G.mode = 'packed'; G.awake = false; G.acc = 0;
-    }
-    return;
-  }
   for (let i = 0; i < n; i++) {
-    ax[i] = LOOSE.KH * (G.tx[i] - x[i]); ay[i] = LOOSE.KH * (G.ty[i] - y[i]); az[i] = three ? LOOSE.KH * (G.tz[i] - z[i]) : 0;
-    if (!G.free[i]) {
-      const d = Math.hypot(x[i], y[i], z[i]);
-      const out = d + Math.min(G.r[i], 1.3 * G.r0[i]) - G.bound;
-      if (out > 0 && d > 1e-12) { const f = (LOOSE.KB * out) / d; ax[i] -= f * x[i]; ay[i] -= f * y[i]; az[i] -= f * z[i]; }
-    }
-  }
-  contacts(G, (i, j, ex, ey, ez, d, rest) => {
-    if (d < 1e-12) { const a = 2.399963229728653 * (i + 1); ex = Math.cos(a); ey = Math.sin(a); ez = 0; d = 1; }      // dead centre: a fixed direction
-    const f = (LOOSE.KC * (rest - d)) / d;
-    ax[i] -= (f * ex) / m[i]; ay[i] -= (f * ey) / m[i]; az[i] -= (f * ez) / m[i];
-    ax[j] += (f * ex) / m[j]; ay[j] += (f * ey) / m[j]; az[j] += (f * ez) / m[j];
-  });
-  const keep = Math.exp(-LOOSE.DAMP * h);
-  for (let i = 0; i < n; i++) {
-    let sx; let sy; let sz;
-    if (i === G.pinI) {
+    if (fixed[i]) continue;
+    let sx; let sy;
+    if (i === F.pinI) {
       // Held: it goes to the finger, no faster than the cap, and nothing pushes it.
-      sx = G.pinX - x[i]; sy = G.pinY - y[i]; sz = 0;
-      vx[i] = vy[i] = vz[i] = 0;
+      sx = F.pinX - x[i]; sy = F.pinY - y[i];
+      vx[i] = vy[i] = 0;
       const s = Math.hypot(sx, sy);
       if (s > cap) { sx *= cap / s; sy *= cap / s; }
     } else {
-      vx[i] = (vx[i] + ax[i] * h) * keep; vy[i] = (vy[i] + ay[i] * h) * keep; vz[i] = three ? (vz[i] + az[i] * h) * keep : 0;
-      sx = vx[i] * h; sy = vy[i] * h; sz = vz[i] * h;
-      const s = Math.hypot(sx, sy, sz);
-      if (s > cap) { const f = cap / s; sx *= f; sy *= f; sz *= f; vx[i] *= f; vy[i] *= f; vz[i] *= f; }
+      vx[i] = (vx[i] + ax[i] * h) * keep; vy[i] = (vy[i] + ay[i] * h) * keep;
+      sx = vx[i] * h; sy = vy[i] * h;
+      const s = Math.hypot(sx, sy);
+      if (s > cap) { const f = cap / s; sx *= f; sy *= f; vx[i] *= f; vy[i] *= f; }
     }
-    x[i] += sx; y[i] += sy; z[i] += sz;
-    const s = Math.hypot(sx, sy, sz);
+    x[i] += sx; y[i] += sy;
+    const s = Math.hypot(sx, sy);
     if (s > far) far = s;
-    if (i !== G.pinI && s > fast) fast = s;
+    if (i !== F.pinI && s > fast) fast = s;
   }
-  G.maxStep = far;
-  if (G.grow === 1 && fast / h < LOOSE.SLEEP * G.u && far / h < LOOSE.SLEEP * G.u) {
-    if (++G.calm >= LOOSE.CALM) { for (let i = 0; i < n; i++) vx[i] = vy[i] = vz[i] = 0; G.awake = false; G.acc = 0; }
-  } else G.calm = 0;
+  F.maxStep = far;
+  const slow = (F.charge ? 1 : 2.4) * LOOSE.SLEEP * F.px * h;
+  if (F.time >= LOOSE.MAXT && F.pinI < 0) { stop(F); return; }
+  if (!growing && fast < slow && far < Math.max(slow, 1e-9)) { if (++F.calm >= LOOSE.CALM) stop(F); } else F.calm = 0;
 }
 
-export function advance(G, ms) {
-  if (!G.awake) return false;
-  G.acc += Math.min(50, Math.max(0, ms)) / 1000;
-  while (G.acc >= LOOSE.H && G.awake) { step(G); G.acc -= LOOSE.H; }
-  return G.awake;
+function stop(F) {
+  for (let i = 0; i < F.n; i++) { F.vx[i] = F.vy[i] = 0; F.r[i] = F.tr[i]; }
+  if (F.bx) { F.bx.hw = F.bx.thw; F.bx.hh = F.bx.thh; F.bx.rr = F.bx.trr; F.r[F.bx.i] = Math.max(F.bx.hw, F.bx.hh); }
+  F.awake = false; F.acc = 0;
 }
 
-export function settle(G, max = 6000) {
+export function advance(F, ms) {
+  if (!F.awake) return false;
+  F.acc += Math.min(50, Math.max(0, ms)) / 1000;
+  while (F.acc >= LOOSE.H && F.awake) { step(F); F.acc -= LOOSE.H; }
+  return F.awake;
+}
+
+export function settle(F, max = 6000) {
   let k = 0;
-  if (G.mode === 'back') {
-    for (let i = 0; i < G.n; i++) { G.x[i] = homeX(G, i); G.y[i] = homeY(G, i); G.z[i] = G.hz[i]; G.vx[i] = G.vy[i] = G.vz[i] = 0; }
-    G.mode = 'packed'; G.awake = false; G.acc = 0; G.grow = 0;
-    return 0;
-  }
-  while (G.awake && k < max) { step(G); k++; }
-  G.grow = 1;
-  if (G.awake) { for (let i = 0; i < G.n; i++) G.vx[i] = G.vy[i] = G.vz[i] = 0; G.awake = false; G.acc = 0; }
+  while (F.awake && k < max) { step(F); k++; }
+  if (F.awake) stop(F);
   return k;
 }
 
-export function shrink(G) {
-  const e = G.grow * G.grow * (3 - 2 * G.grow);
-  return 1 / (1 + (G.bound - 1) * e);
-}
-
-export function energy(G) {
-  let e = 0;
-  for (let i = 0; i < G.n; i++) {
-    e += 0.5 * G.m[i] * (G.vx[i] ** 2 + G.vy[i] ** 2 + G.vz[i] ** 2);
-    e += 0.5 * G.m[i] * LOOSE.KH * ((G.tx[i] - G.x[i]) ** 2 + (G.ty[i] - G.y[i]) ** 2 + (G.dim === 3 ? (G.tz[i] - G.z[i]) ** 2 : 0));
-    if (!G.free[i]) { const out = Math.hypot(G.x[i], G.y[i], G.z[i]) + Math.min(G.r[i], 1.3 * G.r0[i]) - G.bound; if (out > 0) e += 0.5 * G.m[i] * LOOSE.KB * out * out; }
-  }
-  contacts(G, (i, j, ex, ey, ez, d, rest) => { e += 0.5 * LOOSE.KC * (rest - d) ** 2; });
-  return e;
-}
-
-export function worstOverlap(G) {
+export function worstOverlap(F) {
   let worst = -Infinity;
-  for (let i = 0; i < G.n; i++) for (let j = i + 1; j < G.n; j++) {
-    const d = Math.hypot(G.x[i] - G.x[j], G.y[i] - G.y[j], G.z[i] - G.z[j]);
-    worst = Math.max(worst, (G.r[i] + G.r[j] - d) / Math.min(G.r[i], G.r[j]));
+  const B = F.bx;
+  for (let i = 0; i < F.n; i++) {
+    if (B && i === B.i) continue;
+    if (B) { const o = boxDist(B, F.x[B.i], F.y[B.i], F.x[i], F.y[i], tmp); worst = Math.max(worst, (F.r[i] - o.d) / F.r[i]); }
+    for (let j = i + 1; j < F.n; j++) {
+      if ((B && j === B.i) || (F.fixed[i] && F.fixed[j])) continue;
+      const d = Math.hypot(F.x[i] - F.x[j], F.y[i] - F.y[j]);
+      worst = Math.max(worst, (F.r[i] + F.r[j] - d) / Math.min(F.r[i], F.r[j]));
+    }
   }
   return worst;
+}
+
+export function outside(F) {
+  let worst = -Infinity;
+  for (let i = 0; i < F.n; i++) { if (F.fixed[i]) continue; for (const p of F.planes) worst = Math.max(worst, -(p.nx * F.x[i] + p.ny * F.y[i] - p.c - F.r[i])); }
+  return worst / F.unit;
+}
+
+export function spread(F, grid = 24) {
+  let sum = 0; let m = 0;
+  for (let i = 0; i < F.n; i++) {
+    if (F.fixed[i]) continue;
+    let best = Infinity;
+    for (let j = 0; j < F.n; j++) if (j !== i) best = Math.min(best, Math.hypot(F.x[i] - F.x[j], F.y[i] - F.y[j]) - F.r[i] - F.r[j]);
+    if (best < Infinity) { sum += best; m++; }
+  }
+  // Coverage: sample the box round the bodies and the boundary; a sample inside the boundary counts as covered when
+  // some body's rim is within one spacing of it.
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  for (let i = 0; i < F.n; i++) { x0 = Math.min(x0, F.x[i] - F.r[i]); x1 = Math.max(x1, F.x[i] + F.r[i]); y0 = Math.min(y0, F.y[i] - F.r[i]); y1 = Math.max(y1, F.y[i] + F.r[i]); }
+  const pad = Math.max(x1 - x0, y1 - y0);
+  x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  let disc = 0; let moving = 0;
+  for (let i = 0; i < F.n; i++) if (!F.fixed[i]) { disc += Math.PI * F.r[i] * F.r[i]; moving++; }
+  let inside = 0; let covered = 0; let cellArea = 0;
+  const pts = [];
+  for (let a = 0; a < grid * 4; a++) for (let b = 0; b < grid * 4; b++) {
+    const px = x0 + ((a + 0.5) / (grid * 4)) * (x1 - x0); const py = y0 + ((b + 0.5) / (grid * 4)) * (y1 - y0);
+    let ok = F.planes.length > 0;
+    for (const p of F.planes) if (p.nx * px + p.ny * py < p.c) { ok = false; break; }
+    if (ok) pts.push(px, py);
+  }
+  cellArea = ((x1 - x0) * (y1 - y0)) / (grid * grid * 16);
+  inside = pts.length / 2;
+  const reach = 0.6 * Math.sqrt(Math.max(inside * cellArea - disc, 0) / Math.max(1, moving));
+  for (let k = 0; k < pts.length; k += 2) {
+    for (let i = 0; i < F.n; i++) if (Math.hypot(pts[k] - F.x[i], pts[k + 1] - F.y[i]) - F.r[i] <= reach) { covered++; break; }
+  }
+  return { gap: m ? sum / m / F.unit : 0, cover: inside ? covered / inside : 0 };
 }
