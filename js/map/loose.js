@@ -269,3 +269,32 @@ export function hive(depth, hz, L, J, T, overlap = 0.06, out = {}) {
   out.jy = room * L * Math.sin(turn);
   return out;
 }
+
+// ---- Entropy: how well mixed a loose group is. Not random: child k of n heads for the sunflower place
+//   z_k = sqrt(k + 1/2) · e^{i k γ},  γ = 2π/φ² (the golden angle, about 137.5°),
+// the turn that never comes back on itself, so the places fill the disc evenly without ever forming a grid. Which k a
+// child gets is its rank by a steady number of its own, so the same map always mixes the same way.
+//   mixPlan(n) -> { s, r }        the sunflower of n places scaled to sit inside the unit disc: places are
+//                                 s·sqrt((k + 1/2)/n)·e^{ikγ}, and circles of radius r on them do not touch.
+//   mix(k, n, out) -> out { x, y, r }
+export const MIX = { GOLD: Math.PI * (3 - Math.sqrt(5)), FILL: 0.94 };
+const plans = new Map();
+export function mixPlan(n) {
+  let P = plans.get(n);
+  if (P) return P;
+  let d2 = Infinity;
+  const xs = new Float64Array(n); const ys = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const rr = Math.sqrt((k + 0.5) / n); xs[k] = rr * Math.cos(k * MIX.GOLD); ys[k] = rr * Math.sin(k * MIX.GOLD); }
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const dx = xs[a] - xs[b]; const dy = ys[a] - ys[b]; const q = dx * dx + dy * dy; if (q < d2) d2 = q; }
+  const d = n > 1 ? Math.sqrt(d2) / 2 : 1;
+  const s = 1 / (Math.sqrt((n - 0.5) / n) + d);
+  P = { s, r: s * d * MIX.FILL };
+  plans.set(n, P);
+  return P;
+}
+export function mix(k, n, out = {}) {
+  const P = mixPlan(n);
+  const rr = P.s * Math.sqrt((k + 0.5) / n);
+  out.x = rr * Math.cos(k * MIX.GOLD); out.y = rr * Math.sin(k * MIX.GOLD); out.r = P.r;
+  return out;
+}

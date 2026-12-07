@@ -520,7 +520,7 @@ export function mount(el, ctx) {
   // Links in the panel that lead to the mind map or the Wider Map dive into the form first (../map/through.js).
   // Loose: the circles inside each group push apart and settle (../map/loose.js). The wheel only: the set's places are fixed.
   const looseBtn = looseButton(map, { id: 'algebra', reduced, say: (t) => { status.textContent = t; } });
-  viewBox.append(looseBtn.el);
+  viewBox.append(looseBtn.el, looseBtn.dial);
   const offThrough = throughLinks(panel, map, { frame, here: 'algebra', reduced, from: () => (state.sel && state.sel.kind === 'node' ? map.node(state.sel.id) : null) });
   arrive(map, { reduced, frame });
 
@@ -590,7 +590,7 @@ export function mount(el, ctx) {
     state.layout = name;
     root.dataset.layout = name;
     layBtn.setAttribute('aria-pressed', name === 'mandel' ? 'true' : 'false');
-    looseBtn.el.hidden = name === 'mandel';
+    looseBtn.el.hidden = name === 'mandel'; looseBtn.sync();
     // The set is a flat picture: 3D steps aside while it is on, and comes back with the wheel if it was on before.
     d3Btn.hidden = name === 'mandel';
     apply3d(state.want3d && name !== 'mandel');

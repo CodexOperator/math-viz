@@ -101,7 +101,7 @@ import { curveGeom, ctrlOf, headPts, ptsD, lerpShape, labelSpot, sdf } from './e
 import { bundleWeight, bendOf } from './bundle.js';
 import { routeAround } from './route.js';
 import { approach } from './levels.js';
-import { LOOSE, createField, advance, settle, pin, unpin, backFactor, breath, hive } from './loose.js';
+import { LOOSE, createField, advance, settle, pin, unpin, backFactor, breath, hive, mix } from './loose.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -172,7 +172,7 @@ export function createMap(spec) {
   frame.append(html);
 
   const st = { raf: 0, dead: false, last: 0, frame: 0, fw: 1, fh: 1, force: null, d3: false, t3: 0, shown: -1, backD: '',
-    loose: false, lz: { on: false, T: 9, base: 0, L: 0, J: 0, busy: false }, hover: null, hoverB: null, focusN: null, ring: false, flow: 0, flowAt: 0, ea: 0.45,
+    loose: false, lz: { on: false, T: 9, base: 0, L: 0, J: 0, busy: false, E: 0, Et: 0 }, hover: null, hoverB: null, focusN: null, ring: false, flow: 0, flowAt: 0, ea: 0.45,
     mark: { any: false, isOn: () => true, sel: null, ends: new Set(), lit: new Set() } };
   // The camera in 3D is a turntable: spin about the map's own upright axis, and a tilt. No roll, ever.
   const TILT = -0.8;
@@ -192,7 +192,7 @@ export function createMap(spec) {
       shown: false, ccls: '', skin: null, skinGen: 0, outD: null, dim: false, pillS: 0, pillT: null, pb: null,
       // its face: the button (in the page, unseen), and what the canvas draws of it, by state ('f' full, 'b' brief)
       face: null, faceOn: false, fcls: '', ft: '', fop: '', fl: null, fkey: 'f', fsc: 1, fa: 0, fq: false, fhard: null, toneCss: null, xcls: null,
-      hz: null };
+      hz: null, mk2: 0 };
     // Three steady numbers in [0, 1) from its id: how it differs from its neighbours when let loose.
     { let hsh = 2166136261; const key = String(N.id); for (let i = 0; i < key.length; i++) { hsh ^= key.charCodeAt(i); hsh = Math.imul(hsh, 16777619); } const u = (k) => (((Math.imul(hsh ^ (hsh >>> 15), 2246822519 + k * 40503) >>> 8) & 0xffff) / 65536); N.hz = [u(1), u(2), u(3)]; }
     byId.set(N.id, N);
@@ -249,16 +249,31 @@ export function createMap(spec) {
       let fx = r.x + (r.x3 - r.x) * t + (N.off ? N.off.dx : 0);
       let fy = r.y + (r.y3 - r.y) * t + (N.off ? N.off.dy : 0);
       let fz = r.z3 * t;
-      const fr = r.r + (r.r3 - r.r) * t;
+      let fr = r.r + (r.r3 - r.r) * t;
       let q = 1;
       // Loose (a hive): a little further from the middle of its group, a little smaller, a little off its place.
       const lz = st.lz;
-      if (lz.L > 0) { hive(N.depth, N.hz, lz.L, lz.J, lz.T, Math.max(0, overlap), HV); fx = fx * HV.s + HV.jx * fr; fy = fy * HV.s + HV.jy * fr; fz *= HV.s; q = HV.q; }
+      if (lz.L > 0) { hive(N.depth, N.hz, lz.L, lz.J, lz.T, Math.max(0, overlap), HV); fx = fx * HV.s + HV.jx * fr; fy = fy * HV.s + HV.jy * fr; fz *= HV.s; q = HV.q;
+      }
       N.wx = Q.wx + Q.wR * fx;
       N.wy = Q.wy + Q.wR * fy;
       N.wz = Q.wz + Q.wR * fz;
       N.wR = Q.wR * fr;
       N.wr = N.wR * q;
+      // Entropy: the groups inside the families leave them and head for one sunflower over the whole map
+      // (./loose.js, mix), each in the place its own steady number gives it, so the families end up well mixed.
+      const e = lz.E * lz.L;
+      if (e > 0 && N.depth === 2) {
+        const M = mixCount();
+        if (M > 1) {
+          mix(N.mk2, M, MX);
+          const R = root.wR; const g = e * e * (3 - 2 * e);
+          N.wx += (root.wx + R * MX.x - N.wx) * g; N.wy += (root.wy + R * MX.y - N.wy) * g; N.wz += (root.wz + (N.hz[2] - 0.5) * 0.6 * R * t - N.wz) * g;
+          const k = Math.min(1, (0.9 * R * MX.r) / (N.wR * Math.max(1, N.hugF)));
+          const sc = (1 + (k - 1) * g) * (1 - 0.12 * Math.sin(Math.PI * g));      // half-way, paths cross: a little smaller
+          N.wR *= sc; N.wr *= sc;
+        }
+      }
     }
     // Floating round an expanded node: a body that is moving is where the solver has it; one at rest keeps its
     // distance from its own place, and loses it smoothly on the way home.
@@ -267,6 +282,17 @@ export function createMap(spec) {
     else if (N.fd) { const f = N.fk; const g = 1 + (N.fd.s - 1) * f; N.wx += N.fd.x * f; N.wy += N.fd.y * f; N.wr *= g; N.wR *= g; }
   }
   const HV = { s: 1, q: 1, jx: 0, jy: 0 };
+  const MX = { x: 0, y: 0, r: 1 };
+  // Every group two levels down, ranked by its steady number: its place in the sunflower. Counted once.
+  let mixN = -1;
+  function mixCount() {
+    if (mixN >= 0) return mixN;
+    const all = [];
+    for (const K of kidsOf(root)) for (const G of kidsOf(K)) all.push(G);
+    all.sort((x, y) => x.hz[1] - y.hz[1] || (x.id < y.id ? -1 : 1)).forEach((G, i) => { G.mk2 = i; });
+    mixN = all.length;
+    return mixN;
+  }
   const hiveOn = () => st.lz.L > 0 && !spec.layout;
   function circleOf(N) {
     const chain = [];
@@ -576,6 +602,14 @@ export function createMap(spec) {
     if (!st.raf) st.last = 0;      // the motion starts now: the first frame is a frame long, not as long as the map sat idle
     invalidate();
   }
+  // Entropy, 0 to 1: how far the smaller circles of a loose map go towards an even, well-mixed spread.
+  function setEntropy(v, { animate = true } = {}) {
+    v = clamp(Number(v) || 0, 0, 1);
+    st.lz.Et = v;
+    if (!animate || reduced()) st.lz.E = v;
+    if (!st.raf) st.last = 0;
+    invalidate();
+  }
   // One frame of the field: the solver, the way home, and boxes easing back into circles.
   function fieldTick(dt, still) {
     let moving = false;
@@ -726,7 +760,7 @@ export function createMap(spec) {
     else if (N.faceOn && !(paint && st.moving)) { N.faceOn = false; N.face.remove(); }      // a dot keeps its unseen button: the keyboard still reaches it, and a zoom does not rebuild the page
     // ---- the name on an open node's outline
     N.pillS = 0;
-    if (open && !(focus && N.hull) && rho >= (N.hull && !(hiveOn() && !focus) ? 60 : 34) && rho < 0.9 * small && N.sy - rho > -30 && !!spec.pill) {
+    if (open && !(N.depth <= 1 && st.lz.E * st.lz.L > 0.35 && hiveOn()) && !(focus && N.hull) && rho >= (N.hull && !(hiveOn() && !focus) ? 60 : 34) && rho < 0.9 * small && N.sy - rho > -30 && !!spec.pill) {
       if (N.pillT == null) N.pillT = String(spec.pill(N) || '');
       if (N.pillT) { N.pillS = N.hull && !(hiveOn() && !focus) ? 0.625 : Math.round(clamp(rho / 150, 0.6, 1) * 16) / 16; dPill.push(N); }
     }
@@ -741,7 +775,7 @@ export function createMap(spec) {
     world(N);
     const p = P(N.wx, N.wy, N.wz);
     const rho = N.wr * N.hugF * p.s;
-    N.sx = p.x; N.sy = p.y; N.rho = rho; N.ps = p.s; N.dz = p.depth; N.ok = p.ok; N.alpha = alpha;
+    N.sx = p.x; N.sy = p.y; N.rho = rho; N.ps = p.s; N.dz = p.depth; N.ok = p.ok; N.alpha = N.depth <= 1 && N.o >= 0.5 && st.lz.E > 0 && hiveOn() ? alpha * Math.pow(1 - st.lz.E * st.lz.L, 2) : alpha;      // entropy: the families' outlines dissolve as their groups mix
     const fresh = N.seen !== st.frame - 1 || !N.on;
     N.stamp = st.frame;
     const reach = spec.layout ? spec.layout.reach || 1 : 1;
@@ -1118,6 +1152,12 @@ export function createMap(spec) {
       lz.L = b.L; lz.J = b.J; lz.busy = b.busy;
       busy = true;
     }
+    if (lz.E !== lz.Et) {
+      const k = stillNow ? 1 : 1 - Math.exp(-dtNow / 140);
+      lz.E += (lz.Et - lz.E) * k;
+      if (Math.abs(lz.Et - lz.E) < 0.002) lz.E = lz.Et;
+      busy = true;
+    }
     if (cam.v) {
       // Let go while spinning: it coasts and slows down.
       if (stillNow || !st.d3) cam.v = 0;
@@ -1463,8 +1503,8 @@ export function createMap(spec) {
       }
       drop(); invalidate();
     },
-    setLoose, isLoose: () => st.loose,
-    stirring: () => (fld.F && fld.F.awake ? 1 : 0) + homing.size + (st.lz.busy ? 1 : 0),
+    setLoose, isLoose: () => st.loose, setEntropy, entropy: () => st.lz.Et,
+    stirring: () => (fld.F && fld.F.awake ? 1 : 0) + homing.size + (st.lz.busy || st.lz.E !== st.lz.Et ? 1 : 0),
     expand, expanded: () => focus, nav,
     field: () => fld.F,
     units: () => unitList.map((N) => ({ N, shape: N.sh })),
