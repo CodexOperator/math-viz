@@ -336,7 +336,9 @@ export function createPanel(host, { engine, ctx, onGrow, onAxes, onSelect, notif
 
 export const PANEL_CSS = `
 .gw-panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
-.gw-pbody{flex:1;min-height:0;overflow:auto;padding:.25rem .9rem 1rem;display:grid;gap:.7rem;align-content:start;overscroll-behavior:contain}
+.gw-pbody{flex:1;min-height:0;overflow:hidden auto;padding:.25rem .9rem 1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem;align-content:start;overscroll-behavior:contain}
+.gw-pbody>*{min-width:0}
+.gw-summary,.gw-panel p{overflow-wrap:anywhere}
 .gw-grip{display:none}
 .gw-title{margin:.4rem 0 0;font:600 1.25rem/1.25 var(--font-display)}
 .gw-chips{display:flex;flex-wrap:wrap;gap:.3rem}
@@ -359,7 +361,9 @@ export const PANEL_CSS = `
 .gw-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .gw-input{flex:1 1 9rem;min-width:0;min-height:var(--tap);padding:0 .6rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font:inherit}
 .gw-axis-list{list-style:none;margin:.3rem 0 .4rem;padding:0;display:grid;gap:.35rem}
-.gw-axis{display:flex;gap:.35rem;align-items:center}
+.gw-axis{display:flex;gap:.35rem;align-items:center;min-width:0}
+.gw-axis .gw-input{flex:1 1 4rem}
+.gw-axis .gw-btn{flex:none}
 .gw-dot{flex:none;width:.9rem;height:.9rem;border-radius:50%;background:hsl(var(--hue) 58% var(--gw-l))}
 .gw-x{flex:none;width:var(--tap);height:var(--tap);border:0;background:transparent;color:var(--text-muted);font-size:1.3rem;cursor:pointer;border-radius:var(--radius-sm)}
 .gw-x:hover{background:var(--surface-2)}

@@ -274,7 +274,7 @@ export function createEngine({ provider, budget = 60000, now = () => new Date(),
   function spotsBroad(n, level) {
     const s = node(graph.seed);
     const r = radiusOf(level);
-    const d = Math.max(rim() + r * 2.2, r * 4);
+    const d = Math.max(rim() + r * 3, r * 5);
     const taken = Object.values(graph.nodes).filter((x) => x.level === level).map((x) => Math.atan2(x.y - s.y, x.x - s.x));
     const out = [];
     for (let i = 0; i < n; i++) {

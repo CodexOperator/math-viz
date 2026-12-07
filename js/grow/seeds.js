@@ -5,6 +5,8 @@
 //   siteSeed(kind, id) -> Promise<{ title, summary, context, site: { kind, id, sources } } | null>
 //   atlasNodes() -> Promise<[atlas node]>        for "Check it" (js/grow/check.js)
 
+import { STATUS_WORDS } from './check.js';
+
 const plain = (s) => String(s == null ? '' : s).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 let indexP = null;
 let atlasP = null;
@@ -43,7 +45,7 @@ export async function siteSeed(kind, id) {
     if (kind === 'atlas') {
       const n = (await atlasNodes()).find((x) => x.id === id);
       if (!n) return null;
-      return { title: plain(n.name), summary: plain(n.blurb), site: { kind, id, sources: (n.sources || []).slice(0, 4).map((s) => ({ title: s.title, url: s.url })) },
+      return { title: plain(n.name), summary: `${plain(n.blurb)} Recorded in the Wider Map as: ${STATUS_WORDS[n.status] || n.status}.`, site: { kind, id, sources: (n.sources || []).slice(0, 4).map((s) => ({ title: s.title, url: s.url })) },
         context: `A statement on the site's Wider Map. Kind: ${n.kind}. Recorded status: ${n.status}. ${plain(n.statusNote)}${n.tex ? ` Statement: $${n.tex}$.` : ''} The recorded status is the truth for this page: do not contradict it.`,
         status: n.status, statusNote: plain(n.statusNote) };
     }

@@ -29,7 +29,7 @@ function wrap(title, per = 13, lines = 3) {
   return cut;
 }
 
-export function createMapView(host, { engine, reduced = () => false, onSelect = () => {}, onGrow = () => {}, onAxes = () => {}, onMoved = () => {} }) {
+export function createMapView(host, { engine, reduced = () => false, inset = () => ({ l: 0, t: 0, r: 0, b: 0 }), onSelect = () => {}, onGrow = () => {}, onAxes = () => {}, onMoved = () => {} }) {
   const gEdges = sv('g', { class: 'gw-edges' });
   const gGhosts = sv('g', { class: 'gw-ghosts' });
   const gNodes = sv('g', { class: 'gw-nodes' });
@@ -49,6 +49,9 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
   let lastK = 0;
   let dragAxes = null;            // the directions being turned, before they are saved
   let dead = false;
+  let lastGesture = -1e9;
+  const gesture = () => { lastGesture = performance.now(); };
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown']) svg.addEventListener(type, (e) => { if (type !== 'pointermove' || e.buttons || e.pointerType === 'touch') gesture(); }, { passive: true });
 
   const axesOf = (id) => (dragAxes && dragAxes.id === id ? dragAxes.axes : engine.effectiveAxes(id));
   const toWorld = (px, py) => ({ x: (px - view.x) / view.k - C, y: (py - view.y) / view.k - C });
@@ -216,8 +219,12 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
       view = v;
       lod(false);
       spokes();
+      // Only the reader's own movement may ask for growth: a fit or a jump made by the page never does.
+      if (performance.now() - lastGesture > 1500) return;
       const s = vp.size();
-      engine.onView({ k: v.k, cx: (s.w / 2 - v.x) / v.k - C, cy: (s.h / 2 - v.y) / v.k - C, w: s.w, h: s.h });
+      const i = inset();
+      const w = Math.max(40, s.w - i.l - i.r), hh = Math.max(40, s.h - i.t - i.b);       // the part of the picture not covered by the sheet
+      engine.onView({ k: v.k, cx: (i.l + w / 2 - v.x) / v.k - C, cy: (i.t + hh / 2 - v.y) / v.k - C, w, h: hh });
     },
     onTap(target) {
       const spoke = closest(target, '[data-spoke]');
@@ -275,7 +282,7 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of nodes) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); }
     const px = 250, py = 130;       // room for the compass and its labels
-    vp.fit({ x: x0 + C - px, y: y0 + C - py, w: x1 - x0 + 2 * px, h: y1 - y0 + 2 * py }, { maxK: 1.6, animate, pad: 8 });
+    vp.fit({ x: x0 + C - px, y: y0 + C - py, w: x1 - x0 + 2 * px, h: y1 - y0 + 2 * py }, { maxK: 1.6, animate, pad: 8, inset: inset() });
   }
 
   const onKey = (e) => {
@@ -293,8 +300,8 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
     e.preventDefault();
   };
   svg.addEventListener('keydown', onKey);
-  zoomIn.addEventListener('click', () => vp.zoomBy(1.5));
-  zoomOut.addEventListener('click', () => vp.zoomBy(1 / 1.5));
+  zoomIn.addEventListener('click', () => { gesture(); vp.zoomBy(1.5); });
+  zoomOut.addEventListener('click', () => { gesture(); vp.zoomBy(1 / 1.5); });
   fitBtn.addEventListener('click', () => fit());
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (!dead) vp.setContent(W, W); }) : null;
   if (ro) ro.observe(svg);
@@ -303,7 +310,7 @@ export function createMapView(host, { engine, reduced = () => false, onSelect = 
     render, select, fit,
     selected: () => selected,
     viewport: vp,
-    focusNode(id, k) { const n = engine.graph.nodes[id]; if (n) vp.centerOn(n.x + C, n.y + C, { k: k || Math.max(view.k, 0.9), animate: true }); },
+    focusNode(id, k) { const n = engine.graph.nodes[id]; if (n) vp.centerOn(n.x + C, n.y + C, { k: k || Math.max(view.k, 0.9), animate: true, inset: inset() }); },
     destroy() { dead = true; if (ro) ro.disconnect(); vp.destroy(); svg.remove(); zoomBox.remove(); },
   };
 }

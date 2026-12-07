@@ -60,8 +60,8 @@ const CSS = `
 @media (max-width:760px){
   .gw-main{display:block;position:relative;height:min(80vh,42rem)}
   .gw-stage{height:100%}
-  .gw-panel{position:absolute;left:0;right:0;bottom:0;max-height:58%;z-index:4;border-radius:14px 14px 0 0;box-shadow:0 -6px 20px rgb(0 0 0 / .22)}
-  .gw-grip{display:flex;align-items:center;gap:.6rem;flex:none;min-height:var(--tap);padding:0 .9rem;border:0;background:transparent;color:var(--text);font:600 .95rem/1.2 var(--font);text-align:left;cursor:pointer;width:100%}
+  .gw-panel{position:absolute;left:0;right:0;bottom:0;max-height:52%;z-index:4;border-radius:14px 14px 0 0;box-shadow:0 -6px 20px rgb(0 0 0 / .22)}
+  .gw-panel .gw-grip{display:flex;align-items:center;gap:.6rem;flex:none;min-height:var(--tap);padding:0 .9rem;border:0;background:transparent;color:var(--text);font:600 .95rem/1.2 var(--font);text-align:left;cursor:pointer;width:100%}
   .gw-grip-bar{flex:none;width:2.2rem;height:.3rem;border-radius:999px;background:var(--border-strong)}
   .gw-grip-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .gw-panel.is-folded .gw-pbody{display:none}
@@ -148,9 +148,11 @@ export function mount(el, ctx) {
   const isPhone = () => globalThis.matchMedia && matchMedia('(max-width:760px)').matches;
   const view = createMapView(stage, {
     engine, reduced,
+    // On a phone the sheet covers the lower part of the picture: fit and centre in what is left above it.
+    inset: () => ({ l: 0, t: 0, r: 0, b: isPhone() ? Math.min(panelHost.offsetHeight, stage.clientHeight * 0.6) : 0 }),
     onSelect(id) {
       panel.show(id);
-      if (id && isPhone()) requestAnimationFrame(() => { const n = engine.node(id); if (n) view.viewport.centerOn(n.x + 10000, n.y + 10000, { inset: { l: 0, t: 0, r: 0, b: panelHost.offsetHeight }, animate: true }); });
+      if (id && isPhone()) requestAnimationFrame(() => view.focusNode(id));
     },
     onGrow: (nodeId, axisId, depth) => grow(nodeId, axisId, depth),
     onAxes: (nodeId, axes) => engine.setAxes(nodeId, axes),
@@ -194,7 +196,13 @@ export function mount(el, ctx) {
   function scheduleSave() {
     if (dead || !engine.graph.seed) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { maps.put(engine.toJSON()).catch(() => {}); try { store && store.set('grow.last', engine.graph.id); } catch { /* not saved */ } }, 400);
+    saveTimer = setTimeout(saveNow, 400);
+  }
+  function saveNow() {
+    clearTimeout(saveTimer);
+    if (dead || !engine.graph.seed) return;
+    maps.put(engine.toJSON()).catch(() => {});
+    try { store && store.set('grow.last', engine.graph.id); } catch { /* not saved */ }
   }
   function setAddress() {
     try { const want = `#${focus}/grow${engine.graph.seed ? '-' + engine.graph.id : ''}`; if (location.hash !== want) history.replaceState(history.state, '', want); } catch { /* sandboxed history */ }
@@ -205,12 +213,14 @@ export function mount(el, ctx) {
     view.select(engine.graph.seed);
     if (fit) requestAnimationFrame(() => view.fit({ animate: false }));
     setAddress();
-    scheduleSave();
+    saveNow();
   }
 
   offs.push(engine.on('change', () => { if (dead) return; empty.hidden = !!engine.graph.seed; view.render(); panel.refresh(); paintMeter(); scheduleSave(); }));
   offs.push(engine.on('notice', (n) => say(n.text, n.kind)));
   offs.push(engine.meter.subscribe(paintMeter));
+  globalThis.addEventListener('pagehide', saveNow);
+  offs.push(() => globalThis.removeEventListener('pagehide', saveNow));
 
   // ---------------------------------------------------------------- starting a map
   let index = null;
@@ -279,6 +289,7 @@ export function mount(el, ctx) {
     forget.addEventListener('click', () => {
       keys.forgetAll();
       aKey.value = ''; oKey.value = '';
+      remember.checked = false; settings.remember = false; keep();
       aState.textContent = keyState('anthropic'); oState.textContent = keyState('openai');
       if (settings.provider !== 'mock' && settings.provider !== 'site') { settings.provider = 'mock'; keep(); form.querySelector('input[value="mock"]').checked = true; }
       engine.setProvider(makeProvider());
