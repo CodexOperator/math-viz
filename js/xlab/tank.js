@@ -145,7 +145,7 @@ export function mount(host, ctx) {
     state.mode = state.mode === 'stir' ? 'turn' : 'stir';
     modeBtn.setAttribute('aria-pressed', state.mode === 'turn' ? 'true' : 'false');
   });
-  on(clearBtn, 'click', () => { if (tank) { tank.clear(); dirty = true; } });
+  on(clearBtn, 'click', () => { if (tank) { tank.clear(); redraw(); } });
 
   const startBtn = h('button', { type: 'button', class: 'btn btn-primary' }, 'Start the tank');
   const startBox = h('div', { class: 'tk-start' }, startBtn);
@@ -213,7 +213,7 @@ export function mount(host, ctx) {
       sigma: flow ? 1.7 : (t.dark ? 1.6 : 2.3),
       speed: flow ? 0.0035 : 0, pull: flow ? 0.06 : 0.004, open: flow ? 1 : 0,
     });
-    dirty = true;
+    redraw();
   }
   function rebake(fresh) {
     field = bakeField(state.src, state.drive, 128, view);
@@ -228,12 +228,12 @@ export function mount(host, ctx) {
       }
     } else drawPoster();
     chips(); words();
-    dirty = true;
+    redraw();
   }
   function setFunction(src) { state.src = src; rebake(true); }
   function setDrive(id) { state.drive = id; rebake(true); }
 
-  function wake(ms) { awakeUntil = Math.max(awakeUntil, performance.now() + ms); dirty = true; }
+  function wake(ms) { awakeUntil = Math.max(awakeUntil, performance.now() + ms); redraw(); }
   function pulse(auto) {
     if (!tank || !tank.simOK) return;
     if (state.drive === 'flow') tank.ring(0.5, { ink: 1.6, hue: true });
@@ -261,9 +261,9 @@ export function mount(host, ctx) {
   function turn(dx, dy) {
     state.az -= dx * 0.008;
     state.el = clamp(state.el + dy * 0.006, 0.2, 1.5);
-    dirty = true;
+    redraw();
   }
-  function zoomBy(k) { state.zoom = clamp(state.zoom * k, 0.5, 2.2); dirty = true; }
+  function zoomBy(k) { state.zoom = clamp(state.zoom * k, 0.5, 2.2); redraw(); }
 
   // Where the pointer's ray meets the water: tank coordinates x, y in -1..1, or null outside the tank.
   function pick(clientX, clientY) {
@@ -365,7 +365,7 @@ export function mount(host, ctx) {
   }, { passive: false });
   let gesture0 = 1;         // desktop Safari sends pinches as gesture events
   on(glc, 'gesturestart', (e) => { e.preventDefault(); gesture0 = state.zoom; });
-  on(glc, 'gesturechange', (e) => { e.preventDefault(); if (e.scale > 0) { state.zoom = clamp(gesture0 / e.scale, 0.5, 2.2); dirty = true; } });
+  on(glc, 'gesturechange', (e) => { e.preventDefault(); if (e.scale > 0) { state.zoom = clamp(gesture0 / e.scale, 0.5, 2.2); redraw(); } });
   on(glc, 'keydown', (e) => {
     const k = e.key;
     if (k === 'ArrowLeft') turn(12, 0); else if (k === 'ArrowRight') turn(-12, 0);
@@ -385,17 +385,21 @@ export function mount(host, ctx) {
     const over = W * H / 1.8e6;
     if (over > 1) { W = Math.round(W / Math.sqrt(over)); H = Math.round(H / Math.sqrt(over)); }
     tank.resize(W, H);
-    dirty = true;
+    redraw();
   }
+  // The clock runs while the water moves or a drawing is due. Still water, a tank out of sight and a hidden tab ask
+  // for no frames; redraw() starts the clock again.
+  function redraw() { dirty = true; if (!raf && tank && !dead) raf = requestAnimationFrame(tick); }
   function tick(now) {
-    raf = requestAnimationFrame(tick);
+    raf = 0;
     if (!tank || !seen || document.hidden) { lastT = 0; return; }
     const dt = lastT ? Math.min(100, now - lastT) : 16.7;
     lastT = now;
     const flow = state.drive === 'flow';
     const still_ = reduced();
     const live = tank.simOK && (still_ ? now < awakeUntil : (flow || now < awakeUntil));
-    if (!live && !dirty) return;
+    if (!live && !dirty) { lastT = 0; return; }
+    raf = requestAnimationFrame(tick);
     if (live) {
       if (flow && !still_ && now - lastAuto > 8000 && now - lastTouch > 8000) { lastAuto = now; pulse(true); }   // keep some ink in the stream
       tank.step(clamp(Math.round(dt * 0.12), 1, 4));
@@ -411,7 +415,8 @@ export function mount(host, ctx) {
   let viewProjOf = () => new Float32Array(16);
 
   async function start() {
-    if (state.started || dead) return;
+    if (state.started || starting || dead) return;
+    starting = true;
     startBtn.disabled = true;
     try {
       const gl = await import('./tank-gl.js');
@@ -421,14 +426,21 @@ export function mount(host, ctx) {
       glc.hidden = false;
       tank = gl.createTankGL(glc, { n: coarse ? 128 : 192, mesh: coarse ? 97 : 145, noFloat: query.get('tank') === 'nofloat' });
     } catch (ex) {
+      starting = false;
       if (dead) return;
       console.warn('tank', ex);
       if (tank) { try { tank.destroy(); } catch { /* gone */ } tank = null; }
       glc.hidden = true;
+      if (lostOnce) {                        // the graphics card is still coming back: this is not "cannot run here"
+        startBtn.disabled = false;
+        note.textContent = 'The graphics card is not ready yet. Wait a moment, then press Start again.';
+        return;
+      }
       startBox.hidden = true;
       note.textContent = 'The 3D tank cannot start on this device. The picture above shows the same water from above, standing still.';
       return;
     }
+    starting = false;
     state.started = true;
     startBox.hidden = true;
     still.hidden = true;
@@ -441,8 +453,7 @@ export function mount(host, ctx) {
     note.textContent = '';
     resize();
     rebake(true);
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+    redraw();
   }
   on(glc, 'webglcontextlost', (e) => {
     e.preventDefault();
@@ -452,20 +463,32 @@ export function mount(host, ctx) {
     state.started = false;
     glc.hidden = true; still.hidden = false; actRow.hidden = true;
     labels.forEach((l) => { l.hidden = true; });
-    startBox.hidden = false; startBtn.disabled = false;
-    note.textContent = 'The graphics card dropped the tank. Press Start to fill it again.';
+    // Start waits for the browser to hand the context back (or three seconds, where it never says so).
+    lostOnce = true;
+    startBox.hidden = false; startBtn.disabled = true;
+    note.textContent = 'The graphics card dropped the tank. It can be filled again in a moment.';
+    clearTimeout(readyTimer);
+    readyTimer = setTimeout(ready, 3000);
     drawPoster(); words();
   });
+  let lostOnce = false, readyTimer = 0, starting = false;
+  function ready() {
+    clearTimeout(readyTimer);
+    if (dead || tank || starting || !lostOnce || !startBtn.disabled) return;
+    startBtn.disabled = false;
+    note.textContent = 'The graphics card dropped the tank. Press Start to fill it again.';
+  }
+  on(glc, 'webglcontextrestored', ready);
 
   const offTheme = onThemeChange(() => { if (tank) applyParams(); else drawPoster(); });
   let ro = null, io = null;
   if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(() => resize()); ro.observe(frame); }
   else on(window, 'resize', resize);
   if (typeof IntersectionObserver === 'function') {
-    io = new IntersectionObserver((en) => { for (const x of en) seen = x.isIntersecting; if (seen) dirty = true; });
+    io = new IntersectionObserver((en) => { for (const x of en) seen = x.isIntersecting; if (seen) redraw(); });
     io.observe(frame);
   }
-  on(document, 'visibilitychange', () => { if (!document.hidden) dirty = true; });
+  on(document, 'visibilitychange', () => { if (!document.hidden) redraw(); });
 
   if (!canGL) {
     startBox.hidden = true;
@@ -482,7 +505,7 @@ export function mount(host, ctx) {
       tank.finish();
       const t0 = performance.now();
       for (let i = 0; i < frames; i++) { tank.step(steps); tank.render(cam); tank.finish(); }
-      dirty = true;
+      redraw();
       return (performance.now() - t0) / frames;
     },
   };
@@ -491,6 +514,7 @@ export function mount(host, ctx) {
     if (dead) return;
     dead = true;
     cancelAnimationFrame(raf);
+    clearTimeout(readyTimer);
     ac.abort();
     offTheme();
     if (ro) ro.disconnect();
