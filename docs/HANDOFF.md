@@ -63,14 +63,37 @@ Read this first if you are a new session picking up this work.
 - **Not done:** about 400 pictures and 54 morphs were checked by numbers only, never looked at; captions for Test 2 practice and Test 1 homework/practice were written from statements and step titles; a link cannot carry a preset, so a step opens the symbolic derivation and the student presses "Plug in values"; no pictures of region images; CIF proof chain and `pr-reverse-path` have no morph; in a dev server `__mvRecover(true)` may not refresh module files (refetch with `cache: 'reload'`).
 - **Working copy:** searching or running git inside the iCloud folder often times out. Work in a worktree under a local temp folder and fast-forward the iCloud checkout afterwards.
 
-## Next
+## Next (state on 2026-12-07; ready to continue in a cloud session)
 
-- First real run of the account service: fill the Doppler project, deploy to Cloudflare with Stripe in test mode, one live Bedrock call. An hour with a payments lawyer before gifting takes real money.
-- Owner to paste a workspace-scoped key into Grow a Map. Canvas drawing for map circles and lines (Parts level speed). Tour on the Wider Map; lens and Tour on Circles; Circles and Inside the Map onto `js/map/content.js`; then the one slider across maps.
-- Finish the fluid join (GPU floor, the extra fields, zeta), then make the fluid page a shell over Two Planes; join the tank.
-- Split `js/data/guide.js`; `prose()` subscripts; mark the fixed audit findings in `docs/architecture/`.
-- One world space for the three maps; graph lens on the other maps; canvas drawing for the Wider Map's lines.
-- Join flow and Two Planes; probes and haptics outside the Lab; real hardware checks (sound by ear, phones, Safari, GitHub Pages serving of the build folders).
+Everything is on GitHub: `main` and `unified-map` are the same commit, both live sites serve it, all 13 checks pass, no work is in flight and no agent branch holds anything unmerged. Standing rules for a session are in `CLAUDE.md` at the repo root. A cloud session should start from `main`.
+
+**Waiting on the owner**
+- Fill the Doppler project `math-viz` (names in `docs/platform/SETUP.md`), then the first real run of the account service: Cloudflare deploy with Stripe in test mode and one live Bedrock call. An hour with a payments lawyer before gifting takes real money.
+- Paste a workspace-scoped, spend-limited key into Grow a Map to try real answers.
+
+**One Map (`#all/one`), in order of value**
+1. Look at it at laptop width. Everything so far was seen in a 470 px wide frame.
+2. Lit lines for an ordinary open item (today they light only during a walk-through), so tapping any line plays its step.
+3. Let a step's link carry a preset, so a step opens with that problem's numbers already plugged in (`js/data/morph-links.js`, `js/one/items.js`).
+4. One set of next/back controls in a step bubble, not two.
+5. Watch the pictures and derivations that were only checked by numbers (about 400 pictures, 54 derivations); fix any caption that does not match its step's wording, first in Test 2 practice and Test 1 homework/practice.
+6. Fill the steps that still have nothing: region images (rectangle, half-plane, root branches on sectors), the Cauchy integral formula proof chain, `pr-reverse-path`, Test 1 homework.
+7. Give forms a focus tag (all 56 show under Test 1); tidy group names in 3D; the one hitch on entering 3D.
+8. Tour and Graph lens on the One Map; reduced motion, touch and screen reader passes.
+
+**Maps in general**
+- Entropy dial: frame times were never measured; check at Parts level and on the Wider Map.
+- Cache big faces as bitmaps while zooming (occasional 33 ms frames on wide frames and the Wider Map in 3D).
+- Tour on the Wider Map; lens and Tour on Circles; Circles and Inside the Map onto `js/map/content.js`.
+- The one slider: Algebra Map, Wider Map, Riemann material and the One Map as slots of one control that morphs one picture (`map.reproject` is the piece to build on).
+
+**Fluid and volume**
+- Finish the fluid join (GPU floor, the extra fields, zeta), then make the fluid page a shell over Two Planes; join the tank. Phone-width overlaps in the Two Planes draw tools.
+
+**Housekeeping**
+- Split `js/data/guide.js`; `prose()` subscripts (literal `u_x`, `v_y` in three Test 1 lines); mark the fixed audit findings in `docs/architecture/`.
+- Real hardware checks: Safari, Firefox, phones, sound by ear.
+- Saved settings an agent cleared on the owner's browser (`mv:map-loose`, `mv:algebra-places`) were not restored.
 
 ## What the unified-map round added
 
@@ -119,12 +142,12 @@ The routes below are hash routes: `#<focus>/<place>-<detail>`, where focus is `t
 
 ```
 node tools/check-math.mjs --rh --quiet      # 398/398, RH 43/43
-node tools/check-moments.mjs --quiet        # 278 moments, 0 errors
-node tools/check-morphs.mjs --quiet         # 480 checks
+node tools/check-moments.mjs --quiet        # 748 moments, then 180 numeric checks of the step pictures
+node tools/check-morphs.mjs --quiet         # 836 checks (98 morphs)
 node tools/check-gpu.mjs                    # 21044 checks
-node tools/check-volume.mjs                 # 179 of 179
+node tools/check-volume.mjs                 # 229 of 229
 node tools/check-map.mjs; node tools/check-atlas.mjs; node tools/check-grow.mjs --quiet; node tools/check-platform.mjs
-node tools/check-data.mjs --quiet; node tools/check-build.mjs --quiet; node js/cosmos/test.mjs
+node tools/check-data.mjs --quiet; node tools/check-build.mjs --quiet; node tools/check-one.mjs; node js/cosmos/test.mjs
 node -e "import('./js/data/index.js').then(m=>console.log(JSON.stringify(m.validate())))"   # no errors
 for a in "--focus t1" "--focus t2" "--focus all" "--focus all --with-rh" "--only-rh" "--focus rh"; do node tools/build-guide.mjs $a; done
 git checkout -- dist/   # only if a tool rewrote reports you did not mean to change
