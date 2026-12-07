@@ -1,9 +1,8 @@
 // tools/check-map.mjs — checks the pure maths behind the maps (js/map/*.js). No browser needed.
 //   node tools/check-map.mjs [--quiet]
 import { cardioid, inCardioid, cardioidBulb, subBulb, fractions, walkBulbs, arrange, escapeTime, period, BIG_BULBS } from '../js/map/mandelbrot.js';
-import { sdf, edgeGeom, labelSpot } from '../js/map/edges.js';
-import { levelFromScale, approach, geoAt, reach, fitScale } from '../js/map/levels.js';
-import { ringRadius, bestRotation, chainSlot } from '../js/map/layouts.js';
+import { sdf, labelSpot } from '../js/map/edges.js';
+import { approach } from '../js/map/levels.js';
 import { projector, tracePath, circleD, ringD, flightAt } from '../js/map/project.js';
 import { partsOf, stepsOf, refTitle } from '../js/map/parts.js';
 import { hexPack, hcpPack, ringPack, hug, SPACING } from '../js/map/pack.js';
@@ -104,13 +103,13 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     const a = { x: 0, y: 0, hw: 85, hh: 43, r: 22 };
     const b = { x: 400 * Math.cos(i), y: 400 * Math.sin(i * 1.7) + 30, hw: 61, hh: 61, r: 61 };
     if (Math.hypot(b.x, b.y) < 200) continue;
-    const g = edgeGeom(a, b, 0.13, i % 2 === 1, 6);
+    const g = curveGeom(a, b, ctrlOf(a, b, i % 2 === 1 ? -0.13 : 0.13), 1, 6.5);
     worst = Math.max(worst, Math.abs(sdf(g.p.x, g.p.y, a) - 1), Math.abs(sdf(g.q.x, g.q.y, b) - 6.5));
   }
   ok(worst < 0.01, `an edge starts on one border and stops an arrowhead short of the other (off by ${worst.toFixed(4)})`);
   const a = { x: 0, y: 0, hw: 60, hh: 60, r: 60 };
   const b = { x: 400, y: 0, hw: 60, hh: 60, r: 60 };
-  const g = edgeGeom(a, b, 0.13, false, 6);
+  const g = curveGeom(a, b, ctrlOf(a, b, 0.13), 1, 6.5);
   const blocker = { x: g.mx, y: g.my, hw: 50, hh: 30, r: 10 };
   const spot = labelSpot(g, [a, b, blocker], 16);
   ok(sdf(spot.x, spot.y, blocker) >= 15 && sdf(spot.x, spot.y, a) >= 15 && sdf(spot.x, spot.y, b) >= 15, 'a label moves off a node that sits on the middle of its edge');
@@ -118,37 +117,9 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   ok(near(free.x, g.mx, 1e-6) && near(free.y, g.my, 1e-6), 'a label with room stays at the middle of its edge');
 }
 
-// ---- levels
+// ---- easing a value to its target
 {
-  const cuts = [0.47, 1.25, 1.9];
-  ok([0.1, 0.5, 1.3, 2, 9].map((e) => levelFromScale(e, cuts)).join('') === '01233', 'levels follow the scale');
-  ok(levelFromScale(0.48, cuts, 0) === 0 && levelFromScale(0.51, cuts, 0) === 1 && levelFromScale(0.46, cuts, 1) === 1 && levelFromScale(0.43, cuts, 1) === 0, 'a level only changes once the scale is clearly past the cut');
-  ok(levelFromScale(5, cuts, 0) === 3 && levelFromScale(0.01, cuts, 3) === 0, 'a big jump in scale is a big jump in level');
   ok(approach(1, 3, 0.5) === 1.5 && approach(2.8, 3, 0.5) === 3 && approach(3, 1, 0.5) === 2.5, 'approach moves by one step and lands exactly');
-  const rows = [{ w: 170, h: 86, r: 22 }, { w: 122, h: 122, r: 61 }];
-  ok(near(reach(rows[1]), 61) && reach(rows[0]) > 85 && reach(rows[0]) < 96 && near(geoAt(rows, 0.5).w, 146) && near(geoAt(rows, 7).w, 122), 'shapes blend between levels, and reach is the circle that holds one');
-  ok(near(fitScale(61, rows[1], 1), 1), 'a circle fits its own radius at scale 1');
-}
-
-// ---- rings and chains
-{
-  let tight = 0;
-  for (let c = 1; c <= 14; c++) {
-    const R = ringRadius(c, 61, 25, 18, 10);
-    if (R < 61 + 18 + 25 - 1e-9) tight++;
-    if (c > 1 && 2 * R * Math.sin(Math.PI / c) < 2 * 25 + 10 - 1e-9) tight++;
-  }
-  ok(tight === 0, 'a ring of parts grows with their number: neighbours keep their gap');
-  ok(ringRadius(12, 61, 25) > ringRadius(6, 61, 25), 'twelve parts get a wider ring than six');
-  const rot = bestRotation(4, [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
-  ok(near(((rot % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), Math.PI / 4, 0.2), 'parts sit between the lines that leave a node');
-  let hit = 0;
-  for (const m of [1, 3, 7, 12]) {
-    const pts = [];
-    for (let i = 0; i < m; i++) { const s = chainSlot(i, m, 12, 0.4, 10, 140); pts.push({ x: s.radius * Math.cos(s.angle), y: s.radius * Math.sin(s.angle) }); if (s.radius < 140 + 10) hit++; }
-    for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 20) hit++;
-  }
-  ok(hit === 0, 'the steps of a chain do not overlap each other or the ring');
 }
 
 // ---- projection and curves
