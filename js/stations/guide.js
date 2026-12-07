@@ -136,6 +136,11 @@ const CSS = `
 // sheet a second time cost 1.7 to 2.5 s on a slow phone (critic r2). Only the plain worked-out form is kept (no
 // self-test cards, which hold live state). Links are re-pointed at the new focus when the nodes are adopted.
 const KEEP = new Map();      // section id -> { focus, at, done, nodes }
+// The kept bodies are for the next mount of this page (a focus switch). A reader who went somewhere else does not
+// need some 18,000 typeset nodes held for the rest of the visit: let them go if the guide has not come back soon.
+const KEEP_MS = 20000;
+let keepTimer = 0;
+let guidesUp = 0;
 const label = (text) => h('b', null, text, ' ');
 const srcLabel = (p) => (p.source && p.source.label) || p.id;
 // The heading of a worked problem, exactly as tools/build-guide.mjs prints it (an h4 that carries the topic).
@@ -144,6 +149,13 @@ const cite = (c) => (c.cite ? c.cite + (c.book ? ` (book: ${c.book})` : '') : c.
 
 export function mount(el, ctx) {
   const off = [addStyle('guide', CSS)];
+  guidesUp += 1;
+  clearTimeout(keepTimer);
+  off.push(() => {         // the timer fires long after keep() (registered below) has stored the bodies
+    guidesUp -= 1;
+    clearTimeout(keepTimer);
+    keepTimer = setTimeout(() => { if (guidesUp <= 0) KEEP.clear(); }, KEEP_MS);
+  });
   const focus = ctx.focus || 't2';
   const href = ctx.href;
   const store = ctx.store;
