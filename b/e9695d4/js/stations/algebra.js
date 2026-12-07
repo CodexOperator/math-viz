@@ -39,6 +39,8 @@ import { looseButton } from '../map/controls.js';
 import { partsOf, stepsOf, morphsOfNode, plainText } from '../map/parts.js';
 import { graphLens } from '../map/lens.js';
 import { throughLinks, arrive } from '../map/through.js';
+import { algebraContent } from '../map/content.js';
+import { renderContent } from '../map/content-view.js';
 
 const PHONE = '(max-width: 47.99rem)';
 const LEVELS = ['Families', 'Forms', 'Parts', 'Steps'];
@@ -89,7 +91,7 @@ const CSS = `
 .am-chip[aria-pressed="true"]{border-color:var(--tone,var(--accent));background:color-mix(in srgb,var(--tone,var(--accent)) 16%,var(--surface));box-shadow:inset 0 0 0 1px var(--tone,var(--accent))}
 .am-chip svg{flex:none;width:2rem;height:.8rem;overflow:visible}
 .am-chip svg path{fill:none;stroke:var(--tone);stroke-width:2.6;stroke-linecap:round}
-.am-wrap{position:relative;height:clamp(25rem,64vh,46rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
+.am-wrap{position:relative;height:clamp(27rem,78vh,52rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
   background:radial-gradient(120% 90% at 50% 40%,var(--surface) 0%,var(--bg) 100%)}
 .am-frame{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .am-frame.is-dragging,.am-frame.is-moving{cursor:grabbing}
@@ -127,10 +129,13 @@ const CSS = `
 .am-lod-range{writing-mode:vertical-lr;direction:rtl;width:1.9rem;height:7.5rem;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:none}
 .am-lod-auto{min-width:2.5rem;min-height:2.5rem;padding:0 .3rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:600 .7rem/1 var(--font);cursor:pointer}
 .am-lod-auto[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent)}
-.am-card{position:absolute;z-index:9;left:3.6rem;top:3.3rem;width:min(27rem,calc(100% - 4.2rem));max-height:calc(100% - 3.9rem);display:flex;flex-direction:column;
-  border:1px solid var(--border-strong);border-top:5px solid var(--tone);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);outline:none}
+.am-details{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));align-items:start;min-width:0}
+.am-details>.am-crumbs,.am-details>.am-none{grid-column:1/-1}
+.am-none{margin:0;color:var(--text-muted);font-size:.9rem}
+.am-card{display:flex;flex-direction:column;min-width:0;
+  border:1px solid var(--border-strong);border-top:5px solid var(--tone);border-radius:var(--radius);background:var(--surface);outline:none}
 .am-card[hidden]{display:none}
-.am-card-body{overflow:auto;padding:0 .75rem .6rem;display:grid;gap:.6rem;align-content:start;overscroll-behavior:contain;min-width:0}
+.am-card-body{padding:0 .75rem .6rem;display:grid;gap:.6rem;align-content:start;min-width:0}
 .am-card-body>*{min-width:0}
 .am-card .am-big{overflow-x:auto;overflow-y:hidden}
 .am-card-foot{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border-top:1px solid var(--border)}
@@ -142,11 +147,13 @@ const CSS = `
 .am-zoom button:hover{background:var(--surface-2)}
 .am-hint{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);z-index:5;margin:0;padding:.3rem .65rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 86%,transparent);
   color:var(--text-muted);font-size:.8rem;pointer-events:none;transition:opacity .4s;max-width:calc(100% - 1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.am-view{position:absolute;left:.6rem;bottom:3.5rem;z-index:6;display:flex;gap:.3rem}
+.am-view{display:flex;align-items:center;gap:.4rem;overflow-x:auto;padding:.1rem 0 .3rem;scrollbar-width:thin}
+.am-view .kicker{flex:none;min-width:4.6rem;margin:0}
+.am-view button{flex:none}
 .am-view button{min-height:2.5rem;padding:0 .7rem;border:1px solid var(--border-strong);border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--text);font:600 .82rem/1 var(--font);cursor:pointer}
 .am-view button:hover{background:var(--surface-2)}
 .am-view button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent)}
-.am-crumbs{position:absolute;left:3.6rem;top:.6rem;z-index:7;max-width:calc(100% - 4.2rem);display:flex;align-items:center;gap:.1rem;padding:.1rem .45rem;border:1px solid var(--border);border-radius:999px;
+.am-crumbs{max-width:100%;justify-self:start;display:flex;align-items:center;gap:.1rem;padding:.1rem .45rem;border:1px solid var(--border);border-radius:999px;
   background:color-mix(in srgb,var(--surface) 93%,transparent);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .am-crumbs[hidden]{display:none}
 .am-crumb{display:inline-flex;align-items:center;min-height:2.1rem;padding:0 .35rem;border:0;border-radius:999px;background:none;color:var(--text);font:600 .82rem/1 var(--font)}
@@ -155,16 +162,15 @@ button.am-crumb:hover{background:var(--surface-2)}
 .am-crumb.is-here{color:var(--text-muted)}
 .am-crumb-sep{color:var(--text-muted)}
 .am-root[data-proj="3d"] .am-frame{cursor:move}
-.am-panel{position:absolute;z-index:8;top:.6rem;right:.6rem;bottom:.6rem;width:min(23.5rem,calc(100% - 1.2rem));display:flex;flex-direction:column;
-  border:1px solid var(--border-strong);border-top:5px solid var(--tone,var(--border-strong));border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);
-  transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.am-panel{display:flex;flex-direction:column;min-width:0;
+  border:1px solid var(--border-strong);border-top:5px solid var(--tone,var(--border-strong));border-radius:var(--radius);background:var(--surface)}
 .am-panel[hidden]{display:none}
 .am-panel-head{display:flex;align-items:flex-start;gap:.5rem;padding:.65rem .75rem .35rem}
 .am-panel-head .kicker{margin:0 0 .15rem;color:var(--tone,var(--text-muted))}
 .am-panel-title{margin:0;font:700 1.15rem/1.2 var(--font-display)}
 .am-close{flex:none;margin-left:auto;width:2.5rem;height:2.5rem;border:0;border-radius:50%;background:none;color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer}
 .am-close:hover{background:var(--surface-2)}
-.am-panel-body{overflow:auto;padding:0 .75rem .8rem;display:grid;gap:.7rem;align-content:start;overscroll-behavior:contain}
+.am-panel-body{padding:0 .75rem .8rem;display:grid;gap:.7rem;align-content:start;min-width:0}
 .am-big{padding:.5rem .4rem;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--tone) 10%,transparent);text-align:center;font-size:1.2rem;min-width:0}
 .am-big .katex-display{margin:0}
 .am-panel p{margin:0}
@@ -198,26 +204,22 @@ button.am-link{font:inherit;font-size:.85rem;cursor:pointer}
 .am-gallery-fam{display:grid;gap:.35rem}
 .am-gallery-fam h4{margin:0;display:flex;align-items:center;gap:.4rem;font:700 .8rem/1 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
 @media ${PHONE}{
-  .am-wrap{height:min(72vh,36rem)}
+  .am-wrap{height:min(82vh,40rem)}
   .am-head .station-lede{display:none}
   .am-search{flex:1 1 100%}
   .am-zoom button{min-width:var(--tap);min-height:var(--tap)}
   .am-chip,.am-link{min-height:var(--tap)}
   .am-close{width:var(--tap);height:var(--tap)}
-  .am-panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-zoom{top:.5rem;right:.5rem;left:auto;bottom:auto}
   .am-lod{top:.5rem;left:.4rem}
   .am-lod-range{height:6rem}
   .am-lod-auto{min-width:var(--tap);min-height:var(--tap)}
-  .am-card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:70%;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
   .am-hint{bottom:.5rem;left:.5rem;transform:none;max-width:calc(100% - 1rem)}
-  .am-view{left:auto;right:.5rem;top:calc(.5rem + var(--tap) + .35rem);bottom:auto;flex-direction:column;align-items:flex-end}
+  .am-view .kicker{min-width:0}
   .am-view button{min-height:var(--tap);min-width:var(--tap)}
-  .am-crumbs{top:calc(.5rem + var(--tap) + .35rem);left:3.4rem;max-width:calc(100% - 11rem)}
   .am-crumb{min-height:var(--tap)}
   .am-legend-row .kicker{min-width:0}
 }
-@media (prefers-reduced-motion:reduce){.am-panel{transition:none}}
 `;
 
 const famById = new Map(ALGEBRA_FAMILIES.map((f) => [f.id, f]));
@@ -245,7 +247,7 @@ export function mount(el, ctx) {
   };
   const isPhone = () => { try { return matchMedia(PHONE).matches; } catch { return false; } };
   const focusStations = new Set((ctx.stations || []).map((s) => s.id));
-  const state = { sel: null, thread: null, morph: null, player: null, playSeq: 0, dead: false, force: null, card: null, cardSeq: 0, layout: 'wheel', d3: false, tour: null, shown: -1, lens: null };
+  const state = { sel: null, thread: null, morph: null, player: null, playSeq: 0, dead: false, force: null, card: null, cardSeq: 0, layout: 'wheel', d3: false, want3d: false, tour: null, shown: -1, lens: null };
 
   // ---------------------------------------------------------------- skeleton
   const lede = h('p', { class: 'station-lede' }, 'Every form the course uses, as one map. Colours are families, lines are operations. Tap a line and watch the algebra move.');
@@ -270,6 +272,7 @@ export function mount(el, ctx) {
     threadRow.append(b);
   }
   const legend = h('section', { class: 'am-legend', 'aria-label': 'How to read the map' }, famRow, threadRow);
+  const legendAdd = (row) => legend.append(row);
 
   const frame = h('div', { class: 'am-frame', id: 'algebra-frame', tabindex: '0', role: 'application', 'aria-label': 'The algebra map. Drag to pan, pinch or scroll to zoom. Tab moves through what is on screen, Enter opens it, plus and minus zoom, 0 shows the whole map. The Mandelbrot button rearranges it on the Mandelbrot set.' });
   const zIn = h('button', { type: 'button', 'aria-label': 'Zoom in', title: 'Zoom in (+)' }, '+');
@@ -283,13 +286,18 @@ export function mount(el, ctx) {
   const card = h('section', { class: 'am-card', id: 'algebra-card', hidden: true, tabindex: '-1', role: 'group', 'aria-label': 'Flash card' });
   const hint = h('p', { class: 'am-hint' }, 'Tap a family to open it');
   const layBtn = h('button', { type: 'button', id: 'algebra-layout', 'aria-pressed': 'false', title: 'Arrange the map on the Mandelbrot set' }, 'Mandelbrot');
-  const d3Btn = h('button', { type: 'button', id: 'algebra-3d', 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D');
+  const d3Btn = h('button', { type: 'button', id: 'algebra-3d', 'aria-pressed': 'false', title: 'Lift the map into 3D: a turntable. Drag sideways to spin it about its own axis, up or down to tilt it; double-click to level it. Hold Shift to slide it.' }, '3D');
+  const levelBtn = h('button', { type: 'button', id: 'algebra-level', hidden: true, title: 'Bring the tilt back (or double-click the background)' }, 'Level');
   const tourBtn = h('button', { type: 'button', id: 'algebra-tour', 'aria-pressed': 'false', title: 'Fly through the map: family by family, or along the thread that is lit' }, 'Tour');
   const graphBtn = h('button', { type: 'button', id: 'algebra-graph', 'aria-pressed': 'false', title: 'Read the picture as a graph: degrees, bridges, crossings, and one walk over every line' }, 'Graph');
-  const viewBox = h('div', { class: 'am-view', role: 'group', 'aria-label': 'Picture' }, layBtn, d3Btn, tourBtn, graphBtn);
+  const viewBox = h('div', { class: 'am-view', role: 'group', 'aria-label': 'Picture' }, h('span', { class: 'kicker' }, 'Picture'), layBtn, d3Btn, levelBtn, tourBtn, graphBtn);
   const crumbsEl = h('nav', { class: 'am-crumbs', id: 'algebra-crumbs', 'aria-label': 'Where you are', hidden: true });
-  const panel = h('aside', { class: 'am-panel', id: 'algebra-panel', hidden: true, 'aria-label': 'About the selection' });
-  const wrap = h('div', { class: 'am-wrap' }, frame, hint, lodBox, h('div', { class: 'am-zoom', role: 'group', 'aria-label': 'Zoom' }, zIn, zOut, zFit, zTidy), viewBox, crumbsEl, card, panel);
+  const panel = h('section', { class: 'am-panel', id: 'algebra-panel', hidden: true, 'aria-label': 'About the selection' });
+  // Nothing sits over the map but its small controls. What is picked opens inside its own circle on the map; the same
+  // details are repeated here, below the map, as a plain block.
+  const wrap = h('div', { class: 'am-wrap' }, frame, hint, lodBox, h('div', { class: 'am-zoom', role: 'group', 'aria-label': 'Zoom' }, zIn, zOut, zFit, zTidy));
+  const none = h('p', { class: 'am-none' }, 'Tap a circle or a line. It opens on the map, and its details are repeated here.');
+  const details = h('section', { class: 'am-details', id: 'algebra-details', 'aria-label': 'Details of what is picked' }, crumbsEl, none, card, panel);
 
   const stageTitle = h('h2', { id: 'algebra-stage-title' }, 'Watch the algebra');
   const whereBtn = h('button', { type: 'button', class: 'am-chip am-where', hidden: true }, 'Show on the map');
@@ -297,7 +305,8 @@ export function mount(el, ctx) {
   const stage = h('section', { class: 'am-stage', id: 'algebra-stage', 'aria-labelledby': 'algebra-stage-title' }, h('div', { class: 'am-stage-head' }, h('span', { class: 'kicker' }, 'Now playing'), stageTitle, whereBtn), stageHost);
   const gallery = h('details', { class: 'am-gallery', id: 'algebra-gallery' }, h('summary', null, `All ${MORPHS.length} derivations`));
   const status = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  const root = h('div', { class: 'am-root', 'data-level': '0', 'data-layout': 'wheel', 'data-proj': 'flat' }, header, legend, wrap, stage, gallery, status);
+  const root = h('div', { class: 'am-root', 'data-level': '0', 'data-layout': 'wheel', 'data-proj': 'flat' }, header, legend, wrap, details, stage, gallery, status);
+  legendAdd(viewBox);
   el.append(root);
 
   // ---------------------------------------------------------------- the tree: map -> families -> forms -> parts -> steps
@@ -328,8 +337,8 @@ export function mount(el, ctx) {
   function activate(N) {
     const d = N.data;
     hint.style.opacity = '0';
-    if (d.t === 'fam') return selectFamily(d.f.id);
-    if (d.t === 'form') return selectNode(d.n.id, { fly: true });
+    if (d.t === 'fam') { closeCard(false); return selectFamily(d.f.id); }
+    if (d.t === 'form') { closeCard(false); return selectNode(d.n.id, { fly: true }); }
     if (d.t === 'part') return openCard(d.n.id, d.j, -1);
     if (d.t === 'step') return openCard(d.n.id, d.j, d.i);
     return null;
@@ -427,13 +436,8 @@ export function mount(el, ctx) {
   };
 
   // ---------------------------------------------------------------- the map
-  const inset = () => {
-    const l = isPhone() ? 0 : lodBox.offsetWidth + 14;   // the Detail slider sits over the left edge
-    // On a phone the slider, the zoom buttons and the picture buttons sit over the left edge and the top.
-    if (isPhone()) return { l: 50, t: 56, r: 6, b: panel.hidden ? 34 : Math.min(panel.offsetHeight, frame.clientHeight * 0.54) };
-    if (panel.hidden) return { l, t: 0, r: 0, b: 0 };
-    return { l, t: 0, r: panel.offsetWidth + 12, b: 0 };
-  };
+  // Only the small controls sit over the picture: the Detail slider on the left, and on a phone the zoom buttons on top.
+  const inset = () => (isPhone() ? { l: 50, t: 56, r: 6, b: 6 } : { l: lodBox.offsetWidth + 14, t: 0, r: 0, b: 0 });
   const small = () => { const s = map.frameSize(); return Math.min(s.w, s.h); };
   function showLevel(level) {
     if (level === state.shown) return;
@@ -460,7 +464,10 @@ export function mount(el, ctx) {
       if (N.depth === 2) return Math.max(22, 105 * N.kidR);
       return 20;
     },
-    pinned: (N) => { const c = state.card; return !!c && (N.id === c.node || N.id === FID(nodeById.get(c.node).family) || (c.i >= 0 && N.id === `${c.node}|${c.j}`)); },
+    // What an expanded circle holds (../map/content.js says what, ../map/content-view.js draws it).
+    content: (N, box) => renderContent(algebraContent(N.data, contentCtx), { ...contentEnv, mode: 'bubble', box, lazy: true }),
+    onNav: (N) => { if (N) activate(N); else { closeCard(false); clearSel(false); } },
+    onOpen: () => panelFlush(),
     edgeLabel: (list) => {
       const d = h('div', { class: 'am-elabel' });
       if (list.length === 1) mini(d, EDGES[list[0]].op); else d.textContent = `${list.length} operations`;
@@ -478,6 +485,23 @@ export function mount(el, ctx) {
     tick: (dt) => { if (!state.tour) return false; stepTour(dt); return true; },
     storeKey: POS_KEY, posKey: () => state.layout, maxK: WHEEL_MAXK,
   };
+  const contentCtx = {
+    nodes: NODES, edges: EDGES, threads: THREADS, families: ALGEBRA_FAMILIES, short: SHORT, itemsOf, stepsOf: kidsOf, idOf, toneOf: (d) => toneCss(d).slice(7),
+    morph: (id) => getMorph(id), morphsIn: (fid) => MORPHS.filter((m) => m.family === fid), hasMoment: (ref) => !!MOMENTS[ref],
+    concept: (id) => { const c = safe(() => get('concept', id), null); if (!c) return null; const f = (c.focus || []).includes(focus) || focus === 'all' ? focus : 'all'; return { title: c.title, short: c.short, href: `#${f}/mindmap-${id}` }; },
+    wider: (id) => (widerOf.get(id) || []).map((w) => ({ name: w.name, href: focusStations.has('frontier') ? href(`frontier-${w.id}`) : `#all/frontier-${w.id}` })),
+    places: (n) => (n.stations || []).map((st) => ({ label: st.label, href: focusStations.has(st.id) ? href(st.id) : `#all/${st.id}` })),
+  };
+  const contentEnv = {
+    reduced,
+    go: (id) => { if (id == null) { closeCard(false); clearSel(true); return; } const N = map.node(id); if (N) activate(N); },
+    out: () => map.nav('out'),
+    hop: (dir) => map.nav(dir > 0 ? 'next' : 'prev'),
+    play: (id, step) => play(id, step, { scroll: false }),
+    mountMorph: (host, id, opts) => mountMorph(host, id, opts),
+    mountMoment: (host, ref, opts) => import('../motion/index.js').then((m) => m.mountMoment(host, ref, opts)),
+  };
+  const widerOf = new Map();
   const map = createMap(spec);
   // Each form's own hue: its direction from the middle of the wheel (from its family's middle, for the family in the centre).
   for (const n of NODES) {
@@ -488,7 +512,6 @@ export function mount(el, ctx) {
   frame.addEventListener('scroll', () => { frame.scrollLeft = 0; frame.scrollTop = 0; });   // focus must never scroll the picture
 
   // Statements of the Wider Map that point at a form here. Loaded after the first paint; a panel opened later lists them.
-  const widerOf = new Map();
   import('../data/atlas/index.js').then((m) => m.loadAll()).then((atlas) => {
     if (state.dead) return;
     for (const w of atlas.nodes) if (w.course && w.course.algebra) { if (!widerOf.has(w.course.algebra)) widerOf.set(w.course.algebra, []); widerOf.get(w.course.algebra).push(w); }
@@ -519,7 +542,6 @@ export function mount(el, ctx) {
     openPanel('var(--accent)', 'A lens', 'The map as a graph', [lens.body(), again]);
     graphBtn.setAttribute('aria-pressed', 'true');
     status.textContent = 'The map as a graph.';
-    if (!was) refocus(true);      // make room for the panel
     setRoute(routeNow());
   }
   graphBtn.addEventListener('click', () => (state.sel && state.sel.kind === 'graph' ? clearSel(false) : openLens()));
@@ -556,14 +578,11 @@ export function mount(el, ctx) {
   }
 
   // ---------------------------------------------------------------- the picture: wheel or set, flat or 3D, tours
-  function saveView() { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ layout: state.layout, d3: state.d3 })); } catch { /* private mode */ } }
+  function saveView() { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ layout: state.layout, d3: state.want3d })); } catch { /* private mode */ } }
   function refocus(animate) {
     const s = state.sel;
-    if (state.card) flyCard(animate);
-    else if (s && s.kind === 'node') flyNode(s.id, animate);
-    else if (s && s.kind === 'family') flyFamily(s.id, animate);
-    else if (s && s.kind === 'edge') flyEdge(s.id, animate);
-    else fitAll(animate);
+    if (s && s.kind === 'edge') flyEdge(s.id, animate);
+    else if (!state.card && !(s && (s.kind === 'node' || s.kind === 'family'))) fitAll(animate);
   }
   function setLayout(name, { quiet = false } = {}) {
     if (name === state.layout) return;
@@ -572,26 +591,40 @@ export function mount(el, ctx) {
     root.dataset.layout = name;
     layBtn.setAttribute('aria-pressed', name === 'mandel' ? 'true' : 'false');
     looseBtn.el.hidden = name === 'mandel';
+    // The set is a flat picture: 3D steps aside while it is on, and comes back with the wheel if it was on before.
+    d3Btn.hidden = name === 'mandel';
+    apply3d(state.want3d && name !== 'mandel');
     state.shown = -1;
+    map.expand(null, { animate: false });
     relayout();
-    refocus(false);
+    fitAll(false);
+    paint();
     if (!quiet) { saveView(); status.textContent = name === 'mandel' ? 'The map is now arranged on the Mandelbrot set. Zoom into a bulb to open it.' : 'The map is now arranged as a wheel.'; }
   }
-  function set3d(on, { quiet = false } = {}) {
-    if (on && reduced()) { status.textContent = '3D is off while reduced motion is on.'; on = false; }
+  function apply3d(on) {
+    if (on === state.d3) return;
     state.d3 = on;
     root.dataset.proj = on ? '3d' : 'flat';
     d3Btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    levelBtn.hidden = !on;
     map.set3d(on);
-    if (!quiet) { saveView(); if (on) { status.textContent = '3D. Drag the background to turn the map. Drag a form to move it.'; hint.textContent = 'Drag the background to turn the map'; hint.style.opacity = '1'; } }
+  }
+  function set3d(on, { quiet = false } = {}) {
+    if (on && reduced()) { status.textContent = '3D is off while reduced motion is on.'; on = false; }
+    state.want3d = on;
+    apply3d(on && !mandel());
+    if (!quiet) { saveView(); if (state.d3) { status.textContent = '3D: a turntable. Drag sideways to spin the map, up or down to tilt it. Double-click to level it.'; hint.textContent = 'Drag sideways to spin, up or down to tilt'; hint.style.opacity = '1'; } }
   }
   // A tour: the camera flies from stop to stop. With a thread lit it follows that thread's lines; otherwise it goes
   // family by family.
   function startTour() {
     if (reduced()) { status.textContent = 'Tours are off while reduced motion is on.'; return; }
+    // A tour moves the camera: whatever is expanded steps back first (a lit thread stays lit).
+    if (state.sel || state.card) { closeCard(false); state.sel = null; panel.hidden = true; paint(); }
     const stops = [];
     const sm = small();
-    const turn = (i) => (state.d3 ? 0.5 * (i % 2 ? -1 : 1) : 0);
+    const spin0 = map.pose().yaw;
+    const turn = (i) => (state.d3 ? spin0 + 0.5 * (i % 2 ? -1 : 1) : 0);
     const atNode = (id, label, i) => stops.push({ label, get: () => { const c = map.circleOf(formNode(id)); return { x: c.x, y: c.y, k: clamp(0.16 * sm, 62, 84) / c.r, yaw: turn(i), pitch: map.cam.toPitch }; } });
     if (state.thread) {
       const list = edgeEls.filter((ed) => ed.e.thread === state.thread).slice(0, 8);
@@ -635,6 +668,7 @@ export function mount(el, ctx) {
   }
   layBtn.addEventListener('click', () => setLayout(mandel() ? 'wheel' : 'mandel'));
   d3Btn.addEventListener('click', () => set3d(!state.d3));
+  levelBtn.addEventListener('click', () => map.level());
   tourBtn.addEventListener('click', () => (state.tour ? stopTour() : startTour()));
   frame.addEventListener('wheel', () => stopTour(), { passive: true });
 
@@ -662,6 +696,12 @@ export function mount(el, ctx) {
     for (const [id, b] of threadChips) b.setAttribute('aria-pressed', state.thread === id ? 'true' : 'false');
     if (!(sel && sel.kind === 'graph')) { lens.stop(true); graphBtn.setAttribute('aria-pressed', 'false'); }
     crumbs();
+    // What is picked opens on the map itself: its circle grows to fill the frame and the related ones float round it.
+    const open = cd ? cardNode(cd) : sel && sel.kind === 'node' ? formNode(sel.id) : sel && sel.kind === 'family' ? map.node(FID(sel.id)) : null;
+    map.expand(open || null);
+    none.hidden = !!(cd || !panel.hidden);
+    const picked = !!(cd || sel || state.thread);
+    if (picked) { hint.textContent = 'The same details are below the map'; hint.style.opacity = '1'; }
   }
 
   // ---------------------------------------------------------------- the panel
@@ -784,23 +824,32 @@ export function mount(el, ctx) {
     return state.morph && state.morph !== 'solve-linear' ? `morph.${state.morph}` : '';
   };
   const morphHome = (id) => { const m = getMorph(id); return m ? m.node : null; };
+  // The details below the map are a copy of what opens on the map. They are typeset after the circle has grown (the
+  // map says when), not in the frame of the tap: the growth starts at once.
+  let panelJob = null;
+  let panelTimer = 0;
+  const panelFlush = () => { clearTimeout(panelTimer); const job = panelJob; panelJob = null; if (job && !state.dead && state.sel === job.sel) { safe(job.fn); none.hidden = !!(state.card || !panel.hidden); } };
+  const panelLater = (fn) => { panelJob = { fn, sel: state.sel }; clearTimeout(panelTimer); panelTimer = setTimeout(panelFlush, 1500); };
+  const panelNowIfStill = () => { const F = map.field(); if (!(F && F.awake)) panelFlush(); };
   function selectNode(id, { fly = true, quiet = false } = {}) {
     const n = nodeById.get(id);
     if (!n) return;
+    if (state.card && state.card.node !== id) closeCard(false);
     state.sel = { kind: 'node', id };
-    nodePanel(n);
+    panelLater(() => nodePanel(n));
     paint();
-    if (fly) flyNode(id);
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${n.name}, in ${famById.get(n.family).name}.`; }
     setRoute(routeNow());
   }
   function selectFamily(id, { quiet = false } = {}) {
     const f = famById.get(id);
     if (!f) return;
+    if (state.card) closeCard(false);
     state.sel = { kind: 'family', id };
-    if (isPhone()) panel.hidden = true; else familyPanel(f);   // on a phone the family itself is the picture
+    panelLater(() => familyPanel(f));
     paint();
-    flyFamily(id);
+    panelNowIfStill();
     if (!quiet) { cue('open'); status.textContent = `${f.name}: ${NODES.filter((n) => n.family === id).length} forms.`; }
     setRoute(routeNow());
   }
@@ -819,12 +868,13 @@ export function mount(el, ctx) {
   function selectEdge(i, { autoplay = true } = {}) {
     const ed = edgeEls[i];
     if (!ed) return;
+    if (state.card) closeCard(false);
     state.sel = { kind: 'edge', id: i };
     edgePanel(ed);
     paint();
     flyEdge(i);
     status.textContent = `${nodeById.get(ed.e.from).name} to ${nodeById.get(ed.e.to).name}.`;
-    if (ed.e.morph && autoplay) play(ed.e.morph, ed.e.step || 0, { scroll: isPhone(), auto: !ed.e.step });
+    if (ed.e.morph && autoplay) play(ed.e.morph, ed.e.step || 0, { scroll: false, auto: !ed.e.step });
     setRoute(routeNow());
   }
   function selectBundle(list, a, b) {
@@ -916,13 +966,11 @@ export function mount(el, ctx) {
       h('div', { class: 'am-card-foot' }, prev, h('span', null, where), next));
     card.hidden = false;
     if (momentHost) import('../motion/index.js').then((m) => m.mountMoment(momentHost, it.ref, { compact: true })).then((p) => { if (seq !== state.cardSeq || state.dead) p.destroy(); else live.push(p); }).catch(() => {});
-    if (morphHost) mountMorph(morphHost, it.morph, { step: it.step || undefined, compact: true, autoplay: !momentHost && !reduced() }).then((p) => { if (seq !== state.cardSeq || state.dead) p.destroy(); else live.push(p); }).catch(() => {});
+    if (morphHost) mountMorph(morphHost, it.morph, { step: it.step || undefined, compact: true, autoplay: false }).then((p) => { if (seq !== state.cardSeq || state.dead) p.destroy(); else live.push(p); }).catch(() => {});
     paint();
     setRoute(routeNow());
-    if (doFly) flyCard(true);
     status.textContent = `${it.label}: ${plainText(it.title)}. Card ${where}.`;
     cue('open');
-    try { card.focus({ preventScroll: true }); } catch { /* nothing to focus */ }
   }
   // The arrows walk in order: step to step inside a part, then on to the next part, then on to the next form.
   function hop(dir) {
@@ -1052,7 +1100,7 @@ export function mount(el, ctx) {
     if (hit.kind === 'form') selectNode(hit.id, { fly: true });
     else if (hit.kind === 'family') selectFamily(hit.id);
     else if (hit.kind === 'thread') selectThread(hit.id);
-    else { selectNode(morphHome(hit.id), { fly: true }); play(hit.id, 0, { scroll: true }); }
+    else { selectNode(morphHome(hit.id), { fly: true }); play(hit.id, 0, { scroll: false }); }
   }
   function runSearch() {
     const q = plain(search.value).trim();
@@ -1108,7 +1156,6 @@ export function mount(el, ctx) {
       lastSize = key;
       map.resize();
       if (!state.sel && !state.thread && !state.card) fitAll(false);
-      else if (state.sel && state.sel.kind === 'node' && !state.card) flyNode(state.sel.id, false);
     });
     ro.observe(frame);
   } catch { /* no ResizeObserver */ }

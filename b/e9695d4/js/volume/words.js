@@ -80,6 +80,7 @@ export function describe(fnId, facts) {
     const own = f.offCentre ? null : SPECIFIC[fnId + ':' + f.kind];
     if (own) lines.push(own(f.p));
     else if (f.kind === 'sketch') lines.push('Your path sends up one ray from every point. The top edge of the curtain is its image.');
+    else if (f.kind === 'contour') lines.push(T`Your path lies on the $z$-plane and its image on the $w$-plane. Walk along it: at every small step $\Delta z$ the box adds the arrow $f(z)\,\Delta z$, and where the walk ends is $\int f\,dz$. Around a closed loop that is $2\pi i$ times the sum of the residues inside.`);
     else if (f.kind === 'lab') lines.push('The shapes you drew in the Mapping Lab, each point with its ray.');
     else if (f.kind === 'grid') lines.push('Every point of the grid rides its own ray up to the $w$-plane. Press Pulse to watch it lift.');
     else lines.push('Every point of the path sends one ray up. The curtain is the surface the rays sweep, and its top edge is the image path.');

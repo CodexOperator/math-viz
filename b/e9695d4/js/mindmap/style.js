@@ -359,4 +359,19 @@ export const CSS = `
   .mm-list-item.has-poster { grid-template-columns: 7.4rem minmax(0, 1fr); min-height: 3.6rem; }
   .mm-list-item.has-poster > .mm-list-poster { width: 7.4rem; }
 }
+/* ---- nothing sits over or beside the map: the details are a plain block below it (and, in Circles, inside the picked circle) */
+.mm-stage[data-panel="open"] { grid-template-columns: auto minmax(0, 1fr); }
+.mm-panel { grid-column: auto; overflow: visible; margin-top: 0.7rem; border: 1px solid var(--border-strong); border-top: 5px solid var(--tone, var(--border-strong)); border-radius: var(--radius); }
+.mm-panel.mm-inmap { margin: 0; padding: 0.1rem 0.2rem; border: 0; border-radius: 0; background: none; text-align: left; font-size: 0.92rem; }
+.mm-panel.mm-inmap .mm-panel-top { height: 0; }
+.mm-level-list { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.mm-level-list button { min-height: 2.3rem; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.mm-level-list button:hover { background: var(--surface-2); border-color: var(--border-strong); }
+@media (max-width: 47.99rem) {
+  .mm-stage, .mm-stage[data-panel="open"] { grid-template-columns: minmax(0, 1fr); }
+  .mm-stage[data-panel="open"] .mm-list { padding-bottom: 1rem; }
+  .mm-panel, .mm-panel[data-sheet="peek"] { position: static; z-index: auto; max-height: none; overflow: visible; cursor: auto; box-shadow: none; border-width: 1px; border-top-width: 5px; border-radius: var(--radius); padding: 0.6rem var(--space-3) var(--space-3); }
+  .mm-panel-top { height: 0; background: none; }
+  .mm-sheet-grip { display: none; }
+}
 `;
