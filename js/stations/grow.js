@@ -14,7 +14,7 @@
 import { h, sv, addStyle } from '../core/rich.js';
 import { prefersReducedMotion } from '../core/theme.js';
 import { createEngine, DEFAULT_AXES } from '../grow/engine.js';
-import { createProvider, createKeyStore, costOf, estimateCost, money } from '../grow/providers.js';
+import { createProvider, createKeyStore, costOf, estimateCost, money, about } from '../grow/providers.js';
 import { createKeyStrip, liveProvider, migrateSettings, KEY_CSS } from '../grow/keystrip.js';
 import { createMockProvider } from '../grow/mock.js';
 import { createMapView, VIEW_CSS } from '../grow/view.js';
@@ -166,7 +166,7 @@ export function mount(el, ctx) {
     const axis = engine.effectiveAxes(nodeId).find((a) => a.id === axisId);
     const asked = axis && engine.wasAsked(engine.expandKey(nodeId, axis));
     const p = engine.provider;
-    const est = p.sample ? ' Sample answers cost nothing.' : estimateCost(p.price) == null ? '' : ` This step should cost about ${money(estimateCost(p.price))}.`;
+    const est = p.sample ? ' Sample answers cost nothing.' : estimateCost(p.price) == null ? '' : ` This step should cost ${about(estimateCost(p.price))}.`;
     say(axis ? `Asking for nodes “${axis.label}”…${est}` : '');
     return engine.expand(nodeId, axisId, depth || (asked ? 2 : 1)).then((r) => {
       if (r.ids && r.ids.length) say(`${r.ids.length} node${r.ids.length === 1 ? '' : 's'} added${p.sample ? ' (sample text)' : ''}. Used ${usedText(r.usage, p.price, p.sample)}. Generated: may be wrong.`);
@@ -181,9 +181,9 @@ export function mount(el, ctx) {
   function paintMeter() {
     const m = engine.meter.read();
     const p = engine.provider;
-    const next = p.sample ? 'Sample answers: no cost.' : estimateCost(p.price) == null ? 'Next step: cost unknown for this model.' : `Next step: about ${money(estimateCost(p.price))} (estimate).`;
+    const next = p.sample ? 'Sample answers: no cost.' : estimateCost(p.price) == null ? 'Next step: cost unknown for this model.' : `Next step: ${about(estimateCost(p.price))} (estimate).`;
     const last = lastRun ? ` Last step: ${usedText(lastRun.usage, lastRun.price, lastRun.sample)}.` : '';
-    const total = m.tokens ? ` This session: ${num(m.tokens)} tokens${p.sample || m.cost == null || !m.cost ? '' : `, about ${money(m.cost)}`}${m.budget ? ` of a ${num(m.budget)} limit` : ''}.` : '';
+    const total = m.tokens ? ` This session: ${num(m.tokens)} tokens${p.sample || m.cost == null || !m.cost ? '' : `, ${about(m.cost)}`}${m.budget ? ` of a ${num(m.budget)} limit` : ''}.` : '';
     meterEl.textContent = next + last + total;
     meterEl.classList.toggle('is-spent', engine.meter.spent());
     stopBtn.hidden = !engine.pending().length;

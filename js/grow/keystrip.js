@@ -13,7 +13,7 @@
 //   createKeyStrip(host, { settings, keep(), keys, meter, onChange(), say(text, kind), fetchFn?, origin? })
 //     -> { paint(), destroy() }
 import { h } from '../core/rich.js';
-import { PROVIDERS, MODELS, MAP_STEPS, connectKey, createProvider, defaultModel, detectProvider, estimateCost, looksLikeKey, maskKey, money, probeSite } from './providers.js';
+import { PROVIDERS, MODELS, MAP_STEPS, connectKey, createProvider, defaultModel, detectProvider, about, estimateCost, looksLikeKey, maskKey, money, probeSite } from './providers.js';
 
 const KEYED = ['anthropic', 'openai', 'openrouter', 'custom'];
 export const isKeyed = (p) => KEYED.includes(p);
@@ -60,6 +60,7 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
   const title = h('h2', { class: 'gw-key-title', id: 'gw-key-title' });
   const lede = h('p', { class: 'gw-key-lede' });
   const input = h('input', { type: 'password', class: 'gw-input gw-key-input', id: 'gw-key-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-1p-ignore': '', 'data-lpignore': 'true', placeholder: 'Paste the key here', 'aria-describedby': 'gw-key-note' });
+  const keyLabel = h('label', { class: 'gw-key-label', for: 'gw-key-input' }, 'Paste the key');
   const forget = h('button', { type: 'button', class: 'btn gw-btn', id: 'gw-forget' }, 'Forget key');
   const result = h('div', { class: 'gw-key-result', id: 'gw-key-result', role: 'status', 'aria-live': 'polite' });
   const model = h('select', { class: 'gw-key-select', id: 'gw-model', 'aria-label': 'Model' });
@@ -68,8 +69,9 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
   const controls = h('div', { class: 'gw-row gw-key-controls' }, model, retry, cost);
   const remember = h('input', { type: 'checkbox', id: 'gw-remember' });
   remember.checked = !!settings.remember;
-  const note = h('p', { class: 'gw-key-note', id: 'gw-key-note' }, 'Your key stays in this page’s memory and goes only to the provider’s own API. Nothing is stored unless you tick ',
-    h('label', { class: 'gw-key-remember', for: 'gw-remember' }, remember, 'remember on this device'), '.');
+  const note = h('div', { class: 'gw-key-foot' },
+    h('p', { class: 'gw-key-note', id: 'gw-key-note' }, 'Your key stays in this page’s memory and goes only to the provider’s own API. It is gone when you close or reload the page.'),
+    h('label', { class: 'gw-key-remember', for: 'gw-remember' }, remember, 'Remember on this device'));
 
   // Only when needed: an address for a key we do not recognise (or a local server), a workspace for a wide key.
   const base = h('input', { type: 'url', class: 'gw-input', id: 'gw-custom-base', placeholder: 'https://…/v1', value: settings.customBase || '', autocomplete: 'off', spellcheck: 'false' });
@@ -96,7 +98,7 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
 
   const steps = h('ol', { class: 'gw-steps' },
     h('li', { class: 'gw-step', id: 'gw-step-1' }, h('span', { class: 'gw-step-n', 'aria-hidden': 'true' }, '1'), h('div', { class: 'gw-step-body' }, h('span', null, 'Open a key page: '), link('anthropic'), link('openai'), link('openrouter'))),
-    h('li', { class: 'gw-step', id: 'gw-step-2' }, h('span', { class: 'gw-step-n', 'aria-hidden': 'true' }, '2'), h('div', { class: 'gw-step-body gw-row' }, h('label', { class: 'gw-key-label', for: 'gw-key-input' }, 'Paste the key'), input, forget)),
+    h('li', { class: 'gw-step', id: 'gw-step-2' }, h('span', { class: 'gw-step-n', 'aria-hidden': 'true' }, '2'), h('div', { class: 'gw-step-body gw-row' }, keyLabel, input, forget)),
     h('li', { class: 'gw-step', id: 'gw-step-3' }, h('span', { class: 'gw-step-n', 'aria-hidden': 'true' }, '3'), h('div', { class: 'gw-step-body' }, result, controls, customBox, workspaceBox)));
   const root = h('section', { class: 'gw-key', id: 'gw-key', 'aria-labelledby': 'gw-key-title' }, title, lede, steps, note, more);
   host.append(root);
@@ -110,12 +112,13 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
     root.dataset.state = phase === 'testing' ? 'testing' : on ? 'live' : phase === 'failed' ? 'failed' : siteOn ? 'site' : 'sample';
     title.textContent = on ? `Connected to ${i.id === 'custom' ? 'your service' : i.label}` : siteOn ? 'Using your site account' : 'Sample answers are on';
     lede.textContent = on ? 'Real answers now. Calls go straight from this browser to the provider.' : siteOn ? 'Answers are paid from your site tokens. To use your own key instead:' : 'Everything on this page already works, with filler text. For real answers, three steps:';
-    root.querySelector('#gw-step-1').hidden = has;
+    root.querySelector('#gw-step-1').hidden = on;
     forget.hidden = !has && !siteOn;
     forget.textContent = siteOn && !has ? 'Back to sample answers' : 'Forget key';
     input.readOnly = !!keys.get(p) && isKeyed(p);
     input.type = input.readOnly ? 'text' : 'password';
     if (input.readOnly) input.value = maskKey(keys.get(p)); else if (/•/.test(input.value)) input.value = '';
+    keyLabel.textContent = input.readOnly ? 'Your key' : 'Paste the key';
     input.setAttribute('aria-label', input.readOnly ? `Your ${i.label} key, hidden` : 'API key');
 
     const list = MODELS[p] || [];
@@ -131,15 +134,15 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
 
     const price = on ? liveProvider(settings, keys).price : null;
     const perMap = estimateCost(price, MAP_STEPS);
-    cost.textContent = !on ? '' : perMap == null ? 'Cost unknown for this model. Add its prices under More options.' : `About ${money(perMap)} a map (${MAP_STEPS} steps, ${money(estimateCost(price))} each). An estimate.`;
+    cost.textContent = !on ? '' : perMap == null ? 'Cost unknown for this model. Add its prices under More options.' : `A map costs ${about(perMap)} (${MAP_STEPS} steps, ${money(estimateCost(price))} each). An estimate.`;
 
     if (phase === 'testing') result.replaceChildren(line('is-wait', 'Testing the key with one tiny call…'));
     else if (phase === 'failed' && fail) {
       result.replaceChildren(
-        line('is-bad', h('span', { class: 'gw-mark', 'aria-hidden': 'true' }, '✗ '), h('strong', null, fail.message), ' ', fail.fix, ' ',
+        line('is-bad', h('span', { class: 'gw-key-mark', 'aria-hidden': 'true' }, '!'), h('strong', null, fail.message), ' ', fail.fix, ' ',
           fail.code === 'credit' ? pageLink(i && i.billingUrl, 'Open the billing page') : fail.code === 'auth' || fail.code === 'permission' ? pageLink(i && i.keyUrl, 'Open the key page') : null),
         fail.detail ? line('gw-muted gw-small', `${fail.who || (i && i.id !== 'custom' ? i.label : 'The service')} said: “${fail.detail}”`) : null);
-    } else if (on) result.replaceChildren(line('is-ok', h('span', { class: 'gw-mark', 'aria-hidden': 'true' }, '✓ '), h('strong', null, 'The key works.'), ` ${liveProvider(settings, keys).label} answers from now on.`));
+    } else if (on) result.replaceChildren(line('is-ok', h('span', { class: 'gw-key-mark', 'aria-hidden': 'true' }, '✓'), h('strong', null, 'The key works.'), ` ${liveProvider(settings, keys).label} answers from now on.`));
     else if (has) result.replaceChildren(line('', p === 'custom' && !settings.customBase ? 'Give the address of the service, then press Test.' : 'Press Test to check it with one tiny call.'));
     else result.replaceChildren(line('gw-muted', 'Done. The page tests the key with one tiny call and switches over.'));
   }
@@ -162,7 +165,10 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
       say(`The key works. ${out.label} answers from now on. The test used ${out.usage.input + out.usage.output} tokens.`);
     } else {
       phase = 'failed'; fail = out;
+      // A key the provider refuses is of no use: drop it, so the field is open for the next paste straight away.
+      if (out.code === 'auth') { keys.forgetAll(); settings.provider = 'mock'; keep(); onChange(); }
       paint();
+      if (out.code === 'auth') input.focus();
       if (out.code === 'workspace') workspace.focus(); else if (out.code === 'need-address') base.focus();
     }
   }
@@ -186,7 +192,7 @@ export function createKeyStrip(host, { settings, keep, keys, meter, onChange, sa
     settings.provider = 'mock'; settings.tested = ''; keep();
     phase = 'idle'; fail = null; input.value = '';
     paint(); onChange();
-    say('The key is forgotten. Nothing is stored in this browser. Sample answers are on.');
+    say('Sample answers are on. No key is held or stored in this browser.');
     input.focus();
   }
 
@@ -249,8 +255,11 @@ export const KEY_CSS = `
 .gw-key-label{font-size:.92rem}
 .gw-key-input{flex:1 1 16rem;max-width:30rem;font-family:var(--font-mono)}
 .gw-key-input[readonly]{background:var(--surface-2);color:var(--text-muted)}
-.gw-key-line.is-ok .gw-mark{color:var(--ok);font-weight:700}
-.gw-key-line.is-bad .gw-mark{color:var(--danger);font-weight:700}
+.gw-key-mark{display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;margin-right:.4rem;border-radius:50%;color:var(--surface);font:700 .85rem/1 var(--font);vertical-align:-.15rem}
+.gw-key-line.is-ok .gw-key-mark{background:var(--ok)}
+.gw-key-line.is-bad .gw-key-mark{background:var(--danger)}
+.gw-key-foot{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:center}
+.gw-key-foot .gw-key-note{flex:1 1 18rem}
 .gw-key-select{min-height:var(--tap);max-width:100%;padding:0 .6rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font:inherit;font-size:.9rem}
 .gw-key-cost{font-size:.9rem;color:var(--text-muted)}
 .gw-key-extra{display:grid;gap:.45rem;max-width:32rem}
@@ -258,7 +267,7 @@ export const KEY_CSS = `
 .gw-key label{font-size:.9rem}
 .gw-key-extra label,.gw-key-moregrid label{display:grid;gap:.2rem;min-width:0}
 .gw-key-extra .gw-input,.gw-key-moregrid .gw-input{flex:none;width:100%}
-.gw-key-remember{display:inline-flex;align-items:center;gap:.35rem;min-height:var(--tap);color:var(--text);cursor:pointer;white-space:nowrap}
+.gw-key-remember{display:inline-flex;align-items:center;gap:.4rem;min-height:var(--tap);cursor:pointer;white-space:nowrap}
 .gw-key-remember input{width:1.15rem;height:1.15rem}
 .gw-key-more summary{display:inline-flex;align-items:center;min-height:var(--tap);font-size:.9rem;cursor:pointer}
 .gw-key-moregrid{display:grid;gap:.6rem;max-width:36rem;padding:.3rem 0 .2rem}

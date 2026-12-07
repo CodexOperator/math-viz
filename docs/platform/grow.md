@@ -8,7 +8,8 @@ Written 2026-12-07 with the first build of the station. The client is finished a
 | --- | --- |
 | `js/stations/grow.js` | The page. Routes `#<focus>/grow`, `grow-<mapId>`, `grow-algebra.<id>`, `grow-concept.<id>`, `grow-atlas.<id>`, `grow-shared`. |
 | `js/grow/engine.js` | The graph and its operations. Pure, runs in Node. |
-| `js/grow/providers.js` | Anthropic, OpenAI-compatible and site-account calls; the key store; the token meter. |
+| `js/grow/providers.js` | Anthropic, OpenAI, OpenRouter, OpenAI-compatible and site-account calls; the provider table (key pages, models, prices); `connectKey` (detect, tiny test call, plain-word failures); the key store; the token meter. |
+| `js/grow/keystrip.js` | Bring your own key: the one inline strip on the page (open the key page, paste, done). |
 | `js/grow/mock.js` | Sample answers with no key and no network. |
 | `js/grow/schema.js`, `sanitize.js` | The answer schemas, the validator, and the cleaners for untrusted text and SVG. |
 | `js/grow/artifacts.js` | Note, diagram, function, 3D part (CSG mesher, STL, OpenSCAD), melody (MIDI). |
@@ -16,21 +17,34 @@ Written 2026-12-07 with the first build of the station. The client is finished a
 | `js/grow/storage.js` | IndexedDB, file export and import, the share link, the contribution envelope. |
 | `js/grow/view.js`, `panel.js`, `seeds.js` | The picture, the node panel, seeds from site data. |
 | `js/grow/share.html`, `share-landing.js` | The landing step of a share link. |
-| `tools/check-grow.mjs` | 264 checks. `node tools/check-grow.mjs --quiet`. |
+| `tools/check-grow.mjs` | 330 checks. `node tools/check-grow.mjs --quiet`. No network: fetch is a stand-in. |
 
 Other stations can link into it: `ctx.href('grow-algebra.<nodeId>')`, `grow-concept.<conceptId>`, `grow-atlas.<statementId>` start a map from that place with its real data as context.
 
-## The key
+## Bring your own key
 
-- Kept in `sessionStorage` under `mv:grow.key.anthropic` or `mv:grow.key.openai`. With "remember on this device" ticked it is kept in `localStorage` under the same name instead, never in both.
-- Sent only in the provider's auth header (`x-api-key`, or `Authorization: Bearer`). Never in a URL, a map, a file, a share link or a log. Provider error text is scrubbed of the key before it is shown.
-- "Forget my keys" removes it from both stores.
-- Other settings (provider, model, address, budget) are in `localStorage` `mv:grow.settings`. No secret is in there.
+The page works at once with sample answers. One strip under the standing notice shows three steps: open the provider's key page (a link, new tab), paste the key, done. There is no dialog and no question.
+
+- **The paste is the action.** `detectProvider` reads the provider off the key's shape: `sk-ant-…` Anthropic, `sk-or-…` OpenRouter, any other `sk-…` OpenAI. Anything else shows an address field for an OpenAI-compatible service; the field is not shown otherwise. A local server (no key) is under "More options".
+- **One tiny real call tests it** (`connectKey`, 5 output tokens; once more with 16 if the service refuses fewer). On success: a tick, the model, and a rough cost per map (12 steps of about 1,400 tokens in and 900 out, from the listed price). The real provider is used for growing only after this test has passed for that provider, model and address (`settings.tested`); until then the sample provider stays on.
+- **A failure says what happened and the one thing to fix**, with the provider's own sentence under it: bad key (401), no credit (402, Anthropic's 400 "credit balance", OpenAI's 429 quota codes), model not available (404, `model_not_found`), the browser could not reach the address (network or CORS), an organisation that blocks browser calls, rate limit, overload. A refused key is dropped at once so the field is open for the next paste.
+- **A key that spans workspaces.** Anthropic answers 400 "This API key is not scoped to a workspace…". Only then the strip shows an optional "Workspace ID" field (sent as `anthropic-workspace-id`, kept beside the key under the same rules) and the alternative "or create a key scoped to a workspace".
+- **Models.** Defaults: `claude-opus-5-5` (Anthropic), `gpt-6.2-sol` (OpenAI), `anthropic/claude-opus-5.5` (OpenRouter). A small picker lists three more each, with prices. Changing the model runs the tiny test again. Ids and prices were read from the providers' pages on 2026-12-07.
+- **Cost.** Before each step the status line and the meter show an estimate; after it they show the tokens the provider reported and what they cost. "Stop" cancels a running answer; the provider may still count what it had written.
+
+### Where the key lives and goes
+
+- Held in this page's memory. It is gone on reload. With "Remember on this device" ticked it is in `localStorage` under `mv:grow.key.<provider>` (and `mv:grow.key.anthropic.workspace`). Unticking moves it back to memory. "Forget key" removes it from both. A key an older build left in `sessionStorage` is deleted, not read.
+- Sent only in the auth header (`x-api-key`, or `Authorization: Bearer`), only to the provider's own API host, with no cookies and no referrer. Never in a URL, a body, a map, a file, a share link or a log (the Grow code has no console call). Provider error text is scrubbed of the key and of anything key-shaped before it is shown.
+- After the paste the field holds a mask (the public prefix and the last four characters). The key itself is not in the DOM.
+- Other settings (provider, models, address, budget, the "tested" mark) are in `localStorage` `mv:grow.settings`. No secret is in there.
 - The server never sees a reader's own key. The site-account provider below is a different path: it uses no reader key at all.
+
+`tools/check-grow.mjs` checks each of these properties.
 
 ## Seam 1: the site account
 
-The station shows "Site account" in the model dialog only when `GET /api/me` answers 200 with JSON. It asks when the reader opens that dialog, not on page load, so a static host logs no 404 for every visit.
+The station shows "Use my site account" under "More options" only when `GET /api/me` answers 200 with JSON. It asks when the reader opens "More options", not on page load, so a static host logs no 404 for every visit.
 
 ### `GET /api/me`
 
@@ -194,6 +208,7 @@ The client cleans everything it draws, but a server cannot trust any client. Tre
 
 ## Known limits
 
-- No request has been made to a real provider. The request shapes follow the documentation read on 2026-12-07 and are pinned in `tools/check-grow.mjs`.
+- The page itself has not been run with a real key. One real Anthropic call with the same headers was made from Node (it passed, and showed the workspace case above). OpenAI and OpenRouter request shapes follow their documentation read on 2026-12-07 and are pinned in `tools/check-grow.mjs`; both answer browser preflights.
+- The cost estimate is rough: real steps vary with the node's context and how much the model reasons.
 - A share link opens through `js/grow/share.html` because the site's router accepts at most 120 characters after `#`. If the router is ever changed to pass a long `grow-…` token through, the station can read the fragment directly.
 - The Function as a Fluid has no route for a typed formula, so a function artifact links to Two Planes with the formula, and to the Fluid without it.

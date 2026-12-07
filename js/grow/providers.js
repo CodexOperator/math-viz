@@ -87,6 +87,7 @@ export const STEP_ESTIMATE = Object.freeze({ input: 1400, output: 900, cacheRead
 export const MAP_STEPS = 12;
 export const estimateCost = (price, steps = 1) => { const c = costOf(STEP_ESTIMATE, price); return c == null ? null : c * steps; };
 export const money = (c) => (c == null ? '' : c === 0 ? '$0' : c < 0.01 ? 'under $0.01' : `$${c.toFixed(2)}`);
+export const about = (c) => (c == null ? '' : c > 0 && c < 0.01 ? 'under $0.01' : `about ${money(c)}`);
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const ANTHROPIC_VERSION = '2026-10-21';
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
@@ -490,7 +491,7 @@ export async function connectKey({ key = '', provider = '', model = '', baseUrl 
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
     if (!(err instanceof ProviderError)) return no('unknown', 'The test did not finish.', 'Try again.');
-    return { ...no(err.code, err.plain || err.message, err.fix || '', err.detail || ''), model: p.model };
+    return { ...no(err.code, err.plain || err.message, err.fix || '', err.detail || ''), model: p.model, who: p.who };
   }
 }
 
