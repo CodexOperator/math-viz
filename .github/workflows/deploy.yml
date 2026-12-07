@@ -11,7 +11,8 @@
 #    CLOUDFLARE_PRODUCTION_BRANCH (default main; set it to the project's production branch).
 #    Without the secrets the step is skipped and the run still passes.
 #
-# Not deployed: .github/, tools/ (build and check scripts) and README.md.
+# Not deployed: .github/, tools/ (build and check scripts), docs/, the account service's server code
+# (functions/, migrations/, tests/, wrangler.jsonc: GitHub Pages cannot run it) and README.md.
 name: Deploy site
 
 on:
@@ -50,7 +51,7 @@ jobs:
       - name: Build the site folder
         run: |
           mkdir -p site
-          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'README.md' src/ site/
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude 'tools/' --exclude 'docs/' --exclude 'functions/' --exclude 'migrations/' --exclude 'tests/' --exclude 'wrangler.jsonc' --exclude 'README.md' src/ site/
           touch site/.nojekyll
           printf '{\n  "commit": "%s",\n  "built": "%s"\n}\n' "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > site/version.json
 

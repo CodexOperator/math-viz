@@ -1,0 +1,18 @@
+// Cloudflare Pages configuration. Nothing here is a secret. See docs/platform/SETUP.md.
+// database_id is a placeholder: replace it after `wrangler d1 create mathviz`.
+{
+  "name": "complexanalysis",
+  "pages_build_output_dir": ".",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mathviz", "database_id": "REPLACE_WITH_D1_DATABASE_ID", "migrations_dir": "migrations" }
+  ],
+  // Optional: a KV namespace that only caches provider signing keys (JWKS). The code works without it.
+  // "kv_namespaces": [ { "binding": "KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" } ],
+  "vars": {
+    "SITE_ORIGIN": "https://complexanalysis.pages.dev",
+    "CLEARING_DAYS": "21",
+    "LLM_MARKUP_BPS": "13000",
+    "SIWE_CHAIN_IDS": "1"
+  }
+}
