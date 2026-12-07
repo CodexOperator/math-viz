@@ -29,7 +29,6 @@
 //       ctx = { byId, fieldOf(n), statusOf(n) -> { word, cls, note }, kindWord, linksOf(n) -> [{ id, name, verb }],
 //               sources(n) -> [{ text, href }], course(n) -> [{ text, href }], kids(n) -> [n], toneOf(n) }
 const plain = (s) => String(s == null ? '' : s).replace(/\$([^$]*)\$/g, '$1').replace(/\\[a-zA-Z]+|[{}]/g, ' ').replace(/\s+/g, ' ').trim();
-const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 export function algebraContent(d, ctx, level = 2) {
   const fam = (id) => ctx.families.find((f) => f.id === id);
@@ -109,16 +108,15 @@ export function atlasContent(n, ctx, level = 2) {
   out.crumbs = up;
   const f = ctx.fieldOf(n);
   out.kicker = n.level === 0 ? 'Field' : `${f ? f.name : ''}${ctx.kindWord(n) ? ` · ${ctx.kindWord(n)}` : ''}`;
-  out.summary = n.statement || n.blurb || n.note || '';
+  out.summary = ctx.blurb ? ctx.blurb(n) : n.blurb || '';
   const st = ctx.statusOf(n);
   if (st) { out.badge = { text: st.word, cls: st.cls }; out.note = st.note || ''; }
   if (level < 2) return out;
-  if (n.plain && n.plain !== out.summary) block('In plain words', 'prose', [{ text: n.plain }]);
   const kids = ctx.kids(n);
   block(n.level === 0 ? 'Areas' : n.level === 1 ? 'Statements' : 'Inside', 'moves', kids.map((k) => ({ text: k.name, sub: ctx.statusOf(k) ? ctx.statusOf(k).word : '', go: k.id })));
   block('Linked statements', 'moves', ctx.linksOf(n).map((l) => ({ text: l.name, sub: l.verb || '', go: l.id })));
   block('In this course', 'links', ctx.course(n));
   block('Sources', 'links', ctx.sources(n));
-  for (const l of ctx.linksOf(n)) if (l.into && l.tex && out.tokens.length < 3) out.tokens.push({ from: l.id, tex: l.tex, text: cap(l.verb || '') });
+  for (const l of ctx.linksOf(n)) if (l.into && out.tokens.length < 3) out.tokens.push({ from: l.id, tex: l.tex || '', text: l.name });
   return out;
 }

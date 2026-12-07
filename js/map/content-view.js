@@ -10,7 +10,7 @@
 //     mountMorph(host, id, opts) -> Promise<{ destroy }>, mountMoment(host, ref, opts) -> Promise<{ destroy }>
 //     reduced(),                 is reduced motion on
 //   })
-//   view.el · view.destroy() · view.land(text)   land: a value that travelled in along a line has arrived (a short flash)
+//   view.el · view.destroy() · view.tokens ([{ from, el }], what travels in along the lines) · view.land()   land: a value that travelled in along a line has arrived (a short flash)
 import { h, sv, addStyle, rich, safe } from '../core/rich.js';
 import { tex } from '../core/katex.js';
 
@@ -117,7 +117,7 @@ export function renderContent(desc, env = {}) {
     const sec = h('div', { class: 'cv-sec' }, b.title ? h('h4', null, b.title) : null);
     if (b.type === 'idents') for (const it of b.items) sec.append(h('div', { class: 'cv-ident' }, texBox(it.tex), it.note ? rich(h('small', null), it.note) : null));
     else if (b.type === 'prose') for (const it of b.items) sec.append(rich(h('p', null), String(it.text)));
-    else if (b.type === 'links') sec.append(h('div', { class: 'cv-links' }, b.items.map((it) => h('a', { class: 'cv-link', href: it.href, title: it.title || null }, it.text))));
+    else if (b.type === 'links') sec.append(h('div', { class: 'cv-links' }, b.items.map((it) => h('a', { class: 'cv-link', href: it.href, title: it.title || null, target: it.ext ? '_blank' : null, rel: it.ext ? 'noopener noreferrer' : null }, it.text))));
     else if (b.type === 'moves') {
       for (const it of b.items) {
         const label = rich(h('span', null), String(it.text));
@@ -144,8 +144,11 @@ export function renderContent(desc, env = {}) {
     el.append(h('footer', { class: 'cv-foot' }, prev, h('span', null, desc.where), next));
   }
   let landT = 0;
+  // What travels in along the lines, as small typeset tokens the map can carry (bubble mode only).
+  const tokens = bubble ? (desc.tokens || []).map((t) => ({ from: t.from, el: t.tex ? texBox(t.tex, false) : h('span', null, String(t.text || '').slice(0, 28)) })) : [];
   return {
     el,
+    tokens,
     land() { const t = big || title; t.classList.add('is-landed'); clearTimeout(landT); landT = setTimeout(() => t.classList.remove('is-landed'), 700); },
     destroy() { dead = true; clearTimeout(landT); for (const p of live) { try { p.destroy(); } catch { /* gone */ } } live.length = 0; el.remove(); if (typeof off === 'function') off(); },
   };

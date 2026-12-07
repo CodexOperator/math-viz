@@ -212,7 +212,8 @@ function stop(F) {
 
 export function advance(F, ms) {
   if (!F.awake) return false;
-  F.acc += Math.min(50, Math.max(0, ms)) / 1000;
+  // At most five steps a frame: when frames are slow the motion slows down with them instead of piling work on.
+  F.acc = Math.min(F.acc + Math.min(50, Math.max(0, ms)) / 1000, LOOSE.H * 5.5);
   while (F.acc >= LOOSE.H && F.awake) { step(F); F.acc -= LOOSE.H; }
   return F.awake;
 }
