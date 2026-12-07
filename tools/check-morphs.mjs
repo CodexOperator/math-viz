@@ -102,7 +102,7 @@ function envFor(vars, lets, at) {
 }
 const close = (a, b, tol) => Math.hypot(a.re - b.re, a.im - b.im) <= tol * Math.max(1, Math.hypot(a.re, a.im), Math.hypot(b.re, b.im));
 
-// eq: ['a', 'b', 'c'] or [['a', 'b'], ['c', 'd']];  le: ['small', 'big']
+// eq: ['a', 'b', 'c'] or [['a', 'b'], ['c', 'd']];  le: ['small', 'big'] or [['small', 'big'], ['small2', 'big2']]
 function identities(where, spec, vars, lets) {
   const groups = spec.eq ? (Array.isArray(spec.eq[0]) ? spec.eq : [spec.eq]) : [];
   const tol = spec.tol || 1e-7;
@@ -121,15 +121,16 @@ function identities(where, spec, vars, lets) {
     }
     if (bad) fail(where, bad); else n++;
   }
-  if (spec.le) {
+  // le: ['small', 'big'], or a list of such pairs (each pair is one inequality, held at 24 random points)
+  for (const pair of spec.le ? (Array.isArray(spec.le[0]) ? spec.le : [spec.le]) : []) {
     let bad = null;
     try {
-      const [lo, hi] = spec.le.map((s) => compileExpr(s));
+      const [lo, hi] = pair.map((s) => compileExpr(s));
       for (let trial = 0; trial < 24 && !bad; trial++) {
         const env = envFor(vars, lets, spec.at);
         const a = lo(env).re;
         const b = hi(env).re;
-        if (!(a <= b + 1e-9)) bad = `${spec.le[0]} = ${a} is not <= ${spec.le[1]} = ${b}`;
+        if (!(a <= b + 1e-9)) bad = `${pair[0]} = ${a} is not <= ${pair[1]} = ${b}`;
       }
     } catch (err) { bad = err.message; }
     if (bad) fail(where, bad); else n++;
