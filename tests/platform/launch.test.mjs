@@ -10,6 +10,7 @@ import { cfg } from '../../functions/_lib/config.js';
 import * as L from '../../functions/_lib/ledger.js';
 import { amzDate, bedrockReady, bedrockRequest, signV4 } from '../../functions/_lib/bedrock.js';
 import { PROVIDERS, PRICES_SOURCE } from '../../functions/_lib/prices.js';
+import { chargeFor } from '../../functions/_lib/stripe.js';
 
 const WHSEC = 'whsec_test_0123456789abcdef';
 const CENT = 1_000_000;
@@ -21,7 +22,7 @@ const KEYS = {
 
 function setup(extra = {}) {
   const world = providerWorld();
-  const stripe = { sessions: [], calls: [], n: 0 };
+  const stripe = { sessions: [], calls: [], refunds: [], n: 0 };
   const stripeFetch = fakeFetch([
     ['https://api.stripe.com/v1/checkout/sessions', ({ body }) => {
       const p = Object.fromEntries(new URLSearchParams(body));
@@ -29,6 +30,11 @@ function setup(extra = {}) {
       const s = { id: `cs_test_${stripe.n}`, url: `https://checkout.stripe.com/c/pay/cs_test_${stripe.n}`, params: p };
       stripe.sessions.push(s);
       return { id: s.id, url: s.url };
+    }],
+    ['https://api.stripe.com/v1/refunds', ({ body, headers }) => {
+      const p = Object.fromEntries(new URLSearchParams(body));
+      stripe.refunds.push({ ...p, idem: headers.get('idempotency-key') });
+      return { id: `re_${stripe.refunds.length}`, status: 'succeeded' };
     }],
     ['https://api.stripe.com/v1/payment_intents/', ({ url }) => {
       const pi = decodeURIComponent(url.split('/payment_intents/')[1].split('?')[0]);
@@ -53,23 +59,30 @@ async function hook(env, type, object) {
   const res = await call(env, 'POST', '/api/pay/webhook', { raw, origin: null, headers: { 'stripe-signature': sig, 'content-type': 'application/json' } });
   return { status: res.status, body: await res.json() };
 }
-// A person: signs in with Google from their own network.
-async function user(env, world, sub, { query = '', ip } = {}) {
+// A person: signs in with Google from their own network and (unless told not to) passes the age screen.
+async function user(env, world, sub, { query = '', ip, adult = true } = {}) {
   const jar = new Jar();
   ipn += 1;
   const addr = ip || `203.0.113.${ipn}`;
   await signIn(env, world, jar, 'google', sub, { query, ip: addr });
   const m = (await getJson(env, '/api/me', { jar })).body;
   const id = env.DB.q('SELECT user_id FROM identities WHERE subject = ?', sub)[0].user_id;
-  return { jar, csrf: m.csrf, code: m.user.code, id, ip: addr };
+  const u = { jar, csrf: m.csrf, code: m.user.code, id, ip: addr };
+  if (adult) eq((await postJson(env, '/api/account/age', { birthYear: 1990 }, { jar, csrf: u.csrf })).body.adult, true);
+  return u;
 }
 const me = async (env, u) => (await getJson(env, '/api/me', { jar: u.jar })).body;
 const post = (env, u, path, json) => postJson(env, path, json, { jar: u.jar, csrf: u.csrf, ip: u.ip });
+// Buys `cents` worth of credits. A first purchase may only be a small pack, so a bigger first
+// order is made the way a real customer would have to: a $20 pack, then the rest.
 async function buy(env, stripe, u, cents) {
+  const first = env.DB.q("SELECT COUNT(*) AS n FROM purchases WHERE user_id = ? AND status = 'paid'", u.id)[0].n === 0;
+  if (first && cents > 2000) { await buy(env, stripe, u, 2000); return buy(env, stripe, u, cents - 2000); }
   const r = await post(env, u, '/api/pay/checkout', { cents });
-  eq(r.status, 200, `checkout of ${cents}`);
+  eq(r.status, 200, `checkout of ${cents}: ${r.body && r.body.error ? r.body.error.code : ''}`);
   const s = stripe.sessions[stripe.sessions.length - 1];
-  const session = { id: s.id, client_reference_id: s.params.client_reference_id, mode: 'payment', currency: 'usd', amount_subtotal: cents, amount_total: cents, payment_status: 'paid', payment_intent: `pi_${s.id}`, metadata: { purchase_id: s.params.client_reference_id } };
+  const charge = chargeFor(cfg(env), cents);
+  const session = { id: s.id, client_reference_id: s.params.client_reference_id, mode: 'payment', currency: 'usd', amount_subtotal: charge, amount_total: charge, payment_status: 'paid', payment_intent: `pi_${s.id}`, metadata: { purchase_id: s.params.client_reference_id } };
   const h = await hook(env, 'checkout.session.completed', session);
   eq([h.status, h.body.result], [200, 'fulfilled']);
   return session;
@@ -113,19 +126,24 @@ test('sign-in: only Google and GitHub are offered by default, even with every pr
 // ---------------------------------------------------------------------------------------------
 // 2. Pricing and packs
 // ---------------------------------------------------------------------------------------------
-test('pricing: cost plus a flat 10%, one-off packs that clear the Stripe fee, prices from one dated table', async () => {
+test('pricing: cost plus a flat 10%, packs priced all-in with the card fee on top, prices from one dated table', async () => {
   const c = cfg({});
   eq(c.llmMarkupBps, 11000);
-  eq([c.packsCents, c.minPurchaseCents, c.clearingSec / DAY], [[1000, 2000, 5000, 10000], 1000, 30]);
+  eq([c.packsCents, c.minPurchaseCents, c.clearingSec / DAY], [[1000, 2000, 5000], 1000, 21]);
   ok(PRICES_SOURCE.url.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(PRICES_SOURCE.read), 'the table names its source and date');
   for (const m of Object.values(PROVIDERS.bedrock.models)) ok(/^anthropic\.claude-/.test(m.bedrockId) && m.input > 0 && m.output > 0);
-  // What the site keeps from a purchase of P cents: the markup share, minus Stripe's 2.9% + 30c.
-  const net = (cents) => cents * (1 - 10000 / c.llmMarkupBps) - (cents * 0.029 + 30);
-  for (const p of c.packsCents) ok(net(p) > 0, `a ${p}c pack must not lose money (nets ${net(p).toFixed(1)}c)`);
-  ok(net(500) < 5 && net(400) < 0, 'which is why there is no $5 pack');
+  eq([1000, 2000, 5000].map((x) => chargeFor(c, x)), [1061, 2091, 5180], '$10.61 / $20.91 / $51.80');
+  // After Stripe's 2.9% + 30c the site receives the credits' worth (to the cent), so every pack
+  // earns the full markup share of what is later spent and none loses money.
+  for (const p of c.packsCents) {
+    const received = chargeFor(c, p) * (1 - 0.029) - 30;
+    ok(Math.abs(received - p) < 1, `a ${p}c pack leaves ${received.toFixed(2)}c after the card fee`);
+    ok(received - p * (10000 / c.llmMarkupBps) > 0, 'and that is more than the provider cost of spending it');
+  }
+  ok(!c.packsCents.includes(500) && c.minPurchaseCents > 500, 'no $5 pack');
   const { env } = setup();
   const packs = (await getJson(env, '/api/pay/packs', {})).body;
-  eq([packs.enabled, packs.packs.map((p) => p.cents), packs.custom.minCents], [true, [1000, 2000, 5000, 10000], 1000]);
+  eq([packs.enabled, packs.packs.map((p) => [p.cents, p.credits, p.chargeCents]), packs.custom.minCents], [true, [[1000, 1000, 1061], [2000, 2000, 2091], [5000, 5000, 5180]], 1000]);
 });
 
 test('payments are one-off: a Checkout Session is mode=payment and a subscription-shaped event credits nothing', async () => {
@@ -135,14 +153,111 @@ test('payments are one-off: a Checkout Session is mode=payment and a subscriptio
   eq(r.status, 200);
   const sent = stripe.calls[0];
   eq(sent.mode, 'payment');
+  eq([sent['line_items[0][price_data][unit_amount]'], sent['line_items[0][price_data][product_data][name]']], ['1061', '1000 credits'], 'the card pays the all-in price for 1000 credits');
+  const words = sent['line_items[0][price_data][product_data][description]'];
+  ok(/no cash value except where the law requires/.test(words) && !/token/i.test(words), 'what is sold is the site\'s own tools, never "tokens"');
   ok(!Object.keys(sent).some((k) => /subscription|recurring|setup_future_usage|trial|billing_cycle/.test(k)), Object.keys(sent).join(','));
   eq((await post(env, u, '/api/pay/checkout', { cents: 999 })).status, 400, 'below the smallest pack');
   const s = stripe.sessions[0];
-  const fake = { id: s.id, client_reference_id: s.params.client_reference_id, mode: 'subscription', currency: 'usd', amount_subtotal: 1000, payment_status: 'paid', subscription: 'sub_1', metadata: {} };
+  const fake = { id: s.id, client_reference_id: s.params.client_reference_id, mode: 'subscription', currency: 'usd', amount_subtotal: 1061, payment_status: 'paid', subscription: 'sub_1', metadata: {} };
   eq((await hook(env, 'checkout.session.completed', fake)).body.result, 'not_a_payment');
   eq((await hook(env, 'customer.subscription.created', { id: 'sub_1' })).body.result, 'ignored');
   eq((await hook(env, 'invoice.paid', { id: 'in_1', subscription: 'sub_1' })).body.result, 'ignored');
+  eq((await hook(env, 'checkout.session.completed', { ...fake, mode: 'payment', amount_subtotal: 1000 })).body.result, 'amount_mismatch', 'paying the credits\' worth without the fee is not the price');
   eq((await me(env, u)).balances.available, 0);
+});
+
+test('purchases: a first purchase is a small pack, new accounts have a daily cap, and no account holds more than $1,000', async () => {
+  const { env, world, stripe } = setup();
+  const u = await user(env, world, 'newbie');
+  const first = await post(env, u, '/api/pay/checkout', { cents: 5000 });
+  eq([first.status, first.body.error.code], [400, 'first_purchase']);
+  await buy(env, stripe, u, 2000);
+  eq((await me(env, u)).balances.available, 2000 * CENT, 'spendable at once');
+  await buy(env, stripe, u, 5000);
+  await buy(env, stripe, u, 3000);
+  const capped = await post(env, u, '/api/pay/checkout', { cents: 1000 });
+  eq([capped.status, capped.body.error.code], [429, 'daily_purchase_limit'], '$100 a day in the first 30 days');
+  await later(31, async () => {
+    for (let i = 0; i < 2; i += 1) await buy(env, stripe, u, 20000);
+    eq((await post(env, u, '/api/pay/checkout', { cents: 10000 })).status, 200, 'an older account has the ordinary $500 cap');
+  });
+  await later(33, async () => {
+    for (let i = 0; i < 2; i += 1) await buy(env, stripe, u, 20000);
+    await buy(env, stripe, u, 5000);                     // $950 of credits now
+    const full = await post(env, u, '/api/pay/checkout', { cents: 10000 });
+    eq([full.status, full.body.error.code], [409, 'balance_cap']);
+    eq((await post(env, u, '/api/pay/checkout', { cents: 5000 })).status, 200, 'exactly $1,000 is allowed');
+  });
+});
+
+test('early fraud warning: small packs are refunded at once, and the refund takes the credits back', async () => {
+  const { env, world, stripe } = setup();
+  const u = await user(env, world, 'efw');
+  const small = await buy(env, stripe, u, 2000);
+  const big = await buy(env, stripe, u, 5000);
+  eq((await hook(env, 'radar.early_fraud_warning.created', { id: 'issfr_big', charge: `ch_${big.payment_intent}`, payment_intent: big.payment_intent })).body.result, 'reconciled');
+  eq(stripe.refunds.length, 0, 'a $50 pack is left for the owner to judge');
+  eq((await hook(env, 'radar.early_fraud_warning.created', { id: 'issfr_small', payment_intent: small.payment_intent })).body.result, 'refund_requested');
+  eq(stripe.refunds.map((r) => [r.payment_intent, r.reason, r.idem.startsWith('efw-refund-')]), [[small.payment_intent, 'fraudulent', true]]);
+  eq((await me(env, u)).user.frozen, 'fraud_warning');
+  await hook(env, 'charge.refunded', { id: 'ch_s', payment_intent: small.payment_intent, amount: 2091, amount_refunded: 2091 });
+  eq((await me(env, u)).balances.available, 5000 * CENT);
+  await hook(env, 'radar.early_fraud_warning.created', { id: 'issfr_small2', payment_intent: small.payment_intent });
+  eq(stripe.refunds.length, 1, 'never refunded twice');
+  await clean(env);
+});
+
+// ---------------------------------------------------------------------------------------------
+// 2b. Adults, in the countries that are open
+// ---------------------------------------------------------------------------------------------
+test('age screen: the paid side is locked until a year of birth is given; only one bit is kept; a minor is not kept at all', async () => {
+  const { env, world } = setup({ ...{ LLM_UPSTREAM: 'bedrock', BEDROCK_REGION: 'us-east-1', BEDROCK_ACCESS_KEY_ID: 'AKIDTESTTESTTESTTEST', BEDROCK_SECRET_ACCESS_KEY: 'made-up-secret-0123456789abcdef' } });
+  const u = await user(env, world, 'unasked', { adult: false });
+  const m = await me(env, u);
+  eq([m.age.required, m.age.adultAge, m.user.adult, m.region], [true, 18, false, true]);
+  const locked = [
+    ['/api/pay/checkout', { cents: 1000 }], ['/api/gift', { to: 'ABCDEFGHJK', credits: 100, key: key() }], ['/api/invite', {}],
+    ['/api/invite/redeem', { code: 'A'.repeat(16) }], ['/api/llm', { model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'hi' }] }],
+  ];
+  for (const [path, body] of locked) { const r = await post(env, u, path, body); eq([r.status, r.body.error.code], [403, 'age_required'], path); }
+  for (const bad of ['1990', 1899, 3000, 19.5, null]) eq((await post(env, u, '/api/account/age', { birthYear: bad })).status, 400, `year ${bad}`);
+  const year = new Date().getUTCFullYear();
+  eq((await post(env, u, '/api/account/age', { birthYear: year - 30 })).body.adult, true);
+  eq((await me(env, u)).user.adult, true);
+  eq((await post(env, u, '/api/invite', {})).body.error.code, 'invite_no_purchase', 'unlocked: the ordinary rules apply now');
+  const row = env.DB.q('SELECT * FROM users WHERE id = ?', u.id)[0];
+  eq(row.adult, 1);
+  ok(!JSON.stringify(env.DB.q('SELECT * FROM users')).includes(String(year - 30)) && !Object.keys(row).some((k) => /birth|year|dob/i.test(k)), 'the year is not stored anywhere');
+  // someone who may be under 18 (turning 18 this year counts: the birthday may not have come yet)
+  for (const [sub, by] of [['kid-15', year - 15], ['maybe-18', year - 18]]) {
+    const k = await user(env, world, sub, { adult: false });
+    const r = await post(env, k, '/api/account/age', { birthYear: by });
+    eq([r.status, r.body.adult], [200, false]);
+    eq(env.DB.q('SELECT COUNT(*) AS n FROM identities WHERE user_id = ?', k.id)[0].n, 0, 'the account is gone');
+    eq(env.DB.q('SELECT display_name, deleted_at IS NOT NULL AS gone, adult FROM users WHERE id = ?', k.id)[0], { display_name: '', gone: 1, adult: null });
+    eq((await me(env, k)).signedIn, false);
+    const again = await call(env, 'GET', '/auth/google/start', { jar: k.jar });
+    eq([again.status, again.headers.get('location')], [302, '/?account=age_blocked'], 'the same browser cannot simply answer again');
+  }
+  eq((await call(env, 'GET', '/auth/google/start', { jar: new Jar() })).headers.get('location').startsWith('https://accounts.google.com/'), true);
+});
+
+test('region: the paid side is US-only by default; the list is config', async () => {
+  const { env, world } = setup();
+  const u = await user(env, world, 'traveller');
+  const from = (cc, path, body) => postJson(env, path, body, { jar: u.jar, csrf: u.csrf, headers: { 'cf-ipcountry': cc } });
+  for (const cc of ['DE', 'GB', 'XX', 'T1']) {
+    const r = await from(cc, '/api/pay/checkout', { cents: 1000 });
+    eq([r.status, r.body.error.code], [403, 'region'], cc);
+    eq((await from(cc, '/api/gift', { to: 'ABCDEFGHJK', credits: 100, key: key() })).body.error.code, 'region');
+    eq((await from(cc, '/api/invite', {})).body.error.code, 'region');
+  }
+  eq((await getJson(env, '/api/me', { jar: u.jar, headers: { 'cf-ipcountry': 'DE' } })).body.region, false);
+  eq((await from('US', '/api/pay/checkout', { cents: 1000 })).status, 200);
+  const { env: wide, world: w2 } = setup({ ALLOWED_COUNTRIES: 'US,CA' });
+  const v = await user(wide, w2, 'canadian');
+  eq((await postJson(wide, '/api/pay/checkout', { cents: 1000 }, { jar: v.jar, csrf: v.csrf, headers: { 'cf-ipcountry': 'CA' } })).status, 200);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -196,13 +311,17 @@ test('gifts: on by default with one kill switch that shuts every gift route', as
   const u = await user(env, world, 'g-on');
   const m = await me(env, u);
   eq([m.features.gifts, m.features.invites], [true, true]);
-  eq([m.limits.gift.max, m.limits.gift.day, m.limits.gift.month, m.limits.gift.linkDays, m.limits.gift.clearingDays], [1000 * CENT, 2000 * CENT, 5000 * CENT, 7, 30]);
+  eq([m.limits.gift.max, m.limits.gift.day, m.limits.gift.month, m.limits.gift.linkDays, m.limits.gift.clearingDays], [1000 * CENT, 2000 * CENT, 5000 * CENT, 30, 21]);
+  eq([m.limits.gift.inMonth, m.limits.gift.maxBalance, m.limits.gift.fee, m.limits.gift.links, m.features.giftLinks], [10000 * CENT, 100000 * CENT, 0, false, false]);
+  const lk = await post(env, u, '/api/gift/link', { credits: 100, key: key() });
+  eq([lk.status, lk.body.error.code], [404, 'gift_links_off'], 'at launch a gift goes to a named account only');
+  eq((await post(env, u, '/api/gift/claim', { code: 'A'.repeat(20) })).body.error.code, 'gift_links_off');
   eq((await getJson(env, '/api/gift', { jar: u.jar })).body.enabled, true);
   const { env: off, world: w2 } = setup({ GIFTS: '0' });
   const v = await user(off, w2, 'g-off');
   eq((await me(off, v)).features.gifts, false);
   for (const [path, body] of [['/api/gift', { to: 'ABCDEFGHJK', credits: 1, key: key() }], ['/api/gift/link', { credits: 1, key: key() }], ['/api/gift/claim', { code: 'A'.repeat(20) }]]) {
-    const r = await post(off, v, path, body);
+    const r = await post({ ...off, GIFT_LINKS: '1' }, v, path, body);
     eq([r.status, r.body.error.code], [404, 'gifts_off'], path);
   }
   await rejects(() => L.gift(off.DB, cfg(off), { fromId: v.id, toCode: 'X', amount: CENT, idem: 'x', now: nowSec() }), 'gifts_off');
@@ -215,19 +334,23 @@ test('gifts: only bought, cleared credits; per-gift, daily and monthly caps; one
   await buy(env, stripe, alice, 5000);
   const send = (from, to, credits, extra = {}) => post(env, from, '/api/gift', { to: to.code, credits, key: key(), ...extra });
   eq((await send(alice, bob, 500)).body.error.code, 'not_giftable', 'bought today: still clearing');
-  await later(29, async () => eq((await send(alice, bob, 500)).body.error.code, 'not_giftable', 'day 29: still clearing'));
+  await later(20, async () => eq((await send(alice, bob, 500)).body.error.code, 'not_giftable', 'day 20: still clearing'));
   // promo credits (a referral reward, a trial allowance, an admin grant) can never be gifted, however old
   const t0 = nowSec();
   await L.adjust(env.DB, { userId: promo.id, amount: 900 * CENT, reason: 'test grant', admin: 't', idem: 'grant-promo', now: t0 });
   env.DB.q("INSERT INTO lots (id, user_id, kind, amount, remaining, clears_at, status, created_at) VALUES ('lot-bounty', ?, 'bounty', 0, 0, ?, 'active', ?)", promo.id, t0, t0);
-  await later(31, async () => {
+  const unasked = await user(env, world, 'unasked-g', { adult: false });
+  await later(22, async () => {
     eq((await send(promo, bob, 100)).body.error.code, 'not_giftable', 'promo credits');
+    eq((await send(alice, unasked, 100)).body.error.code, 'recipient_unavailable', 'the recipient must be a verified (adult-confirmed) account');
+    eq((await send(alice, { code: 'NOSUCHCODE' }, 100)).body.error.code, 'no_recipient', 'and must exist');
     eq([(await send(alice, bob, 1001)).body.error.code, (await send(alice, bob, 0.5)).body.error.code], ['too_big', 'too_small']);
     eq((await send(alice, bob, 100, { message: 'call me on 555 0100' })).body.error.code, 'unknown_field', 'no free text between users');
     eq((await send(alice, bob, 100, { note: 'call me on 555 0100' })).body.error.code, 'bad_note');
     eq((await send(alice, alice, 100)).body.error.code, 'self');
     const first = await send(alice, bob, 500, { note: 'thanks' });
     eq([first.status, first.body.sent], [200, 500 * CENT]);
+    eq([(await me(env, alice)).balances.available, (await me(env, bob)).balances.available], [4500 * CENT, 500 * CENT], 'no fee: what leaves is what arrives');
     eq(env.DB.q('SELECT note FROM gifts')[0].note, 'thanks');
     const b = await me(env, bob);
     eq([b.balances.available, b.balances.giftable, b.balances.bonus], [500 * CENT, 0, 500 * CENT], 'spendable, not giftable');
@@ -238,18 +361,39 @@ test('gifts: only bought, cleared credits; per-gift, daily and monthly caps; one
     const over = await send(alice, bob, 100);
     eq([over.status, over.body.error.code], [429, 'gift_cap'], 'the daily cap is 2000 credits');
   });
-  await later(33, async () => { eq((await send(alice, bob, 1000)).status, 200); eq((await send(alice, bob, 1000)).status, 200); });
-  await later(35, async () => { eq((await send(alice, bob, 1000)).status, 200); eq((await send(alice, bob, 100)).body.error.code, 'gift_cap', 'the 30-day cap is 5000 credits'); });
+  await later(24, async () => { eq((await send(alice, bob, 1000)).status, 200); eq((await send(alice, bob, 1000)).status, 200); });
+  await later(26, async () => { eq((await send(alice, bob, 1000)).status, 200); eq((await send(alice, bob, 100)).body.error.code, 'gift_cap', 'the 30-day cap is 5000 credits'); });
   eq(env.DB.q("SELECT COUNT(*) AS n FROM journal WHERE kind = 'gift'")[0].n, 6, 'each gift is its own ledger entry');
   await clean(env);
 });
 
+test('gifts: a recipient can take in $100 a month and no account can hold more than $1,000', async () => {
+  const { env, world, stripe } = setup({ GIFT_IN_MONTH_CENTS: '1500' });
+  const a = await user(env, world, 'cap-a'); const b = await user(env, world, 'cap-b'); const sink = await user(env, world, 'sink');
+  eq(cfg({}).giftInMonthMicro, 10000 * CENT, 'the default incoming cap is $100 per 30 days');
+  age(env, 40);
+  await buy(env, stripe, a, 3000); await buy(env, stripe, b, 3000);
+  await later(22, async () => {
+    const send = (from, credits) => post(env, from, '/api/gift', { to: sink.code, credits, key: key() });
+    eq((await send(a, 1000)).status, 200);
+    const over = await send(b, 600);
+    eq([over.status, over.body.error.code], [409, 'recipient_cap'], 'many senders cannot pool into one account');
+    eq((await send(b, 500)).status, 200);
+    // the balance ceiling
+    await L.adjust(env.DB, { userId: sink.id, amount: 98400 * CENT, reason: 'test: nearly full', admin: 't', idem: 'fill-sink', now: nowSec() });
+    env.DB.q('DELETE FROM gifts');
+    eq((await send(a, 200)).body.error.code, 'recipient_cap', '$999 + $2 would pass $1,000');
+    eq((await send(a, 100)).status, 200);
+  });
+  await clean(env);
+});
+
 test('gifts: sender must be an aged account in good standing; Turnstile guards sending when it is set', async () => {
-  const { env, world, stripe } = setup();
+  const { env, world, stripe } = setup({ GIFT_LINKS: '1' });
   const young = await user(env, world, 'young'); const bob = await user(env, world, 'bob2');
   age(env, 40, bob.id);
   await buy(env, stripe, young, 2000);
-  await later(31, async () => {
+  await later(22, async () => {
     env.DB.q('UPDATE users SET created_at = ? WHERE id = ?', nowSec() - 3 * DAY, young.id);
     eq((await post(env, young, '/api/gift', { to: bob.code, credits: 100, key: key() })).body.error.code, 'sender_too_new');
     env.DB.q('UPDATE users SET created_at = ? WHERE id = ?', nowSec() - 30 * DAY, young.id);
@@ -265,14 +409,14 @@ test('gifts: sender must be an aged account in good standing; Turnstile guards s
   });
 });
 
-test('gift links: single use, claimable by a new account, expire or cancel back to the sender, capped', async () => {
-  const { env, world, stripe } = setup();
+test('gift links (off at launch, GIFT_LINKS=1): single use, claimable by a new account, expire or cancel back to the sender, capped', async () => {
+  const { env, world, stripe } = setup({ GIFT_LINKS: '1' });
   const dana = await user(env, world, 'dana');
   age(env, 40);
   await buy(env, stripe, dana, 5000);
   const link = (credits, extra = {}) => post(env, dana, '/api/gift/link', { credits, key: key(), ...extra });
   eq((await link(500)).body.error.code, 'not_giftable');
-  await later(31, async () => {
+  await later(22, async () => {
     eq((await link(1001)).body.error.code, 'too_big');
     const made = await link(800, { note: 'welcome' });
     eq(made.status, 200);
@@ -303,8 +447,8 @@ test('gift links: single use, claimable by a new account, expire or cancel back 
     eq((await me(env, dana)).balances.available, 4200 * CENT);
     // expiry
     const third = await link(200);
-    await later(8, async () => {
-      eq((await post(env, frank, '/api/gift/claim', { code: codeOf(third.body.link, 'gift') })).status, 404, 'expired');
+    await later(31, async () => {
+      eq((await post(env, frank, '/api/gift/claim', { code: codeOf(third.body.link, 'gift') })).status, 404, 'expired after 30 days');
       const d = await me(env, dana);
       eq([d.balances.available, sysBalance(env, 'sys:gift_escrow')], [4200 * CENT, 0], 'an unclaimed link goes back to its sender');
       eq(env.DB.q("SELECT state FROM gift_links ORDER BY created_at, rowid").map((r) => r.state), ['claimed', 'cancelled', 'expired']);
@@ -319,12 +463,12 @@ test('gift links: single use, claimable by a new account, expire or cancel back 
 });
 
 test('gifts: a refund or chargeback of the funding purchase takes the gift back as far as unspent; the sender owes the rest', async () => {
-  const { env, world, stripe } = setup();
+  const { env, world, stripe } = setup({ GIFT_LINKS: '1' });
   const gina = await user(env, world, 'gina'); const hal = await user(env, world, 'hal'); const jon = await user(env, world, 'jon');
   age(env, 40);
   const s = await buy(env, stripe, gina, 2000);
   const sj = await buy(env, stripe, jon, 1000);
-  await later(31, async () => {
+  await later(22, async () => {
     eq((await post(env, gina, '/api/gift', { to: hal.code, credits: 600, key: key() })).status, 200);
     const made = await post(env, gina, '/api/gift/link', { credits: 400, key: key() });
     const ivy = await user(env, world, 'ivy');
@@ -332,7 +476,7 @@ test('gifts: a refund or chargeback of the funding purchase takes the gift back 
     const h = await L.placeHold(env.DB, { userId: hal.id, amount: 200 * CENT, idem: 'hal-spend', now: nowSec() });
     await L.captureHold(env.DB, { holdId: h.holdId, actual: 200 * CENT, now: nowSec() });
     // the owner refunds the whole purchase in Stripe
-    await hook(env, 'charge.refunded', { id: 'ch_g', payment_intent: s.payment_intent, amount: 2000, amount_refunded: 2000 });
+    await hook(env, 'charge.refunded', { id: 'ch_g', payment_intent: s.payment_intent, amount: 2091, amount_refunded: 2091 });
     const g = await me(env, gina);
     eq([(await me(env, hal)).balances.available, (await me(env, ivy)).balances.available], [0, 0], 'unspent gifted credits are taken back');
     eq([g.balances.available, g.balances.debt], [0, 200 * CENT], 'what a recipient already spent is owed by the sender');
@@ -355,7 +499,7 @@ test('gifts: a received gift is not a purchase and never moves a referral bounty
   const kid = await user(env, world, 'kid-g', { query: `?ref=${ref.code}` });
   age(env, 10, kid.id);
   await buy(env, stripe, rich, 5000);
-  await later(31, async () => {
+  await later(22, async () => {
     for (let i = 0; i < 2; i += 1) eq((await post(env, rich, '/api/gift', { to: kid.code, credits: 1000, key: key() })).status, 200);
     eq((await me(env, kid)).balances.available, 2000 * CENT);
   });
@@ -377,6 +521,8 @@ test('trial invites: only a paying, aged account can mint, a few for life and fe
   await buy(env, stripe, ina, 1000);
   eq((await mint()).body.error.code, 'invite_too_new');
   age(env, 5);
+  const minor = await user(env, world, 'not-asked', { adult: false });
+  eq((await post(env, minor, '/api/invite/redeem', { code: 'A'.repeat(16) })).body.error.code, 'age_required');
   const st = (await getJson(env, '/api/invite', { jar: ina.jar })).body;
   eq([st.enabled, st.canMint, st.left, st.rules.trialCredits, st.rules.trialDays, st.rules.perUser, st.rules.perDay], [true, true, 3, 25, 14, 3, 2]);
   const a = await mint();
@@ -396,7 +542,7 @@ test('trial invites: only a paying, aged account can mint, a few for life and fe
   const ray = await user(env, world, 'ray');
   age(env, 5, ray.id);
   const s = await buy(env, stripe, ray, 1000);
-  await hook(env, 'charge.refunded', { id: 'ch_ray', payment_intent: s.payment_intent, amount: 1000, amount_refunded: 1000 });
+  await hook(env, 'charge.refunded', { id: 'ch_ray', payment_intent: s.payment_intent, amount: 1061, amount_refunded: 1061 });
   eq((await mint(ray)).body.error.code, 'invite_no_purchase');
   const { env: off, world: w2 } = setup({ TRIAL_INVITES: '0' });
   const v = await user(off, w2, 'inv-off');
@@ -505,45 +651,65 @@ test('trial invites: the site-wide promo budget and a race for one invite both h
 // ---------------------------------------------------------------------------------------------
 // 6. Referral bounty
 // ---------------------------------------------------------------------------------------------
-test('bounty: $10 of promo credit, once, when the referee\'s cleared purchases reach $300, and the margin on them covers it', async () => {
+test('bounty: $10 of expiring promo credit, once, when the referred person\'s cleared purchases reach $100, which is where it pays for itself', async () => {
   const c = cfg({});
-  eq([c.bountyMicro, c.bountyThresholdCents], [1000 * CENT, 30000]);
-  // The reward costs the site what it costs at the provider when spent: bounty / 1.10.
+  eq([c.bountyMicro, c.bountyThresholdCents, c.bountySec / DAY], [1000 * CENT, 10000, 90]);
+  // The reward costs the site what it costs at the provider when spent: reward / 1.10.
+  // The site keeps the markup share of what the referred person buys (the card fee is paid on top).
   const cost = (c.bountyMicro / c.microPerCent) * (10000 / c.llmMarkupBps);
-  const net = (cents) => cents * (1 - 10000 / c.llmMarkupBps) - (cents * 0.029 + 30);
-  const worst = (c.bountyThresholdCents / c.minPurchaseCents) * net(c.minPurchaseCents);   // reached in the smallest packs: most Stripe fees
-  ok(worst >= cost, `margin on the triggering purchases (${worst.toFixed(0)}c) covers the reward (${cost.toFixed(0)}c)`);
+  const margin = c.bountyThresholdCents * (1 - 10000 / c.llmMarkupBps);
+  ok(margin >= cost - 1e-6, `margin on the triggering purchases (${margin.toFixed(1)}c) covers the reward (${cost.toFixed(1)}c)`);
 
   const { env, world, stripe } = setup();
   const ref = await user(env, world, 'ref-b');
   age(env, 40);
   const kid = await user(env, world, 'kid-b', { query: `?ref=${ref.code}` });
   const rules = (await getJson(env, '/api/referral', { jar: ref.jar })).body.rules;
-  eq([rules.rewardCredits, rules.thresholdCents, rules.levels, rules.promo], [1000, 30000, 1, true]);
-  await buy(env, stripe, kid, 20000);
-  await later(31, async () => {
+  eq([rules.rewardCredits, rules.thresholdCents, rules.levels, rules.promo], [1000, 10000, 1, true]);
+  await buy(env, stripe, kid, 7000);
+  await later(22, async () => {
     await me(env, ref);
-    eq((await me(env, ref)).balances.available, 0, '$200 cleared is not $300');
-    await buy(env, stripe, kid, 9000);
+    eq((await me(env, ref)).balances.available, 0, '$70 cleared is not $100');
+    await buy(env, stripe, kid, 2000);
   });
-  await later(62, async () => { await me(env, ref); eq((await me(env, ref)).balances.available, 0, '$290 is not $300'); });
-  let last;
-  await later(63, async () => { last = await buy(env, stripe, kid, 1000); await me(env, ref); eq((await me(env, ref)).balances.available, 0, 'reached, but the last purchase is still clearing'); });
-  await later(94, async () => {
+  await later(44, async () => { await me(env, ref); eq((await me(env, ref)).balances.available, 0, '$90 is not $100'); });
+  await later(45, async () => { await buy(env, stripe, kid, 1000); await me(env, ref); eq((await me(env, ref)).balances.available, 0, 'reached, but the last purchase is still clearing'); });
+  await later(67, async () => {
     await me(env, ref);
     const m = await me(env, ref);
     eq([m.balances.available, m.balances.bonus, m.balances.giftable], [1000 * CENT, 1000 * CENT, 0], 'paid in promo credit: spendable, not giftable');
-    await buy(env, stripe, kid, 20000);
+    eq(sysBalance(env, 'sys:bounty'), -1000 * CENT);
+    await buy(env, stripe, kid, 5000);
   });
-  await later(130, async () => {
+  await later(100, async () => {
     await me(env, ref);
-    eq((await me(env, ref)).balances.available, 1000 * CENT, 'once per referee, whatever they buy later');
-    // one level: the referee's own referrals pay the referee, never the referrer above
+    eq((await me(env, ref)).balances.available, 1000 * CENT, 'once per referred person, whatever they buy later');
     eq(env.DB.q("SELECT COUNT(*) AS n FROM journal WHERE kind = 'bounty'")[0].n, 1);
-    // a chargeback on any purchase the bounty stood on takes back what is left of it
-    await hook(env, 'charge.dispute.created', { id: 'dp_b', payment_intent: last.payment_intent, status: 'needs_response' });
-    const after = await me(env, ref);
-    eq([after.balances.available, after.balances.debt], [0, 0]);
+  });
+  await later(160, async () => {
+    const m = await me(env, ref);
+    eq([m.balances.available, sysBalance(env, 'sys:bounty')], [0, 0], 'unused reward credit expires after 90 days');
+  });
+  await clean(env);
+});
+
+test('bounty: a chargeback on a purchase it stood on takes back what is left; the reward is never paid upward', async () => {
+  const { env, world, stripe } = setup();
+  const top = await user(env, world, 'top');
+  age(env, 40);
+  const mid = await user(env, world, 'mid', { query: `?ref=${top.code}` });
+  age(env, 5, mid.id);
+  const leaf = await user(env, world, 'leaf', { query: `?ref=${mid.code}` });
+  await buy(env, stripe, mid, 2000);
+  const s = await buy(env, stripe, leaf, 10000);
+  await later(22, async () => {
+    await me(env, mid); await me(env, top);
+    eq([(await me(env, mid)).balances.bonus, (await me(env, top)).balances.bonus], [1000 * CENT, 0], 'one level: the person who invited the inviter gets nothing');
+    const h = await L.placeHold(env.DB, { userId: mid.id, amount: 300 * CENT, idem: 'mid-spend', now: nowSec() });
+    await L.captureHold(env.DB, { holdId: h.holdId, actual: 300 * CENT, now: nowSec() });
+    await hook(env, 'charge.dispute.created', { id: 'dp_leaf', payment_intent: s.payment_intent, status: 'needs_response' });
+    const m = await me(env, mid);
+    eq([m.balances.bonus, m.balances.available, m.balances.debt], [0, 2000 * CENT, 0], 'promo credit is spent first, so 700 of the reward was left and is taken; the referrer keeps what they bought and owes nothing');
   });
   await clean(env);
 });

@@ -7,7 +7,8 @@
 // CONTRACT for other code on the site (all optional, all safe on static hosting):
 //   window.mvAccount            undefined until the service is found; then
 //   mvAccount.state()           -> the last /api/me answer ({ signedIn, balances, csrf, ... })
-//   mvAccount.open(view?)       -> opens the account sheet ('buy', 'gift', ...)
+//   mvAccount.open(view?)       -> opens the account sheet ('buy', 'spread', 'invite', ...)
+//   mvAccount.state().llm       -> false when the site pays for no model calls: use the visitor's own key, in the browser
 //   mvAccount.refresh()         -> re-reads /api/me (call after a metered request)
 //   mvAccount.llm(body, opts?)  -> fetch('/api/llm') with the CSRF header set; see docs/platform/api.md
 //   document event 'mv:account' -> fired with detail = state whenever it changes

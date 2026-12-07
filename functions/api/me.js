@@ -39,6 +39,7 @@ export const onRequestGet = route(async ({ request, env, session, now, c }) => {
     identities: await listIdentities(env, session.userId),
     confirmedRecently: recentlyReauthed(env, session, now),
     balances: await getBalances(env.DB, session.userId, now),
+    firstPurchase: !(await env.DB.prepare("SELECT 1 AS x FROM purchases WHERE user_id = ? AND status = 'paid' LIMIT 1").bind(session.userId).first()),
     limits: { giftMin: c.giftMinMicro, giftMax: c.giftMaxMicro, giftDay: c.giftDayMicro, giftMonth: c.giftMonthMicro, clearingDays: c.clearingSec / 86400, bounty: c.bountyMicro, bountyThresholdCents: c.bountyThresholdCents, gift: giftRules(c) },
   };
 });

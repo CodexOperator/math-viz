@@ -1,7 +1,7 @@
 // The account button and sheet. Loaded only when the account service exists (see boot.js).
 // Everything is built with textContent: nothing from the server is ever parsed as HTML.
 
-import { discoverWallets, signInWithWallet } from './wallet.js';
+import { WALLET_TEXT, discoverWallets, signInWithWallet } from './wallet.js';
 
 const MICRO = 1_000_000;
 let mountEl = null;
@@ -85,7 +85,15 @@ const NOTICES = {
   rate_limited: 'Too many tries. Wait a few minutes.',
   paid: 'Thank you. Your credits appear here as soon as the payment is confirmed.',
   pay_cancelled: 'Payment cancelled. Nothing was charged.',
+  age_blocked: 'Accounts are for adults. The study material is open to everyone and needs no account.',
 };
+
+// The one sentence about what credits are. It is on every screen that mentions them.
+const TERMS = 'Credits are for use on this site only. They have no cash value except where the law requires, and they may not be sold or traded.';
+// Preset notes: the only words one person can attach for another. There is no free text.
+const NOTE_LABEL = { thanks: 'Thank you', keep_going: 'Keep going', good_luck: 'Good luck', welcome: 'Welcome', well_done: 'Well done' };
+const pending = (name) => { try { return sessionStorage.getItem(`mv:${name}`) || ''; } catch { return ''; } };
+const setPending = (name, v) => { try { if (v) sessionStorage.setItem(`mv:${name}`, v); else sessionStorage.removeItem(`mv:${name}`); } catch { /* private mode */ } };
 
 // ---- state --------------------------------------------------------------------------------------
 async function refresh() {
@@ -146,15 +154,15 @@ function busyButton(label, fn, cls = 'btn') {
 
 function render() {
   const d = ensureDialog();
-  const title = !state.signedIn ? 'Sign in' : view === 'home' ? 'Your account' : { buy: 'Buy credits', gift: 'Send a gift', invite: 'Invite a friend', history: 'History', manage: 'Sign-ins and data' }[view] || 'Your account';
+  const title = !state.signedIn ? 'Sign in' : view === 'home' ? 'Your account' : needsAge() ? 'One question first' : { buy: 'Buy credits', spread: 'Spread the knowledge', gift: 'Spread the knowledge', invite: 'Invite a friend', history: 'History', manage: 'Sign-ins and data' }[view] || 'Your account';
   const head = h('header', { class: 'acct-head' },
-    state.signedIn && view !== 'home' ? h('button', { type: 'button', class: 'acct-back', 'aria-label': 'Back to your account', onclick: () => { view = 'home'; flash = null; render(); } }, svg('M15 5l-7 7 7 7')) : null,
+    state.signedIn && view !== 'home' && !needsAge() ? h('button', { type: 'button', class: 'acct-back', 'aria-label': 'Back to your account', onclick: () => { view = 'home'; flash = null; render(); } }, svg('M15 5l-7 7 7 7')) : null,
     h('h2', { class: 'acct-title', id: 'acct-title', text: title }),
     h('button', { type: 'button', class: 'acct-close', 'aria-label': 'Close', onclick: () => d.close() }, svg('M6 6l12 12M18 6L6 18')));
   const body = h('div', { class: 'acct-body' });
   if (flash) body.append(h('p', { class: `acct-flash acct-flash-${flash.kind}`, role: flash.kind === 'bad' ? 'alert' : 'status', text: flash.text }));
-  const views = { home: viewHome, buy: viewBuy, gift: viewGift, invite: viewInvite, history: viewHistory, manage: viewManage };
-  body.append(...(state.signedIn ? (views[view] || viewHome)() : viewSignIn()));
+  const views = { home: viewHome, buy: viewBuy, spread: viewSpread, gift: viewSpread, invite: viewInvite, history: viewHistory, manage: viewManage };
+  body.append(...(!state.signedIn ? viewSignIn() : needsAge() ? viewAge() : (views[view] || viewHome)()));
   d.replaceChildren(head, body);
 }
 
@@ -192,20 +200,17 @@ function providerLinks(intent, onlyIds = null) {
 
 function walletBlock(intent) {
   if (!state.wallet || !state.wallet.enabled) return null;
-  const wrap = h('div', { class: 'acct-wallet' });
-  const note = h('p', { class: 'acct-note' },
-    'Signing in with a wallet asks you to sign one short text message. It is free and it is ',
-    h('strong', { text: 'not a transaction' }),
-    ': it cannot move, spend or approve anything. If your wallet shows a request to send, approve or switch network, decline it. This site never asks for that, and never for a seed phrase or private key.');
+  const wrap = h('div', { class: 'acct-signer' });
+  const note = h('p', { class: 'acct-note' }, WALLET_TEXT.note[0], h('strong', { text: WALLET_TEXT.note[1] }), WALLET_TEXT.note[2]);
   const list = h('div', { class: 'acct-providers' });
   const status = h('p', { class: 'acct-note', role: 'status' });
   discoverWallets().then((wallets) => {
-    if (!wallets.length) { status.textContent = 'No Ethereum wallet was found in this browser.'; return; }
+    if (!wallets.length) { status.textContent = WALLET_TEXT.none; return; }
     for (const w of wallets.slice(0, 6)) {
       const verb = intent === 'link' ? 'Link' : intent === 'reauth' ? 'Confirm with' : 'Sign in with';
       list.append(busyButton(`${verb} ${w.name}`, async () => {
         if (state.turnstileSitekey && intent === 'login' && !turnstileToken) { say('Complete the check first.', 'bad'); return; }
-        status.textContent = 'Check your wallet: it should show a message to sign that begins with this site’s address.';
+        status.textContent = WALLET_TEXT.check;
         try {
           const done = await signInWithWallet(w, { post: (path, body) => api(path, { method: 'POST', body }), chainIds: state.wallet.chainIds, intent, ref: intent === 'login' ? savedRef() || null : null, turnstile: turnstileToken });
           flash = { text: NOTICES[done.notice] || 'Done.', kind: 'ok' };
@@ -213,7 +218,7 @@ function walletBlock(intent) {
           await refresh();
         } catch (err) {
           status.textContent = '';
-          say(err && err.message ? err.message : 'Wallet sign-in did not finish.', 'bad');
+          say(err && err.message ? err.message : WALLET_TEXT.failed, 'bad');
         }
       }, 'btn acct-provider'));
     }
@@ -222,16 +227,43 @@ function walletBlock(intent) {
   return wrap;
 }
 
+// The age screen. Neutral on purpose: one question, no hint of which answer does what.
+const needsAge = () => !!(state && state.signedIn && state.age && state.age.required && !state.user.adult);
+
+function viewAge() {
+  const year = h('input', { type: 'text', id: 'acct-year', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', pattern: '[0-9]{4}', placeholder: 'YYYY' });
+  return [
+    h('form', { class: 'acct-form', onsubmit: async (e) => {
+      e.preventDefault();
+      const y = Number(year.value);
+      if (!/^[0-9]{4}$/.test(year.value)) { say('Enter the year as four digits.', 'bad'); return; }
+      const r = await api('/api/account/age', { method: 'POST', body: { birthYear: y } });
+      if (!r.ok) { say(r.error.message, 'bad'); return; }
+      flash = r.adult ? null : { text: NOTICES.age_blocked + ' Your account was removed and nothing about you was kept.', kind: 'info' };
+      view = 'home';
+      await refresh();
+      if (r.adult) await claimPending();
+    } },
+    h('label', { for: 'acct-year', text: 'What year were you born?' }), year,
+    h('button', { type: 'submit', class: 'btn', text: 'Continue' })),
+    h('p', { class: 'acct-note', text: 'The year is not stored.' }),
+    h('div', { class: 'acct-row' }, busyButton('Sign out', async () => { await api('/auth/logout', { method: 'POST', body: {} }); flash = null; await refresh(); }, 'btn')),
+  ];
+}
+
 function viewSignIn() {
   const out = [];
-  out.push(h('p', { class: 'acct-lead', text: 'Sign in to buy credits and use the features that cost credits. Everything else on this site works without an account, and your study progress stays on this device either way.' }));
+  out.push(h('p', { class: 'acct-lead', text: 'Sign in to buy credits and use the tools that cost credits. Everything else on this site works without an account, and your study progress stays on this device either way.' }));
+  if (state.region === false) { out.push(h('p', { class: 'acct-note', text: 'Accounts and credits are not available in your country yet. The study material is open to everyone.' })); return out; }
+  if (pending('gift') || pending('invite')) out.push(h('p', { class: 'acct-flash acct-flash-info', role: 'status', text: pending('invite') ? 'Someone shared a free trial with you. Sign in with a new account to use it.' : 'Someone sent you credits. Sign in to receive them.' }));
   const hasAny = state.providers.length || (state.wallet && state.wallet.enabled);
   if (!hasAny) { out.push(h('p', { class: 'acct-note', text: 'Sign-in is not switched on yet.' })); return out; }
+  out.push(h('p', { class: 'acct-note', text: 'Accounts are for adults (18 or over).' }));
   const box = turnstileBox(() => {});
   if (box) out.push(box);
   if (state.providers.length) out.push(providerLinks('login'));
   const w = walletBlock('login');
-  if (w) out.push(section('Or use a wallet', w));
+  if (w) out.push(section(WALLET_TEXT.heading, w));
   out.push(h('p', { class: 'acct-note', text: 'We keep the id your sign-in provider gives us and a display name. No email address, no contacts, no posting rights. You can export or delete your account at any time.' }));
   return out;
 }
@@ -244,22 +276,25 @@ function navButton(label, hint, target) {
 function viewHome() {
   const b = state.balances;
   const out = [];
-  out.push(h('p', { class: 'acct-who' }, h('span', { text: state.user.name }), ' ', h('span', { class: 'acct-code', title: 'Your account code. Friends use it to send you a gift.', text: state.user.code })));
+  out.push(h('p', { class: 'acct-who' }, h('span', { text: state.user.name }), ' ', h('span', { class: 'acct-code', title: 'Your account code. A friend needs it to send you credits.', text: state.user.code })));
   const rows = h('dl', { class: 'acct-bal' });
   const row = (k, v, hint) => rows.append(h('div', { class: 'acct-bal-row' }, h('dt', { text: k }), h('dd', {}, h('span', { text: v }), hint ? h('small', { text: hint }) : null)));
   row('Credits you can spend', credits(b.available));
-  if (b.pending) row('of which still clearing', credits(b.pending), `Bought in the last ${state.limits.clearingDays} days. You can spend them now; you can gift them once they clear.`);
-  if (b.giftable) row('Can be gifted', credits(b.giftable));
-  if (b.bonus) row('Gifts and rewards', credits(b.bonus), 'For use here. They cannot be gifted on.');
+  const gifts = state.features && state.features.gifts;
+  if (b.pending && gifts) row('of which still clearing', credits(b.pending), `Bought in the last ${state.limits.clearingDays} days. You can spend them now; you can send them to a friend once they clear.`);
+  if (b.giftable && gifts) row('Can be sent to a friend', credits(b.giftable));
+  if (b.bonus) row('Received, trial and reward credits', credits(b.bonus), 'For use here. They cannot be sent on, and trial and reward credits expire.');
   if (b.held) row('Reserved by a running request', credits(b.held));
   out.push(rows);
   if (b.debt) out.push(h('p', { class: 'acct-flash acct-flash-bad', role: 'alert', text: `This account owes ${credits(b.debt)} credits after a refund or a payment dispute. Your next purchase pays that first.` }));
-  if (state.user.frozen) out.push(h('p', { class: 'acct-flash acct-flash-bad', role: 'alert', text: state.user.frozen === 'locked' ? 'This account is locked. Contact support.' : 'Gifts and purchases are paused on this account while a payment is being looked at.' }));
-  out.push(h('p', { class: 'acct-note', text: 'Credits pay for metered features such as the AI helper. They are not money: they cannot be cashed out or sold. Using your own API key costs no credits.' }));
+  if (state.user.frozen) out.push(h('p', { class: 'acct-flash acct-flash-bad', role: 'alert', text: state.user.frozen === 'locked' ? 'This account is locked. Contact support.' : 'Sending credits and buying are paused on this account while a payment is being looked at.' }));
+  if (state.user.trial) out.push(h('p', { class: 'acct-flash acct-flash-info', role: 'status', text: 'This is a trial account: the free credits are for trying the tools, and they expire. Buy credits once and it becomes an ordinary account.' }));
+  out.push(h('p', { class: 'acct-note', text: `Credits pay for this site's own tools, such as growing a map or making an explainer. ${TERMS} ${state.llm ? 'Using your own API key costs no credits.' : 'Right now the tools run on your own API key only: it stays in this browser and is never sent to this site.'}` }));
   const nav = h('div', { class: 'acct-navs' });
   if (state.payments) nav.append(navButton('Buy credits', 'One-time purchase. No subscription.', 'buy'));
-  nav.append(navButton('Send a gift', b.giftable ? `${credits(b.giftable)} credits can be gifted` : 'From credits you bought, once cleared', 'gift'));
-  nav.append(navButton('Invite a friend', `Earn ${credits(state.limits.bounty)} credits once`, 'invite'));
+  const f = state.features || {};
+  if (f.gifts || f.invites) nav.append(navButton('Spread the knowledge', f.gifts && f.invites ? 'Send credits to a friend, or share a free trial' : f.gifts ? 'Send credits to a friend' : 'Share a free trial', 'spread'));
+  if (f.referral) nav.append(navButton('Invite a friend', `Earn ${credits(state.limits.bounty)} reward credits once`, 'invite'));
   nav.append(navButton('History', null, 'history'));
   nav.append(navButton('Sign-ins and data', 'Link, export, delete', 'manage'));
   out.push(nav);
@@ -271,7 +306,7 @@ function viewBuy() {
   const p = state.payments;
   const out = [];
   if (!p) return [h('p', { class: 'acct-note', text: 'Buying credits is not switched on yet.' })];
-  out.push(h('p', { class: 'acct-lead', text: `Credits are bought once and used as you go. There is no subscription and nothing renews. ${p.creditsPerUsd} credits cost ${money(100, p.currency)}.` }));
+  out.push(h('p', { class: 'acct-lead', text: 'Credits are bought once and used as you go. There is no subscription and nothing renews. The price on each button is everything you pay: the credits plus card processing.' }));
   const go = async (cents) => {
     const r = await api('/api/pay/checkout', { method: 'POST', body: { cents, turnstile: turnstileToken } });
     if (!r.ok) { say(r.error.message, 'bad'); return; }
@@ -283,39 +318,139 @@ function viewBuy() {
   const box = turnstileBox(() => {});
   if (box) out.push(box);
   const packs = h('div', { class: 'acct-packs' });
-  for (const pack of p.packs) packs.append(busyButton(`${credits(pack.credits * MICRO)} credits for ${money(pack.cents, p.currency)}`, () => go(pack.cents), 'btn acct-pack'));
+  const first = !!state.firstPurchase;
+  for (const pack of p.packs) {
+    if (first && pack.cents > p.firstPurchaseMaxCents) continue;         // a first purchase is one of the smaller packs
+    packs.append(busyButton(`${credits(pack.credits * MICRO)} credits for ${money(pack.chargeCents, p.currency)}`, () => go(pack.cents), 'btn acct-pack'));
+  }
   out.push(packs);
-  const input = h('input', { type: 'number', id: 'acct-custom', inputmode: 'decimal', min: p.custom.minCents / 100, max: p.custom.maxCents / 100, step: '1', placeholder: String(p.custom.minCents / 100) });
-  out.push(h('form', { class: 'acct-form', onsubmit: (e) => { e.preventDefault(); const cents = Math.round(Number(input.value) * 100); if (!(cents >= p.custom.minCents && cents <= p.custom.maxCents)) { say(`Choose between ${money(p.custom.minCents, p.currency)} and ${money(p.custom.maxCents, p.currency)}.`, 'bad'); return; } go(cents); } },
-    h('label', { for: 'acct-custom', text: `Another amount (${money(p.custom.minCents, p.currency)} to ${money(p.custom.maxCents, p.currency)})` }),
-    h('div', { class: 'acct-row' }, input, h('button', { type: 'submit', class: 'btn', text: 'Buy' }))));
-  out.push(h('p', { class: 'acct-note', text: `You pay on Stripe's page; this site never sees your card. New credits can be spent at once and can be gifted after ${p.clearingDays} days. Credits are for use on this site only and cannot be exchanged for money.` }));
+  if (first && p.packs.some((x) => x.cents > p.firstPurchaseMaxCents)) out.push(h('p', { class: 'acct-note', text: 'Larger packs are offered after your first purchase.' }));
+  out.push(h('p', { class: 'acct-note', text: `You pay on Stripe's page; this site never sees your card. New credits can be spent at once${state.features && state.features.gifts ? ` and can be sent to a friend after ${p.clearingDays} days` : ''}. ${TERMS}` }));
   return out;
 }
 
-function viewGift() {
-  const b = state.balances; const L = state.limits;
+// "Spread the knowledge": send credits you bought to a friend, or share a free trial.
+function viewSpread() {
+  const f = state.features || {};
+  const out = [];
+  if (f.gifts) out.push(spreadGift());
+  if (f.invites) out.push(spreadTrial());
+  out.push(h('p', { class: 'acct-note', text: TERMS }));
+  return out;
+}
+
+function noteSelect(id) {
+  const sel = h('select', { id });
+  sel.append(h('option', { value: '', text: 'No note' }));
+  for (const n of (state.limits.gift.notes || [])) if (NOTE_LABEL[n]) sel.append(h('option', { value: n, text: NOTE_LABEL[n] }));
+  return sel;
+}
+
+function spreadGift() {
+  const b = state.balances; const G = state.limits.gift;
   const to = h('input', { type: 'text', id: 'acct-gift-to', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '16', placeholder: 'Their account code' });
-  const amount = h('input', { type: 'number', id: 'acct-gift-n', inputmode: 'decimal', min: String(L.giftMin / MICRO), step: '1', placeholder: String(L.giftMin / MICRO) });
+  const amount = h('input', { type: 'number', id: 'acct-gift-n', inputmode: 'decimal', min: String(G.min / MICRO), max: String(G.max / MICRO), step: '1', placeholder: String(G.min / MICRO) });
+  const note = noteSelect('acct-gift-note');
   let key = requestKey();
+  const box = turnstileBox(() => {});
   const form = h('form', { class: 'acct-form', onsubmit: async (e) => {
     e.preventDefault();
     const n = Number(amount.value);
     if (!to.value.trim() || !(n > 0)) { say('Enter their account code and how many credits to send.', 'bad'); return; }
-    const r = await api('/api/gift', { method: 'POST', body: { to: to.value.trim(), credits: n, key } });
+    const r = await api('/api/gift', { method: 'POST', body: { to: to.value.trim(), credits: n, key, note: note.value || undefined, turnstile: turnstileToken || undefined } });
     if (!r.ok) { say(r.error.message, 'bad'); return; }
     key = requestKey();
     flash = { text: `Sent ${credits(r.sent)} credits.`, kind: 'ok' };
     await refresh();
   } },
-  h('label', { for: 'acct-gift-to', text: 'Send to (account code)' }), to,
-  h('label', { for: 'acct-gift-n', text: 'Credits' }), amount,
-  h('button', { type: 'submit', class: 'btn', text: 'Send gift' }));
-  return [
-    h('p', { class: 'acct-lead', text: `You can gift ${credits(b.giftable)} credits right now.` }),
+  h('label', { for: 'acct-gift-to', text: 'Send to (their account code)' }), to,
+  h('label', { for: 'acct-gift-n', text: `Credits (${credits(G.min)} to ${credits(G.max)})` }), amount,
+  h('label', { for: 'acct-gift-note', text: 'Note' }), note,
+  box,
+  h('button', { type: 'submit', class: 'btn', text: 'Send credits' }));
+  const kids = [
+    h('p', { class: 'acct-lead', text: b.giftable ? `You can send ${credits(b.giftable)} credits right now.` : `Nothing to send yet. Credits you buy can be sent ${G.clearingDays} days after the purchase.` }),
     form,
-    h('p', { class: 'acct-note', text: `Only credits you bought yourself can be gifted, and only after they have cleared (${L.clearingDays} days after purchase). Limits: ${credits(L.giftDay)} credits a day, ${credits(L.giftMonth)} a month. A gift cannot be undone, cannot be passed on by the person who gets it, and is never worth money.` }),
+    h('p', { class: 'acct-note', text: `The rules, plainly: only credits you bought yourself can be sent, ${G.clearingDays} days after you bought them, to someone who already has an account here. Free, trial and reward credits cannot be sent. Limits: ${credits(G.max)} credits at a time, ${credits(G.day)} a day, ${credits(G.month)} a month; nobody can receive more than ${credits(G.inMonth)} a month. There is no fee. Sent credits cannot be undone or passed on by the person who gets them. If the purchase behind them is refunded or disputed, they are taken back.` }),
   ];
+  if (G.links) kids.push(spreadLinks());
+  return section('Send credits to a friend', ...kids);
+}
+
+// Claim links (off unless the site switches them on): a single-use link instead of an account code.
+function spreadLinks() {
+  const G = state.limits.gift;
+  const wrap = h('div', { class: 'acct-links-box' });
+  const amount = h('input', { type: 'number', id: 'acct-link-n', inputmode: 'decimal', min: String(G.min / MICRO), max: String(G.max / MICRO), step: '1', placeholder: String(G.min / MICRO) });
+  const made = h('div', {});
+  let key = requestKey();
+  const list = h('ul', { class: 'acct-ids' });
+  const load = () => api('/api/gift').then((r) => {
+    list.replaceChildren();
+    if (!r.ok) return;
+    for (const l of r.links) {
+      list.append(h('li', {}, h('span', { text: `${credits(l.amount)} credits, unclaimed until ${new Date(l.expiresAt * 1000).toLocaleDateString()}` }),
+        busyButton('Take back', async () => { const c = await api('/api/gift/cancel', { method: 'POST', body: { id: l.id } }); if (!c.ok) say(c.error.message, 'bad'); else { flash = { text: 'Taken back.', kind: 'ok' }; await refresh(); } }, 'btn acct-small')));
+    }
+  });
+  wrap.append(h('form', { class: 'acct-form', onsubmit: async (e) => {
+    e.preventDefault();
+    const n = Number(amount.value);
+    if (!(n > 0)) { say('Enter how many credits the link should carry.', 'bad'); return; }
+    const r = await api('/api/gift/link', { method: 'POST', body: { credits: n, key, turnstile: turnstileToken || undefined } });
+    if (!r.ok) { say(r.error.message, 'bad'); return; }
+    key = requestKey();
+    if (r.link) made.replaceChildren(shownOnce(r.link, `This link carries ${credits(r.sent)} credits. Whoever opens it first, signed in, receives them. Unclaimed, it comes back to you after ${G.linkDays} days.`));
+    load();
+  } }, h('label', { for: 'acct-link-n', text: 'Or make a link (credits)' }), h('div', { class: 'acct-row' }, amount, h('button', { type: 'submit', class: 'btn', text: 'Make link' }))), made, list);
+  load();
+  return wrap;
+}
+
+// A link that is shown exactly once (the site keeps only a fingerprint of it).
+function shownOnce(link, words) {
+  const field = h('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Link to share', onfocus: (e) => e.target.select() });
+  const copied = h('span', { class: 'acct-note', role: 'status' });
+  return h('div', { class: 'acct-once' },
+    h('div', { class: 'acct-row' }, field, busyButton('Copy', async () => { try { await navigator.clipboard.writeText(link); copied.textContent = 'Copied.'; } catch { field.select(); copied.textContent = 'Press copy on your keyboard.'; } })),
+    copied,
+    h('p', { class: 'acct-note', text: `${words} Copy it now: it is shown only this once.` }));
+}
+
+const INVITE_WHY = {
+  off: 'Free trials are switched off.',
+  frozen: 'This account cannot share trials right now.',
+  trial: 'A trial account cannot share trials. Buy credits once and you can.',
+  no_purchase: 'Sharing a trial is for people who have bought credits at least once.',
+  too_new: 'This account is a little too new. Try tomorrow.',
+  none_left: 'You have shared all your trials.',
+  daily_limit: 'That is all for today. You can share another tomorrow.',
+};
+
+function spreadTrial() {
+  const wrap = h('div', {});
+  wrap.append(h('p', { class: 'acct-note', text: 'Loading…' }));
+  const made = h('div', {});
+  const load = () => api('/api/invite').then((r) => {
+    if (!r.ok) { wrap.replaceChildren(h('p', { class: 'acct-note', text: r.error.message })); return; }
+    const R = r.rules;
+    const box = r.canMint ? turnstileBox(() => {}) : null;
+    wrap.replaceChildren(
+      h('p', { class: 'acct-lead', text: `Give a friend ${credits(R.trialCredits * MICRO)} free credits to try the tools. It costs you nothing: the site pays for the trial.` }),
+      r.canMint
+        ? h('div', { class: 'acct-row' }, busyButton('Make a trial link', async () => {
+          const m = await api('/api/invite', { method: 'POST', body: { turnstile: turnstileToken || undefined } });
+          if (!m.ok) { say(m.error.message, 'bad'); return; }
+          made.replaceChildren(shownOnce(m.link, `A new account that opens this link within ${R.inviteDays} days gets the trial.`));
+          load();
+        }))
+        : h('p', { class: 'acct-note', text: INVITE_WHY[r.why] || 'Not available right now.' }),
+      box, made,
+      h('p', { class: 'acct-note', text: `Left to share: ${r.left}. Waiting to be opened: ${r.open}. Used: ${r.redeemed}.` }),
+      h('p', { class: 'acct-note', text: `The rules, plainly: you can share ${R.perUser} trials in all, ${R.perDay} a day. A trial is for a brand-new account, once. Trial credits last ${R.trialDays} days, cannot be sent to anyone, and a trial account cannot share trials or earn invite rewards. You earn nothing from sharing one.` }));
+  });
+  load();
+  return section('Share a free trial', wrap);
 }
 
 function viewInvite() {
@@ -326,17 +461,17 @@ function viewInvite() {
     const field = h('input', { type: 'text', readonly: true, id: 'acct-ref', value: r.link, onfocus: (e) => e.target.select() });
     const copied = h('span', { class: 'acct-note', role: 'status' });
     wrap.replaceChildren(
-      h('p', { class: 'acct-lead', text: `When someone signs up with your link and their first purchase of more than ${money(r.rules.thresholdCents)} clears, you get ${credits(r.rules.rewardCredits * MICRO)} credits. Once per friend.` }),
+      h('p', { class: 'acct-lead', text: `When someone signs up with your link and goes on to buy ${money(r.rules.thresholdCents)} of credits in all, you get ${credits(r.rules.rewardCredits * MICRO)} reward credits. Once per friend.` }),
       h('label', { for: 'acct-ref', text: 'Your link' }),
       h('div', { class: 'acct-row' }, field, busyButton('Copy', async () => { try { await navigator.clipboard.writeText(r.link); copied.textContent = 'Copied.'; } catch { field.select(); copied.textContent = 'Press copy on your keyboard.'; } })),
       copied,
       h('p', { class: 'acct-note', text: `Waiting: ${r.counts.pending + r.counts.qualified}. Rewarded: ${r.counts.paid}.` }),
-      h('p', { class: 'acct-note', text: `The rules, plainly: the reward is paid after the purchase has cleared (${r.rules.clearingDays} days) and only if it was not refunded or disputed. Reward credits are for use here; they cannot be gifted or cashed out. Only people you invite yourself count: nobody earns anything from their friends' invitations. Inviting yourself with a second account does not count.` }));
+      h('p', { class: 'acct-note', text: `The rules, plainly: purchases count ${r.rules.clearingDays} days after they are made, and only if they were not refunded or disputed. Credits a friend receives from someone else do not count. Reward credits are for use here, cannot be sent to anyone, and expire if unused. Only people you invite yourself count: nobody earns anything from their friends' invitations. Inviting yourself with a second account does not count. ${TERMS}` }));
   });
   return [wrap];
 }
 
-const KIND_LABEL = { purchase: 'Bought credits', capture: 'Used', gift: 'Gift', refund: 'Refund', dispute: 'Payment dispute', restore: 'Dispute resolved', bounty: 'Invite reward', bounty_void: 'Invite reward withdrawn', adjust: 'Adjustment', settle: 'Debt paid', forfeit: 'Account closed', release: 'Released' };
+const KIND_LABEL = { purchase: 'Bought credits', capture: 'Used', gift: 'Credits from a friend', gift_link: 'Link made for a friend', gift_claim: 'Credits from a friend', gift_return: 'Unclaimed link returned', refund: 'Refund', dispute: 'Payment dispute', restore: 'Dispute resolved', bounty: 'Invite reward', bounty_void: 'Invite reward withdrawn', trial: 'Free trial', promo_expire: 'Trial or reward credits expired', adjust: 'Adjustment', settle: 'Debt paid', forfeit: 'Account closed', release: 'Released' };
 
 function viewHistory() {
   const wrap = h('div', {});
@@ -347,7 +482,7 @@ function viewHistory() {
     const list = h('ul', { class: 'acct-hist' });
     for (const row of r.history) {
       const when = new Date(row.at * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-      const label = row.kind === 'gift' ? (row.delta < 0 ? 'Gift sent' : 'Gift received') : (KIND_LABEL[row.kind] || row.kind);
+      const label = row.kind === 'gift' ? (row.delta < 0 ? 'Sent to a friend' : 'Credits from a friend') : (KIND_LABEL[row.kind] || row.kind);
       list.append(h('li', {}, h('span', { class: 'acct-hist-what' }, h('span', { text: label }), h('small', { text: row.memo ? `${when} · ${row.memo}` : when })),
         h('span', { class: `acct-hist-n ${row.delta < 0 ? 'neg' : 'pos'}`, text: `${row.delta < 0 ? '−' : '+'}${credits(Math.abs(row.delta))}` })));
     }
@@ -357,7 +492,7 @@ function viewHistory() {
   return [wrap];
 }
 
-const PROVIDER_NAME = { google: 'Google', github: 'GitHub', x: 'X', facebook: 'Facebook', instagram: 'Instagram', ethereum: 'Ethereum wallet' };
+const PROVIDER_NAME = { google: 'Google', github: 'GitHub', x: 'X', facebook: 'Facebook', instagram: 'Instagram', ethereum: WALLET_TEXT.providerName };
 
 function viewManage() {
   const out = [];
@@ -393,7 +528,7 @@ function viewManage() {
   const confirm = h('input', { type: 'text', id: 'acct-del', autocomplete: 'off', spellcheck: 'false', placeholder: 'DELETE' });
   out.push(h('details', { class: 'acct-danger' },
     h('summary', { text: 'Delete my account' }),
-    h('p', { class: 'acct-note', text: `This removes your sign-ins and profile for good. Any credits left (${credits(state.balances.available)}) are given up and cannot be restored or refunded from here. Records of past payments are kept as accounting records, with nothing that names you.` }),
+    h('p', { class: 'acct-note', text: `This removes your sign-ins and profile for good. Any credits left (${credits(state.balances.available)}) are given up and cannot be restored from here. Records of past payments are kept as accounting records, with nothing that names you.` }),
     h('form', { class: 'acct-form', onsubmit: async (e) => {
       e.preventDefault();
       if (confirm.value !== 'DELETE') { say('Type DELETE in capital letters to confirm.', 'bad'); return; }
@@ -412,11 +547,31 @@ function readLanding() {
   const ref = url.searchParams.get('ref');
   const note = url.searchParams.get('account');
   if (ref && /^[A-Za-z0-9]{6,16}$/.test(ref)) { try { localStorage.setItem('mv:ref', ref.toUpperCase()); } catch { /* private mode */ } }
-  if (ref || note) {
-    url.searchParams.delete('ref'); url.searchParams.delete('account');
+  const gift = url.searchParams.get('gift'); const invite = url.searchParams.get('invite');
+  if (gift && /^[A-Za-z2-9]{20}$/.test(gift)) setPending('gift', gift.toUpperCase());
+  if (invite && /^[A-Za-z2-9]{16}$/.test(invite)) setPending('invite', invite.toUpperCase());
+  if (ref || note || gift || invite) {
+    url.searchParams.delete('ref'); url.searchParams.delete('account'); url.searchParams.delete('gift'); url.searchParams.delete('invite');
     history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }
   return note && Object.prototype.hasOwnProperty.call(NOTICES, note) ? note : null;
+}
+
+// A trial or credits link that was opened before signing in is used as soon as the account can.
+async function claimPending() {
+  if (!state || !state.signedIn || needsAge()) return;
+  const invite = pending('invite'); const gift = pending('gift');
+  if (invite) {
+    setPending('invite', '');
+    const r = await api('/api/invite/redeem', { method: 'POST', body: { code: invite } });
+    flash = r.ok ? { text: `Your free trial is here: ${credits(r.granted)} credits, good until ${new Date(r.expiresAt * 1000).toLocaleDateString()}.`, kind: 'ok' } : { text: r.error.message, kind: 'bad' };
+  }
+  if (gift) {
+    setPending('gift', '');
+    const r = await api('/api/gift/claim', { method: 'POST', body: { code: gift } });
+    flash = r.ok ? { text: `You received ${credits(r.received)} credits${r.note && NOTE_LABEL[r.note] ? `. Note: ${NOTE_LABEL[r.note]}` : ''}.`, kind: 'ok' } : { text: r.error.message, kind: 'bad' };
+  }
+  if (invite || gift) { view = 'home'; await refresh(); open('home'); }
 }
 
 export async function start(mount) {
@@ -436,10 +591,13 @@ export async function start(mount) {
     llm: (body, opts = {}) => fetch('/api/llm', { method: 'POST', credentials: 'same-origin', signal: opts.signal, headers: { 'content-type': 'application/json', 'x-csrf-token': (state && state.csrf) || '' }, body: JSON.stringify(body) }),
   };
   document.dispatchEvent(new CustomEvent('mv:account', { detail: state }));
+  if (state.signedIn && needsAge()) open('home');
+  else if (!note && (pending('gift') || pending('invite'))) { if (state.signedIn) await claimPending(); else open('home'); }
   if (note) {
-    const bad = !['welcome', 'signed_in', 'linked', 'confirmed', 'paid'].includes(note);
+    const bad = !['welcome', 'signed_in', 'linked', 'confirmed', 'paid', 'age_blocked'].includes(note);
     flash = { text: NOTICES[note], kind: bad ? 'bad' : 'ok' };
     open(['linked', 'confirmed', 'identity_in_use', 'wrong_identity', 'reauth_required', 'link_session'].includes(note) && state.signedIn ? 'manage' : 'home');
     if (note === 'paid') setTimeout(refresh, 4000);         // the webhook usually lands within seconds
+    if (state.signedIn && !needsAge() && (pending('gift') || pending('invite'))) await claimPending();
   }
 }
