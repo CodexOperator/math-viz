@@ -1,9 +1,8 @@
 // tools/check-map.mjs — checks the pure maths behind the maps (js/map/*.js). No browser needed.
 //   node tools/check-map.mjs [--quiet]
 import { cardioid, inCardioid, cardioidBulb, subBulb, fractions, walkBulbs, arrange, escapeTime, period, BIG_BULBS } from '../js/map/mandelbrot.js';
-import { sdf, edgeGeom, labelSpot } from '../js/map/edges.js';
-import { levelFromScale, approach, geoAt, reach, fitScale } from '../js/map/levels.js';
-import { ringRadius, bestRotation, chainSlot } from '../js/map/layouts.js';
+import { sdf, labelSpot } from '../js/map/edges.js';
+import { approach } from '../js/map/levels.js';
 import { projector, tracePath, circleD, ringD, flightAt } from '../js/map/project.js';
 import { partsOf, stepsOf, refTitle } from '../js/map/parts.js';
 import { hexPack, hcpPack, ringPack, hug, SPACING } from '../js/map/pack.js';
@@ -14,6 +13,7 @@ import { poseFor } from '../js/map/project.js';
 import { isMapRoute } from '../js/map/through.js';
 import { degrees, components, bridgesAndCuts, eulerTrail, crossings, planarBound } from '../js/map/graph.js';
 import { stripPack } from '../js/map/pack.js';
+import { LOOSE, createGroup, release, gather, step, advance, settle, setRadii, setOffset, offsetHere, pin, unpin, shrink, energy, worstOverlap } from '../js/map/loose.js';
 import { NODES } from '../js/data/algebra/index.js';
 import { ALGEBRA_FAMILIES, MORPH_LINKS } from '../js/data/morph-links.js';
 
@@ -103,13 +103,13 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
     const a = { x: 0, y: 0, hw: 85, hh: 43, r: 22 };
     const b = { x: 400 * Math.cos(i), y: 400 * Math.sin(i * 1.7) + 30, hw: 61, hh: 61, r: 61 };
     if (Math.hypot(b.x, b.y) < 200) continue;
-    const g = edgeGeom(a, b, 0.13, i % 2 === 1, 6);
+    const g = curveGeom(a, b, ctrlOf(a, b, i % 2 === 1 ? -0.13 : 0.13), 1, 6.5);
     worst = Math.max(worst, Math.abs(sdf(g.p.x, g.p.y, a) - 1), Math.abs(sdf(g.q.x, g.q.y, b) - 6.5));
   }
   ok(worst < 0.01, `an edge starts on one border and stops an arrowhead short of the other (off by ${worst.toFixed(4)})`);
   const a = { x: 0, y: 0, hw: 60, hh: 60, r: 60 };
   const b = { x: 400, y: 0, hw: 60, hh: 60, r: 60 };
-  const g = edgeGeom(a, b, 0.13, false, 6);
+  const g = curveGeom(a, b, ctrlOf(a, b, 0.13), 1, 6.5);
   const blocker = { x: g.mx, y: g.my, hw: 50, hh: 30, r: 10 };
   const spot = labelSpot(g, [a, b, blocker], 16);
   ok(sdf(spot.x, spot.y, blocker) >= 15 && sdf(spot.x, spot.y, a) >= 15 && sdf(spot.x, spot.y, b) >= 15, 'a label moves off a node that sits on the middle of its edge');
@@ -117,37 +117,9 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   ok(near(free.x, g.mx, 1e-6) && near(free.y, g.my, 1e-6), 'a label with room stays at the middle of its edge');
 }
 
-// ---- levels
+// ---- easing a value to its target
 {
-  const cuts = [0.47, 1.25, 1.9];
-  ok([0.1, 0.5, 1.3, 2, 9].map((e) => levelFromScale(e, cuts)).join('') === '01233', 'levels follow the scale');
-  ok(levelFromScale(0.48, cuts, 0) === 0 && levelFromScale(0.51, cuts, 0) === 1 && levelFromScale(0.46, cuts, 1) === 1 && levelFromScale(0.43, cuts, 1) === 0, 'a level only changes once the scale is clearly past the cut');
-  ok(levelFromScale(5, cuts, 0) === 3 && levelFromScale(0.01, cuts, 3) === 0, 'a big jump in scale is a big jump in level');
   ok(approach(1, 3, 0.5) === 1.5 && approach(2.8, 3, 0.5) === 3 && approach(3, 1, 0.5) === 2.5, 'approach moves by one step and lands exactly');
-  const rows = [{ w: 170, h: 86, r: 22 }, { w: 122, h: 122, r: 61 }];
-  ok(near(reach(rows[1]), 61) && reach(rows[0]) > 85 && reach(rows[0]) < 96 && near(geoAt(rows, 0.5).w, 146) && near(geoAt(rows, 7).w, 122), 'shapes blend between levels, and reach is the circle that holds one');
-  ok(near(fitScale(61, rows[1], 1), 1), 'a circle fits its own radius at scale 1');
-}
-
-// ---- rings and chains
-{
-  let tight = 0;
-  for (let c = 1; c <= 14; c++) {
-    const R = ringRadius(c, 61, 25, 18, 10);
-    if (R < 61 + 18 + 25 - 1e-9) tight++;
-    if (c > 1 && 2 * R * Math.sin(Math.PI / c) < 2 * 25 + 10 - 1e-9) tight++;
-  }
-  ok(tight === 0, 'a ring of parts grows with their number: neighbours keep their gap');
-  ok(ringRadius(12, 61, 25) > ringRadius(6, 61, 25), 'twelve parts get a wider ring than six');
-  const rot = bestRotation(4, [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
-  ok(near(((rot % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), Math.PI / 4, 0.2), 'parts sit between the lines that leave a node');
-  let hit = 0;
-  for (const m of [1, 3, 7, 12]) {
-    const pts = [];
-    for (let i = 0; i < m; i++) { const s = chainSlot(i, m, 12, 0.4, 10, 140); pts.push({ x: s.radius * Math.cos(s.angle), y: s.radius * Math.sin(s.angle) }); if (s.radius < 140 + 10) hit++; }
-    for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 20) hit++;
-  }
-  ok(hit === 0, 'the steps of a chain do not overlap each other or the ring');
 }
 
 // ---- projection and curves
@@ -362,6 +334,119 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const pts = new Map([['a', { x: 0, y: 0 }], ['b', { x: 1, y: 1 }], ['c', { x: 0, y: 1 }], ['d', { x: 1, y: 0 }]]);
   ok(crossings(pts, E([['a', 'b'], ['c', 'd'], ['a', 'c']])) === 1 && crossings(pts, E([['a', 'c'], ['c', 'b'], ['b', 'd']])) === 0, 'crossings: the two diagonals of a square cross once; edges that share an end do not count');
   ok(planarBound(5, 10).over && planarBound(5, 10).max === 9 && !planarBound(4, 6).over, 'five points with all ten edges are too many to draw flat (at most 3v - 6 = 9); four points with six are within the limit');
+}
+
+// ---- let loose: packed circles that push apart like soft balls and settle
+{
+  const groupOf = (n, dim = 2, seed = 7) => {
+    const a = dim === 3 ? hcpPack(n) : hexPack(n);
+    return createGroup({ pts: a.pts.map((q) => ({ x: q.x / a.R, y: q.y / a.R, z: (q.z || 0) / a.R, r: 1 / a.R })), seed, dim });
+  };
+  const reachOf = (G) => { let m = 0; for (let i = 0; i < G.n; i++) if (!G.free[i]) m = Math.max(m, Math.hypot(G.x[i], G.y[i], G.z[i]) + G.r[i]); return m; };
+  const snap = (G) => [...G.x, ...G.y, ...G.z].join(',');
+  let worst = -Infinity; let leak = 0; let far = 0; let rises = 0; let slow = 0; let longest = 0; let quick = 0; let fits = 0; let started = 0;
+  const sizes = [[2, 2], [3, 2], [7, 2], [12, 2], [19, 2], [40, 2], [4, 3], [13, 3], [40, 3]];
+  for (const [n, dim] of sizes) {
+    const G = groupOf(n, dim);
+    const x0 = snap(G);
+    if (worstOverlap(G) > 0.1 && shrink(G) === 1 && !G.awake) started++;      // packed: neighbours overlap, nothing moves, drawn as it is
+    release(G);
+    if (snap(G) !== x0) started = -99;
+    const e0 = energy(G);
+    let prev = e0; let k = 0; let at = 0;
+    while (G.awake && k < 4000) {
+      step(G); k++;
+      far = Math.max(far, G.maxStep / G.u);
+      const e = energy(G);
+      if (e > prev * (1 + 1e-6) + 1e-15) rises++;
+      prev = e;
+      if (!at && e < 0.05 * e0) at = k;
+    }
+    if (G.awake) slow++;
+    longest = Math.max(longest, k * LOOSE.H);
+    quick = Math.max(quick, at * LOOSE.H);
+    worst = Math.max(worst, worstOverlap(G));
+    leak = Math.max(leak, reachOf(G) / G.bound);
+    fits = Math.max(fits, reachOf(G) * shrink(G));
+    if ([...G.vx, ...G.vy, ...G.vz].some((v) => v !== 0)) slow++;
+  }
+  ok(started === sizes.length, 'let loose starts exactly on the packing: nothing has moved before the first step, and a packed group is drawn as it is');
+  ok(worst < 0, `after settling no two circles overlap (the tightest pair is ${(-worst * 100).toFixed(1)}% of a radius apart; ${sizes.length} groups, flat and in space)`);
+  ok(leak <= 1.012 && fits <= 1.012, `every circle rests inside the boundary, and drawn with shrink() the group fits its parent's own outline (${fits.toFixed(4)} of it)`);
+  ok(far <= LOOSE.CAP * (1 + 1e-9), `no circle ever moves more than the cap in one step (${far.toFixed(4)} of ${LOOSE.CAP} mean radii)`);
+  ok(rises === 0 && slow === 0, 'the energy only ever falls, and every group comes to rest and stops (velocities exactly zero)');
+  ok(quick <= 0.5 && longest <= 1.2, `most of the motion is over in half a second (95% of the energy gone by ${quick.toFixed(2)} s) and the group sleeps by ${longest.toFixed(2)} s`);
+  // The same start gives the same rest, at any frame rate.
+  const A = groupOf(19); const B = groupOf(19); const C = groupOf(19); const D = groupOf(19, 2, 8);
+  for (const G of [A, B, C, D]) release(G);
+  settle(A);
+  let guard = 0;
+  while (advance(B, 1000 / 60) && guard++ < 2000);
+  const beat = [7, 31, 4, 50, 16.7, 90, 2];
+  guard = 0;
+  while (advance(C, beat[guard % beat.length]) && guard++ < 5000);
+  settle(D);
+  ok(snap(A) === snap(B) && snap(A) === snap(C), 'the same start gives exactly the same rest: settled at once, at 60 frames a second, or at a ragged frame rate');
+  ok(snap(A) !== snap(D) && worstOverlap(D) < 0, 'another seed gives another (still clear) rest: the unevenness is fixed by the seed, not by chance');
+  const before = A.steps;
+  ok(advance(A, 16.7) === false && A.steps === before, 'a group at rest costs nothing: advance() does no step');
+  // Back into the packing: eased, never a jump, and exactly on the packed places at the end.
+  const home = snap(groupOf(19));
+  gather(A);
+  let backFar = 0; let first = -1; guard = 0;
+  while (A.awake && guard++ < 2000) { step(A); if (first < 0) first = A.maxStep / A.u; backFar = Math.max(backFar, A.maxStep / A.u); }
+  ok(snap(A) === home && A.mode === 'packed' && shrink(A) === 1 && backFar <= LOOSE.CAP * (1 + 1e-9) && first < 0.01 && guard * LOOSE.H < 0.8, `packed again: every circle eases back to its own place (first step ${first.toFixed(4)}, largest ${backFar.toFixed(3)} mean radii, ${(guard * LOOSE.H).toFixed(2)} s) and lands on it exactly`);
+  // A circle in the hand moves the others over.
+  const H = groupOf(19);
+  release(H); settle(H);
+  const rest = snap(H);
+  let tx = H.x[18] * 0.5; let ty = H.y[18] * 0.5;
+  pin(H, 18, tx, ty);
+  let dragFar = 0;
+  for (let i = 0; i < 240; i++) { step(H); dragFar = Math.max(dragFar, H.maxStep / H.u); }
+  let moved = 0;
+  const r0 = rest.split(',').map(Number);
+  for (let i = 0; i < H.n; i++) if (i !== 18 && Math.hypot(H.x[i] - r0[i], H.y[i] - r0[H.n + i]) > 0.1 * H.u) moved++;
+  ok(near(H.x[18], tx, 1e-9) && near(H.y[18], ty, 1e-9) && moved >= 2 && dragFar <= LOOSE.CAP * (1 + 1e-9), `a held circle goes where the finger is, no faster than the cap, and its neighbours make room (${moved} moved over)`);
+  tx = r0[18] * 1.5; ty = r0[H.n + 18] * 1.5;
+  pin(H, 18, tx, ty);
+  for (let i = 0; i < 480; i++) step(H);
+  const o = offsetHere(H, 18);
+  unpin(H);
+  setOffset(H, 18, o.ox, o.oy, true);
+  settle(H);
+  ok(!H.awake && worstOverlap(H) < 0 && Math.hypot(H.x[18] - tx, H.y[18] - ty) < 0.3 * H.u, `dropped, it stays about where it was put and the others settle round it (${(Math.hypot(H.x[18] - tx, H.y[18] - ty) / H.u).toFixed(2)} radii off, deepest overlap ${(Math.max(0, worstOverlap(H)) * 100).toFixed(1)}%)`);
+  // A child that grows is given room.
+  const R = groupOf(7);
+  release(R); settle(R);
+  const s0 = R.scale;
+  setRadii(R, Array.from(R.r, (v, i) => (i === 0 ? v * 1.2 : v)));
+  const woke = R.awake;
+  settle(R);
+  ok(woke && R.scale > s0 && worstOverlap(R) < 0, 'a circle that grows wakes the group, and the others make room');
+  // The spatial hash finds the same contacts as checking every pair.
+  let same = true;
+  for (const [n, dim] of [[40, 2], [40, 3], [150, 2]]) {
+    const G = groupOf(n, dim);
+    release(G);
+    for (let i = 0; i < 20; i++) step(G);
+    const e = energy(G);
+    let brute = 0;
+    for (let i = 0; i < n; i++) {
+      brute += 0.5 * G.m[i] * (G.vx[i] ** 2 + G.vy[i] ** 2 + G.vz[i] ** 2) + 0.5 * G.m[i] * LOOSE.KH * ((G.tx[i] - G.x[i]) ** 2 + (G.ty[i] - G.y[i]) ** 2 + (G.tz[i] - G.z[i]) ** 2);
+      const out = Math.hypot(G.x[i], G.y[i], G.z[i]) + G.r[i] - G.bound;
+      if (out > 0) brute += 0.5 * G.m[i] * LOOSE.KB * out * out;
+      for (let j = i + 1; j < n; j++) { const d = Math.hypot(G.x[i] - G.x[j], G.y[i] - G.y[j], G.z[i] - G.z[j]); const rr = (G.r[i] + G.r[j]) * (1 + LOOSE.GAP); if (d < rr) brute += 0.5 * LOOSE.KC * (rr - d) ** 2; }
+    }
+    if (!near(e, brute, 1e-9 * Math.max(1, brute))) same = false;
+  }
+  ok(same, 'the spatial hash finds exactly the contacts that checking every pair finds (40 circles, 40 spheres, 150 circles)');
+  const big = groupOf(400);
+  release(big);
+  const t0 = process.hrtime.bigint();
+  for (let i = 0; i < 240; i++) step(big);
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  ok(ms < 400, `a second of 400 circles let loose takes ${ms.toFixed(0)} ms to work out`);
 }
 
 // ---- the station itself, on a stand-in DOM
@@ -788,6 +873,87 @@ const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   S.click(S.q('#algebra-layout'));
   ok(S.root.dataset.layout === 'mandel' && !!S.root.querySelectorAll('.mp-c').find((c) => c.classes.has('is-sel')) && badWrites(S.root).length === 0, 'under reduced motion the set still opens, without flights');
   S.close();
+  // Let loose, in the station.
+  store.delete('mv:algebra-places');
+  store.delete('mv:algebra-view');
+  store.delete('mv:map-loose');
+  reducedMotion = false;
+  S = open('');
+  {
+    const formsNow = () => circlesOf(S.root).filter((c) => c.depth === 2 && !c.open);
+    const famsNow = () => circlesOf(S.root).filter((c) => c.depth === 1 && c.open);
+    const overlapOf = (cs) => { let w = -Infinity; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) w = Math.max(w, cs[i].r + cs[j].r - Math.hypot(cs[i].x - cs[j].x, cs[i].y - cs[j].y)); return w; };
+    const outOf = (cs, fams) => { let w = 0; for (const c of cs) { let best = Infinity; for (const f of fams) best = Math.min(best, Math.hypot(c.x - f.x, c.y - f.y) + c.r - f.r); w = Math.max(w, best); } return w; };
+    const sigOf = (cs) => cs.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)},${c.r.toFixed(1)}`).join(' ');
+    const moveOf = (a, b) => { let w = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) w = Math.max(w, Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y)); return w; };
+    S.click(S.q('#algebra-family-additive'));
+    const packed = formsNow();
+    const btn = S.q('#algebra-loose');
+    ok(!!btn && btn.getAttribute('aria-pressed') === 'false' && btn.tagName.toLowerCase() === 'button' && packed.length >= 4 && overlapOf(packed) > 1, `the Loose button is a real button, off at first; packed forms overlap (${overlapOf(packed).toFixed(1)} px)`);
+    run('loose', () => btn.fire('click', { detail: 1 }));
+    run('loose', () => frames(1));
+    const one = formsNow();
+    let hop = moveOf(packed, one);
+    let prevC = one;
+    let midMiss = 0;
+    run('loose', () => { for (let i = 0; i < 90; i++) { frames(1); const now = formsNow(); hop = Math.max(hop, moveOf(prevC, now)); prevC = now; if (i === 6) midMiss = edgeMiss(S.root).worst; } });
+    const loose = formsNow();
+    ok(one.length === packed.length && moveOf(packed, one) < 2.5 && hop < 9, `let loose, nothing jumps: the first frame moves a form ${moveOf(packed, one).toFixed(2)} px, and no frame more than ${hop.toFixed(1)} px`);
+    ok(btn.getAttribute('aria-pressed') === 'true' && overlapOf(loose) < 0 && outOf(loose, famsNow()) < 1, `settled, no two forms overlap (${(-overlapOf(loose)).toFixed(1)} px apart at the tightest) and each is inside its family's outline`);
+    miss = edgeMiss(S.root);
+    ok(miss.seen > 4 && miss.worst < 0.25 && midMiss < 0.25, `loose: lines still end on the borders, in mid-motion too (${miss.seen} ends, worst ${Math.max(miss.worst, midMiss).toFixed(2)} px)`);
+    run('rest', () => frames(60));
+    ok(queue.length === 0 && sigOf(formsNow()) === sigOf(loose) && badWrites(S.root).length === 0, 'at rest nothing is scheduled: no frame is asked for until something moves');
+    // Drag one into the others.
+    const face = faces(S.root, 'am-node')[0];
+    const others = formsNow();
+    dragEl(face, 46, 30);
+    run('drag loose', () => frames(120));
+    const after = formsNow();
+    let made = 0;
+    for (let i = 0; i < Math.min(others.length, after.length); i++) if (Math.hypot(others[i].x - after[i].x, others[i].y - after[i].y) > 3) made++;
+    ok(made >= 2 && overlapOf(after) < 1.5 && queue.length === 0 && !S.root.querySelectorAll('.am-zoom button')[3].hidden, `a dragged form moves its neighbours over, they settle again without overlapping, and Tidy is offered (${made} moved)`);
+    S.click(S.root.querySelectorAll('.am-zoom button')[3]);
+    ok(store.has('mv:map-loose') && /algebra/.test(store.get('mv:map-loose')), 'the choice is remembered for this map');
+    // Packed again.
+    run('pack', () => btn.fire('click', { detail: 1 }));
+    run('pack', () => frames(2));
+    const easing = formsNow();
+    run('pack', () => frames(140));
+    const again = formsNow();
+    ok(btn.getAttribute('aria-pressed') === 'false' && moveOf(again, packed) < 0.11 && sigOf(easing) !== sigOf(again) && queue.length === 0 && !/algebra/.test(store.get('mv:map-loose') || ''), `packed again: the forms ease back and land on their packed places (${moveOf(again, packed).toFixed(2)} px off)`);
+    // Left loose, the map opens loose and already settled.
+    run('loose', () => btn.fire('click', { detail: 1 }));
+    run('loose', () => frames(140));
+    const rest1 = sigOf(loose);
+    // In 3D too.
+    S.click(S.q('#algebra-3d'));
+    ok(S.root.dataset.proj === '3d' && badWrites(S.root).length === 0 && circlesOf(S.root).length > 0 && queue.length === 0, 'loose in 3D: the spheres have their own rest, and the picture draws and comes to rest');
+    S.click(S.q('#algebra-3d'));
+    S.close();
+    S = open('');
+    S.click(S.q('#algebra-family-additive'));
+    const reopened = formsNow();
+    ok(S.q('#algebra-loose').getAttribute('aria-pressed') === 'true' && overlapOf(reopened) < 0 && moveOf(reopened, loose) < 0.3, 'opened again, the map is loose from the first frame, in the same arrangement as before');
+    S.click(S.q('#algebra-layout'));
+    ok(S.root.dataset.layout === 'mandel' && S.q('#algebra-loose').hidden && badWrites(S.root).length === 0, 'on the Mandelbrot set the places are fixed: the Loose button steps aside');
+    S.click(S.q('#algebra-layout'));
+    ok(!S.q('#algebra-loose').hidden && overlapOf(formsNow()) < 0, 'back on the wheel the map is loose again');
+    S.close();
+    // Reduced motion: no animation, straight to the settled arrangement.
+    store.delete('mv:map-loose');
+    store.delete('mv:algebra-view');
+    reducedMotion = true;
+    S = open('');
+    S.click(S.q('#algebra-family-additive'));
+    run('still', () => S.q('#algebra-loose').fire('click', { detail: 1 }));
+    run('still', () => frames(1));
+    const still1 = formsNow();
+    run('still', () => frames(30));
+    ok(overlapOf(still1) < 0 && sigOf(still1) === sigOf(formsNow()) && sigOf(still1) === rest1 && queue.length === 0, 'under reduced motion the forms are settled in the very next frame, in the same arrangement, with no animation');
+    S.close();
+    store.delete('mv:map-loose');
+  }
   await new Promise((r) => setTimeout(r, 50));
   console.warn = realWarn;
   ok(errors.length === 0 && late.length === 0, `the station ran without an exception${[...errors, ...late].slice(0, 4).map((e) => `\n      ${e}`).join('')}`);

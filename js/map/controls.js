@@ -15,6 +15,12 @@
 //   c.tidy()             show or hide Tidy after a drag (call from onDrop)
 //   c.inset()            how much of the frame's left edge (and top, on a phone) the controls cover: { l, t, r, b }
 //   c.set3d(on)          switch the 3D button and the map together
+//   c.loose              the Loose button (see looseButton below); `loose: false` leaves it out
+//
+//   looseButton(map, { id, reduced, say, cls })   a toggle for any map: Loose lets the circles inside every group push
+//       apart and settle like soft balls (./loose.js); pressed again, they ease back into the packing. The choice is
+//       remembered for each map (by id) in localStorage, and a map that was left loose opens already settled.
+//       -> { el, set(on, { animate, quiet }), on() }
 import { h, addStyle } from '../core/rich.js';
 
 const PHONE = '(max-width: 47.99rem)';
@@ -40,7 +46,24 @@ const CSS = `
 }
 `;
 
-export function mapControls(map, { levels, reduced = () => false, say = () => {}, onAll = null, d3 = true, extra = [], id = 'map' } = {}) {
+const LOOSE_KEY = 'mv:map-loose';
+const looseSaved = () => { try { const o = JSON.parse(localStorage.getItem(LOOSE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+export function looseButton(map, { id = 'map', reduced = () => false, say = () => {}, cls = '' } = {}) {
+  const el = h('button', { type: 'button', class: cls || null, id: `${id}-loose`, 'aria-pressed': 'false', title: 'Let the circles inside each group loose: they push apart and settle. Press again to pack them.' }, 'Loose');
+  const set = (on, { animate = true, quiet = false } = {}) => {
+    on = !!on;
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    map.setLoose(on, { animate: animate && !reduced() });
+    if (quiet) return;
+    try { const all = looseSaved(); if (on) all[id] = 1; else delete all[id]; localStorage.setItem(LOOSE_KEY, JSON.stringify(all)); } catch { /* private mode */ }
+    say(on ? 'Loose: the circles push apart and settle. Drag one to shove the others.' : 'Packed again.');
+  };
+  el.addEventListener('click', () => set(!map.isLoose()));
+  if (looseSaved()[id]) set(true, { animate: false, quiet: true });
+  return { el, set, on: () => map.isLoose() };
+}
+
+export function mapControls(map, { levels, reduced = () => false, say = () => {}, onAll = null, d3 = true, loose = true, extra = [], id = 'map' } = {}) {
   const off = addStyle('map-controls', CSS);
   const isPhone = () => { try { return matchMedia(PHONE).matches; } catch { return false; } };
   const st = { force: null, shown: 0 };
@@ -53,7 +76,8 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   const auto = h('button', { type: 'button', class: 'mc-btn', id: `${id}-lod-auto`, 'aria-pressed': 'true', title: 'Let the zoom choose the detail' }, 'Auto');
   const d3Btn = d3 ? h('button', { type: 'button', class: 'mc-btn', id: `${id}-3d`, 'aria-pressed': 'false', title: 'Lift the map into 3D. Drag the background to turn it, hold Shift to slide it.' }, '3D') : null;
   const lod = h('div', { class: 'mc-lod', role: 'group', 'aria-label': 'Detail' }, name, range, auto);
-  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, extra);
+  const looseBtn = loose ? looseButton(map, { id, reduced, say, cls: 'mc-btn' }) : null;
+  const zoom = h('div', { class: 'mc-zoom', role: 'group', 'aria-label': 'Zoom and picture' }, zIn, zOut, zFit, zTidy, d3Btn, looseBtn ? looseBtn.el : null, extra);
   const el = h('div', { class: 'mc' }, lod, zoom);
 
   const show = (level) => {
@@ -84,7 +108,7 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
   zTidy.hidden = !map.moved();
 
   return {
-    el, set3d,
+    el, set3d, loose: looseBtn,
     shown(depth) { st.shown = Math.max(0, Math.min(levels.length - 1, depth - 1)); if (st.force == null) show(st.shown); },
     tidy() { zTidy.hidden = !map.moved(); },
     inset() { return isPhone() ? { l: 50, t: 56, r: 6, b: 6 } : { l: (lod.offsetWidth || 44) + 14, t: 0, r: 0, b: 0 }; },
