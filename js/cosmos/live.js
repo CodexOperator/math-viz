@@ -473,8 +473,6 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
     if (axisA === 'from') valsA = graph.axisValues('from', N[i].key);
     if (axisB === 'from') valsB = graph.axisValues('from', N[i].key);
     if ((axisA === 'from' && turnA) || (axisB === 'from' && turnB)) applyTurn();
-    const hop = graph.hops(N[i].key);
-    scene.setNodes({ phase: Float32Array.from(hop, (d) => (d < 0 ? 12 : d)) });
     hot.fill(0); if (i > 0) hot[i] = 1;
     if (open) showCard(i); else if (cardOpen && !quiet) showCard(i); else if (cardOpen && quiet) closeCard();
     if (!quiet) {
@@ -898,6 +896,9 @@ export function mountLive({ stage, canvas, gl, THREE, data, ctx, reducedQuery })
   goHomeNow();
   syncMode(); syncAxes(); syncPlay();
   if (!narrow()) togglePanel(true);
+  // The breathing of Vertigo mode travels outward along links from the heart of the course, one step of the graph
+  // after another. The phase is fixed once: changing it mid-flight would jump every body's size at the same moment.
+  scene.setNodes({ phase: Float32Array.from(graph.hops('r.ideas'), (d) => (d < 0 ? 12 : d)) });
   select(0, false, true);
   lod.update(pos, cam.p, focal, Math.min(W, H), 0);
   wake();
