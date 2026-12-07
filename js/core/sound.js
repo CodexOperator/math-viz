@@ -14,6 +14,30 @@
 //
 // Also here: getVolume() / setVolume(v in 0..1), the one global volume (localStorage 'mv:volume', default 0.6).
 //
+// STEREO (added for the probes, js/core/probe.js, and the Stereo sound experiment). Same rules: silent while sound is
+// off, under the one volume, never throws.
+//   getStereoMode()           -> 'off' | 'binaural' | 'speaker'   (localStorage 'mv:stereo', default 'off')
+//   setStereoMode(mode)       the header popover calls this; every live stereo voice in 'auto' mode re-routes, ramped
+//   onStereoModeChange(cb)    cb(mode) on every change -> returns unsubscribe()
+//   STEREO_MODES              the three names, frozen
+//   stereoVoice(opts)         a held tone with a beat -> { set(next), stop() }. opts and next take any of:
+//                               freq      Hz, the pitch in the left ear (held to 40..3000)
+//                               beat      Hz, 0..40: the right ear plays freq + beat
+//                               pan       -1..1, equal power (cos / sin), scaled by 0.8 like the cues
+//                               gain      0..1
+//                               mode      'auto' (follow getStereoMode(), the default) | 'off' | 'binaural' | 'speaker'
+//                               partials  [{ ratio, gain }], up to 4 layered sine partials; the first is the tone
+//                                         itself. The list is fixed when the voice is made; set() can change the gains.
+//                             'binaural': left ear freq, right ear freq + beat, nothing shared. The beat is made by the
+//                               listener's hearing and needs headphones. Pan weights the two ears.
+//                             'speaker':  the same two tones mixed into one signal first, then panned. Their sum rises
+//                               and falls beat times a second: a real amplitude beat that any speaker plays.
+//                             'off':      the one tone at freq, panned. No beat.
+//                             A beat under 0.2 Hz is played as 'off', so two tones can never stop out of phase.
+//                             At most MAX_STEREO voices sound at once; one past the cap stays silent until a place
+//                             frees. The voices share one gain of 1/sqrt(n), so several mix without clipping.
+//                             Stereo voices skip the echo: a held tone through an echo changes loudness with pitch.
+//
 // How it sounds. Everything is synthesised: a few sine and triangle oscillators per note, a short pluck envelope, a
 // quiet echo. Every cue is built from the notes of one pentatonic scale (A B C# E F#), and the `pitch` option is
 // snapped to that scale too, so cues that overlap always make a chord and never a clash. The mix runs through one
@@ -34,17 +58,26 @@ const HEADROOM = 0.5;          // the master sits well below full scale even at 
 const A3 = 220;
 const PENTA = [0, 2, 4, 7, 9]; // semitones above A: A B C# E F#
 const MAX_NOTES = 28;          // more than this many notes at once and new ones are dropped
+export const MAX_STEREO = 6;   // stereo voices sounding at once
+export const STEREO_MODES = Object.freeze(['off', 'binaural', 'speaker']);
+const STEREO_KEY = 'mv:stereo';
+const stereoSubs = new Set();
+let stereoMode = 'off';
+try { const m = localStorage.getItem(STEREO_KEY); if (STEREO_MODES.includes(m)) stereoMode = m; } catch { /* private mode */ }
+let stereoBus = null;          // every stereo voice goes here, then dry to the master
+let stereoLive = 0;            // stereo voices sounding now
 
 let ac = null;                 // the AudioContext, made on the first sound
 let master = null;
 let bus = null;                // every note goes here: dry to the master, plus a quiet echo
 let live = 0;                  // notes sounding now
-let lastTick = 0;
+let lastTick = -1;             // context time of the last 'tick' cue; -1 so the very first one sounds
 let hooked = false;
 const voices = new Set();
 
 export const isSoundOn = () => on;
 export const getVolume = () => volume;
+export const getStereoMode = () => stereoMode;
 
 /** Snap a pitch in semitones above A3 to the nearest note of the pentatonic scale. */
 export function snapToScale(semitones) {
@@ -85,6 +118,8 @@ function ensure() {
   master.connect(limiter).connect(ac.destination);
   bus = ac.createGain();
   bus.connect(master);
+  stereoBus = ac.createGain();
+  stereoBus.connect(master);
   // A quiet echo, darkened on every pass, so the plucks sit in a little room.
   const delay = ac.createDelay(0.5);
   delay.delayTime.value = 0.21;
@@ -185,8 +220,10 @@ function note(ctx, { at = 0, semis = 0, dur = 0.18, gain = 0.5, pan = 0, type = 
   if (glide) osc.frequency.exponentialRampToValueAtTime(clamp(hz(semis + glide), 40, 6000), t0 + dur * 0.9);
   const env = ctx.createGain();
   const peak = clamp(gain, 0, 1) * 0.5 * Math.min(1, Math.sqrt(440 / f) * 1.15);   // high notes a little softer
-  env.gain.setValueAtTime(0.0001, t0);
-  env.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
+  // A straight rise from silence. (An exponential rise from -80 dB does most of its climb in the last third of the
+  // attack, which is under one cycle of a low note and is heard as a tick.)
+  env.gain.setValueAtTime(0, t0);
+  env.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
   env.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur);
   let tail = env;
   if (ctx.createStereoPanner) {
@@ -314,10 +351,11 @@ export function voice(opts) {
     try {
       const t = n.ctx.currentTime;
       n.env.gain.cancelScheduledValues(t);
-      n.env.gain.setTargetAtTime(0, t, seconds / 3);
+      // Eight time constants: the tone has fallen by 70 dB when the oscillators stop, so the stop makes no click.
+      n.env.gain.setTargetAtTime(0, t, seconds / 5);
       n.a.onended = () => { try { n.a.disconnect(); n.b.disconnect(); n.bg.disconnect(); n.lp.disconnect(); n.env.disconnect(); if (n.pn) n.pn.disconnect(); } catch { /* gone */ } };
-      n.a.stop(t + seconds + 0.05);
-      n.b.stop(t + seconds + 0.05);
+      n.a.stop(t + seconds * 1.6 + 0.02);
+      n.b.stop(t + seconds * 1.6 + 0.02);
     } catch { /* never throws */ }
   }
 
@@ -356,6 +394,195 @@ export function voice(opts) {
   return handle;
 }
 
+// ----- a stereo voice with a beat ----------------------------------------------------------------------------------
+
+export function setStereoMode(mode) {
+  const next = STEREO_MODES.includes(mode) ? mode : 'off';
+  if (next === stereoMode) return;
+  stereoMode = next;
+  try { localStorage.setItem(STEREO_KEY, stereoMode); } catch { /* private mode */ }
+  for (const v of voices) { try { if (v.reroute) v.reroute(); } catch { /* never throws */ } }
+  for (const cb of [...stereoSubs]) { try { cb(stereoMode); } catch { /* a listener must not break the switch */ } }
+}
+
+export function onStereoModeChange(cb) {
+  stereoSubs.add(cb);
+  return () => stereoSubs.delete(cb);
+}
+
+const RAMP = 0.03;        // seconds: the time constant of every gain change in a stereo voice
+const MIN_BEAT = 0.2;     // Hz: slower than this is played as no beat
+
+function shareStereo() {  // n voices share the bus at 1/sqrt(n)
+  if (!ac || !stereoBus) return;
+  stereoBus.gain.setTargetAtTime(1 / Math.sqrt(Math.max(1, stereoLive)), ac.currentTime, 0.05);
+}
+
+function cleanPartials(list) {
+  const out = [];
+  if (Array.isArray(list)) {
+    for (const p of list) {
+      if (out.length >= 4) break;
+      const ratio = p && Number.isFinite(+p.ratio) ? clamp(+p.ratio, 0.25, 16) : NaN;
+      const gain = p && Number.isFinite(+p.gain) ? clamp(+p.gain, 0, 1) : NaN;
+      if (Number.isFinite(ratio) && Number.isFinite(gain)) out.push({ ratio, gain });
+    }
+  }
+  return out.length ? out : [{ ratio: 1, gain: 1 }];
+}
+
+export function stereoVoice(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const want = {
+    freq: Number.isFinite(o.freq) ? o.freq : A3,
+    beat: Number.isFinite(o.beat) ? o.beat : 0,
+    pan: Number.isFinite(o.pan) ? o.pan : 0,
+    gain: Number.isFinite(o.gain) ? o.gain : 0.5,
+    mode: STEREO_MODES.includes(o.mode) ? o.mode : 'auto',
+    partials: cleanPartials(o.partials),
+  };
+  let nodes = null;
+  let stopped = false;
+
+  const partialGains = () => {            // the layers together never pass the level of one tone
+    const sum = want.partials.reduce((a, p) => a + p.gain, 0);
+    const k = sum > 1 ? 1 / sum : 1;
+    return want.partials.map((p) => p.gain * k);
+  };
+
+  // The four gains from the two tones to the two ears: [left tone -> left ear, left tone -> right ear,
+  // right tone -> left ear, right tone -> right ear].
+  function matrix() {
+    const g = clamp(want.gain, 0, 1) * 0.3;
+    const a = (clamp(want.pan, -1, 1) * 0.8 + 1) * Math.PI / 4;   // equal power: cos^2 + sin^2 = 1
+    const gl = g * Math.cos(a);
+    const gr = g * Math.sin(a);
+    let mode = want.mode === 'auto' ? stereoMode : want.mode;
+    if (Math.abs(want.beat) < MIN_BEAT) mode = 'off';
+    if (mode === 'binaural') return [gl, 0, 0, gr];
+    if (mode === 'speaker') return [gl * Math.SQRT1_2, gr * Math.SQRT1_2, gl * Math.SQRT1_2, gr * Math.SQRT1_2];
+    return [gl, gr, 0, 0];
+  }
+
+  function apply(t) {
+    const n = nodes;
+    const f = clamp(want.freq, 40, 3000);
+    const beat = clamp(want.beat, 0, 40);
+    const pg = partialGains();
+    for (let i = 0; i < n.left.length; i++) {
+      const r = want.partials[i].ratio;
+      n.left[i].frequency.setTargetAtTime(clamp(f * r, 20, 12000), t, GLIDE);
+      n.right[i].frequency.setTargetAtTime(clamp(f * r + beat, 20, 12000), t, GLIDE);
+      n.pgL[i].gain.setTargetAtTime(pg[i], t, RAMP);
+      n.pgR[i].gain.setTargetAtTime(pg[i], t, RAMP);
+    }
+    const m = matrix();
+    for (let i = 0; i < 4; i++) n.mix[i].gain.setTargetAtTime(m[i], t, RAMP);
+  }
+
+  function build() {
+    if (nodes || stopped) return;
+    if (stereoLive >= MAX_STEREO) return;
+    const ctx = ready();
+    if (!ctx || !stereoBus) return;
+    const t = ctx.currentTime;
+    const f = clamp(want.freq, 40, 3000);
+    const beat = clamp(want.beat, 0, 40);
+    const mono = (node) => { node.channelCount = 1; node.channelCountMode = 'explicit'; return node; };
+    const sumL = mono(ctx.createGain());
+    const sumR = mono(ctx.createGain());
+    const merger = ctx.createChannelMerger(2);
+    const left = [];
+    const right = [];
+    const pgL = [];
+    const pgR = [];
+    const pg = partialGains();
+    want.partials.forEach((p, i) => {
+      const a = ctx.createOscillator();
+      const b = ctx.createOscillator();
+      a.type = 'sine';
+      b.type = 'sine';
+      a.frequency.value = clamp(f * p.ratio, 20, 12000);
+      b.frequency.value = clamp(f * p.ratio + beat, 20, 12000);
+      const ga = ctx.createGain();
+      const gb = ctx.createGain();
+      ga.gain.value = pg[i];
+      gb.gain.value = pg[i];
+      a.connect(ga).connect(sumL);
+      b.connect(gb).connect(sumR);
+      left.push(a); right.push(b); pgL.push(ga); pgR.push(gb);
+    });
+    const mix = [0, 1, 2, 3].map((i) => {
+      const g = mono(ctx.createGain());
+      g.gain.setValueAtTime(0, t);          // every voice starts from silence and rises
+      (i < 2 ? sumL : sumR).connect(g);
+      g.connect(merger, 0, i % 2);
+      return g;
+    });
+    merger.connect(stereoBus);
+    for (const osc of [...left, ...right]) osc.start(t);
+    nodes = { ctx, left, right, pgL, pgR, sumL, sumR, mix, merger };
+    stereoLive += 1;
+    shareStereo();
+    const m = matrix();
+    for (let i = 0; i < 4; i++) mix[i].gain.setTargetAtTime(m[i], t, RAMP);
+  }
+
+  function release(seconds = 0.15) {
+    if (!nodes) return;
+    const n = nodes;
+    nodes = null;
+    stereoLive = Math.max(0, stereoLive - 1);
+    try {
+      shareStereo();
+      const t = n.ctx.currentTime;
+      for (const g of n.mix) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, seconds / 5); }
+      const all = [...n.left, ...n.right];
+      all[0].onended = () => {
+        try { for (const x of [...all, ...n.pgL, ...n.pgR, n.sumL, n.sumR, ...n.mix, n.merger]) x.disconnect(); } catch { /* gone */ }
+      };
+      for (const osc of all) osc.stop(t + seconds * 1.6 + 0.02);   // eight time constants: 70 dB down, no click
+    } catch { /* never throws */ }
+  }
+
+  const self = {
+    wake() { try { build(); } catch { /* never throws */ } },
+    sleep() { release(0.12); },
+    reroute() { if (nodes && want.mode === 'auto') apply(nodes.ctx.currentTime); },
+  };
+
+  const handle = {
+    set(next) {
+      try {
+        if (stopped || !next || typeof next !== 'object') return;
+        if (Number.isFinite(next.freq)) want.freq = next.freq;
+        if (Number.isFinite(next.beat)) want.beat = next.beat;
+        if (Number.isFinite(next.pan)) want.pan = next.pan;
+        if (Number.isFinite(next.gain)) want.gain = next.gain;
+        if (next.mode === 'auto' || STEREO_MODES.includes(next.mode)) want.mode = next.mode;
+        if (Array.isArray(next.partials)) {
+          next.partials.slice(0, want.partials.length).forEach((p, i) => {
+            if (p && Number.isFinite(+p.gain)) want.partials[i].gain = clamp(+p.gain, 0, 1);
+          });
+        }
+        if (!on) return;
+        if (!nodes) build();
+        if (!nodes) return;
+        apply(nodes.ctx.currentTime);
+      } catch { /* never throws */ }
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      voices.delete(self);
+      release(0.15);
+    },
+  };
+  voices.add(self);
+  try { if (on) build(); } catch { /* never throws */ }
+  return handle;
+}
+
 // ----- the house mapping ------------------------------------------------------------------------------------------
 
 /** A complex value as a tone: |z| = 1 is A3 (220 Hz), each doubling of |z| is an octave (held to two octaves down and
@@ -373,5 +600,5 @@ export function toneOf(z) {
 
 // For tests and the console: what the engine is doing right now.
 export function soundInfo() {
-  return { on, volume, context: ac ? ac.state : 'none', live, voices: voices.size, master: master ? master.gain.value : 0 };
+  return { on, volume, context: ac ? ac.state : 'none', live, voices: voices.size, master: master ? master.gain.value : 0, stereoMode, stereoLive };
 }
