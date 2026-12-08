@@ -25,9 +25,12 @@
 
 const SKIP = new Set(['\\,', '\\;', '\\:', '\\!', '\\quad', '\\qquad', '\\left', '\\right', '\\big', '\\Big', '\\bigl', '\\bigr', '\\Bigl', '\\Bigr', '\\displaystyle', '\\ ', '~']);
 
+const LAYOUT = new Set(['{', '}', '&', '\\\\']);
+
 // The tokens of a tagged line, each with the keys that hold it: [{ t, keys: [outer, ..., inner] }].
 // braces: false drops TeX's grouping braces, which only say where a group ends (used for the diff, so that a group
-// that grows does not count its closing brace as a second change).
+// that grows does not count its closing brace as a second change), and the & and \\ of an aligned block, which only
+// say where a piece sits.
 export function tokens(src, { braces = true } = {}) {
   const s = String(src == null ? '' : src);
   const out = [];
@@ -48,7 +51,7 @@ export function tokens(src, { braces = true } = {}) {
       t = m ? m[0] : c;
       i += t.length - 1;
     }
-    if (SKIP.has(t) || (!braces && (t === '{' || t === '}'))) continue;
+    if (SKIP.has(t) || (!braces && LAYOUT.has(t))) continue;
     out.push({ t, keys: stack.slice() });
   }
   return out;
@@ -180,6 +183,12 @@ export function focusRegions(texA, texB, focus) {
   const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
   const join = (x, y) => { const a = find(x); const b = find(y); if (a !== b) parent.set(a, b); };
   const outer = (tok) => tok.keys.find((k) => f.has(k));
+  // A focus key inside another focus key is part of the same piece.
+  for (const tok of [...d.a, ...d.b]) {
+    const ks = tok.keys.filter((k) => f.has(k));
+    ks.forEach((k) => { if (!parent.has(k)) parent.set(k, k); });
+    for (let i = 1; i < ks.length; i++) join(ks[0], ks[i]);
+  }
   d.hunks.forEach((hk, n) => {
     const id = `#${n}`;
     parent.set(id, id);
