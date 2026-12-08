@@ -34,7 +34,10 @@ export function exactC(z, d = 2) {
   const [a, b] = z;
   const A = exact(a, d), B = exact(Math.abs(b), d);
   const zeroA = A === '0', zeroB = B === '0';
-  const im = B === '1' ? 'i' : /√/.test(B) && !/\//.test(B) ? `i${B}` : `${B}i`;
+  let im;
+  if (B === '1') im = 'i';
+  else if (/\//.test(B)) { const cut = B.lastIndexOf('/'); const top = B.slice(0, cut), q = B.slice(cut + 1); im = top === '' || top === '1' ? `i/${q}` : /√/.test(top) ? `i${top}/${q}` : `${top}i/${q}`; }
+  else im = /√/.test(B) ? `i${B}` : `${B}i`;
   if (zeroB) return A;
   if (zeroA) return `${b < 0 ? '−' : ''}${im}`;
   return `${A} ${b < 0 ? '−' : '+'} ${im}`;

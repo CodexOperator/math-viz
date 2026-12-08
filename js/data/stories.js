@@ -108,6 +108,28 @@ export const STORIES = Object.freeze([
         text: 'Now the absolute value of z, squared. Its circle has centre the conjugate of z₀ and radius the length of z₀. It shrinks to a point only when z₀ reaches 0. So it is differentiable at 0, with derivative 0, and nowhere else. Analytic nowhere.' },
     ].map(Object.freeze)),
   }),
+  Object.freeze({
+    id: 'shadows-4d',
+    station: 'graph4d',
+    title: 'The picture behind every picture',
+    summary: 'The graph of w = f(z) needs four numbers. Every picture on the site is one of its shadows: two planes tied by a clock, a painted plane, the real and imaginary surfaces, the root staircase and the sphere.',
+    chapters: Object.freeze([
+      { scene: 'sh-four', title: 'Four numbers', cues: [1],
+        text: 'The graph of w = f(z) needs four numbers: x and y for where z sits, u and v for where w lands. Nobody can draw four dimensions. So every picture in this course is a shadow of that one object, seen from a different side. Here are five.' },
+      { scene: 'sh-side', title: 'First shadow: side by side', cues: [2],
+        text: 'First shadow: two flat planes, tied by a clock. Draw a stroke on the z-plane, and its image appears on the w-plane, point for point. Dark is early, bright is late, so matching dots match in time. Zoom in on one dot: where f has a derivative, a tiny square stays a tiny square, turned and stretched.' },
+      { scene: 'sh-paint', title: 'Second shadow: the painted plane', cues: [3],
+        text: 'Second shadow: keep only the z-plane, and paint the missing numbers onto it. Where you stand is the Cartesian address of z. The colour there is the polar address of w: hue is its angle, brightness is its length. Red means along the positive real axis, black means zero. For z², the colours go round twice.' },
+      { scene: 'sh-surf', title: 'Third shadow: the surfaces', cues: [4],
+        text: 'Third shadow: height u gives the real surface. Turn it a quarter turn inside four dimensions, and the height becomes v: the imaginary surface. The colour is the number we left out, and it trades places with the height. Same object, seen from a new side.' },
+      { scene: 'sh-root', title: 'Fourth shadow: a root', cues: [5],
+        text: 'Fourth shadow: a root. The cube root has three values at every point, and this surface holds all three. Walk once round the origin and you land on the next sheet; three laps bring you home. A branch is one sheet, cut along the positive real axis, so the root is smooth across the negative one.' },
+      { scene: 'sh-sphere', title: 'Fifth shadow: the sphere', cues: [6],
+        text: 'Fifth shadow: wrap the plane onto a sphere, so infinity becomes one point, the north pole. The circle through zero, centre one, radius one, lands on a circle through the south pole. Now 1/z is a half-turn about the axis through 1 and −1. Zero and infinity swap, and the circle opens into a line.' },
+      { scene: 'sh-five', title: 'Five pictures, one object', cues: [7],
+        text: 'That is five pictures, one object: two planes tied by a clock, a painted plane, the real and imaginary surfaces, the staircase, the sphere. When a question asks for the image of a shape, you are reading one shadow. Turn the object, and you can see the others.' },
+    ].map(Object.freeze)),
+  }),
 ]);
 
 export function storiesFor(stationId) {

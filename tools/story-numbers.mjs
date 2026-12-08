@@ -6,6 +6,8 @@ import { addData, mulData, eulerData, moves, piName } from '../js/motion/scenes/
 import { names, home, lapAngle, powerData, rootsData, ROOTS16, sqrtData, angle360 } from '../js/motion/scenes/story-staircase.js';
 import { mul as cmul, polar as cpolar, div as cdiv } from '../js/motion/util.js';
 import { parts, quotient, FUNCS, Z0 as CR_Z0, ringData, zoomAt } from '../js/motion/scenes/story-zoom.js';
+import { stereo, turnX, circleZ, cubeRoot, surf, segZ } from '../js/motion/scenes/story-shadows.js';
+import { colorXY } from '../js/core/domaincolor.js';
 import { FNS, linImage, sqLine, onCircle, paper, stroke } from '../js/motion/scenes/story-motion.js';
 
 const PI = Math.PI;
@@ -131,6 +133,57 @@ export const NUMERIC = {
     const ring = ringData({ z0, fn: 'sqz' });
     out.push([ring.every((d) => close(Math.hypot(...d.dw), 0.3 * Math.sqrt(5), 2e-3)), 'the image ring of z² + z is a ring of radius √5 times the input ring']);
     out.push([close(zoomAt(0), 1) && close(zoomAt(14), 20), 'the microscope goes from ×1 to ×20']);
+    return out;
+  },
+  'shadows-4d'() {
+    const out = [];
+    const w = cmul([1, 1], [1, 1]);
+    out.push([closeC(w, [0, 2]), 'z = 1 + i: x = 1, y = 1, u = 0, v = 2']);
+    const S = stereo([0, 0]);
+    out.push([closeC([S[0], S[1]], [0, 0]) && close(S[2], -1), '0 lands on the south pole']);
+    const far = stereo([1e6, 3e5]);
+    out.push([close(far[2], 1, 1e-9), 'far points land next to the north pole']);
+    for (const z of [[0.3, 0.2], [-1, 2], [1, 0], [0, -0.5]]) {
+      const P = stereo(z);
+      out.push([close(Math.hypot(...P), 1), 'stereographic points lie on the sphere']);
+      const Q = stereo(cdiv([1, 0], z)), R = turnX(P, Math.PI);
+      out.push([close(Q[0], R[0]) && close(Q[1], R[1]) && close(Q[2], R[2]), `1/z is the half-turn about the axis through 1 and −1 (at ${z})`]);
+    }
+    out.push([closeC(turnX([1, 0, 0], Math.PI).slice(0, 2), [1, 0]) && closeC(turnX([-1, 0, 0], Math.PI).slice(0, 2), [-1, 0]), 'the half-turn keeps 1 and −1']);
+    // The circle |z − 1| = 1 goes to a circle through the south pole: all its points lie in one plane through S.
+    const pts = [0.3, 1.1, 2, 2.9, 4, 5.5].map((s2) => stereo(circleZ(s2)));
+    const nrm = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const d = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const n = nrm(d(pts[0], S), d(pts[1], S));
+    out.push([pts.every((P) => Math.abs(n[0] * (P[0] - S[0]) + n[1] * (P[1] - S[1]) + n[2] * (P[2] - S[2])) < 1e-9), 'the circle lands on a circle through the south pole']);
+    // After the half-turn it passes through the north pole and is the image of Re w = 1/2.
+    const T = pts.map((P) => turnX(P, Math.PI));
+    const N = [0, 0, 1];
+    const n2 = nrm(d(T[0], N), d(T[1], N));
+    const L = stereo([0.5, 1.7]);
+    out.push([Math.abs(n2[0] * (L[0] - N[0]) + n2[1] * (L[1] - N[1]) + n2[2] * (L[2] - N[2])) < 1e-9, 'after the half-turn the circle is the line Re w = 1/2 on the sphere']);
+    // The cube root surface: three values, three laps.
+    for (const th of [0.4, 2, 5]) {
+      const a = cubeRoot(1.3, th), b = cubeRoot(1.3, th + 2 * Math.PI), c = cubeRoot(1.3, th + 6 * Math.PI);
+      out.push([!closeC(a, b, 1e-3) && closeC(a, c), 'one lap lands on the next sheet; three laps bring you home']);
+      out.push([closeC(cmul(cmul(a, a), a), cpolar(1.3, th)) && closeC(cmul(cmul(b, b), b), cpolar(1.3, th)), 'every sheet is a cube root of z']);
+    }
+    out.push([closeC(cubeRoot(1, Math.PI - 1e-7), cubeRoot(1, Math.PI + 1e-7), 1e-6), 'the branch 0 < θ < 2π is smooth across the negative real axis']);
+    out.push([!closeC(cubeRoot(1, 1e-9), cubeRoot(1, 2 * Math.PI - 1e-9), 0.1), 'and jumps across the positive one']);
+    for (const z of [[0.3, -0.7], [0.9, 0.4]]) {
+      const ww = cmul(z, z), A = surf(z, 0), B = surf(z, Math.PI / 2);
+      out.push([close(A.h, ww[0]) && close(A.c, ww[1]) && close(B.h, ww[1]) && close(B.c, -ww[0]), 'the quarter turn: height u, colour v becomes height v, colour −u']);
+    }
+    const red = colorXY(1, 0), blk = colorXY(0, 0);
+    out.push([red[0] > red[1] + 60 && red[0] > red[2] + 60 && blk.every((x) => x === 0), 'red on the positive real axis, black at 0']);
+    // z²: once round a circle the colour goes round twice.
+    let wraps = 0, last = null;
+    for (let k = 0; k <= 400; k++) { const a = Math.atan2(...[cmul(cpolar(1, (k / 400) * 2 * Math.PI), cpolar(1, (k / 400) * 2 * Math.PI))].map((q) => [q[1], q[0]])[0]); if (last !== null && last > 2.5 && a < -2.5) wraps++; last = a; }
+    out.push([wraps === 2, `for z² the hue goes round twice (${wraps})`]);
+    // Up close a tiny square is turned and stretched by 2z.
+    const z0 = segZ(0.25), q = [1e-4, 3e-5];
+    const zq = [z0[0] + q[0], z0[1] + q[1]], step = cmul(zq, zq), base = cmul(z0, z0);
+    out.push([closeC([step[0] - base[0], step[1] - base[1]], cmul([2 * z0[0], 2 * z0[1]], q), 1e-7), 'a tiny step at z goes to 2z times the step']);
     return out;
   },
 };

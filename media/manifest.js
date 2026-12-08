@@ -1,19 +1,5 @@
-// The narrated videos a place carries. js/core/media.js reads this list.
-// A file loads only when the student opens its panel. Each mp4 must stay under 25 MiB (the host's per-file limit).
-export const VIDEOS = [
-  {
-    "id": "shadows-4d",
-    "title": "The picture behind every picture",
-    "summary": "The graph of w = f(z) needs four numbers; every picture on the site is one of its shadows: two planes tied by a clock, a painted plane, the real and imaginary surfaces, the root staircase and the sphere.",
-    "station": "graph4d",
-    "src": "media/video/shadows-4d.mp4",
-    "captions": "media/narration/shadows-4d.vtt",
-    "poster": "media/video/shadows-4d.jpg",
-    "seconds": 150,
-    "narrated": true,
-    "music": true
-  }
-];
+// The site's recorded sound. The narrated videos were replaced by silent stories (js/data/stories.js),
+// so there is no video list any more. tools/stamp-build.mjs stamps this file with the build.
 
 export const SITE_AUDIO = {};
 

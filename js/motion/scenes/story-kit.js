@@ -47,6 +47,7 @@ export function card(g, i, n, lines, o = {}) {
     }
     y += size * 1.45;
   }
+  return y; // where the text ends, so a scene can draw below it
 }
 
 // A word in a fixed pixel size at a plane point, with the house plate behind it.
