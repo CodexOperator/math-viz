@@ -18,7 +18,7 @@ Why these six:
 - The course asks four kinds of question again and again: compute a value, draw a set, trace a path or a map, and prove a claim. Algebra, Geometry, Motion and Proof match those.
 - Limit and Structure are the two ideas that separate complex analysis from algebra with i. Series, continuity and the integral theorems lean on limits. Analytic, entire, simply connected and the branch cut are about structure.
 - Computation is folded into Algebra. In this course nearly every computation is a rewrite of symbols, so a seventh axis would almost copy Algebra.
-- Seven stops (All round plus six sides) still fit as word buttons on a 390 px phone.
+- Seven stops (All round plus six sides) fit in one row on a 390 px phone, though "Geometry" is cut to "Geome…" there.
 
 These are judgements, not facts about the course. The owner may change them.
 
