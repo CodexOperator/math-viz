@@ -1112,7 +1112,7 @@ export function mount(el, ctx) {
     const v = it && it.verdict;
     const polya = state.field === 'polya';
     const pulseP = glowing() ? Math.sin(Math.PI * (performance.now() - feel.glowAt) / GLOW_MS) : 0;
-    const vStyle = { light: lightInk, halo, boost: pulseP, w: cssW - 54, h: cssH, top: 64, bottom: (dock.offsetHeight || 48) + 30 };
+    const vStyle = { light: lightInk, halo, boost: pulseP, w: cssW - 54, left: 62, h: cssH, top: 64, bottom: (dock.offsetHeight || 48) + 30 };
     if (it) drawVerdict(octx, it, toPx, Object.assign({}, vStyle, { marks: false, badge: false }));
     const pathInk = !v || v.state === 'open' ? ink : v.state === 'home' ? VK.home : v.state === 'away' ? '#ffffff' : VK.bad;
     const pathHalo = v && v.state === 'away' ? 'rgba(0,0,0,0.7)' : halo;
@@ -1179,8 +1179,8 @@ export function mount(el, ctx) {
         boxWarm: c.dark ? '#ffb057' : css255(rgbOf('--polar', [0.66, 0.26, 0])),
       });
       // the legend, left of the box; the reason the bars are grey, above it
-      if (v) drawLegend(octx, box.x - 6, box.y + box.S, v.state, { light: c.dark, compact: cssW < 560 });
-      if (!polya) text2('⊘ Bars read the Pólya field', box.x + box.S, box.y - 9, 'right', 700, ink);
+      // with Flow or Newton the bars are grey: the legend says why, in five words
+      if (v) drawLegend(octx, box.x - 6, box.y + box.S, v.state, { light: c.dark, compact: cssW < 560, note: polya ? '' : 'Bars read the Pólya field' });
     }
 
     // the shape the pulse starts from

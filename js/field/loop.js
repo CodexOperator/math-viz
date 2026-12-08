@@ -230,7 +230,7 @@ export function drawVerdict(ctx, report, toPx, style = {}) {
     let y = top.y - 18;
     if (y < (style.top || 44)) y = bottom.y + 20;
     if (y > H - (style.bottom || 70)) y = Math.max(style.top || 44, Math.min(H - (style.bottom || 70), top.y + 22));
-    const x = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, top.x));
+    const x = Math.max(tw / 2 + (style.left || 4), Math.min(W - tw / 2 - 4, top.x));
     const col = v.state === 'home' ? K.home : v.state === 'away' ? (light ? '#fff' : '#14181f') : K.bad;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x - tw / 2, y - 11, tw, 22, 11); else ctx.rect(x - tw / 2, y - 11, tw, 22);
@@ -309,7 +309,7 @@ export function drawRibbon(ctx, report, t, toPx, style = {}) {
 /**
  * The legend: the three verdicts, right edge at xRight, bottom at yBottom. state: the verdict in force (it is drawn
  * full, the others faint), or '' for none. An open path shows its own line instead. style: { light }. Returns the
- * height used. style.compact: shorter words for a narrow picture.
+ * height used. style.compact: shorter words for a narrow picture. style.note: one more line on top, marked ⊘.
  */
 export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
   const compact = !!style.compact;
@@ -323,6 +323,7 @@ export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
     ? [['open', 'open path: no verdict,'], ['', 'only a running total']]
     : compact ? [['home', 'comes home'], ['away', 'does not'], ['undefined', 'not defined']]
       : [['home', 'comes home: ∮ = 0'], ['away', 'does not come home'], ['undefined', 'not defined: hits a pole']];
+  if (style.note) rows.unshift(['note', style.note]);
   const rowH = 17;
   const w = Math.max(...rows.map((r) => ctx.measureText(r[1]).width)) + 36;
   const h = rows.length * rowH + 6;
@@ -333,7 +334,7 @@ export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
   ctx.fillStyle = light ? 'rgba(8,12,20,0.74)' : 'rgba(255,255,255,0.9)'; ctx.fill();
   rows.forEach(([kind, text], i) => {
     const y = y0 + 3 + rowH * i + rowH / 2;
-    const live = !state || state === 'open' || kind === state;
+    const live = !state || state === 'open' || kind === state || kind === 'note';
     ctx.globalAlpha = live ? 1 : 0.45;
     const sx = x0 + 6;
     if (kind === 'home' || kind === 'away' || kind === 'undefined') {
@@ -345,6 +346,11 @@ export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
       ctx.beginPath(); ctx.rect(sx, y - 6, 20, 12); ctx.stroke();
       drawMark(ctx, kind, sx + 10, y, 4.4, kind === 'away' ? '#14181f' : kind === 'home' ? '#ffffff' : K.bad);
     } else if (kind === 'open') drawMark(ctx, 'open', sx + 10, y, 6, fg);
+    else if (kind === 'note') {
+      // ⊘: a circle with a stroke through it
+      ctx.lineWidth = 1.6; ctx.strokeStyle = fg; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.arc(sx + 10, y, 5.5, 0, TAU); ctx.moveTo(sx + 6, y + 4); ctx.lineTo(sx + 14, y - 4); ctx.stroke();
+    }
     ctx.fillStyle = fg;
     ctx.font = `${live && state && state !== 'open' ? 800 : 600} 11px system-ui, sans-serif`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
