@@ -1,4 +1,4 @@
-// js/core/settings-menu.js — the header's "Picture and sound" button and its small popover: two switches.
+// js/core/settings-menu.js — the header's "Picture and sound" button and its small popover: three switches.
 //   Rich graphics   js/core/render-mode.js. Disabled, with the reason, when the browser has no WebGPU and no WebGL2.
 //   Sound           js/core/sound.js. The click that turns it on is the user gesture that unlocks the AudioContext.
 //                   A volume slider shows under the switch while sound is on.
@@ -6,9 +6,14 @@
 //                   for headphones) or Speaker beat (the two mixed, for any speaker). Kept in localStorage
 //                   ('mv:stereo') by sound.js. Shown while sound is on, with a "Best with headphones" bubble.
 //                   Its few style rules are added from here (STEREO_CSS), not from css/shell.css.
+//   Experimental views   shows the Turn tab in the top bar (js/data/focus.js, TABS). Kept in the store
+//                   (createStore('mv:'), key 'experimental': '1' or absent). A change fires 'mv:experimental' on
+//                   window with detail { on }. experimentalOn() reads it.
 // The markup (#settings, #settings-toggle, #settings-panel) is in index.html; this module fills the panel and wires it.
 //   mountSettingsMenu() -> dispose()
 import { getRenderMode, setRenderMode, onRenderModeChange, gpuSupport } from './render-mode.js';
+import { createStore } from './store.js';
+import { EXPERIMENTAL_STORE_KEY, EXPERIMENTAL_EVENT } from '../data/focus.js';
 import { isSoundOn, setSoundOn, onSoundChange, getVolume, setVolume, cue, getStereoMode, setStereoMode, onStereoModeChange } from './sound.js';
 
 const NO_GPU = 'Your browser has no WebGPU or WebGL2';
@@ -33,6 +38,19 @@ const STEREO_CSS = `
 .settings-tip{margin:0;padding:.45rem .55rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);font-size:.84rem;line-height:1.35}
 .settings-tip[hidden]{display:none}
 `;
+
+// "Experimental views": on or off. One store for this module, so a read after a write sees the write.
+let store = null;
+const theStore = () => store || (store = createStore('mv:'));
+export function experimentalOn() {
+  try { return theStore().get(EXPERIMENTAL_STORE_KEY, null) === '1'; } catch { return false; }
+}
+export function setExperimental(on) {
+  const next = !!on;
+  if (next === experimentalOn()) return;
+  try { if (next) theStore().set(EXPERIMENTAL_STORE_KEY, '1', { persist: true }); else theStore().remove(EXPERIMENTAL_STORE_KEY); } catch { /* storage blocked: the switch still works for this page */ }
+  try { window.dispatchEvent(new CustomEvent(EXPERIMENTAL_EVENT, { detail: { on: next } })); } catch { /* no window */ }
+}
 
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
@@ -79,7 +97,9 @@ export function mountSettingsMenu() {
   seg.append(...radios);
   const stereoRow = el('div', { class: 'settings-stereo', id: 'settings-stereo' },
     el('div', { class: 'settings-stereo-head' }, el('span', { class: 'settings-stereo-label', id: 'settings-stereo-label' }, 'Beat'), info), seg, tip);
-  panel.replaceChildren(el('p', { class: 'settings-title', id: 'settings-title' }, 'Picture and sound'), rich.btn, sound.btn, volumeRow, stereoRow);
+  const views = switchRow('settings-experimental', 'Experimental views', 'Adds the Turn tab: the same ideas from different sides.');
+  panel.replaceChildren(el('p', { class: 'settings-title', id: 'settings-title' }, 'Picture and sound'), rich.btn, sound.btn, volumeRow, stereoRow,
+    el('p', { class: 'settings-title settings-title-next' }, 'Views'), views.btn);
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-labelledby', 'settings-title');
 
@@ -111,9 +131,13 @@ export function mountSettingsMenu() {
       r.tabIndex = mine ? 0 : -1;
     }
   };
+  const syncViews = () => views.btn.setAttribute('aria-checked', String(experimentalOn()));
   syncRich();
   syncSound();
   syncStereo();
+  syncViews();
+  listen(window, EXPERIMENTAL_EVENT, syncViews);
+  listen(views.btn, 'click', () => { setExperimental(!experimentalOn()); cue('flip'); });
   off.push(onStereoModeChange(syncStereo));
   // Asking what the GPU can do makes a WebGL2 context and requests a WebGPU adapter. A reader in standard mode who
   // never opens this popover does not need the answer, so ask when rich mode is on, or the first time it matters.
@@ -182,14 +206,6 @@ export function mountSettingsMenu() {
   listen(document, 'pointerdown', (e) => { if (isOpen() && !wrap.contains(e.target)) setOpen(false); });
   listen(wrap, 'focusout', (e) => { if (isOpen() && e.relatedTarget && !wrap.contains(e.relatedTarget)) setOpen(false); });
   listen(window, 'hashchange', () => setOpen(false));
-  // On a phone the button leaves with the title row when the page scrolls (css/shell.css). Shut the popover with it,
-  // so that it is not still marked open while out of sight and does not come back by itself on the way up.
-  try {
-    const mo = new MutationObserver(() => { if (isOpen() && document.documentElement.dataset.compact === 'true') setOpen(false); });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-compact'] });
-    off.push(() => mo.disconnect());
-  } catch { /* no observer: the popover stays as it was */ }
-
   return () => {
     for (const fn of off.splice(0)) { try { fn(); } catch { /* gone */ } }
     panel.hidden = true;

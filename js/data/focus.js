@@ -51,6 +51,12 @@ export const TABS = [
   { id: 'turn', label: 'Turn', route: 'turn', match: ['turn'], experimental: true, hint: 'Experimental: the same ideas from different sides.' },
 ];
 export const EXPERIMENTAL_STORE_KEY = 'experimental';
+export const EXPERIMENTAL_EVENT = 'mv:experimental';   // fired on window; detail: { on: true | false }
+export const LANDING = TABS[0].route;                  // where an empty address goes
+// The tab a station lights, or null. tabFor('one') -> the Map tab.
+export function tabFor(stationId) {
+  return TABS.find((t) => t.match.includes(stationId)) || null;
+}
 
 // The colour key. `key` names a swatch the UI already knows how to draw (see index.html #colour-key):
 // cart, polar, input, output, ramp, arg-home, arg-ghost, seam, bad, threads.
@@ -197,4 +203,4 @@ export function focusStations(id) {
 export function fociOfStation(stationId) {
   return enabledFoci().filter((f) => f.parts.some((p) => p.stations.includes(stationId))).map((f) => f.id);
 }
-export { T1_PLACES, T2_PLACES, T2_TOOLS };
+export { T1_PLACES, T2_PLACES, T2_TOOLS, EXPLORE };

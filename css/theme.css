@@ -55,7 +55,10 @@
   --space-5: 2.5rem;
   --gutter: 1rem;
   --tap: 2.75rem;
-  --header-h: 3.5rem;
+  --header-h: 2.875rem;        /* the thin top bar: one row, 46px, on every screen */
+  /* The height of the window below the bar: what a tab page's map fills (contract: js/data/focus.js, TABS).
+     dvh follows a phone's address bar; js/app.js measures the window where dvh is missing. */
+  --bare-h: calc(100vh - var(--header-h));
   --sidebar-w: 17.5rem;
   --content-max: 72rem;
 }
