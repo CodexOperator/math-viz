@@ -164,6 +164,8 @@ let splitSteps = 0;
 let staleLines = 0;
 let vCount = 0;
 let chained = 0;
+let everyCount = 0;
+let freshCount = 0;
 const regionHist = [0, 0, 0, 0];
 const valueRegions = [0, 0, 0, 0];
 const SNAP_FILE = resolve(root, 'tools/morph-snapshot.json');
@@ -205,7 +207,7 @@ for (const m of MORPHS) {
       beatCount++;
       const words = String(fx.act || '').replace(/\$[^$]*\$/g, 'x').trim().split(/\s+/).filter(Boolean).length;
       if (!fx.act) fail(where, 'a beat needs an act (a label of a few words)');
-      else if (/\t|(^|[^\\])(?:t?frac|qquad|cdot)\b/.test(fx.act)) fail(where, `the act lost a backslash (write it as R\`...\`): ${fx.act}`);
+      else if (/\t|(^|[^\\a-zA-Z])(?:tfrac|frac|qquad|cdot)\b/.test(fx.act)) fail(where, `the act lost a backslash (write it as R\`...\`): ${fx.act}`);
       else { richTypesets(fx.act, `${where} act`); if (words > 10) fail(where, `the act has ${words} words; keep it to about eight`); }
       const focus = [].concat(fx.focus || []).map((k) => (k === '=' ? 'eq' : k));
       if (!focus.length) fail(where, 'a beat needs a focus');
@@ -213,11 +215,16 @@ for (const m of MORPHS) {
       for (const k of focus) if (!now.has(k) && !before.has(k)) fail(where, `focus: "${k}" is not a piece of this line or the line before`);
       const d = diff(prevTex, fx.tex);
       const fr = focusRegions(prevTex, fx.tex, focus);
-      if (fr > (fx.pair ? 2 : 1)) fail(where, `changes ${fr} separate focus regions of the line${fx.pair ? '' : ' (mark `pair` if it is one act done in two places)'}`);
+      // `every`: one substitution made at every place it applies (z = 2 put in three times; both rows of a table).
+      if (!fx.every && !fx.fresh && fr > (fx.pair ? 2 : 1)) fail(where, `changes ${fr} separate focus regions of the line${fx.pair ? '' : ' (mark `pair` if it is one act done in two places)'}`);
+      if (fx.every) everyCount++;
       if (d.regions === 0 && !fx.look) fail(where, 'nothing changes; mark it `look` if it only points at a piece');
       if (d.regions > 0 && fx.look) fail(where, 'a `look` beat must not change the line');
-      const cov = focusCovers(prevTex, fx.tex, focus);
+      // `fresh`: the beat writes the next fact as a new line (the integral comes back, a new equation starts). It is
+      // one act however many tokens change, so coverage and regions are not counted; it is listed in the summary.
+      const cov = fx.fresh ? null : focusCovers(prevTex, fx.tex, focus);
       if (cov) fail(where, cov);
+      if (fx.fresh) freshCount++;
       regionHist[Math.min(fr, 3)]++;
       for (const k of fx.stale || []) if (!now.has(k)) fail(where, `stale: "${k}" is not a piece of this line`);
     }
@@ -415,7 +422,7 @@ else {
   }
   checks += snapChecked;
 }
-console.log(`beats: ${splitSteps} steps split into ${beatCount} beats (beats with 0 / 1 / 2 / 3+ focus regions: ${regionHist.join(' / ')}), ${staleLines} lines marked not yet consistent, ${vCount} lines with a value, ${chained} checked against the line before; values tracks: beat moves with 0 / 1 / 2 / 3+ regions: ${valueRegions.join(' / ')}; snapshot: ${snapChecked} old lines and answers unchanged.`);
+console.log(`beats: ${splitSteps} steps split into ${beatCount} beats (beats with 0 / 1 / 2 / 3+ focus regions: ${regionHist.join(' / ')}), ${staleLines} lines marked not yet consistent, ${everyCount} beats marked "every" (one act at each place it applies), ${freshCount} marked "fresh" (a new line), ${vCount} lines with a value, ${chained} checked against the line before; values tracks: beat moves with 0 / 1 / 2 / 3+ regions: ${valueRegions.join(' / ')}; snapshot: ${snapChecked} old lines and answers unchanged.`);
 console.log(`\n${MORPHS.length} morphs, ${stepCount} steps (${stepsChecked} with a numeric identity), ${identityCount} identities held at 24 random points each, ${subLines} lines of plugged-in values typeset, ${answersChecked} plugged-in answers recomputed.`);
 console.log(failures ? `${failures} FAILURE${failures === 1 ? '' : 'S'}` : `All ${checks} checks passed.`);
 process.exit(failures ? 1 : 0);

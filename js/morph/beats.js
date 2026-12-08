@@ -15,6 +15,9 @@
 //     v      a calculator expression for the value of the line (js/morph/calc.js). Each line's v must equal the v
 //            of the last consistent line before it in the same step (and the step before), unless vnew is set.
 //     pair   the one act is done in two places at once (both sides, top and bottom, two terms that cancel).
+//     every  the one act is a substitution made at every place it applies (z = 2 in three places, both rows).
+//     look   the line does not change: the beat only points at a piece.
+//     fresh  the beat writes the next fact as a new line (an equation that is not a rewrite of the line before).
 // A values track (sub.steps) gives, for a step with beats, an array: one line per beat and the step's own line last.
 //
 // frames(morph, numLines?) flattens all of this into the list the player walks:
@@ -23,7 +26,9 @@
 const SKIP = new Set(['\\,', '\\;', '\\:', '\\!', '\\quad', '\\qquad', '\\left', '\\right', '\\big', '\\Big', '\\bigl', '\\bigr', '\\Bigl', '\\Bigr', '\\displaystyle', '\\ ', '~']);
 
 // The tokens of a tagged line, each with the keys that hold it: [{ t, keys: [outer, ..., inner] }].
-export function tokens(src) {
+// braces: false drops TeX's grouping braces, which only say where a group ends (used for the diff, so that a group
+// that grows does not count its closing brace as a second change).
+export function tokens(src, { braces = true } = {}) {
   const s = String(src == null ? '' : src);
   const out = [];
   const stack = [];
@@ -43,7 +48,7 @@ export function tokens(src) {
       t = m ? m[0] : c;
       i += t.length - 1;
     }
-    if (SKIP.has(t)) continue;
+    if (SKIP.has(t) || (!braces && (t === '{' || t === '}'))) continue;
     out.push({ t, keys: stack.slice() });
   }
   return out;
@@ -70,8 +75,8 @@ function lcs(a, b) {
 //   regions: hunks.length
 export const GAP = 2;
 export function diff(texA, texB) {
-  const a = tokens(texA);
-  const b = tokens(texB);
+  const a = tokens(texA, { braces: false });
+  const b = tokens(texB, { braces: false });
   const pairs = lcs(a, b);
   const raw = [];
   let pi = 0;

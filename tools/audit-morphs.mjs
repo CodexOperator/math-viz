@@ -6,16 +6,21 @@
 // A move is one press of "next": from one line to the next (a beat, or a step without beats).
 // The measure (js/morph/beats.js, diff): the two lines are cut into TeX tokens (spacing commands dropped), matched
 // by longest common subsequence, and the unmatched runs are the changes. Runs at most GAP matched tokens apart are
-// joined into one region. A move with two or more regions changes two separate parts of the line: "more than one act",
-// unless it is marked `pair` (one act done in two places, like both sides of an equation) and has exactly two.
+// joined into one region ("raw" regions). Then regions inside the same focus key are one region (the focus is the
+// move's own focus, or for a move without one, the keys whose piece changed). A move with two or more such regions
+// changes two separate parts of the line: "more than one act", unless it is marked `pair` (one act done in two
+// places, like both sides of an equation) and has exactly two. A step whose single move rewrites one tagged piece
+// completely counts as one region by this measure even when the rewrite holds several acts, so the measure is a
+// floor: the steps were also read by hand.
 // Also listed: keys that change (new, gone or different pieces) and the number of changed tokens.
 import { dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readdirSync } from 'node:fs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const { diff, changedKeys, frames } = await import(resolve(root, 'js/morph/beats.js'));
-const libDir = resolve(root, 'js/morph/lib');
+const { diff, changedKeys, frames, focusRegions } = await import(resolve(root, 'js/morph/beats.js'));
+const libArg = process.argv.indexOf('--lib');
+const libDir = libArg > 0 ? resolve(process.argv[libArg + 1]) : resolve(root, 'js/morph/lib');  // --lib <dir>: audit another copy (an older commit)
 
 export async function audit() {
   const rows = [];
@@ -34,8 +39,11 @@ export async function audit() {
         const d = diff(A.sym, B.sym);
         const ck = changedKeys(A.sym, B.sym);
         const pair = !!B.spec.pair;
-        const multi = d.regions >= 2 && !(pair && d.regions === 2);
-        rows.push({ lib, id: m.id, step: B.si + 1, beat: B.bi + 1, beats: B.nb, regions: d.regions, changed: d.changed, keys: ck.now.length + ck.gone.length, multi, split: B.nb > 1 });
+        const focus = B.focus.length ? B.focus : [...ck.now, ...ck.gone];
+        const nfr = focusRegions(A.sym, B.sym, focus);
+        // A beat marked `every` (one substitution at every place) or `fresh` (a new line) is one declared act.
+        const multi = nfr >= 2 && !(pair && nfr === 2) && !B.spec.every && !B.spec.fresh;
+        rows.push({ lib, id: m.id, step: B.si + 1, beat: B.bi + 1, beats: B.nb, raw: d.regions, regions: nfr, changed: d.changed, keys: ck.now.length + ck.gone.length, multi, split: B.nb > 1 });
       }
     }
   }
@@ -61,8 +69,8 @@ if (isMain) {
   }
   console.log(`${pad('all', 12)} ${pad(tot.morphs, 7)} ${pad(tot.steps, 6)} ${pad(tot.moves, 6)} ${pad(tot.split, 12)} ${pad(tot.multi, 13)} ${tot.smulti}`);
   console.log('(steps: steps after the first of each morph, which is where a move lands)');
-  const worst = rows.filter((x) => x.multi).sort((p, q) => q.regions - p.regions || q.changed - p.changed);
+  const worst = rows.filter((x) => x.multi).sort((p, q) => q.regions - p.regions || q.raw - p.raw || q.changed - p.changed);
   const show = process.argv.includes('--all') ? rows : worst.slice(0, 40);
-  console.log(`\n${process.argv.includes('--all') ? 'every move' : 'the worst moves'}: regions / changed tokens / changed keys`);
-  for (const x of show) console.log(`  ${pad(x.lib, 11)} ${pad(`${x.id} ${x.step}${x.beats > 1 ? `.${x.beat}` : ''}`, 30)} ${pad(x.regions, 3)} ${pad(x.changed, 4)} ${x.keys}${x.multi ? '  >1 act' : ''}`);
+  console.log(`\n${process.argv.includes('--all') ? 'every move' : 'the worst moves'}: focus regions / raw regions / changed tokens / changed keys`);
+  for (const x of show) console.log(`  ${pad(x.lib, 11)} ${pad(`${x.id} ${x.step}${x.beats > 1 ? `.${x.beat}` : ''}`, 30)} ${pad(x.regions, 3)} ${pad(x.raw, 3)} ${pad(x.changed, 4)} ${x.keys}${x.multi ? '  >1 act' : ''}`);
 }
