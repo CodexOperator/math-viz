@@ -74,8 +74,8 @@ export function loopLines(report, contour, { fname = 'f(z)', name = 'z' } = {}) 
   const v = report.verdict;
   const hit = v && v.state === 'undefined' && v.hits.length ? v.hits[0].p : null;
   if (!report.ok || hit) {
-    const where = hit ? ` at ${name} = ${fmtCart(hit, 3)}` : '';
-    return { loop: `The path runs through a point where ${fname} is not defined${where}, so the integral along it is not defined.`, res: '', polya: '', val: null, verdict: 'not defined: the path hits a singular point' };
+    const where = hit ? `${name} = ${fmtCart(hit, 3)}, where ${fname} is not defined` : `a point where ${fname} is not defined`;
+    return { loop: `The path runs through ${where}, so the integral along it is not defined.`, res: '', polya: '', val: null, verdict: 'not defined: the path hits a singular point' };
   }
   const mag = Math.hypot(report.total.re, report.total.im);
   const val = { re: snapZero(report.total.re, mag), im: snapZero(report.total.im, mag) };
@@ -161,8 +161,9 @@ function hatch(ctx, x0, y0, x1, y1, colour, gap = 8) {
 const fmtShare = (w) => { const m = hypot(w); return fmtCart({ re: snapZero(w.re, m), im: snapZero(w.im, m) }, 2); };
 
 /**
- * The verdict on the picture. style: { light, halo, boost (0..1: the one calm pulse of the fill), badge, fill, shares
- * (each true by default), w, h (the size of the picture, to keep the badge in it) }. Returns the state drawn, or ''.
+ * The verdict on the picture. style: { light, halo, boost (0..1: the one calm pulse of the fill), fill, marks (the
+ * rings and crosses), shares, badge (each true by default), w, h, top, bottom (the picture's size and the margins
+ * the badge keeps clear of) }. Returns the state drawn, or ''.
  */
 export function drawVerdict(ctx, report, toPx, style = {}) {
   const v = report && report.verdict;
@@ -192,7 +193,7 @@ export function drawVerdict(ctx, report, toPx, style = {}) {
     }
   }
   // the singular points inside: a ring each, and what each adds to the loop
-  if ((v.state === 'away' || v.state === 'home') && v.inside.length) {
+  if (style.marks !== false && (v.state === 'away' || v.state === 'home') && v.inside.length) {
     const col = v.state === 'home' ? K.home : K.away;
     for (const q of v.inside) {
       const p = toPx(q.p);
@@ -204,7 +205,7 @@ export function drawVerdict(ctx, report, toPx, style = {}) {
     }
   }
   // the point the path runs through
-  if (v.state === 'undefined') {
+  if (style.marks !== false && v.state === 'undefined') {
     for (const q of v.hits) {
       const p = toPx(q.p);
       ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, TAU); ctx.fillStyle = light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)'; ctx.fill();
@@ -308,9 +309,10 @@ export function drawRibbon(ctx, report, t, toPx, style = {}) {
 /**
  * The legend: the three verdicts, right edge at xRight, bottom at yBottom. state: the verdict in force (it is drawn
  * full, the others faint), or '' for none. An open path shows its own line instead. style: { light }. Returns the
- * height used.
+ * height used. style.compact: shorter words for a narrow picture.
  */
 export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
+  const compact = !!style.compact;
   const light = inferLight(style);
   const K = verdictInk(light);
   const fg = light ? '#ffffff' : '#14181f';
@@ -319,7 +321,8 @@ export function drawLegend(ctx, xRight, yBottom, state, style = {}) {
   ctx.font = '700 11px system-ui, sans-serif';
   const rows = state === 'open'
     ? [['open', 'open path: no verdict,'], ['', 'only a running total']]
-    : [['home', 'comes home: ∮ = 0'], ['away', 'does not come home'], ['undefined', 'not defined: hits a pole']];
+    : compact ? [['home', 'comes home'], ['away', 'does not'], ['undefined', 'not defined']]
+      : [['home', 'comes home: ∮ = 0'], ['away', 'does not come home'], ['undefined', 'not defined: hits a pole']];
   const rowH = 17;
   const w = Math.max(...rows.map((r) => ctx.measureText(r[1]).width)) + 36;
   const h = rows.length * rowH + 6;
@@ -453,7 +456,7 @@ export function drawWalkBox(ctx, box, report, t, style) {
   const off = !!style.off || bad;
   const track = style.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)';
   const grey = style.dark ? 'rgba(255,255,255,0.32)' : 'rgba(0,0,0,0.28)';
-  const hx0 = px0;
+  const hx0 = px0 + 14;
   const hx1 = px1;
   const hy = box.y + box.S - 27;
   const hm = (hx0 + hx1) / 2;
@@ -469,8 +472,8 @@ export function drawWalkBox(ctx, box, report, t, style) {
   ctx.fillStyle = off ? grey : K.across; ctx.fillRect(vx - 3.5, Math.min(vm, vm - fc * vh), 7, Math.abs(fc * vh));
   ctx.fillStyle = boxInk; ctx.fillRect(hm - 0.75, hy - 5.5, 1.5, 11); ctx.fillRect(vx - 5.5, vm - 0.75, 11, 1.5);
   ctx.font = '700 9px system-ui, sans-serif'; ctx.fillStyle = boxInk; ctx.textBaseline = 'middle';
-  ctx.textAlign = 'right'; ctx.fillText('Re', hx0 - 3, hy + 0.5);
-  ctx.textAlign = 'center'; ctx.fillText('Im', vx, py1 + 8);
+  ctx.textAlign = 'left'; ctx.fillText('Re', px0, hy + 0.5);
+  ctx.textAlign = 'center'; ctx.fillText('Im', vx, hy + 0.5);
   ctx.font = '600 11px ui-monospace, Menlo, monospace'; ctx.fillStyle = boxInk; ctx.textAlign = 'center';
   if (bad) ctx.fillText('—', box.x + box.S / 2, box.y + box.S - 10);
   else {
@@ -479,7 +482,7 @@ export function drawWalkBox(ctx, box, report, t, style) {
     const shown = { re: snapZero(cur.re, Math.max(mag, maxTerm)), im: snapZero(cur.im, Math.max(mag, maxTerm)) };
     ctx.fillText(fmtCart(shown, 2), box.x + box.S / 2, box.y + box.S - 10);
   }
-  if (pred && box.S >= 140) { ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.globalAlpha = 0.8; ctx.fillStyle = boxInk; ctx.fillText('◌ 2πi·Σ Res', box.x + box.S - 22, box.y + 11); ctx.globalAlpha = 1; }
+  if (pred && box.S >= 180) { ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.globalAlpha = 0.8; ctx.fillStyle = boxInk; ctx.fillText('◌ 2πi·Σ Res', box.x + box.S - 22, box.y + 11); ctx.globalAlpha = 1; }
   ctx.restore();
 }
 
