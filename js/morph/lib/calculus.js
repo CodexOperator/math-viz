@@ -10,9 +10,11 @@ export const CALCULUS = [
     vars: { z: 'C' },
     steps: [
       { tex: R`\begin{aligned} «c1:\cos z» «s1:+ i\sin z» &= «a:e^{iz}» \\ «c2:\cos z» «s2:- i\sin z» &= «b:e^{-iz}» \end{aligned}`, say: 'Euler’s formula for $z$, and for $-z$ ($\\cos$ is even, $\\sin$ is odd).', eq: [['cos(z) + i*sin(z)', 'exp(i*z)'], ['cos(z) - i*sin(z)', 'exp(-i*z)']] },
-      { tex: R`«s1:i\sin z» «s2:+ i\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, cancel: [['c1', 'c2']], say: 'Subtract the second line from the first. The cosines cancel; the minus in front of the second sine flips to a plus.' },
+      {
+        beats: [{ tex: R`«c1:\cos z» «c2:- \cos z» «s1:+ i\sin z» «s2:+ i\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, fresh: true, focus: ['c1', 'c2', 's1', 's2', 'a', 'b'], act: 'Subtract the second line from the first', eq: ['cos(z) + i*sin(z) - (cos(z) - i*sin(z))', 'exp(i*z) - exp(-i*z)'] }],
+        tex: R`«s1:i\sin z» «s2:+ i\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, cancel: [['c1', 'c2']], focus: ['c1', 'c2', 's1'], pair: true, act: 'The cosines cancel', eq: ['cos(z) - cos(z)', '0'], say: 'Subtract the second line from the first. The cosines cancel; the minus in front of the second sine flips to a plus.' },
       { tex: R`«t:2i»\,«s:\sin z» «=:=» «a:e^{iz}» «b:- e^{-iz}»`, from: { t: ['s1', 's2'], s: ['s1', 's2'] }, say: 'Like terms merge: two of the same.', eq: ['2*i*sin(z)', 'exp(i*z) - exp(-i*z)'] },
-      { tex: R`«s:\sin z» «=:=» \frac{«a:e^{iz}» «b:- e^{-iz}»}{«t:2i»}`, say: 'Divide by $2i$: the factor crosses and drops underneath. This is the exponential form of $\\sin z$, true for every complex $z$.', eq: ['sin(z)', '(exp(i*z) - exp(-i*z))/(2*i)'] },
+      { tex: R`«s:\sin z» «=:=» «F:\frac{«a:e^{iz}» «b:- e^{-iz}»}{«t:2i»}»`, focus: ['t', 'F'], pair: true, act: R`Divide by $2i$: it drops underneath`, say: 'Divide by $2i$: the factor crosses and drops underneath. This is the exponential form of $\\sin z$, true for every complex $z$.', eq: ['sin(z)', '(exp(i*z) - exp(-i*z))/(2*i)'] },
     ],
   },
   {
@@ -21,9 +23,13 @@ export const CALCULUS = [
     vars: { z: 'C', y: 'real' },
     steps: [
       { tex: R`\begin{aligned} «c1:\cos z» «s1:+ i\sin z» &= «a:e^{iz}» \\ «c2:\cos z» «s2:- i\sin z» &= «b:e^{-iz}» \end{aligned}`, say: 'The same two lines: Euler for $z$ and for $-z$.' },
-      { tex: R`«c1:\cos z» «c2:+ \cos z» «=:=» «a:e^{iz}» «b:+ e^{-iz}»`, cancel: [['s1', 's2']], say: 'Add the lines. This time the sines are opposites and cancel.' },
-      { tex: R`«c:\cos z» «=:=» \frac{«a:e^{iz}» «b:+ e^{-iz}»}{«t:2»}`, from: { c: ['c1', 'c2'], t: ['c1', 'c2'] }, say: 'Two cosines merge; the 2 crosses and drops underneath.', eq: ['cos(z)', '(exp(i*z) + exp(-i*z))/2'] },
-      { tex: R`«c:\cos(iy)» «=:=» \frac{«a:e^{-y}» «b:+ e^{y}»}{«t:2»}`, say: 'Now walk up the imaginary axis: put $z = iy$. Then $iz = -y$ and the exponentials are real.', eq: ['cos(i*y)', '(exp(-y) + exp(y))/2'] },
+      {
+        beats: [{ tex: R`«c1:\cos z» «c2:+ \cos z» «s1:+ i\sin z» «s2:- i\sin z» «=:=» «a:e^{iz}» «b:+ e^{-iz}»`, fresh: true, focus: ['c1', 'c2', 's1', 's2', 'a', 'b'], act: 'Add the two lines', eq: ['cos(z) + i*sin(z) + cos(z) - i*sin(z)', 'exp(i*z) + exp(-i*z)'] }],
+        tex: R`«c1:\cos z» «c2:+ \cos z» «=:=» «a:e^{iz}» «b:+ e^{-iz}»`, cancel: [['s1', 's2']], focus: ['s1', 's2'], pair: true, act: 'The sines cancel', eq: ['i*sin(z) - i*sin(z)', '0'], say: 'Add the lines. This time the sines are opposites and cancel.' },
+      {
+        beats: [{ tex: R`«t:2»\,«c:\cos z» «=:=» «a:e^{iz}» «b:+ e^{-iz}»`, from: { c: ['c1', 'c2'], t: ['c1', 'c2'] }, focus: ['t', 'c', 'c1', 'c2'], act: 'Like terms merge: two cosines', eq: ['2*cos(z)', 'exp(i*z) + exp(-i*z)'] }],
+        tex: R`«c:\cos z» «=:=» «F:\frac{«a:e^{iz}» «b:+ e^{-iz}»}{«t:2»}»`, focus: ['t', 'F'], pair: true, act: 'Divide by 2: it drops underneath', say: 'Two cosines merge; the 2 crosses and drops underneath.', eq: ['cos(z)', '(exp(i*z) + exp(-i*z))/2'] },
+      { tex: R`«c:\cos(iy)» «=:=» \frac{«a:e^{-y}» «b:+ e^{y}»}{«t:2»}`, every: true, focus: ['c', 'a', 'b'], act: R`Put $z = iy$ in every place`, say: 'Now walk up the imaginary axis: put $z = iy$. Then $iz = -y$ and the exponentials are real.', eq: ['cos(i*y)', '(exp(-y) + exp(y))/2'] },
       { tex: R`«c:\cos(iy)» «=:=» «h:\cosh y»`, from: { h: ['a', 'b', 't'] }, say: 'That is $\\cosh y$. It grows without bound, so $\\cos z$ is **not** bounded on $\\mathbb{C}$.', eq: ['cos(i*y)', 'cosh(y)'] },
     ],
   },
@@ -34,9 +40,9 @@ export const CALCULUS = [
     steps: [
       { tex: R`f'(z) «=:=» \lim_{h\to 0}\frac{«a:(z + h)^n» «b:- z^n»}{«h:h»}`, say: 'The definition of the derivative for $f(z) = z^n$. Here $h$ is complex.', eq: ['((z + h)^n - z^n)/h', 'n*z^(n - 1)'], at: { h: 1e-6 }, tol: 1e-4 },
       { tex: R`f'(z) «=:=» \lim_{h\to 0}\frac{«a0:z^n» «a1:+ n z^{n-1}h» «a2:+ h^2(\cdots)» «b:- z^n»}{«h:h»}`, from: { a0: ['a'], a1: ['a'], a2: ['a'] }, say: 'Expand $(z + h)^n$ with the binomial theorem. Only the first two terms matter; the rest all carry $h^2$.' },
-      { tex: R`f'(z) «=:=» \lim_{h\to 0}\frac{«a1:n z^{n-1}h» «a2:+ h^2(\cdots)»}{«h:h»}`, cancel: [['a0', 'b']], say: '$z^n$ and $-z^n$ cancel.' },
-      { tex: R`f'(z) «=:=» \lim_{h\to 0}\left(«a1:n z^{n-1}» «a2:+ h(\cdots)»\right)`, say: 'Every term on top has a factor $h$: divide it out.' },
-      { tex: R`f'(z) «=:=» «a1:n z^{n-1}»`, say: 'Let $h \\to 0$. What still carries an $h$ vanishes, from every direction alike.', eq: ['d(z, z^n)', 'n*z^(n - 1)'] },
+      { tex: R`f'(z) «=:=» «L:\lim_{h\to 0}«Q:\frac{«a1:n z^{n-1}h» «a2:+ h^2(\cdots)»}{«h:h»}»»`, cancel: [['a0', 'b']], focus: ['a0', 'b', 'a1'], pair: true, act: R`Cancel $z^n$ with $-z^n$`, eq: ['z^n - z^n', '0'], say: '$z^n$ and $-z^n$ cancel.' },
+      { tex: R`f'(z) «=:=» «L:\lim_{h\to 0}«Q:\left(«a1:n z^{n-1}» «a2:+ h(\cdots)»\right)»»`, every: true, focus: ['Q', 'a1', 'a2', 'h'], act: R`Divide every term by $h$`, eq: ['n*z^(n - 1)*0.37/0.37', 'n*z^(n - 1)'], say: 'Every term on top has a factor $h$: divide it out.' },
+      { tex: R`f'(z) «=:=» «L:«a1:n z^{n-1}»»`, focus: ['L', 'Q', 'a2'], act: R`Let $h \to 0$: what carries $h$ vanishes`, say: 'Let $h \\to 0$. What still carries an $h$ vanishes, from every direction alike.', eq: ['d(z, z^n)', 'n*z^(n - 1)'] },
     ],
     sub: {
       vars: [{ sym: 'z', keys: ['a', 'b'] }, { sym: 'n', int: true, keys: ['a1'] }],
@@ -63,11 +69,11 @@ export const CALCULUS = [
     vars: { x: 'real', y: 'real' },
     steps: [
       { tex: R`f'(z) = \lim_{\Delta z\to 0}\frac{f(z + \Delta z) - f(z)}{\Delta z}, \qquad f = «u:u» + i\,«v:v»`, say: 'The derivative is one limit, and $\\Delta z$ may come in from any direction. Split $f$ into real and imaginary parts.' },
-      { tex: R`\Delta z = \Delta x:\quad f' = «ux:u_x» + i\,«vx:v_x»`, from: { ux: ['u'], vx: ['v'] }, say: 'Come in horizontally. The quotient becomes the partial derivatives in $x$.' },
-      { tex: R`\begin{aligned} \Delta z = \Delta x:&\quad f' = «ux:u_x» + i\,«vx:v_x» \\ \Delta z = i\,\Delta y:&\quad f' = \frac{«uy:u_y» + i\,«vy:v_y»}{«ii:i»} \end{aligned}`, say: 'Come in vertically. The top has the partials in $y$, but $\\Delta z = i\\,\\Delta y$ leaves an $i$ underneath.' },
+      { tex: R`\Delta z = \Delta x:\quad f' = «ux:u_x» + i\,«vx:v_x»`, from: { ux: ['u'], vx: ['v'] }, fresh: true, focus: ['ux', 'vx'], act: 'Come in horizontally', eq: ['d(x, re(exp(x + i*y))) + i*d(x, im(exp(x + i*y)))', 'exp(x + i*y)'], say: 'Come in horizontally. The quotient becomes the partial derivatives in $x$.' },
+      { tex: R`\begin{aligned} \Delta z = \Delta x:&\quad f' = «ux:u_x» + i\,«vx:v_x» \\ \Delta z = i\,\Delta y:&\quad f' = \frac{«uy:u_y» + i\,«vy:v_y»}{«ii:i»} \end{aligned}`, fresh: true, focus: ['uy', 'vy', 'ii'], act: 'Come in vertically', eq: ['(d(y, re(exp(x + i*y))) + i*d(y, im(exp(x + i*y))))/i', 'exp(x + i*y)'], say: 'Come in vertically. The top has the partials in $y$, but $\\Delta z = i\\,\\Delta y$ leaves an $i$ underneath.' },
       { tex: R`\begin{aligned} \Delta z = \Delta x:&\quad f' = «ux:u_x» + i\,«vx:v_x» \\ \Delta z = i\,\Delta y:&\quad f' = «vy:v_y» «uy:- i\,u_y» \end{aligned}`, say: 'Divide by $i$, using $\\tfrac1i = -i$: the $i$ on $v_y$ cancels, and $u_y$ picks up $-i$.' },
-      { tex: R`«ux:u_x» + i\,«vx:v_x» «=:=» «vy:v_y» «uy:- i\,u_y»`, say: 'The limit is a single number, so the two answers are equal.' },
-      { tex: R`«ux:u_x» = «vy:v_y», \qquad «uy:u_y» = «vx:-v_x»`, say: 'Match real with real and imaginary with imaginary. These are the Cauchy-Riemann equations.', eq: [['d(x, re(exp(x + i*y)))', 'd(y, im(exp(x + i*y)))'], ['d(y, re(exp(x + i*y)))', '-d(x, im(exp(x + i*y)))'], ['d(x, re((x + i*y)^3))', 'd(y, im((x + i*y)^3))']] },
+      { tex: R`«ux:u_x» + i\,«vx:v_x» «=:=» «vy:v_y» «uy:- i\,u_y»`, fresh: true, focus: ['ux', 'vx', 'vy', 'uy'], act: 'One limit: the two answers are equal', eq: ['d(x, re(exp(x + i*y))) + i*d(x, im(exp(x + i*y)))', 'd(y, im(exp(x + i*y))) - i*d(y, re(exp(x + i*y)))'], say: 'The limit is a single number, so the two answers are equal.' },
+      { tex: R`«ux:u_x» = «vy:v_y», \qquad «uy:u_y» = «vx:-v_x»`, fresh: true, focus: ['ux', 'vy', 'uy', 'vx'], act: 'Match real with real, imaginary with imaginary', say: 'Match real with real and imaginary with imaginary. These are the Cauchy-Riemann equations.', eq: [['d(x, re(exp(x + i*y)))', 'd(y, im(exp(x + i*y)))'], ['d(y, re(exp(x + i*y)))', '-d(x, im(exp(x + i*y)))'], ['d(x, re((x + i*y)^3))', 'd(y, im((x + i*y)^3))']] },
     ],
   },
   {
@@ -145,8 +151,8 @@ export const CALCULUS = [
     steps: [
       { tex: R`\oint_{|z - 1| = 1}\frac{«e:e^{z}»}{«d:z^2 - 1»}\,dz`, say: 'A closed loop and a fraction: check the bottom for bad points.' },
       { tex: R`\oint_{|z - 1| = 1}\frac{«e:e^{z}»}{«d1:(z - 1)»«d2:(z + 1)»}\,dz`, from: { d1: ['d'], d2: ['d'] }, say: 'Factor the denominator. Bad points: $z = 1$ (the centre, inside) and $z = -1$ (distance 2 from the centre, outside).' },
-      { tex: R`\oint_{|z - 1| = 1}\frac{\ \dfrac{«e:e^{z}»}{«d2:z + 1»}\ }{«d1:z - 1»}\,dz`, say: 'Keep only $z - z_0$ underneath. Everything else moves up and becomes $f(z) = \\dfrac{e^z}{z + 1}$, analytic on and inside the loop.' },
-      { tex: R`«tp:2\pi i»\cdot\frac{«e:e^{z}»}{«d2:z + 1»}\,\Bigg|_{«d1:z = 1»}`, say: 'Cauchy’s integral formula: the loop integral is $2\\pi i\\,f(z_0)$. The loop and the $z - 1$ dissolve into "evaluate at $z = 1$".' },
+      { tex: R`\oint_{|z - 1| = 1}\frac{\ \dfrac{«e:e^{z}»}{«d2:z + 1»}\ }{«d1:z - 1»}\,dz`, fresh: true, focus: ['e', 'd1', 'd2'], act: R`Keep only $z - 1$ underneath`, eq: ['(exp(0.3)/(0.3 + 1))/(0.3 - 1)', 'exp(0.3)/((0.3 - 1)*(0.3 + 1))'], say: 'Keep only $z - z_0$ underneath. Everything else moves up and becomes $f(z) = \\dfrac{e^z}{z + 1}$, analytic on and inside the loop.' },
+      { tex: R`«tp:2\pi i»\cdot\frac{«e:e^{z}»}{«d2:z + 1»}\,\Bigg|_{«d1:z = 1»}`, fresh: true, focus: ['tp', 'd1'], act: R`Cauchy: the loop gives $2\pi i\,f(1)$`, eq: ['loop(z, 1, 1, exp(z)/(z^2 - 1))', '2*pi*i*exp(1)/(1 + 1)'], say: 'Cauchy’s integral formula: the loop integral is $2\\pi i\\,f(z_0)$. The loop and the $z - 1$ dissolve into "evaluate at $z = 1$".' },
       { tex: R`«tp:2\pi i»\cdot\frac{«e:e^{1}»}{«d2:1 + 1»}`, say: 'Plug in $z_0 = 1$.' },
       { tex: R`«r:\pi i\,e»`, from: { r: ['tp', 'e', 'd2'] }, say: 'Simplify. An integral was computed without integrating.', eq: ['loop(z, 1, 1, exp(z)/(z^2 - 1))', '2*pi*i*exp(1)/(1 + 1)', 'pi*i*e'] },
     ],
