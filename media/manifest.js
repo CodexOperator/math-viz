@@ -2,18 +2,6 @@
 // A file loads only when the student opens its panel. Each mp4 must stay under 25 MiB (the host's per-file limit).
 export const VIDEOS = [
   {
-    "id": "staircase-roots",
-    "title": "The staircase: many names for one turn",
-    "summary": "One dot has many polar names for its angle. Little arg z is the whole staircase and capital Arg z is the home step; powers ignore the name, roots need all of them, and a branch is a continuous choice.",
-    "station": "staircase",
-    "src": "media/video/staircase-roots.mp4",
-    "captions": "media/narration/staircase-roots.vtt",
-    "poster": "media/video/staircase-roots.jpg",
-    "seconds": 187,
-    "narrated": true,
-    "music": true
-  },
-  {
     "id": "motion-time",
     "title": "A function is a motion with a clock",
     "summary": "A stroke carries a clock and its image keeps it. Linear maps keep lines, the line x = 2 bends into a parabola under z squared, and the circle |z - 1| = 1 opens into the line Re w = 1/2 under 1/z. On paper: parametrize, push forward, eliminate.",

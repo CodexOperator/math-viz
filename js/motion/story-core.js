@@ -80,14 +80,15 @@ export function spoken(str) {
   return s.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-const NUMBER_WORDS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', twelve: '12' };
+const NUMBER_WORDS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', twelve: '12',
+  second: '2', third: '3', fourth: '4', fifth: '5', sixth: '6', eighth: '8', tenth: '10', twelfth: '12' };
 // Small words that carry no content: a missing one is not a change of meaning.
 const FILLER = new Set(('a an and the of is it its that this these those so now here there then with are to in on at by for ' +
   'we you your our as be was were from up down into out or but not no do does what which who how why when where once ' +
   'every each all just only same new same over under far away close look watch see').split(' '));
 
 export function wordsOf(str) {
-  const s = spoken(str).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9.]+/g, ' ');
+  const s = spoken(str).toLowerCase().replace(/[’']/g, '').replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9.]+/g, ' ');
   const out = [];
   for (let w of s.split(' ')) {
     w = w.replace(/^\.+|\.+$/g, '');

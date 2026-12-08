@@ -40,6 +40,32 @@ export const STORIES = Object.freeze([
         text: "The dictionary between the two addresses is Euler's formula. e^{iθ} is the point on the unit circle at angle θ, and its Cartesian address is cos θ, sin θ. Stretch it to length 2 at 120° and you are back at −1 + i√3. Same dot." },
     ].map(Object.freeze)),
   }),
+  Object.freeze({
+    id: 'staircase-roots',
+    station: 'staircase',
+    title: 'The staircase: many names for one turn',
+    summary: 'One dot has many polar names for its angle. Little arg z is the whole staircase and capital Arg z is the home step. Powers ignore the name, roots need all of them, and a branch is a continuous choice.',
+    chapters: Object.freeze([
+      { scene: 'sr-dot', title: 'Same dot, harder question', cues: [1],
+        text: 'Same dot, harder question. It is one place, with one Cartesian address. But its polar address is not unique: the length is {r}, yet the angle can be many numbers. That one fact explains roots, branches, and half the test.' },
+      { scene: 'sr-turns', title: 'Three names for one move', cues: [2],
+        text: 'Turn {a}° from the real axis and you reach the dot. Turn {a2}°, one full turn more, and you reach it again. Turn {a3}°, one full turn back, and again. Three correct angles: three names for one move.' },
+      { scene: 'sr-stairs', title: 'Little arg z: the staircase', cues: [3],
+        text: 'Little arg z is the whole set of names. Above the dot stands a staircase, one step for every full turn: {a3}, {a}, {a2}, and on and on. The dot sits on the floor and never moves.' },
+      { scene: 'sr-home', title: 'Capital Arg z: the home step', cues: [4],
+        text: 'Capital Arg z is the one step we call home: above −180°, up to and including 180°. For our dot, {home}°. Capital Arg z is one number, little arg z is all of them, and the dot is neither.' },
+      { scene: 'sr-jump', title: 'The home step jumps', cues: [5],
+        text: 'Watch the home step as the dot crosses the negative real axis. It jumps, from 180° to −180°. Over a whole lap the dot and the staircase move smoothly, but the home step jumps once. A name that keeps climbing cannot stay home.' },
+      { scene: 'sr-powers', title: 'Powers ignore the name', cues: [6],
+        text: 'Powers do not care which name you use. Take √3 + i: length 2, angle 30°. {n} × 30° = {n30}°. Use the name 390°, and {n} × 390° = {n390}°, {n} full turns more: the same dot. The {nth} power has length {len} and angle {home}°.' },
+      { scene: 'sr-roots', title: 'Roots need every name', cues: [7],
+        text: 'Roots need every name. For the {nth} roots of one, the names of its angle are 0, 360, 720 and up. Divide by {n}: {list} degrees. {n} dots, {step} degrees apart, and step {n} is step zero again. The fourth roots of −16 work the same way.' },
+      { scene: 'sr-principal', title: 'The principal root', cues: [8],
+        text: 'The principal root uses the home name only. The square root of {w} has length {rr}. The home angle is {home}°, so half of it is {half}°. That is {rr} at {half}°: {root}. The other root, {other}, uses the next step up.' },
+      { scene: 'sr-branch', title: 'A branch', cues: [9],
+        text: 'A branch is a continuous choice of step; the seam is where it must jump. The principal seam is the negative real axis. To be continuous there, slide the seam to the positive real axis, so angles run from 0 to 360°. Then {zname} has angle {ang}°, and its cube root, {cube}°.' },
+    ].map(Object.freeze)),
+  }),
 ]);
 
 export function storiesFor(stationId) {

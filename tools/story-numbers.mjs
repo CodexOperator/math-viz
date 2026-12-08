@@ -3,6 +3,8 @@
 import { getStoryScene } from '../js/motion/story-scenes.js';
 import { exact, exactC, deg } from '../js/motion/story-num.js';
 import { addData, mulData, eulerData, moves, piName } from '../js/motion/scenes/story-addresses.js';
+import { names, home, lapAngle, powerData, rootsData, ROOTS16, sqrtData, angle360 } from '../js/motion/scenes/story-staircase.js';
+import { mul as cmul, polar as cpolar } from '../js/motion/util.js';
 
 const PI = Math.PI;
 const close = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
@@ -33,6 +35,41 @@ export const NUMERIC = {
     const E = eulerData(P('ta-euler'));
     out.push([closeC(E.e, [-0.5, Math.sqrt(3) / 2]) && closeC(E.z, z), 'e^{i 2π/3} = (−1/2, √3/2) and 2e^{i 2π/3} is the dot']);
     out.push([exact(-0.5) === '−1/2' && exact(Math.sqrt(3) / 2) === '√3/2', 'cos and sin print as −1/2 and √3/2']);
+    return out;
+  },
+  'staircase-roots'() {
+    const out = [];
+    const z = P('sr-dot').z;
+    const N = names(z).map((x) => Math.round((x * 180) / PI));
+    out.push([N.join() === '-240,120,480', `the three names are −240°, 120°, 480° (${N})`]);
+    for (const th of names(z, [-2, -1, 0, 1, 2])) out.push([closeC(cpolar(2, th), z), `the name ${deg(th)}° reaches the same dot`]);
+    out.push([deg(home(z)) === '120', 'Arg z = 120°']);
+    out.push([close(home([-1, 0]), PI) && home([-1, -1e-12]) < 0, 'Arg is 180° on the negative axis and just above −180° below it']);
+    // The lap: the home name jumps by 360° once, where the walk crosses the negative real axis.
+    let jumps = 0, at = null;
+    for (let i = 1; i <= 2000; i++) {
+      const a = home(cpolar(1, lapAngle(1 + (14 * (i - 1)) / 2000))), b = home(cpolar(1, lapAngle(1 + (14 * i) / 2000)));
+      if (Math.abs(b - a) > PI) { jumps++; at = lapAngle(1 + (14 * i) / 2000); out.push([close(Math.abs(b - a), 2 * PI, 0.02), 'the jump is a full turn']); }
+    }
+    out.push([jumps === 1 && Math.abs(Math.cos(at) + 1) < 1e-3, `the home step jumps once, at the negative real axis (${jumps})`]);
+    const W = powerData(P('sr-powers'));
+    out.push([W.n30 === 300 && W.n390 === 3900 && W.n390 - W.n30 === 3600, '10 × 30° = 300°, 10 × 390° = 3900° = 300° + 3600°']);
+    out.push([close(W.len, 1024, 1e-6) && deg(W.home) === '-60'.replace('-', '−'), `(√3 + i)^10 has length 1024 and angle −60° (${W.len}, ${deg(W.home)})`]);
+    out.push([closeC(W.w, [512, -512 * Math.sqrt(3)], 1e-6), '(√3 + i)^10 = 512 − 512√3 i']);
+    for (const n of [3, 4, 5, 6, 8]) {
+      const R = rootsData({ n });
+      for (const q of R.pts) { let w = [1, 0]; for (let k = 0; k < n; k++) w = cmul(w, q); out.push([closeC(w, [1, 0], 1e-9), `a ${n}th root of 1 raised to ${n} is 1`]); }
+    }
+    out.push([rootsData({ n: 5 }).list.join() === '0,72,144,216,288', 'the fifth roots sit at 0, 72, 144, 216, 288°']);
+    for (const q of ROOTS16) { let w = [1, 0]; for (let k = 0; k < 4; k++) w = cmul(w, q); out.push([closeC(w, [-16, 0], 1e-9), 'a fourth root of −16, raised to 4, is −16']); }
+    out.push([closeC(ROOTS16[0], [Math.SQRT2, Math.SQRT2]), '2 at 45° is √2 + √2 i']);
+    const S = sqrtData(P('sr-principal'));
+    out.push([closeC(S.root, [1, 1]) && closeC(S.other, [-1, -1]) && exact(S.rr) === '√2', 'the principal root of 2i is 1 + i, the other is −1 − i, length √2']);
+    out.push([closeC(cmul(S.root, S.root), [0, 2]) && closeC(cmul(S.other, S.other), [0, 2]), 'both roots square to 2i']);
+    out.push([deg(angle360([-1, 0])) === '180' && deg(angle360([-1, 0]) / 3) === '60', 'on the branch 0° to 360°, −1 has angle 180° and cube root angle 60°']);
+    const c = cpolar(1, PI / 3); out.push([closeC(cmul(cmul(c, c), c), [-1, 0]), 'that cube root, cubed, is −1']);
+    out.push([close(angle360([1, -1e-9]), 2 * PI, 1e-6) && angle360([1, 1e-9]) < 1e-6, 'the branch jumps on the positive real axis']);
+    out.push([Math.abs(angle360(cpolar(1, PI + 1e-6)) - angle360(cpolar(1, PI - 1e-6))) < 1e-5, 'and is smooth across the negative one']);
     return out;
   },
 };
