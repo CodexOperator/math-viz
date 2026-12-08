@@ -1,23 +1,25 @@
-// js/core/media.js — the Watch panels: a narrated video or a short film, on the places that have one.
+// js/core/media.js — the Watch panels: a story or a short film, on the places that have one.
 //
 // The router calls mountMedia(section, stationId) after a station has mounted. A place with nothing to
-// watch gets nothing. A place with a video (media/manifest.js) or a film (js/data/films.js) gets one
+// watch gets nothing. A place with a story (js/data/stories.js) or a film (js/data/films.js) gets one
 // closed fold per item, right under the station header.
 //
-//   * Lazy. A closed fold holds no <video> and no <iframe>. Opening it builds the player. The video
-//     asks for metadata only until the student presses play. A film loads its page (and GSAP) then.
+//   * Lazy. A closed fold holds no canvas and no <iframe>. Opening it builds the player. A story loads
+//     js/motion/story.js then; a film loads its page (and GSAP) then.
+//   * A story is silent, with words on screen and an optional read-aloud voice (off by default). It has
+//     chapters, a time ruler and play and pause. See js/motion/story.js.
 //   * One clock per film. The film page never animates on its own. This panel seeks it from one
 //     requestAnimationFrame loop, so Pause freezes it, a hidden tab draws nothing, and reduced motion
 //     steps from one finished frame to the next instead of playing.
 //   * The numbers a film computes are copied next to it as text for screen readers. A narrow screen
 //     gets the film's own stacked layout, with every line at 15px or more.
-//   * Closing a fold, or leaving the place, stops the sound and the clock. The panel cleans up after
+//   * Closing a fold, or leaving the place, stops the voice and the clock. The panel cleans up after
 //     itself when its station section leaves the page, so the router needs no unmount hook.
 //
 // createFilmPlayer and filmStops are the clock and the labels with no DOM, so Node can import them.
 
-import { VIDEOS } from '../../media/manifest.js';
 import { filmsFor } from '../data/films.js';
+import { storiesFor } from '../data/stories.js';
 import { getTheme, onThemeChange, prefersReducedMotion } from './theme.js';
 
 const END_EPS = 1e-3;
@@ -25,17 +27,12 @@ const FPS = 30;
 const DESIGN_W = 1280;
 const CROP_H = 600;
 const PORTRAIT_W = 835; // below this the film page stacks itself (films/shared/stack.js uses the same cut)
-const VIDEO_ERROR_TEXT = 'The video did not load. Everything else on this page works without it.';
 const FILM_ERROR_TEXT = 'The animation did not load. Everything else on this page works without it.';
 
 // ---------------------------------------------------------------- pure helpers
 
-export function videosFor(stationId) {
-  return (Array.isArray(VIDEOS) ? VIDEOS : []).filter((v) => v && v.station === stationId && typeof v.src === 'string' && v.src);
-}
-
 export function hasMedia(stationId) {
-  return videosFor(stationId).length > 0 || filmsFor(stationId).length > 0;
+  return storiesFor(stationId).length > 0 || filmsFor(stationId).length > 0;
 }
 
 // 165 -> '2 min 45 s', 8 -> '8 s', 11.6 -> '12 s'.
@@ -237,50 +234,28 @@ function fold(id, kind, title, meta, build) {
   };
 }
 
-function buildVideo(body, id, v) {
-  const sum = el('p', { class: 'media-lede', id: `${id}-summary` }, v.summary || '');
-  const video = el('video', {
-    class: 'media-video', id: `${id}-player`, controls: true, playsinline: true, preload: 'metadata',
-    'aria-describedby': `${id}-summary`, 'aria-label': `Video: ${v.title}`,
-    ...(v.poster ? { poster: v.poster } : {}),
+// A story: chapters of a silent animation with words (js/motion/story.js, loaded when the fold first opens).
+function buildStory(body, id, story) {
+  const lede = el('p', { class: 'media-lede', id: `${id}-lede` }, story.summary || '');
+  const wait = el('p', { class: 'film-wait muted', id: `${id}-wait`, role: 'status' }, 'Loading the animation.');
+  body.append(lede, wait);
+  let player = null;
+  let dead = false;
+  let open = true;
+  import('../motion/story.js').then((m) => {
+    if (dead) return;
+    wait.remove();
+    player = m.mountStory(body, story);
+    if (!open) player.close();
+  }).catch((err) => {
+    console.warn('[mv] story did not load', err);
+    wait.textContent = FILM_ERROR_TEXT;
+    wait.setAttribute('role', 'alert');
   });
-  video.playsInline = true;
-  video.append(el('source', { src: v.src, type: /\.webm(?:[?#]|$)/i.test(v.src) ? 'video/webm' : 'video/mp4' }));
-  // Captions are shown under the picture as page text, so they never cover the mathematics and stay
-  // readable on a phone. The track is loaded 'hidden': the cues fire, the browser draws nothing.
-  const caption = el('p', { class: 'media-caption', id: `${id}-caption`, hidden: true });
-  let track = null;
-  const onCue = () => {
-    const cues = track && track.track && track.track.activeCues ? [...track.track.activeCues] : [];
-    caption.textContent = cues.map((c) => String(c.text || '').replace(/<[^>]*>/g, '')).join(' ');
-  };
-  if (v.captions) {
-    track = el('track', { kind: 'captions', src: v.captions, srclang: 'en', label: 'English' });
-    video.append(track);
-    track.track.mode = 'hidden';
-    track.addEventListener('cuechange', onCue);
-    // Safari: 'cuechange' is only sure to fire on the TextTrack itself, and its own caption chooser can put a track that
-    // was set to 'hidden' before the video loaded back to 'disabled' (no cues, so no caption text). Listen on both, and
-    // put 'hidden' back once the video knows its tracks. A track the viewer turned on in the player ('showing') stays on.
-    try { track.track.addEventListener('cuechange', onCue); } catch { /* no TextTrack events */ }
-    const keepCues = () => { try { if (track.track.mode === 'disabled') track.track.mode = 'hidden'; } catch { /* gone */ } };
-    video.addEventListener('loadedmetadata', keepCues);
-    video.addEventListener('play', keepCues);
-    caption.hidden = false;
-  }
-  video.append('Your browser cannot play this video.');
-  const error = el('p', { class: 'muted media-error', id: `${id}-error`, role: 'alert', hidden: true }, VIDEO_ERROR_TEXT);
-  const onFail = () => { error.hidden = false; video.hidden = true; caption.hidden = true; };
-  video.addEventListener('error', onFail);
-  video.querySelector('source').addEventListener('error', onFail);
-  body.append(sum, video, caption, error);
-  const stop = () => { try { video.pause(); } catch { /* gone */ } };
   return {
-    close: stop,
-    destroy() {
-      stop();
-      try { video.removeAttribute('src'); video.replaceChildren(); video.load(); } catch { /* gone */ }
-    },
+    open() { open = true; if (player) player.open(); },
+    close() { open = false; if (player) player.close(); },
+    destroy() { dead = true; if (player) player.destroy(); player = null; },
   };
 }
 
@@ -539,14 +514,14 @@ function buildFilm(body, id, film) {
 export function mountMedia(section, stationId) {
   if (!section || !section.isConnected || !hasMedia(stationId)) return () => {};
   if (section.querySelector(':scope > .media-block')) return () => {};
-  const videos = videosFor(stationId);
   const films = filmsFor(stationId);
+  const stories = storiesFor(stationId);
   const block = el('section', { class: 'media-block', id: `${stationId}-watch`, 'aria-label': 'Watch' });
   const folds = [];
-  for (const v of videos) {
-    const id = `${stationId}-video-${v.id}`;
-    const meta = [fmtLength(v.seconds), v.narrated ? (v.captions ? 'voice and captions' : 'voice') : (v.captions ? 'silent, with captions' : 'silent')].filter(Boolean).join(' · ');
-    folds.push(fold(id, 'Video', v.title, meta, (body) => buildVideo(body, id, v)));
+  for (const s of stories) {
+    const id = `${stationId}-story-${s.id}`;
+    const meta = `${s.chapters.length} chapters · no sound, words on screen`;
+    folds.push(fold(id, 'Animation', s.title, meta, (body) => buildStory(body, id, s)));
   }
   for (const f of films) {
     const id = `${stationId}-film-${f.id}`;
@@ -570,7 +545,7 @@ export function mountMedia(section, stationId) {
     for (const f of folds) f.destroy();
     block.remove();
   }
-  // The router empties #view when the student leaves. A detached <video> keeps playing its sound, so stop it then.
+  // The router empties #view when the student leaves. Stop every clock and voice then.
   const parent = section.parentNode;
   if (parent && typeof MutationObserver === 'function') {
     watcher = new MutationObserver(() => { if (!section.isConnected) unmount(); });
