@@ -63,3 +63,32 @@ export const csurd = (z, F) => {
   if (!im) return surd(z.re, F);
   return `${surd(z.re, F)} ${z.im < 0 ? '-' : '+'} ${unit}`;
 };
+
+// Beats (js/morph/beats.js) whose lines are built once for both tracks. A morph may carry
+//   lines(S) -> { stepIndex: [tex of beat 1, tex of beat 2, ...] }   (step index from 0; the step's own line is not here)
+//   sym      the S of the symbolic track
+//   sub.S(v, F) -> the S of the values track
+// finish(list) writes the symbolic beat lines into steps[i].beats[j].tex and makes sub.steps give, for each such
+// step, [beat lines..., the step's own values line]. Call it once on a library's list.
+export function finish(list) {
+  for (const m of list) {
+    if (!m.lines) continue;
+    const L = m.lines(m.sym || {});
+    for (const [i, arr] of Object.entries(L)) {
+      const beats = m.steps[i].beats || [];
+      if (beats.length !== arr.length) throw new Error(`${m.id} step ${Number(i) + 1}: ${beats.length} beats but ${arr.length} lines`);
+      beats.forEach((bt, j) => { bt.tex = arr[j]; });
+    }
+    if (m.sub && m.sub.S && !m.sub.wrapped) {
+      const own = m.sub.steps;
+      m.sub.steps = (v, F) => {
+        const out = own(v, F);
+        const NL = m.lines(m.sub.S(v, F));
+        for (const [i, arr] of Object.entries(NL)) out[i] = [...arr, out[i]];
+        return out;
+      };
+      m.sub.wrapped = true;
+    }
+  }
+  return list;
+}

@@ -1,8 +1,10 @@
 // js/morph/lib/complex.js — morphs of the complex forms: polar form, powers and roots, exp and Log, conjugates, modulus.
 // The shape of a morph is described at the top of ./base.js.
+import { finish } from './tex-util.js';
+
 const R = String.raw;
 
-export const COMPLEX = [
+export const COMPLEX = finish([
   {
     id: 'polar-form', title: 'From x + iy to r e^{iθ}', family: 'complex', node: 'polar',
     blurb: 'One point, two addresses: the Cartesian pieces fold into a length and an angle.',
@@ -10,7 +12,7 @@ export const COMPLEX = [
     steps: [
       { tex: R`z «=:=» «x:x» + i\,«y:y»`, say: 'The Cartesian address: across $x$, up $y$.' },
       { tex: R`z «=:=» «x:r\cos\theta» + i\,«y:r\sin\theta»`, say: 'The same point at distance $r = |z|$ and angle $\\theta$: $x = r\\cos\\theta$ and $y = r\\sin\\theta$.', eq: ['x + i*y', 'r*cos(theta) + i*r*sin(theta)'] },
-      { tex: R`z «=:=» «r:r»\left(«x:\cos\theta» + i\,«y:\sin\theta»\right)`, from: { r: ['x', 'y'] }, say: 'Factor out the common $r$.' },
+      { tex: R`z «=:=» «r:r»«B:\left(«x:\cos\theta» + i\,«y:\sin\theta»\right)»`, from: { r: ['x', 'y'] }, focus: ['r', 'B', 'x', 'y'], pair: true, act: R`Take the common $r$ out of both terms`, eq: ['r*cos(theta) + i*r*sin(theta)', 'r*(cos(theta) + i*sin(theta))'], say: 'Factor out the common $r$.' },
       { tex: R`z «=:=» «r:r»\,«e:e^{i\theta}»`, from: { e: ['x', 'y'] }, say: 'Euler’s formula packs the bracket into one exponential. This is the polar address.', eq: ['x + i*y', 'r*exp(i*theta)'] },
     ],
     sub: {
@@ -36,8 +38,8 @@ export const COMPLEX = [
     vars: { r: 'pos', theta: 'angle', n: 'int' },
     steps: [
       { tex: R`z^{n} «=:=» \left(«r:r»\,e^{i«t:\theta»}\right)^{«n:n»}`, say: 'Write $z$ in polar form first. Powers are a polar job.' },
-      { tex: R`z^{n} «=:=» «r:r»^{«n:n»}\left(e^{i«t:\theta»}\right)^{«n2:n»}`, from: { n2: 'n' }, say: 'A power of a product is the product of the powers: the exponent is copied onto each factor.', eq: ['(r*exp(i*theta))^n', 'r^n*exp(i*theta)^n'] },
-      { tex: R`z^{n} «=:=» «r:r»^{«n:n»}\,e^{i«n2:n»«t:\theta»}`, say: 'A power of a power multiplies the exponents: $n$ drops in beside the angle.', eq: ['(r*exp(i*theta))^n', 'r^n*exp(i*n*theta)'] },
+      { tex: R`z^{n} «=:=» «r:r»^{«n:n»}«P:\left(e^{i«t:\theta»}\right)^{«n2:n»}»`, from: { n2: 'n' }, say: 'A power of a product is the product of the powers: the exponent is copied onto each factor.', eq: ['(r*exp(i*theta))^n', 'r^n*exp(i*theta)^n'] },
+      { tex: R`z^{n} «=:=» «r:r»^{«n:n»}\,«P:e^{i«n2:n»«t:\theta»}»`, focus: ['P', 'n2', 't'], act: 'A power of a power: multiply the exponents', say: 'A power of a power multiplies the exponents: $n$ drops in beside the angle.', eq: ['(r*exp(i*theta))^n', 'r^n*exp(i*n*theta)'] },
       { tex: R`z^{n} «=:=» «r:r»^{«n:n»}\left(\cos «n2:n»«t:\theta» + i\sin «n3:n»«t2:\theta»\right)`, from: { n3: 'n2', t2: 't' }, say: 'Euler again, to read off the Cartesian form: modulus $r^n$, angle $n\\theta$.', eq: ['(r*exp(i*theta))^n', 'r^n*(cos(n*theta) + i*sin(n*theta))'] },
     ],
     sub: {
@@ -68,12 +70,16 @@ export const COMPLEX = [
     blurb: 'Match modulus with modulus and angle with angle, remembering that an angle is only known up to $2k\\pi$.',
     vars: { n: 'int', k: 'int' },
     steps: [
-      { tex: R`«z:z»^{«n:n»} «=:=» «one:1»`, say: 'Find every $z$ whose $n$-th power is 1.' },
-      { tex: R`\left(«r:r»e^{i«t:\theta»}\right)^{«n:n»} «=:=» «one:1\cdot e^{i\,0}»`, from: { r: ['z'], t: ['z'] }, say: 'Write both sides in polar form.' },
-      { tex: R`«r:r»^{«n:n»}e^{i«n2:n»«t:\theta»} «=:=» «one:1\cdot e^{i(0 + 2k\pi)}»`, from: { n2: 'n' }, say: 'De Moivre on the left. On the right, be honest: the angle $0$ could be any $2k\\pi$.' },
-      { tex: R`«r:r»^{«n:n»} = 1, \qquad «n2:n»«t:\theta» «=:=» «k:2k\pi»`, from: { k: ['one'] }, say: 'Two polar forms are equal when the moduli match and the angles match.' },
-      { tex: R`«r:r» = 1, \qquad «t:\theta» «=:=» \frac{«k:2k\pi»}{«n2:n»}`, say: 'The modulus is a positive real, so $r = 1$. The factor $n$ crosses and drops under the angle.' },
-      { tex: R`«z:z_k» «=:=» e^{\,i\,«k:2k\pi»/«n2:n»}, \qquad k = 0, 1, \dots, n - 1`, from: { z: ['r', 't'] }, say: 'The $n$ roots of unity: $n$ points evenly spaced round the unit circle. After $k = n - 1$ they repeat.', eq: ['exp(i*2*k*pi/n)^n', '1'] },
+      { tex: R`«L:«z:z»^{«n:n»}» «=:=» «one:1»`, say: 'Find every $z$ whose $n$-th power is 1.' },
+      { tex: R`«L:\left(«r:r»e^{i«t:\theta»}\right)^{«n:n»}» «=:=» «one:1\cdot e^{i\,0}»`, from: { r: ['z'], t: ['z'] }, focus: ['L', 'z', 'r', 't', 'one'], pair: true, act: 'Polar form on both sides', eq: ['abs(exp(i*0))', '1'], say: 'Write both sides in polar form.' },
+      {
+        beats: [{ from: { n2: 'n' }, focus: ['L', 'r', 'n', 'n2', 't'], act: 'De Moivre on the left', eq: ['(2*exp(i*0.3))^n', '2^n*exp(i*n*0.3)'] }],
+        tex: R`«L:«r:r»^{«n:n»}e^{i«n2:n»«t:\theta»}» «=:=» «one:1\cdot e^{i(0 + 2k\pi)}»`, focus: ['one'], act: R`On the right, the angle could be any $2k\pi$`, eq: ['exp(i*(0 + 2*k*pi))', '1'], say: 'De Moivre on the left. On the right, be honest: the angle $0$ could be any $2k\\pi$.' },
+      { tex: R`«E:«r:r»^{«n:n»} = 1», \qquad «A:«n2:n»«t:\theta» «=:=» «k:2k\pi»»`, from: { k: ['one'] }, fresh: true, focus: ['E', 'A'], act: 'Match modulus with modulus, angle with angle', eq: ['abs(exp(i*2*k*pi))', '1'], say: 'Two polar forms are equal when the moduli match and the angles match.' },
+      {
+        beats: [{ focus: ['E', 'r', 'n'], act: R`A positive $r$ with $r^n = 1$ is 1`, eq: ['1^n', '1'] }],
+        tex: R`«E:«r:r» = 1», \qquad «A:«t:\theta» «=:=» \frac{«k:2k\pi»}{«n2:n»}»`, focus: ['A', 'n2', 't', 'k'], act: R`Divide the angle by $n$`, eq: ['n*(2*k*pi/n)', '2*k*pi'], say: 'The modulus is a positive real, so $r = 1$. The factor $n$ crosses and drops under the angle.' },
+      { tex: R`«z:z_k» «=:=» e^{\,i\,«k:2k\pi»/«n2:n»}, \qquad k = 0, 1, \dots, n - 1`, from: { z: ['r', 't'] }, fresh: true, focus: ['z', 'k', 'n2'], act: R`Put $r$ and $\theta$ back into $z$`, say: 'The $n$ roots of unity: $n$ points evenly spaced round the unit circle. After $k = n - 1$ they repeat.', eq: ['exp(i*2*k*pi/n)^n', '1'] },
     ],
     sub: {
       vars: [{ sym: 'n', int: true, keys: ['n', 'n2'] }],
@@ -93,7 +99,13 @@ export const COMPLEX = [
           R`«z:z_k» «=:=» e^{\,i\,«k:2k\pi»/«n2:${n}»}: \quad ${roots.join(',\\ \\ ')}${n > 4 ? ',\\ \\dots' : ''}`,
         ];
       },
+      S: (v) => ({ n: `${v.n.re}` }),
     },
+    sym: { n: 'n' },
+    lines: (S) => ({
+      2: [R`«L:«r:r»^{«n:${S.n}»}e^{i«n2:${S.n}»«t:\theta»}» «=:=» «one:1\cdot e^{i\,0}»`],
+      4: [R`«E:«r:r» = 1», \qquad «A:«n2:${S.n}»«t:\theta» «=:=» «k:2k\pi»»`],
+    }),
   },
   {
     id: 'solve-exp', title: 'Solve e^z = w by matching modulus and angle', family: 'complex', node: 'exp-z',
@@ -101,11 +113,13 @@ export const COMPLEX = [
     vars: { w: 'C', k: 'int' },
     steps: [
       { tex: R`e^{«z:z»} «=:=» «w:w»`, say: 'Solve for $z$, with $w \\ne 0$.' },
-      { tex: R`e^{«x:x» + i«y:y»} «=:=» «w:w»`, from: { x: ['z'], y: ['z'] }, say: 'Write $z = x + iy$.' },
-      { tex: R`«ex:e^{x}»\,«ey:e^{iy}» «=:=» «m:|w|»\,«a:e^{i\Arg w}»`, from: { ex: ['x'], ey: ['y'], m: ['w'], a: ['w'] }, say: 'Peel the left side: $e^{x+iy} = e^x e^{iy}$. Write the right side in polar form too. Now both sides are a modulus times a turn.', eq: ['abs(w)*exp(i*Arg(w))', 'w'] },
+      { tex: R`«P:e^{«x:x» + i«y:y»}» «=:=» «w:w»`, from: { x: ['z'], y: ['z'] }, say: 'Write $z = x + iy$.' },
+      {
+        beats: [{ from: { ex: ['x'], ey: ['y'] }, focus: ['P', 'x', 'y', 'ex', 'ey'], act: 'Peel the left side: the sum upstairs splits', eq: ['exp(ln(abs(w)) + i*Arg(w))', 'exp(ln(abs(w)))*exp(i*Arg(w))'] }],
+        tex: R`«P:«ex:e^{x}»\,«ey:e^{iy}»» «=:=» «m:|w|»\,«a:e^{i\Arg w}»`, from: { m: ['w'], a: ['w'] }, focus: ['w', 'm', 'a'], act: R`Write $w$ in polar form too`, say: 'Peel the left side: $e^{x+iy} = e^x e^{iy}$. Write the right side in polar form too. Now both sides are a modulus times a turn.', eq: ['abs(w)*exp(i*Arg(w))', 'w'] },
       { tex: R`«ex:e^{x}» = «m:|w|», \qquad «ey:y» = «a:\Arg w + 2k\pi»`, say: 'Match modulus with modulus and angle with angle. The angle is only known up to $2k\\pi$.' },
       { tex: R`«ex:x» = «m:\ln|w|», \qquad «ey:y» = «a:\Arg w + 2k\pi»`, say: 'The real $\\ln$ undoes the real $e^x$: one answer for $x$.' },
-      { tex: R`«z:z» «=:=» «m:\ln|w|» + i\left(«a:\Arg w + 2k\pi»\right)`, from: { z: ['ex', 'ey'] }, say: 'Glue $x + iy$ back together. These are all the values of $\\log w$: one for each integer $k$.', eq: ['exp(ln(abs(w)) + i*(Arg(w) + 2*k*pi))', 'w'] },
+      { tex: R`«z:z» «=:=» «m:\ln|w|» + i\left(«a:\Arg w + 2k\pi»\right)`, from: { z: ['ex', 'ey'] }, fresh: true, focus: ['z', 'm', 'a'], act: R`Glue $x + iy$ back together`, say: 'Glue $x + iy$ back together. These are all the values of $\\log w$: one for each integer $k$.', eq: ['exp(ln(abs(w)) + i*(Arg(w) + 2*k*pi))', 'w'] },
     ],
     sub: {
       vars: [{ sym: 'w', keys: ['w', 'm', 'a'] }],
@@ -129,15 +143,18 @@ export const COMPLEX = [
           R`«z:z» «=:=» «m:${ln}» + i\left(«a:${ang}»\right)`,
         ];
       },
+      S: (v, F) => ({ w: F.c(v.w) }),
     },
+    sym: { w: 'w' },
+    lines: (S) => ({ 2: [R`«P:«ex:e^{x}»\,«ey:e^{iy}»» «=:=» «w:${S.w}»`] }),
   },
   {
     id: 'log-def', title: 'Log z = ln|z| + i Arg z', family: 'complex', node: 'log-z',
     blurb: 'The logarithm reads the polar address: the modulus goes through the real $\\ln$, the angle is kept.',
     vars: { r: 'pos', theta: 'angle' },
     steps: [
-      { tex: R`\operatorname{Log} z «=:=» \operatorname{Log}\left(«r:r»\,«e:e^{i\theta}»\right)`, say: 'Write $z$ in polar form with the **principal** angle, $-\\pi < \\theta \\le \\pi$.' },
-      { tex: R`\operatorname{Log} z «=:=» \ln «r:r» + \operatorname{Log} «e:e^{i\theta}»`, say: 'A logarithm turns a product into a sum. (Safe here: $r > 0$ and $\\theta$ is the principal angle.)', eq: ['Log(r*exp(i*theta))', 'ln(r) + Log(exp(i*theta))'] },
+      { tex: R`\operatorname{Log} z «=:=» «S:\operatorname{Log}\left(«r:r»\,«e:e^{i\theta}»\right)»`, say: 'Write $z$ in polar form with the **principal** angle, $-\\pi < \\theta \\le \\pi$.' },
+      { tex: R`\operatorname{Log} z «=:=» «S:\ln «r:r» + \operatorname{Log} «e:e^{i\theta}»»`, focus: ['S', 'r', 'e'], act: 'Log of a product: a sum of logs', say: 'A logarithm turns a product into a sum. (Safe here: $r > 0$ and $\\theta$ is the principal angle.)', eq: ['Log(r*exp(i*theta))', 'ln(r) + Log(exp(i*theta))'] },
       { tex: R`\operatorname{Log} z «=:=» \ln «r:r» + «e:i\theta»`, say: 'Log undoes exp when the angle is in $(-\\pi, \\pi]$: the exponent drops out.', eq: ['Log(exp(i*theta))', 'i*theta'] },
       { tex: R`\operatorname{Log} z «=:=» \ln «r:|z|» + «e:i\Arg z»`, say: 'Name the pieces: real part $\\ln|z|$, imaginary part $\\operatorname{Arg} z$.', eq: ['Log(r*exp(i*theta))', 'ln(abs(r*exp(i*theta))) + i*Arg(r*exp(i*theta))'] },
     ],
@@ -168,9 +185,9 @@ export const COMPLEX = [
     vars: { z: 'C', c: 'C' },
     steps: [
       { tex: R`«z:z»^{«c:c»}`, say: 'What should a complex power mean? Repeated multiplication makes no sense for $c = i$.' },
-      { tex: R`\left(e^{«L:\operatorname{Log}»\,«z:z»}\right)^{«c:c»}`, say: 'Rewrite the base: $z = e^{\\operatorname{Log} z}$. exp undoes Log, always.', eq: ['z', 'exp(Log(z))'] },
-      { tex: R`e^{«c:c»\,«L:\operatorname{Log}»\,«z:z»}`, say: '**Define** $z^c$ to be $e^{c\\operatorname{Log} z}$: the principal value. It copies the real rule $(e^a)^b = e^{ab}$, but in $\\mathbb{C}$ that rule is not a theorem: $(e^{2\\pi i})^{1/2} = 1$ while $e^{\\pi i} = -1$.', eq: ['z^c', 'exp(c*Log(z))'] },
-      { tex: R`e^{«c:c»\left(«L:\ln|z| + i\Arg z»\right)}`, say: 'Open the Log. Everything is now made of things you can compute.', eq: ['z^c', 'exp(c*(ln(abs(z)) + i*Arg(z)))'] },
+      { tex: R`«P:\left(e^{«L:\operatorname{Log}»\,«z:z»}\right)^{«c:c»}»`, say: 'Rewrite the base: $z = e^{\\operatorname{Log} z}$. exp undoes Log, always.', eq: ['z', 'exp(Log(z))'] },
+      { tex: R`«P:e^{«c:c»\,«L:\operatorname{Log}»\,«z:z»}»`, focus: ['P', 'c'], act: R`Define $z^c$: the power $c$ moves upstairs`, say: '**Define** $z^c$ to be $e^{c\\operatorname{Log} z}$: the principal value. It copies the real rule $(e^a)^b = e^{ab}$, but in $\\mathbb{C}$ that rule is not a theorem: $(e^{2\\pi i})^{1/2} = 1$ while $e^{\\pi i} = -1$.', eq: ['z^c', 'exp(c*Log(z))'] },
+      { tex: R`e^{«c:c»«L:\left(\ln|z| + i\Arg z\right)»}`, focus: ['L', 'z'], act: R`Open the Log: $\ln|z| + i\operatorname{Arg} z$`, say: 'Open the Log. Everything is now made of things you can compute.', eq: ['z^c', 'exp(c*(ln(abs(z)) + i*Arg(z)))'] },
     ],
     sub: {
       vars: [{ sym: 'z' }, { sym: 'c' }],
@@ -197,8 +214,8 @@ export const COMPLEX = [
     steps: [
       { tex: R`e^{«a:a» «b:+ ib»}`, say: 'A sum in the exponent.' },
       { tex: R`e^{«a:a»}\,e^{«b:ib»}`, say: 'Peel it: exp turns a sum into a product. Now there is a size $e^a$ and a turn $e^{ib}$.', eq: ['exp(a + i*b)', 'exp(a)*exp(i*b)'] },
-      { tex: R`e^{«a:a»}\left(«c:\cos b» + i\,«s:\sin b»\right)`, from: { c: ['b'], s: ['b'] }, say: 'Euler on the turn.', eq: ['exp(i*b)', 'cos(b) + i*sin(b)'] },
-      { tex: R`«re:e^{a}\cos b» + i\,«im:e^{a}\sin b»`, from: { re: ['a', 'c'], im: ['a', 's'] }, say: 'Multiply out: the Cartesian form.', eq: ['exp(a + i*b)', 'exp(a)*cos(b) + i*exp(a)*sin(b)'] },
+      { tex: R`e^{«a:a»}«B:\left(«c:\cos b» + i\,«s:\sin b»\right)»`, from: { c: ['b'], s: ['b'] }, say: 'Euler on the turn.', eq: ['exp(i*b)', 'cos(b) + i*sin(b)'] },
+      { tex: R`«re:e^{a}\cos b» + i\,«im:e^{a}\sin b»`, from: { re: ['a', 'c'], im: ['a', 's'] }, focus: ['a', 'B', 'c', 's', 're', 'im'], pair: true, act: R`Multiply $e^a$ into both terms`, say: 'Multiply out: the Cartesian form.', eq: ['exp(a + i*b)', 'exp(a)*cos(b) + i*exp(a)*sin(b)'] },
     ],
     sub: {
       vars: [{ sym: 'z', keys: ['a', 'b'] }],
@@ -238,8 +255,8 @@ export const COMPLEX = [
     steps: [
       { tex: R`\overline{«z:z»\,«w:w»}`, say: 'Reflect a product in the real axis.' },
       { tex: R`\overline{«z:(a + bi)»«w:(c + di)»}`, say: 'Write both factors in Cartesian form.' },
-      { tex: R`\overline{«re:(ac - bd)» + «im:(ad + bc)»\,i}`, from: { re: ['z', 'w'], im: ['z', 'w'] }, say: 'Multiply out with $i^2 = -1$.', eq: ['(a + b*i)*(c + d*i)', '(a*c - b*d) + (a*d + b*c)*i'] },
-      { tex: R`«re:(ac - bd)» «sg:-» «im:(ad + bc)»\,i`, say: 'The bar flips the sign of the imaginary part.', eq: ['conj((a + b*i)*(c + d*i))', '(a*c - b*d) - (a*d + b*c)*i'] },
+      { tex: R`«O:\overline{«re:(ac - bd)» + «im:(ad + bc)»\,i}»`, from: { re: ['z', 'w'], im: ['z', 'w'] }, say: 'Multiply out with $i^2 = -1$.', eq: ['(a + b*i)*(c + d*i)', '(a*c - b*d) + (a*d + b*c)*i'] },
+      { tex: R`«re:(ac - bd)» «sg:-» «im:(ad + bc)»\,i`, focus: ['O', 'sg'], act: 'The bar flips the sign of the imaginary part', say: 'The bar flips the sign of the imaginary part.', eq: ['conj((a + b*i)*(c + d*i))', '(a*c - b*d) - (a*d + b*c)*i'] },
       { tex: R`«z:(a - bi)»«w:(c - di)»`, from: { z: ['re', 'im', 'sg'], w: ['re', 'im'] }, say: 'And that is exactly what this product multiplies out to.', eq: ['(a - b*i)*(c - d*i)', '(a*c - b*d) - (a*d + b*c)*i'] },
       { tex: R`«z:\bar z»\,«w:\bar w»`, say: 'So $\\overline{zw} = \\bar z\\,\\bar w$.', eq: ['conj((a + b*i)*(c + d*i))', 'conj(a + b*i)*conj(c + d*i)'] },
     ],
@@ -268,8 +285,8 @@ export const COMPLEX = [
       { tex: R`|zw|^2 «=:=» «zw:(zw)»\,«bar:\overline{(zw)}»`, say: 'A modulus squared is the number times its conjugate.', eq: ['abs(z*w)^2', 'z*w*conj(z*w)'] },
       { tex: R`|zw|^2 «=:=» «z:z»\,«w:w»\,«zb:\bar z»\,«wb:\bar w»`, from: { z: ['zw'], w: ['zw'], zb: ['bar'], wb: ['bar'] }, say: 'The conjugate of a product is the product of the conjugates.', eq: ['z*w*conj(z*w)', 'z*w*conj(z)*conj(w)'] },
       { tex: R`|zw|^2 «=:=» «z:z»\,«zb:\bar z»\,«w:w»\,«wb:\bar w»`, say: 'Multiplication commutes: let $w$ and $\\bar z$ swap places.' },
-      { tex: R`|zw|^2 «=:=» «zz:|z|^2»\,«ww:|w|^2»`, from: { zz: ['z', 'zb'], ww: ['w', 'wb'] }, say: 'Each number meets its own conjugate.', eq: ['abs(z*w)^2', 'abs(z)^2*abs(w)^2'] },
-      { tex: R`|zw| «=:=» «zz:|z|»\,«ww:|w|»`, say: 'Both sides are non-negative reals, so take square roots.', eq: ['abs(z*w)', 'abs(z)*abs(w)'] },
+      { tex: R`«Q:|zw|^2» «=:=» «zz:|z|^2»\,«ww:|w|^2»`, from: { zz: ['z', 'zb'], ww: ['w', 'wb'] }, say: 'Each number meets its own conjugate.', eq: ['abs(z*w)^2', 'abs(z)^2*abs(w)^2'] },
+      { tex: R`«Q:|zw|» «=:=» «zz:|z|»\,«ww:|w|»`, every: true, focus: ['Q', 'zz', 'ww'], act: 'Take the square root of every factor', say: 'Both sides are non-negative reals, so take square roots.', eq: ['abs(z*w)', 'abs(z)*abs(w)'] },
     ],
     sub: {
       vars: [{ sym: 'z' }, { sym: 'w' }],
@@ -293,8 +310,8 @@ export const COMPLEX = [
     blurb: 'The rotation thread at its smallest: $\\times i$ swaps the coordinates and flips one sign.',
     vars: { x: 'real', y: 'real', r: 'pos', theta: 'angle' },
     steps: [
-      { tex: R`«i:i»\left(«x:x» + «iy:i\,y»\right)`, say: 'Multiply $z = x + iy$ by $i$.' },
-      { tex: R`«ix:i\,x» + «iy:i^2\,y»`, from: { ix: ['i', 'x'] }, say: 'Distribute: the $i$ reaches both terms.', eq: ['i*(x + i*y)', 'i*x + i^2*y'] },
+      { tex: R`«i:i»«B:\left(«x:x» + «iy:i\,y»\right)»`, say: 'Multiply $z = x + iy$ by $i$.' },
+      { tex: R`«ix:i\,x» + «iy:i^2\,y»`, from: { ix: ['i', 'x'] }, focus: ['i', 'B', 'x', 'ix', 'iy'], pair: true, act: R`Multiply $i$ into both terms`, say: 'Distribute: the $i$ reaches both terms.', eq: ['i*(x + i*y)', 'i*x + i^2*y'] },
       { tex: R`«ix:i\,x» «iy:- y»`, say: '$i^2 = -1$: the second term becomes real and negative.' },
       { tex: R`«iy:-y» + «ix:i\,x»`, say: 'Put the real part first. The point $(x, y)$ has become $(-y, x)$: a quarter turn counterclockwise.', eq: ['i*(x + i*y)', '-y + i*x'] },
       { tex: R`i\cdot re^{i\theta} = e^{i\pi/2}\,re^{i\theta} = re^{i\left(\theta + \frac{\pi}{2}\right)}`, say: 'The polar address says it in one line: same length, angle plus $\\tfrac{\\pi}{2}$.', eq: ['i*r*exp(i*theta)', 'exp(i*pi/2)*r*exp(i*theta)', 'r*exp(i*(theta + pi/2))'] },
@@ -374,8 +391,8 @@ export const COMPLEX = [
     steps: [
       { tex: R`\ln\left(«a:a»\,«b:b»\right)`, say: 'The logarithm of a product of positive numbers.' },
       { tex: R`\ln\left(e^{\ln «a:a»}\,e^{\ln «b:b»}\right)`, say: 'Write each factor as $e$ to its own logarithm.' },
-      { tex: R`\ln\left(e^{\ln «a:a» + \ln «b:b»}\right)`, say: 'exp turns a sum into a product. Read backwards: the product folds into one exponential with a sum upstairs.', eq: ['exp(ln(a))*exp(ln(b))', 'exp(ln(a) + ln(b))'] },
-      { tex: R`\ln «a:a» + \ln «b:b»`, say: '$\\ln$ undoes $e^{\\ldots}$ and the exponent drops out. A product has become a sum.', eq: ['ln(a*b)', 'ln(a) + ln(b)'] },
+      { tex: R`«W:\ln\left(e^{\ln «a:a» + \ln «b:b»}\right)»`, say: 'exp turns a sum into a product. Read backwards: the product folds into one exponential with a sum upstairs.', eq: ['exp(ln(a))*exp(ln(b))', 'exp(ln(a) + ln(b))'] },
+      { tex: R`«W:\ln «a:a» + \ln «b:b»»`, focus: ['W'], act: R`$\ln$ undoes $e$: the exponent drops out`, say: '$\\ln$ undoes $e^{\\ldots}$ and the exponent drops out. A product has become a sum.', eq: ['ln(a*b)', 'ln(a) + ln(b)'] },
     ],
   },
-];
+]);
