@@ -101,9 +101,26 @@ export const CALCULUS = [
     blurb: 'For an entire integrand only the endpoints matter. Substitution finds the antiderivative.',
     vars: {},
     steps: [
-      { tex: R`\int_{0}^{i} «z:z»\,e^{«u:z^2»}\,«dz:dz»`, say: 'An entire integrand, so the path from $0$ to $i$ does not matter.' },
-      { tex: R`\int_{0}^{-1} e^{«u:u»}\,«du:\tfrac12\,du»`, from: { du: ['z', 'dz'] }, say: 'Substitute $u = z^2$. Then $du = 2z\\,dz$, so $z\\,dz$ becomes $\\tfrac12\\,du$. The ends move too: $0^2 = 0$ and $i^2 = -1$.' },
-      { tex: R`«du:\tfrac12»\Big[e^{«u:u»}\Big]_{0}^{-1}`, say: 'The antiderivative of $e^u$ is $e^u$.' },
+      { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:z^2»}\,«dz:dz»`, say: 'An entire integrand, so the path from $0$ to $i$ does not matter.', v: 'int(t, 0, 1, (i*t)*exp((i*t)^2)*i)' },
+      {
+        // The owner's u-substitution, one act per beat: look, name, see what is now wrong, fix each leftover.
+        beats: [
+          { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:z^2»}\,«dz:dz»`, look: true, focus: ['u'], act: 'Look at the $z^2$ in the exponent', v: 'int(t, 0, 1, (i*t)*exp((i*t)^2)*i)' },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:u»}\,«dz:dz»`, focus: ['u'], stale: ['z', 'dz', 'lo', 'hi'], act: 'Call $z^2$ by the name $u$' },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:u»}\,«dz:dz»`, look: true, focus: ['z', 'dz', 'lo', 'hi'], stale: ['z', 'dz', 'lo', 'hi'], act: 'These still speak in $z$: not true yet' },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:u»}\,«dz:dz»«dd:, \qquad du = 2z\,dz»`, focus: ['dd'], stale: ['z', 'dz', 'lo', 'hi'], act: R`Differentiate $u = z^2$: $du = 2z\,dz$`, eq: ['d(z, z^2)', '2*z'], vars: { z: 'C' } },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} «z:z»\,e^{«u:u»}\,«dz:dz»«dd:, \qquad z\,dz = \tfrac12\,du»`, focus: ['dd'], stale: ['z', 'dz', 'lo', 'hi'], act: R`Halve both sides: $z\,dz = \tfrac12\,du$` },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} e^{«u:u»}\,«z:z»\,«dz:dz»«dd:, \qquad z\,dz = \tfrac12\,du»`, focus: ['z'], pair: true, stale: ['z', 'dz', 'lo', 'hi'], act: 'Slide $z$ next to $dz$' },
+          { tex: R`\int_{«lo:0»}^{«hi:i»} e^{«u:u»}\,«du:\tfrac12\,du»`, focus: ['z', 'dz', 'dd', 'du'], from: { du: ['z', 'dz', 'dd'] }, pair: true, stale: ['lo', 'hi'], act: R`Swap $z\,dz$ for $\tfrac12\,du$` },
+        ],
+        tex: R`\int_{«lo:0»}^{«hi:-1»} e^{«u:u»}\,«du:\tfrac12\,du»`, focus: ['hi', 'lo'], act: 'The ends move too: $0^2 = 0$, $i^2 = -1$', v: 'int(t, 0, 1, exp(-t)*(-1)/2)', say: 'Substitute $u = z^2$. Then $du = 2z\\,dz$, so $z\\,dz$ becomes $\\tfrac12\\,du$. The ends move too: $0^2 = 0$ and $i^2 = -1$.',
+      },
+      {
+        beats: [
+          { tex: R`«du:\tfrac12»«I:\int_{«lo:0»}^{«hi:-1»} e^{«u:u»}\,du»`, focus: ['du'], pair: true, act: R`Take the constant $\tfrac12$ out front`, v: 'int(t, 0, 1, exp(-t)*(-1)/2)' },
+        ],
+        tex: R`«du:\tfrac12»«I:\Big[e^{«u:u»}\Big]_{«lo:0»}^{«hi:-1»}»`, focus: ['I'], act: 'The antiderivative of $e^u$ is $e^u$', say: 'The antiderivative of $e^u$ is $e^u$.', v: '(exp(-1) - exp(0))/2',
+      },
       { tex: R`«du:\tfrac12»\left(«a:e^{-1}» «b:- e^{0}»\right)`, from: { a: ['u'], b: ['u'] }, say: 'Top end minus bottom end.' },
       { tex: R`«du:\tfrac12»\left(«a:\tfrac{1}{e}» «b:- 1»\right)`, say: 'Simplify.', eq: ['int(t, 0, 1, (i*t)*exp((i*t)^2)*i)', '(1/e - 1)/2'] },
     ],
