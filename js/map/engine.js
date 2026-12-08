@@ -27,7 +27,15 @@
 //                                  of this depth, even when finer nodes are drawn (many items, few lines)
 //     layout                       optional: another arrangement altogether: { circle(N) -> { x, y, r, z }, reach,
 //                                  outline(N, P, c, w, h) -> path | '', backdrop(P, w, h) -> path }. reach is how far
-//                                  outside a node's own circle its children may sit, in radii.
+//                                  outside a node's own circle its children may sit, in radii. circle(N) may also give
+//                                  a (0..1: how faint it is drawn, face included) and d (its distance from the reader);
+//                                  with order: true the units are painted far ones first and a tap finds the nearest
+//                                  (the Turn view: a cloud seen from one side)
+//     edgeShown(i)                 optional: false keeps line i off the map unless it is lit
+//     floatR(N, ring, px) -> px    optional: how big a node floating round an expanded one is drawn (ring 1: its
+//                                  direct neighbours, 2: theirs, 3: the rest; px: the size the engine would give it)
+//     grab(N | null, ev)           optional: a press that would otherwise pan (empty map, or a node that does not drag)
+//                                  may return { move(dx, dy), end() } to take the one-finger drag itself (a turn by hand)
 //     openAt(N)                    the radius in px its children must have before N opens (default 24)
 //     pinned(N)                    true to keep N open whatever its size (the station has something open inside it)
 //     edgeLabel(indices), labelMax an element to show on a lit line (or bundle of lines), or null; labels are shown while
@@ -253,6 +261,7 @@ export function createMap(spec) {
       N.ox = Q.ox + (N.off ? N.off.dx : 0);
       N.oy = Q.oy + (N.off ? N.off.dy : 0);
       N.wx = c.x + N.ox; N.wy = c.y + N.oy; N.wz = c.z || 0; N.wr = N.wR = c.r;
+      N.la = c.a == null ? 1 : c.a; N.ld = c.d || 0;
     } else {
       // wR is the room the node has in the packing (its children are placed in it); wr is how big it is drawn.
       const t = st.t3;
@@ -548,11 +557,12 @@ export function createMap(spec) {
     const mean = (hw + hh) / 2;
     const o = N.box || { a: 1, b: 1, c: 1 };
     put(N, c0, C.x, C.y, Math.max(hw, hh) / k, 3, { hw: c0.r * o.a, hh: c0.r * o.b, rr: c0.r * o.c, thw: hw / k, thh: hh / k, trr: rr / k });
-    for (const q of even(fan(angled(one), (2 * r1 + 6) / (mean + r1)), r1 + 5)) { const p = rim(q.t, r1 + 5); put(q.X, q.c, p.x, p.y, r1 / k, 1); }
+    const fr = (X, ring, px) => (spec.floatR ? spec.floatR(X, ring, px) : px);
+    for (const q of even(fan(angled(one), (2 * r1 + 6) / (mean + r1)), r1 + 5)) { const p = rim(q.t, r1 + 5); put(q.X, q.c, p.x, p.y, fr(q.X, 1, r1) / k, 1); }
     const d2 = (one.length ? 2 * r1 + 6 : 0) + r2 + 6;
-    for (const q of even(fan(angled(two), (2 * r2 + 5) / (mean + d2)), d2)) { const p = rim(q.t, d2); put(q.X, q.c, p.x, p.y, r2 / k, 0.45); }
+    for (const q of even(fan(angled(two), (2 * r2 + 5) / (mean + d2)), d2)) { const p = rim(q.t, d2); put(q.X, q.c, p.x, p.y, fr(q.X, 2, r2) / k, 0.45); }
     const d3 = d2 + r2 + 8;
-    for (const q of even(angled(others), d3 + r3)) { const big = q.X.depth === 1 ? 2.2 : 1; const p = rim(q.t, d3 + r3 * big); put(q.X, q.c, p.x, p.y, (r3 * big) / k, 0.22); }
+    for (const q of even(angled(others), d3 + r3)) { const big = q.X.depth === 1 ? 2.2 : 1; const p = rim(q.t, d3 + r3 * big); put(q.X, q.c, p.x, p.y, fr(q.X, 3, r3 * big) / k, 0.22); }
     const planes = rectPlanes((2 - v.x) / k, (2 - v.y) / k, (st.fw - 2 - v.x) / k, (st.fh - 2 - v.y) / k);
     // What was floating round the last expanded node and is no part of this picture goes home.
     const keep = new Set(nodes);
@@ -798,7 +808,7 @@ export function createMap(spec) {
     world(N);
     const p = P(N.wx, N.wy, N.wz);
     const rho = N.wr * N.hugF * p.s;
-    N.sx = p.x; N.sy = p.y; N.rho = rho; N.ps = p.s; N.dz = p.depth; N.ok = p.ok; N.alpha = N.depth <= 1 && N.o >= 0.5 && st.lz.E > 0 && hiveOn() ? alpha * Math.pow(1 - st.lz.E * st.lz.L, 2) : alpha;      // entropy: the families' outlines dissolve as their groups mix
+    N.sx = p.x; N.sy = p.y; N.rho = rho; N.ps = p.s; N.dz = p.depth; N.ok = p.ok; N.alpha = (N.depth <= 1 && N.o >= 0.5 && st.lz.E > 0 && hiveOn() ? alpha * Math.pow(1 - st.lz.E * st.lz.L, 2) : alpha) * (N.la == null ? 1 : N.la);      // entropy: the families' outlines dissolve as their groups mix
     const fresh = N.seen !== st.frame - 1 || !N.on;
     N.stamp = st.frame;
     const reach = spec.layout ? spec.layout.reach || 1 : 1;
@@ -900,6 +910,7 @@ export function createMap(spec) {
       const e = edges[i];
       const lit = m.lit.has(i);
       if (quiet && !lit) continue;
+      if (!lit && spec.edgeShown && !spec.edgeShown(i)) continue;
       let ua = unitFor(e.from);
       let ub = unitFor(e.to);
       if (!lit && floor !== Infinity) { while (ua && ua.depth > floor) ua = ua.parent; while (ub && ub.depth > floor) ub = ub.parent; }
@@ -1038,6 +1049,7 @@ export function createMap(spec) {
   // the marks where two circles kiss, counts, names, and the expanded node over all of it.
   const order = [];
   const byDepth = (a, b) => b.dz - a.dz;
+  const byLd = (a, b) => b.ld - a.ld;
   const bucket = (s) => Math.pow(2, Math.ceil(Math.log2(Math.max(s, 0.05)) * 2) / 2);
   let backSkin = null;
   let backGen = 0;
@@ -1069,6 +1081,7 @@ export function createMap(spec) {
     for (const B of bundleList) if (B.show && !B.kiss && B.lit) line(B);
     let units = dUnit;
     if (!P.flat) { order.length = 0; for (const N of dUnit) order.push(N); order.sort(byDepth); units = order; }
+    else if (spec.layout && spec.layout.order) { order.length = 0; for (const N of dUnit) order.push(N); order.sort(byLd); units = order; }
     // Faces: small ones are copied from the atlas; the few big ones are drawn straight from their marks, sharp at any
     // size. Small text is only ever drawn at a few fixed sizes (the atlas's steps): a new size every frame of a zoom
     // would have the browser cut every glyph again. While the picture moves a face keeps the copy it has, stretched;
@@ -1128,7 +1141,8 @@ export function createMap(spec) {
     for (const N of dPill) if (N.pb && Math.abs(x - N.pb.x) <= N.pb.hw && Math.abs(y - N.pb.y) <= N.pb.hh) return { N, pill: true };
     for (const B of bundleList) if (B.show && B.kiss && Math.hypot(x - B.g.mx, y - B.g.my) <= 11) return { B };
     let best = null;
-    for (const N of dUnit) { if (Math.hypot(x - N.sx, y - N.sy) <= N.rho + (N.rho < 8 ? 3 : 0) && (!best || (P.flat ? N.rho < best.rho : N.dz < best.dz))) best = N; }
+    const near = P.flat && spec.layout && spec.layout.order;
+    for (const N of dUnit) { if (Math.hypot(x - N.sx, y - N.sy) <= N.rho + (N.rho < 8 ? 3 : 0) && (!best || (near ? N.ld < best.ld : P.flat ? N.rho < best.rho : N.dz < best.dz))) best = N; }
     if (best) return { N: best };
     let line = null;
     let ld = 11;
@@ -1345,6 +1359,7 @@ export function createMap(spec) {
           end() { frame.classList.remove('is-moving'); drop(); if (spec.onDrop) spec.onDrop(N); },
         };
       }
+      if (spec.grab) { const g = spec.grab(N, ev); if (g) return g; }
       if (st.d3 && !reduced() && !(ev && ev.shiftKey)) {
         // In 3D a drag on the background works a turntable. Sideways spins the map about its own upright axis,
         // whatever the tilt (the near side follows the hand); up and down only tilts it, from face on to edge on.
