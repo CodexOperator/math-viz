@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d121c" media="(prefers-color-scheme: dark)">
+  <title>One Point, Two Addresses</title>
+  <meta name="description" content="An interactive study map for MAT 412 complex analysis: Test 1, Test 2 and the final. One point, two addresses, one walk.">
+  <link rel="canonical" href="https://complexanalysis.pages.dev/">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="One Point, Two Addresses">
+  <meta property="og:title" content="One Point, Two Addresses">
+  <meta property="og:description" content="An interactive study map for MAT 412 complex analysis: Test 1, Test 2 and the final. One point, two addresses, one walk.">
+  <meta property="og:url" content="https://complexanalysis.pages.dev/">
+  <meta property="og:image" content="https://complexanalysis.pages.dev/icon-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="The site mark: one point with a blue Cartesian address and an orange polar address.">
+  <meta name="twitter:card" content="summary">
+  <!-- Which deploy this page belongs to. "dev" in the repo and on any plain static server. The deploy
+       (tools/stamp-build.mjs) writes the commit here and points every js/, css/ and vendor/ address in this file at
+       b/<commit>/, so one page only ever runs the modules of one deploy. Keep the three address forms as they are:
+       href="b/3494c78/css/…", src="b/3494c78/vendor/…", import('./b/3494c78/js/…'). -->
+  <meta name="mv-build" content="3494c78">
+  <style>
+    /* The page colour before css/theme.css arrives, so neither theme flashes the other. Keep in step with --bg. */
+    html { background: #f6f3ec; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { background: #0d121c; } }
+    html[data-theme="dark"] { background: #0d121c; }
+  </style>
+  <script>
+    /* Apply a saved theme before first paint, so there is no flash of the wrong one. */
+    (function () {
+      try {
+        var t = localStorage.getItem('mv:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        var f = JSON.parse(localStorage.getItem('mv:focus') || 'null');
+        if (typeof f === 'string') document.documentElement.setAttribute('data-focus', f);
+        document.documentElement.setAttribute('data-render', localStorage.getItem('mv:render') === 'rich' ? 'rich' : 'standard');
+      } catch (e) {}
+      /* A tab page (Map, Tracks, Lab, Turn) is the bar and a map: mark it before first paint, so no footer flashes.
+         An empty address is the Map tab. The router sets the same attribute on every route change. */
+      try {
+        var r = (location.hash || '').replace(/^#/, '').split('/').pop();
+        if (r === '' || /^(t1|t2|all|rh)$/i.test(r) || /^(one|tracks|explore|turn)(-|$)/i.test(r)) document.documentElement.setAttribute('data-bare', 'true');
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    /* Self-repair. When a module does not load or does not link (a file from another deploy in the browser cache, a
+       file that is gone), fetch this page and every script and style it has loaded again, past the cache, then reload:
+       once. A second failure within ten minutes in the same tab gets no second reload, so the page cannot loop, and
+       there is no automatic reload while offline.
+         window.__mvRecover(why)        -> true when a reload is on its way, false when it was not allowed
+         window.__mvRecover(why, true)  -> the reader pressed a reload button: always goes
+       Called by the entry script below, by the router when a station does not load, and by the two
+       listeners here for a module error nobody caught. tools/check-build.mjs runs this script against a fake page. */
+    /* mv-recover:start */
+    (function () {
+      var KEY = 'mv:recover';
+      var QUIET_MS = 10 * 60 * 1000;
+      var going = false;
+      function lately() {
+        try { var t = Number(sessionStorage.getItem(KEY)); return t > 0 && Date.now() - t < QUIET_MS; } catch (e) { return true; }
+      }
+      function refetchThenReload() {
+        var urls = {};
+        urls[location.pathname + location.search] = true;
+        try {
+          performance.getEntriesByType('resource').forEach(function (e) {
+            if (e.name.indexOf(location.origin + '/') === 0 && /\.(?:m?js|css|json)(?:\?|$)/.test(e.name)) urls[e.name] = true;
+          });
+        } catch (e) { /* no resource timing: the page alone */ }
+        var done = false;
+        function reload() { if (!done) { done = true; location.reload(); } }
+        var jobs = Object.keys(urls).map(function (u) {
+          return fetch(u, { cache: 'reload' }).then(function (r) { return r.arrayBuffer(); }).catch(function () { /* the reload decides */ });
+        });
+        Promise.all(jobs).then(reload, reload);
+        setTimeout(reload, 8000);
+      }
+      window.__mvRecover = function (why, asked) {
+        if (going) return true;
+        if (!asked) {
+          if (navigator.onLine === false || lately()) return false;
+          try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { return false; }
+        } else {
+          try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { /* the reader asked: go anyway */ }
+        }
+        going = true;
+        console.warn('[mv] fetching fresh files and reloading: ' + why);
+        refetchThenReload();
+        return true;
+      };
+      /* A module error that nothing caught: a static import that does not link, a lazy import without a handler. */
+      var MODULE_ERROR = /does not provide an export named|Importing binding name|ambiguous indirect export|dynamically imported module|Importing a module script failed|Failed to load module script/i;
+      function seen(text) { if (MODULE_ERROR.test(String(text || ''))) window.__mvRecover(String(text).slice(0, 160)); }
+      window.addEventListener('error', function (e) { seen(e && e.message); });
+      window.addEventListener('unhandledrejection', function (e) { seen(e && e.reason && (e.reason.message || e.reason)); });
+    })();
+    /* mv-recover:end */
+  </script>
+  <link rel="stylesheet" href="b/3494c78/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="b/3494c78/css/theme.css">
+  <link rel="stylesheet" href="b/3494c78/css/components.css">
+  <link rel="stylesheet" href="b/3494c78/css/media.css">
+  <link rel="stylesheet" href="b/3494c78/css/shell.css">
+  <!-- Classic script, deferred: it runs before the module scripts below, in document order. -->
+  <script src="b/3494c78/vendor/katex/katex.min.js" defer></script>
+  <!-- The two maths fonts nearly every page uses, fetched with the page rather than after the first formula. -->
+  <link rel="preload" href="b/3494c78/vendor/katex/fonts/KaTeX_Main-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="b/3494c78/vendor/katex/fonts/KaTeX_Math-Italic.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- The router and everything it imports on every route (the static imports of js/app.js), fetched side by side
+       with the page instead of one import level at a time. A stale line here only costs a wasted request. -->
+  <link rel="modulepreload" href="b/3494c78/js/app.js">
+  <link rel="modulepreload" href="b/3494c78/js/registry.js">
+  <link rel="modulepreload" href="b/3494c78/js/data/focus.js">
+  <link rel="modulepreload" href="b/3494c78/js/data/plan.js">
+  <link rel="modulepreload" href="b/3494c78/js/data/util.js">
+  <link rel="modulepreload" href="b/3494c78/js/data/rh/places.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/focus.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/theme.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/store.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/ids.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/katex.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/fitmath.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/rangefill.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/anchor.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/scroll-memory.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/settings-menu.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/render-mode.js">
+  <link rel="modulepreload" href="b/3494c78/js/core/sound.js">
+  <script type="application/json" id="mv-preload">{"files":["core/complex.js","core/explainer.js","core/plane.js","core/staircase.js","data/problems.js","stations/problems.js","core/parse.js","../vendor/three/OrbitControls.js","../vendor/three/three.module.min.js","core/three-view.js","stations/powers.js","core/shapes.js","core/mapping.js","data/functions.js","stations/derivative.js","core/domaincolor.js","core/reveal.js","core/rich.js","core/step-extras.js","data/concepts.js","data/index.js","data/moments.js","data/morph-links.js","data/refs.js","data/t2/places.js","data/t2/procedures.js","data/t2/proofs.js","data/t2/tricks.js","data/topics.js","viz/kit.js","map/bundle.js","map/controls.js","map/edges.js","map/engine.js","map/levels.js","map/loose.js","map/pack.js","map/paint.js","map/project.js","map/raster.js","map/route.js","map/through.js","mindmap/circles.js","mindmap/contrasts.js","mindmap/graph.js","mindmap/layout.js","mindmap/lenses.js","mindmap/panel.js","mindmap/style.js","mindmap/viewport.js","data/algebra/index.js","map/content-view.js","map/content.js","map/graph.js","map/lens.js","map/mandelbrot.js","map/parts.js","morph/index.js","morph/lib/base.js","morph/lib/calculus.js","morph/lib/complex.js","morph/lib/contour.js","morph/lib/elementary.js","morph/lib/proofs.js","morph/lib/sequences.js","morph/lib/series.js","morph/lib/tex-util.js","field/contour-editor.js","field/contour.js","field/drift.js","field/icons.js","field/integral.js","field/loop.js","field/pulse.js","field/verdict.js","gpu/device.js","gpu/expr.js","gpu/view.js","volume/fluid.js","volume/maths.js","volume/stage.js","volume/words.js","field/dial.js","viz/zeta-lib.js","data/atlas/_h.js","data/atlas/index.js","cosmos/poster.js","cosmos/style.js","grow/artifacts.js","grow/check.js","grow/engine.js","grow/keystrip.js","grow/mock.js","grow/panel.js","grow/providers.js","grow/sanitize.js","grow/schema.js","grow/seeds.js","grow/storage.js","grow/view.js","one/items.js","one/tracks.js","data/lab-tree.js","turn/embedding.js","turn/rotate.js","core/homekit.js","core/storymap.js"],"stations":{"./stations/home.js":[0,1,2,3,4,5],"./stations/addresses.js":[0,1,6,2,3,4],"./stations/arithmetic.js":[0,1,6,2,4],"./stations/distance.js":[0,1,2,4],"./stations/staircase.js":[7,8,0,1,2,3,9,4,10],"./stations/powers.js":[0,1,2,3,4],"./stations/roots.js":[0,1,2,3,4],"./stations/curves.js":[0,1,2,11,4],"./stations/sets.js":[0,1,2,4],"./stations/mappings.js":[0,1,12,6,2,11,3,13,4],"./stations/linear.js":[0,1,12,6,2,11,3,4],"./stations/powermap.js":[0,1,12,2,11,3,4],"./stations/principal-root.js":[0,1,12,2,11,3,4],"./stations/branches.js":[7,8,0,1,2,3,9,4],"./stations/reciprocal.js":[7,8,0,1,12,2,11,9,4],"./stations/limits.js":[0,1,6,2,3,13,4,14],"./stations/derivative.js":[0,1,6,2,13,4],"./stations/cauchy-riemann.js":[0,1,12,6,2,11,4],"./stations/lab.js":[7,8,0,15,1,12,6,2,11,3,9,13,4],"./stations/graph4d.js":[7,8,0,15,1,2,11,9,13],"./stations/problems.js":[4],"./stations/t2-place.js":[0,2,16,17,18,19,20,21,22,23,24,25,26,27,28,29],"./stations/tricks.js":[16,17,18,19,20,21,22,23,24,25,26,27,28],"./stations/procedures.js":[16,17,18,19,20,21,22,23,24,25,26,27,28],"./stations/proofs.js":[16,17,18,19,20,21,22,23,24,25,26,27,28],"./stations/mindmap.js":[17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49],"./stations/bank.js":[16,17,18,19,20,21,22,23,24,25,26,27,28],"./stations/guide.js":[16,17,18,19,20,21,22,23,24,25,26,27,28],"./stations/algebra.js":[17,50,19,20,21,22,23,24,25,26,27,28,30,51,52,31,32,33,53,54,34,35,55,36,37,56,38,39,40,41,49,57,58,59,60,61,62,63,64,65,66],"./stations/volume.js":[7,8,0,15,6,17,11,9,13,23,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81],"./stations/flow.js":[0,15,6,17,13,23,67,68,82,69,70,71,72,73,74,75,76,77,83,79],"./stations/frontier.js":[17,84,85,19,20,23,24,25,26,27,28,30,51,52,31,32,33,53,54,34,35,36,37,38,39,40,41,49],"./stations/xlab.js":[17,23],"./stations/cosmos.js":[17,86,87,23,55],"./stations/grow.js":[0,6,17,23,88,89,90,91,92,93,94,95,96,97,98,99,49],"./stations/one.js":[16,17,18,50,19,20,21,22,23,24,25,26,27,28,30,51,52,31,32,33,34,35,36,37,38,39,40,49,100],"./stations/tracks.js":[16,17,18,50,19,20,21,22,23,24,25,26,27,28,30,51,52,31,32,33,34,35,36,37,38,39,40,49,100,101],"./stations/explore.js":[17,102,23,30,51,31,32,33,34,35,36,37,38,39,40,49],"./stations/turn.js":[16,17,18,50,19,20,21,22,23,24,25,26,27,28,30,51,52,32,33,34,35,36,37,38,39,40,49,100,103,104],"./stations/t2-home.js":[105,16,17,18,106,19,20,21,22,23,24,25,26,27,28],"./stations/all-home.js":[105,16,17,18,106,19,20,21,22,23,24,25,26,27,28],"./stations/rh-home.js":[]}}</script>
+</head>
+<body>
+<a class="skip-link" id="skip-link" href="#view">Skip to the page</a>
+
+  <!-- The thin top bar, one row on every page: the mark (a link to the Map tab), the tabs, the focus, two icons.
+       The router fills #tabs from the TABS list of the focus table, and the two focus controls. The places button
+       shows on the old station pages only. -->
+  <header class="site-header" id="site-header">
+    <div class="site-header-inner">
+      <a class="site-title" id="site-title" href="#one" aria-label="The map" title="The map">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path class="mark-axis" d="M6 26H30M6 26V3"/>
+          <path class="mark-cart" d="M24 10V26M24 10H6"/>
+          <path class="mark-polar" d="M6 26L24 10"/>
+          <path class="mark-polar" d="M16 26A10 10 0 0 0 13.47 19.36"/>
+          <circle class="mark-dot" cx="24" cy="10" r="3"/>
+        </svg>
+      </a>
+      <nav class="tabs" id="tabs" aria-label="Views"></nav>
+      <div class="focus-switch" id="focus-switch"></div>
+      <select class="focus-pick" id="focus-pick" aria-label="Study focus" title="Study focus"></select>
+      <div class="header-actions">
+        <span id="account-mount" hidden></span>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false" aria-label="Dark theme" title="Switch between light and dark">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <div class="settings" id="settings">
+          <button type="button" class="icon-btn settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel" aria-label="Picture and sound" title="Picture, sound and experimental views">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          </button>
+          <div class="settings-panel" id="settings-panel" hidden></div>
+        </div>
+        <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Places" title="Show the places">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="site-nav" id="site-nav" aria-label="Places on the map"></nav>
+
+  <main id="view" tabindex="-1">
+    <noscript>
+      <div class="panel fatal"><h1 class="panel-title">JavaScript is off</h1><p>This study map needs JavaScript. Turn it on and reload the page.</p></div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <p>A study map for MAT 412 Test 1, Chapters 1 to 3. It runs in your browser and works offline.</p>
+    <details class="colour-key" id="colour-key">
+      <summary id="colour-key-toggle">Colour key</summary>
+      <ul class="colour-key-list">
+        <li><span class="key-swatch" data-key="cart"></span><span>Blue is the Cartesian address: where z sits. Across by x, up by y. Slides and grid lines.</span></li>
+        <li><span class="key-swatch" data-key="polar"></span><span>Orange is the polar address: how to reach z. Turn by &theta;, stretch by r. Rays and circles.</span></li>
+        <li><span class="key-swatch" data-key="input"></span><span>Green is the input: what you drag or draw in the z-plane.</span></li>
+        <li><span class="key-swatch" data-key="output"></span><span>Purple is the output: where f sends it, in the w-plane.</span></li>
+        <li><span class="key-swatch" data-key="ramp"></span><span>Dark to bright is time, from t = 0 to t = 1. Input and output run on one clock.</span></li>
+        <li><svg class="key-line" viewBox="0 0 52 18" aria-hidden="true" focusable="false"><path class="key-axis" d="M4 16H50M12 16L24.86 0.68"/><path class="arg-home" d="M24 16A12 12 0 0 0 19.71 6.81"/></svg><span>A solid arc is Arg z: the one angle we agreed to use, in <span class="nowrap">(-&pi;, &pi;]</span>.</span></li>
+        <li><svg class="key-line" viewBox="0 0 52 18" aria-hidden="true" focusable="false"><path class="key-axis" d="M4 16H50M12 16L24.86 0.68"/><path class="arg-ghost" d="M18 16A6 6 0 0 0 15.86 11.4M26 16A14 14 0 0 0 21.0 5.28M30 16A18 18 0 0 0 23.57 2.21"/><path class="arg-home" d="M22 16A10 10 0 0 0 18.43 8.34"/></svg><span>Faint arcs are the other members of <span class="nowrap">arg z</span> (&theta; &plusmn; 2&pi;, &theta; &plusmn; 4&pi;, &hellip;); the solid arc is <span class="nowrap">Arg z</span>. All of them belong to the set <span class="nowrap">arg z</span>.</span></li>
+        <li><svg class="key-line" viewBox="0 0 52 18" aria-hidden="true" focusable="false"><line class="seam-line" x1="2" y1="9" x2="50" y2="9"/></svg><span>A dashed grey ray is the seam: the negative real axis, where Arg jumps from <span class="nowrap">&pi; to -&pi;</span>.</span></li>
+        <li><svg class="key-line" viewBox="0 0 52 18" aria-hidden="true" focusable="false"><line class="thread-t1" x1="2" y1="3" x2="50" y2="3"/><line class="thread-t2" x1="2" y1="9" x2="50" y2="9"/><line class="thread-t3" x1="2" y1="15" x2="50" y2="15"/></svg><span>The marks in the menu show which story threads pass through a place: T1 a blue disc (solid line), T2 an orange dashed ring (dashed line), T3 a purple diamond (dotted line).</span></li>
+      </ul>
+    </details>
+  </footer>
+
+  <div class="sr-only" id="route-status" role="status" aria-live="polite"></div>
+
+  <script>
+    /* Modules are blocked on file://. Say so instead of leaving a blank page. */
+    if (location.protocol === 'file:') {
+      document.getElementById('view').innerHTML =
+        '<div class="panel fatal"><h1 class="panel-title">Open this from a web server</h1>' +
+        '<p>This page cannot run straight from a file. In a terminal, in this folder, run ' +
+        '<code>npx http-server -c-1 -p 8080 .</code> and open <code>http://localhost:8080</code> in your browser.</p></div>';
+    }
+  </script>
+  <script type="module" src="b/3494c78/js/account/boot.js"></script>
+  <script type="module">
+    import('./b/3494c78/js/app.js')
+      .then(function (m) { m.start(); })
+      .catch(function (err) {
+        console.error('[mv] the app failed to start', err);
+        if (location.protocol === 'file:') return;
+        // Most often a module from another deploy in the browser cache: fetch fresh files and reload, once.
+        if (window.__mvRecover && window.__mvRecover('the app did not start: ' + (err && err.message ? err.message : err))) return;
+        var v = document.getElementById('view');
+        if (!v) return;
+        v.innerHTML = '<div class="panel fatal" data-boot-error><h1 class="panel-title">The page could not start</h1><p>Reload it. If it keeps happening, the details are in the browser console.</p><div class="row"><button type="button" class="btn btn-primary" id="boot-reload">Reload with fresh files</button></div></div>';
+        var b = document.getElementById('boot-reload');
+        if (b) b.addEventListener('click', function () { if (window.__mvRecover) window.__mvRecover('asked', true); else location.reload(); });
+      });
+  </script>
+
+</body></html>

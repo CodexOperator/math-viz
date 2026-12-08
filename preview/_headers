@@ -1,0 +1,35 @@
+# Cloudflare Pages response headers. GitHub Pages ignores this file.
+#
+# File names carry no content hash, so the page, the styles and the modules must be checked on
+# every use (a cheap 304 when nothing changed). That is what Cloudflare Pages already sends for
+# every file (max-age=0, must-revalidate), so nothing is set for them here. Do not add a longer
+# cache for /js/ or /css/ unless the file names start to carry a hash.
+#
+# Only the vendored libraries and the icons are kept without asking. When a vendored library is
+# upgraded, give it a new folder name (vendor/katex-0.17/, say) so nobody keeps the old one.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/vendor/*
+  Cache-Control: public, max-age=2592000
+
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+/favicon.svg
+  Cache-Control: public, max-age=604800
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+
+/icon-192.png
+  Cache-Control: public, max-age=604800
+
+/icon-512.png
+  Cache-Control: public, max-age=604800
+
+# Added by tools/stamp-build.mjs: a build folder never changes.
+/b/*
+  Cache-Control: public, max-age=31536000, immutable

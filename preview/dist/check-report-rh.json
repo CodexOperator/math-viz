@@ -1,0 +1,346 @@
+[
+ {
+  "id": "rh structure",
+  "type": "lint",
+  "ok": true,
+  "got": "0 problems",
+  "expect": "0 problems",
+  "note": ""
+ },
+ {
+  "id": "rh TeX (KaTeX)",
+  "type": "lint",
+  "ok": true,
+  "got": "1724 fragments, 0 rejected",
+  "expect": "0 rejected",
+  "note": ""
+ },
+ {
+  "id": "rh-arrow-at-zero",
+  "type": "value",
+  "ok": true,
+  "got": "-0.65857071 + 0.25745799i",
+  "expect": "-0.6585707 + 0.257458i",
+  "note": "exp(-(1/2 + 14.134725141734695*i)*Log(2))"
+ },
+ {
+  "id": "rh-geometric-half-plane",
+  "type": "custom",
+  "ok": true,
+  "got": "sum = 1/(1 - 2^-s) at 3 points with Re s > 0; |2^-s| = 2^-Re s; 2^-s = 1 at s = 2 pi i/ln 2; spacing 9.0647",
+  "expect": "geometric series in 2^-s",
+  "note": "rh-geometric-half-plane"
+ },
+ {
+  "id": "rh-half-plane-compare",
+  "type": "custom",
+  "ok": true,
+  "got": "|n^-s| = n^-Re s; sum n^-1.5 -> 2.6124; harmonic sum 14.39 at N = 10^6 (= ln N + gamma); sum n n^-3.2 -> zeta(2.2)",
+  "expect": "half-planes Re s > 1 and Re s > 2",
+  "note": "rh-half-plane-compare"
+ },
+ {
+  "id": "rh-zeta2-walk",
+  "type": "custom",
+  "ok": true,
+  "got": "S_N = 1.549768, 1.634984, 1.643935, 1.644834; 1/(N+1) < gap < 1/N",
+  "expect": "partial sums of zeta(2) and pi^2/6",
+  "note": "rh-zeta2-walk"
+ },
+ {
+  "id": "rh-euler-product-2",
+  "type": "custom",
+  "ok": true,
+  "got": "products 1.595052, 1.641945, 1.644725, 1.644918 -> pi^2/6",
+  "expect": "Euler product at s = 2",
+  "note": "rh-euler-product-2"
+ },
+ {
+  "id": "rh-eta-past-wall",
+  "type": "custom",
+  "ok": true,
+  "got": "eta = (1 - 2^(1-s)) zeta; zeta(1/2) = -1.4603545 (two methods agree); zeta(1/2 + 10i) = 1.544895 - 0.115336i; zeta(0) = -1/2, zeta(-1) = -1/12, zeta(-2) = 0",
+  "expect": "continuation through eta",
+  "note": "rh-eta-past-wall"
+ },
+ {
+  "id": "rh-spiral",
+  "type": "custom",
+  "ok": true,
+  "got": "S_N - N^(1-s)/(1-s) - N^-s/2 -> zeta(1/2 + 10i); at the first zero |S_N| matches the spiral radius sqrt(N)/|1-s|",
+  "expect": "the walk spirals around zeta(s)",
+  "note": "rh-spiral"
+ },
+ {
+  "id": "rh-mirror-test",
+  "type": "custom",
+  "ok": true,
+  "got": "xi(0.3 + 7i) = xi(0.7 - 7i) = -0.0061331 + 0.0007886i; xi(s) = xi(1 - s) at 4 more points; zeta(-2) = zeta(-4) = 0",
+  "expect": "functional equation",
+  "note": "rh-mirror-test"
+ },
+ {
+  "id": "rh-four-zeros",
+  "type": "custom",
+  "ok": true,
+  "got": "zeta(conj s) = conj zeta(s) and xi(1 - conj s) = conj xi(s) at 4 points; zeta(0.3 + 7i) = 1.01713 + 0.43944i",
+  "expect": "zeros come in sets of four",
+  "note": "rh-four-zeros"
+ },
+ {
+  "id": "rh-first-zeros",
+  "type": "custom",
+  "ok": true,
+  "got": "zeros at t = 14.134725, 21.022040, 25.010858, 30.424876, 32.935062 (|zeta| < 1e-9 there by two methods); off the line |zeta| = 0.0826, 0.0762",
+  "expect": "first zeros of zeta",
+  "note": "rh-first-zeros"
+ },
+ {
+  "id": "rh-count-poly",
+  "type": "contour",
+  "ok": true,
+  "got": "5.785557e-12 + 12.566371i",
+  "expect": "0 + 12.566371i",
+  "note": "f = (3*z^2 - 6*z)/(z^3 - 3*z^2)"
+ },
+ {
+  "id": "rh-count-poly",
+  "type": "contour",
+  "ok": true,
+  "got": "6.9486779e-12 + 18.849556i",
+  "expect": "0 + 18.849556i",
+  "note": "f = (3*z^2 - 6*z)/(z^3 - 3*z^2)"
+ },
+ {
+  "id": "rh-count-zeta",
+  "type": "custom",
+  "ok": true,
+  "got": "counts 1, 2, 3 (T = 20, 23, 30) and -1 around s = 1, each within 1e-6 of the integer; smooth count 29.00 at T = 100, true count 29",
+  "expect": "argument principle for zeta",
+  "note": "rh-count-zeta"
+ },
+ {
+  "id": "rh-pi-vs-li",
+  "type": "custom",
+  "ok": true,
+  "got": "pi(x) = 1229, 78498, 5761455; li - pi = 17.1, 129.5, 754.4; bound 36.6, 549.7, 7329.4",
+  "expect": "pi(x), li(x) and the Schoenfeld scale",
+  "note": "rh-pi-vs-li"
+ },
+ {
+  "id": "rh-psi-waves",
+  "type": "custom",
+  "ok": true,
+  "got": "psi(100.5) = 94.0453; explicit formula with 0, 1, 10, 50, 200 pairs of zeros: 98.66, 97.67, 95.78, 94.91, 93.91",
+  "expect": "explicit formula",
+  "note": "rh-psi-waves"
+ },
+ {
+  "id": "rh-robin",
+  "type": "custom",
+  "ok": true,
+  "got": "sigma(5040) = 19344 > 19237.1; sigma(10080) = 39312 < 39877.5; no exception for 5040 < n <= 40000",
+  "expect": "Robin's inequality",
+  "note": "rh-robin"
+ },
+ {
+  "id": "rh-chi4",
+  "type": "custom",
+  "ok": true,
+  "got": "chi_4 multiplicative; L(1, chi_4) = pi/4; Euler product 0.78566; |L(1/2 + it)| < 1e-6 at t = 6.02095, 10.24377",
+  "expect": "the character mod 4",
+  "note": "rh-chi4"
+ },
+ {
+  "id": "rh-factor-nonzero",
+  "type": "custom",
+  "ok": true,
+  "got": "|3^-s| < 1 and |1 - 3^-s| >= 1 - 3^-Re s > 0 on a grid with Re s > 0; zero at s = 2 pi i/ln 3; spacing 5.7192",
+  "expect": "Euler factors do not vanish for Re s > 0",
+  "note": "rh-factor-nonzero"
+ },
+ {
+  "id": "rh-ramp-transform",
+  "type": "custom",
+  "ok": true,
+  "got": "numeric integral = n^-s/(s(s-1)) for (n, s) = (3, 2.5), (7, 3 + 4i), (2, 4.5 - 6i); value 0.0171067",
+  "expect": "transform of one ramp",
+  "note": "rh-ramp-transform"
+ },
+ {
+  "id": "rh-g-of-y",
+  "type": "custom",
+  "ok": true,
+  "got": "G(10), G(100), G(1000), G(10^4) = 1.8608, 1.7217, 1.5309, 1.7493; ratios below 2 + gamma - ln 4 pi = 0.04619; explicit formula with 200 zeros agrees",
+  "expect": "the statistic G(y)",
+  "note": "rh-g-of-y"
+ },
+ {
+  "id": "rh-coeff-pole",
+  "type": "custom",
+  "ok": true,
+  "got": "c_k = 3^(-k-1) for k = 0, 1, 5, 12 by Cauchy integrals; the series sums to 1/(3 - z) inside |z| < 3; |c_k/c_(k+1)| = 3",
+  "expect": "coefficients d^(-k-1), radius d",
+  "note": "rh-coeff-pole"
+ },
+ {
+  "id": "rh-bump",
+  "type": "custom",
+  "ok": true,
+  "got": "peak at k/beta = 5, 50, 500; mean (k+1)/beta; relative width 1/sqrt(k+1) = 0.3015, 0.0995, 0.0316",
+  "expect": "the localizing weight",
+  "note": "rh-bump"
+ },
+ {
+  "id": "rh-balance",
+  "type": "custom",
+  "ok": true,
+  "got": "E(100) = 10100, E(1000) = 2000, E(10^4) = 10100; minimum 2 sqrt(x) at m = sqrt(x); x/m + m >= 2 sqrt(x) on a grid",
+  "expect": "balance x/m + m",
+  "note": "rh-balance"
+ },
+ {
+  "id": "rh-residue-at-one",
+  "type": "custom",
+  "ok": true,
+  "got": "loop integral / (2 pi i) = y(ln y - 1 - gamma) at y = 10, 3, 50; 7.2537 at y = 10; zeta(s) - 1/(s - 1) -> gamma",
+  "expect": "residue at s = 1",
+  "note": "rh-residue-at-one"
+ },
+ {
+  "id": "rh-three-four-one",
+  "type": "custom",
+  "ok": true,
+  "got": "3 + 4cos + cos2 = 2(1 + cos)^2 >= 0 on a grid; product >= 1 on a grid with sigma > 1; 44.35 at sigma = 1.1, t = 14.134725",
+  "expect": "3-4-1 inequality",
+  "note": "rh-three-four-one"
+ },
+ {
+  "id": "rh-pringsheim",
+  "type": "radius",
+  "ok": true,
+  "got": "2",
+  "expect": "2",
+  "note": "c_n = 1/2^n"
+ },
+ {
+  "id": "rh-pringsheim",
+  "type": "value",
+  "ok": true,
+  "got": "0.5 + 0i",
+  "expect": "0.5 + 0i",
+  "note": "2/(2 + 2)"
+ },
+ {
+  "id": "rh-mellin-laplace",
+  "type": "custom",
+  "ok": true,
+  "got": "the u-integral = n^-s/(s(s-1)) for (n, s) = (3, 2.5), (7, 3 + 4i), (2, 4.5 - 6i); value 0.0171067",
+  "expect": "Laplace form of the ramp transform",
+  "note": "rh-mellin-laplace"
+ },
+ {
+  "id": "rh-gamma-rule",
+  "type": "custom",
+  "ok": true,
+  "got": "Gamma(s + 1) = s Gamma(s) at 4 points; Gamma(1) = 1, Gamma(5) = 24, Gamma(-1/2) = -2 sqrt(pi); s Gamma(s) -> 1 at 0; theta(1/t) = sqrt(t) theta(t) at 4 points",
+  "expect": "Gamma rule, values, pole at 0; theta identity",
+  "note": "rh-gamma-rule"
+ },
+ {
+  "id": "rh fact: two zeta methods agree",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "Euler-Maclaurin and Borwein eta agree to 1e-10 at 7 points",
+  "note": ""
+ },
+ {
+  "id": "rh fact: pole at s = 1",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "(s - 1) zeta(s) -> 1: a simple pole with residue 1 (and zeta(s) - 1/(s - 1) -> gamma)",
+  "note": ""
+ },
+ {
+  "id": "rh fact: zeta(2) = pi^2/6",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "place rh-zeta",
+  "note": ""
+ },
+ {
+  "id": "rh fact: no zero for Re s > 1 (sample)",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "|zeta(s)| >= zeta(2 sigma)/zeta(sigma) > 0 on a grid, from the Euler product",
+  "note": ""
+ },
+ {
+  "id": "rh fact: Lambda series",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "-zeta'/zeta = sum of Lambda(n) n^-s at s = 2.5 + 1.5i",
+  "note": ""
+ },
+ {
+  "id": "rh fact: sum over zeros",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "sum of 1/|rho|^2 over the first 200 pairs is 0.0421, below 2 + gamma - ln 4 pi = 0.0462",
+  "note": ""
+ },
+ {
+  "id": "rh fact: Riemann-von Mangoldt",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "smooth count 3.56 at T = 30, true count 3",
+  "note": ""
+ },
+ {
+  "id": "rh fact: 200th zero",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "the Z-scan finds exactly the first 200 zeros (the 200th is at 396.38185)",
+  "note": ""
+ },
+ {
+  "id": "rh fact: first zero to 12 digits",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "t_1 = 14.134725141734...",
+  "note": ""
+ },
+ {
+  "id": "rh fact: Schoenfeld scale at 10^8",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "|li(x) - pi(x)| < sqrt(x) ln x / (8 pi) at x = 10^8",
+  "note": ""
+ },
+ {
+  "id": "rh fact: 2^-s spacing and angle",
+  "type": "fact",
+  "ok": true,
+  "got": "holds",
+  "expect": "angle -9.7974 = 2.7689 - 4 pi; modulus 0.7071",
+  "note": ""
+ },
+ {
+  "id": "rh mpmath cross-check",
+  "type": "mpmath",
+  "ok": true,
+  "got": "skipped: rh/compute-output.txt is not present",
+  "expect": "agreement with mpmath",
+  "note": ""
+ }
+]

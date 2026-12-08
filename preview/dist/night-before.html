@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Complex Analysis Study Guide: Night-before sheet (Test 2)</title>
+</head>
+<body>
+<h1>Complex Analysis Study Guide: Night-before sheet (Test 2)</h1>
+<p>MAT 412, Test 2 (Chapters 4 to 6): the four lines, the chooser, the answer key, what to state, the 16 tricks, the proof formats and the traps.</p>
+<p><b>Notation:</b> ζ is a limit (ζₙ in the ratio test is the n-th term), α the centre of a power series, ρ (or R) its radius, z₀ a singular point, c and r the centre and radius of a loop, log_α the branch of log with α &lt; θ ≤ α + 2π.</p>
+<h2>The whole test in four lines, and a plan</h2>
+<p>Chapters 4 to 6 add up small complex steps and ask where the walk ends. A series is a walk of terms. A contour integral is a walk of steps f(z) Δz. Singular points (points where the function is not analytic) decide how far a power series reaches and what a loop integral equals.</p>
+<h3>The four lines</h3>
+<ol>
+<li><b>A limit is a target the terms get trapped near.</b> Past some N, every term stays inside the ε-disk. Check one address at a time: real parts, then imaginary parts.</li>
+<li><b>A series is a walk.</b> The partial sums are where you stand. A power series walks home only inside a disk. For the quotients on this test the disk reaches exactly to the nearest singular point.</li>
+<li><b>e^z trades the addresses.</b> It reads the Cartesian address of z and writes a polar one: x becomes the stretch e^x, y becomes the turn. Log trades back and brings the staircase of angles with it.</li>
+<li><b>An integral is a walk too.</b> Around a loop it comes home (0) unless a singular point is inside. The model one, 1/(z − z₀), leaves 2πi, and Cauchy's formula scales that by f(z₀).</li>
+</ol>
+<h3>What kind of problem is it?</h3>
+<ul>
+<li><b>Cauchy's Theorem:</b> Read γ. Closed, and no singular point on or inside it: write "f is analytic in a simply connected domain containing γ, so ∮_γ f(z) dz = 0 by the Cauchy-Goursat theorem."</li>
+<li><b>Fundamental Theorem of Calculus:</b> Open path, analytic integrand: find F with F′ = f, then F(end) − F(start).</li>
+<li><b>Cauchy's Integral Formula:</b> Factor the denominator. Name z₀, n, f; check z₀ is inside; (2πi/n!) f⁽ⁿ⁾(z₀).</li>
+<li><b>Complex Sequences:</b> Write three terms, split into real and imaginary parts, take two real limits.</li>
+<li><b>Complex Series:</b> Terms → 0? If not, diverges. Geometric? Otherwise the ratio test.</li>
+<li><b>Power Series:</b> Ratio test with |z − α| left in; solve L &lt; 1. Cross-check with the nearest singular point.</li>
+<li><b>Exponential &amp; Logarithm:</b> e^(x+iy) = e^x(cos y + i sin y). Log z = ln|z| + i Arg z: quadrant first.</li>
+<li><b>Complex Mappings:</b> e^z: x range becomes a modulus range, y range an angle range. Log: the reverse.</li>
+<li><b>Proofs:</b> Recognise the type, then write its format: Step 1, Step 2, Step 3.</li>
+</ul>
+<h3>The integral chooser</h3>
+<ol>
+<li><b>Is the path closed?</b> Plug both ends of the t-interval into γ. Equal means closed.</li>
+<li><b>Closed.</b> Factor the denominator; find the singular points of the integrand and the loop's centre and radius. No singular point inside: 0 (Cauchy-Goursat). One, z₀, inside under a power (z − z₀)ⁿ⁺¹: (2πi/n!) f⁽ⁿ⁾(z₀) (Cauchy's formula). Two inside: partial fractions, or one small circle around each, and add. Integrand not analytic at all, such as z̄: parameterize.</li>
+<li><b>Open.</b> Integrand analytic with an antiderivative you can see: F(end) − F(start), ignore the shape of the path. Otherwise parameterize: ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt.</li>
+<li><b>"Show that |∫| ≤ a number".</b> ML: bound, length, multiply.</li>
+</ol>
+<h3>A night-before plan for Test 2 (about two hours)</h3>
+<ol>
+<li>Read the four lines above out loud. (5 min)</li>
+<li>Read the 16 tricks: cue, then move. Cover the move and say it from the cue. (15 min)</li>
+<li>Do the professor's 23 review problems in his order. For each: say the category, say the first move, then check it against the answer key below. Anything not instant, redo on paper. (60 min)</li>
+<li>Write the six proof formats marked "memorize" from memory: ML bound, Liouville, radius comparison, parameterization formula, ε-N for a given sequence, ε-N for the parts (both directions of Theorem 4.1.4). Compare with Part D. (20 min)</li>
+<li>Say the "State these" block out loud, then reread the traps. (10 min)</li>
+<li>Morning of the test: the four lines, the quadrant table for Arg, and the integral chooser. (10 min)</li>
+</ol>
+<h2>Answer key, statements, cues, formats and traps</h2>
+<h3>The 23 review problems: first move, then answer</h3>
+<ul>
+<li><b>Cauchy's Theorem 1.</b> Entire integrand, closed loop: 0.</li>
+<li><b>FTC 1.</b> F = (1/2) e^(z²), ends 0 and 2 + 4i: (1/2) (e^(−12+16i) − 1).</li>
+<li><b>CIF 1.</b> z₀ = 1 inside, f = z − iz², counterclockwise: 2πi(1 − i) = 2π + 2πi. <b>CIF 2.</b> n = 2, f′′ = 4e^(2z), |πi| = π &lt; 2π so inside: 4πi. <b>CIF 3.</b> π &gt; 1, outside: 0.</li>
+<li><b>Sequences.</b> 1: limit 1. 2: e^(πin) = (−1)ⁿ, diverges. 3: limit 1.</li>
+<li><b>Series.</b> 1: terms → 2i ≠ 0, diverges. 2: ratio 1/(3n) → 0 &lt; 1 (ratios from n ≥ 1), converges absolutely.</li>
+<li><b>Power series.</b> 1: ρ = ∞. 2: ρ = 3. 3: 1/(z − i) = −Σ(n=0 to ∞) (z + i)ⁿ/(2i)ⁿ⁺¹, ρ = 2 = |i − (−i)|; derivative −Σ(n=1 to ∞) (n(z + i)ⁿ⁻¹)/(2i)ⁿ⁺¹.</li>
+<li><b>Exp and Log.</b> 1: e²/2 − (e²√3/2) i. 2: ln 2 + (5π/6) i. 3: 2i e^(iπ/4) = −√2 + √2 i.</li>
+<li><b>Mappings.</b> 1: quarter annulus 1 ≤ |w| ≤ 2, 0 ≤ Arg w ≤ π/2. 2: strip −π/2 &lt; Im w &lt; π/2.</li>
+<li><b>Proofs.</b> 1: M = 2, L = 2π. 2: |f| ≤ 3, f(0) ≠ f(1). 3: w = z², or ratio L = |z|²/R. 4: ρ ≤ |2 + i| = √5 &lt; 3. 5: ∫[a to b] z′(t) dt = z(b) − z(a).</li>
+</ul>
+<h3>State these (definitions and theorems, in the sheet’s wording)</h3>
+<ul>
+<li><b>Limit (Definition 4.1.1).</b> lim(n→∞) zₙ = ζ means: for any ε &gt; 0 there is a positive integer N_ε such that |zₙ − ζ| &lt; ε whenever n &gt; N_ε.</li>
+<li><b>Series.</b> Σ zₙ converges to S if the partial sums Sₙ → S. Absolutely convergent: Σ |zₙ| converges. If Σ zₙ converges, then zₙ → 0.</li>
+<li><b>Geometric series.</b> If |z| &lt; 1, Σ(n=0 to ∞) zⁿ = 1/(1 − z); if |z| ≥ 1 it diverges.</li>
+<li><b>Ratio test.</b> If lim |ζₙ₊₁/ζₙ| = L, the series Σ ζₙ is absolutely convergent if L &lt; 1 and divergent if L &gt; 1.</li>
+<li><b>Power series.</b> Σ cₙ(z − α)ⁿ converges at the single point α, or in the disk |z − α| &lt; ρ with none, some or all of its circle, or in the entire plane. Inside the disk f is infinitely differentiable and cₖ = f⁽ᵏ⁾(α)/k!.</li>
+<li><b>Exponential.</b> e^z = Σ(n=0 to ∞) zⁿ/n!; entire; e^(z₁ + z₂) = e^(z₁)e^(z₂); e^(iθ) = cos θ + i sin θ.</li>
+<li><b>Logarithm.</b> log z = w iff z = e^w, so log z = ln|z| + i(Arg z + 2kπ). Log z = ln|z| + i Arg z.</li>
+<li><b>Parameterization formula.</b> ∫_C f(z) dz = ∫[a to b] f(z(t)) z′(t) dt for f continuous on C.</li>
+<li><b>ML inequality.</b> If |f(z)| ≤ M on C and C has length L, then |∫_C f(z) dz| ≤ ML.</li>
+<li><b>Cauchy-Goursat theorem.</b> If f is analytic throughout a simply connected domain D, then ∮_C f(z) dz = 0 for every simple closed contour C in D.</li>
+<li><b>Corollary 6.3.15.</b> For z₀ inside a positively oriented simple closed contour C and an integer n: ∮_C dz/(z − z₀)ⁿ = 2πi if n = 1, and 0 if n ≠ 1.</li>
+<li><b>Fundamental theorem of contour integration.</b> f analytic in a simply connected domain D, F′ = f in D, C in D from z₁ to z₂: ∫_C f(z) dz = F(z₂) − F(z₁).</li>
+<li><b>Cauchy's integral formulas.</b> f analytic in a simply connected domain D, C a simple closed positively oriented contour in D, z₀ interior to C: f⁽ⁿ⁾(z₀) = n!/(2πi) ∮_C f(z)/(z − z₀)ⁿ⁺¹ dz for n ≥ 0.</li>
+<li><b>Liouville's theorem.</b> If f is entire and bounded for all z in the complex plane, then f is constant.</li>
+</ul>
+<h3>Facts the recipes need</h3>
+<ul>
+<li><b>Exact values.</b> π/6: cos = √3/2, sin = 1/2. π/4: both √2/2. π/3: cos = 1/2, sin = √3/2. cos(−θ) = cos θ, sin(−θ) = −sin θ.</li>
+<li><b>Exponential values.</b> e^(iπ) = −1, e^(iπ/2) = i, e^(2πik) = 1, |e^z| = e^x.</li>
+<li><b>Parameterizations.</b> Segment: z(t) = z₀ + t(z₁ − z₀), 0 ≤ t ≤ 1. Circle: z(t) = c + re^(it), 0 ≤ t ≤ 2π. Graph: z(t) = t + ig(t).</li>
+<li><b>Lengths for ML.</b> Circle 2πr, arc rθ (θ in radians), segment |z₁ − z₀|.</li>
+<li><b>Geometric sums.</b> Σ(n=0 to ∞) arⁿ = a/(1 − r) and Σ(n=1 to ∞) arⁿ = ar/(1 − r), for |r| &lt; 1.</li>
+<li><b>Cancelling in a ratio.</b> n!/((n + 1)!) = 1/(n + 1) and 3ⁿ/(3ⁿ⁺¹) = 1/3.</li>
+</ul>
+<h3>The 16 tricks: cue, then move</h3>
+<ul>
+<li><b>1. Split into Re and Im.</b> A limit, a sum or a dt-integral of something written u + iv. <b>Move:</b> Do the real part and the imaginary part separately, then glue them back with i.</li>
+<li><b>2. Take the modulus first.</b> A question about size, convergence or a bound: zⁿ → ?, a ratio test, |e^z|. <b>Move:</b> Put bars on it. |zw| = |z||w| and |zⁿ| = |z|ⁿ turn the complex question into a real one.</li>
+<li><b>3. Match modulus and angle.</b> An equation with e^… on one side: e^z = w, or "find all values of log w". <b>Move:</b> Write both sides in polar form. Set modulus equal to modulus, and angle equal to angle plus 2kπ.</li>
+<li><b>4. Peel with exp(a + b) = exp(a) exp(b).</b> A sum in an exponent: e^(x+iy), exp(Log z + iπ/4), exp((n+1)z). <b>Move:</b> Split the exponent into a product of exponentials, then use e^(Log z) = z and Euler on the pieces.</li>
+<li><b>5. Leg ≤ hypotenuse.</b> You know |w| is small and need Re w or Im w small. <b>Move:</b> |Re w| ≤ |w| and |Im w| ≤ |w|.</li>
+<li><b>6. Triangle inequality to bound.</b> You need "|sum| ≤ something" on a circle or segment, or you need to join two small pieces (ε/2 + ε/2). <b>Move:</b> |a + b| ≤ |a| + |b| for a top; |a + b| ≥ ||a| − |b|| for a bottom.</li>
+<li><b>7. Rename the messy part.</b> The pattern you know has z where the problem has z + 1, z², z − α or 2z. <b>Move:</b> Let w be the messy part, solve the clean problem in w, then translate back.</li>
+<li><b>8. Geometric series in disguise.</b> A power series is wanted for 1/(z − a) (or anything of the shape 1/(1 − u)). <b>Move:</b> Force the shape 1/(1 − u) with u = (z − α)/(a − α), then write Σ uⁿ, valid for |u| &lt; 1.</li>
+<li><b>9. Ratio test gives the radius.</b> "Find the radius of convergence" or "does the series converge" with factorials or n-th powers. <b>Move:</b> Compute L = lim |next/this| with |z − α| left in; solve L &lt; 1.</li>
+<li><b>10. Compare the distance with the radius.</b> "Is this point inside?": the disk of a power series ("converges here, diverges there"), or a singular point and a circular loop. <b>Move:</b> Compute the distance from the centre and compare it with the radius. Series of a quotient: ρ is the distance from the centre to the nearest zero of the denominator. Loop: z₀ is inside |z − c| = r exactly when |z₀ − c| &lt; r.</li>
+<li><b>11. Parameterize: dz = z′(t) dt.</b> A contour integral with no shortcut: z̄, |z|, Re z, or a proof about a general contour. <b>Move:</b> Write z(t), differentiate, replace z by z(t) and dz by z′(t) dt, integrate in t.</li>
+<li><b>12. Antiderivative beats path.</b> The integrand is analytic and you can see its antiderivative (e^z, polynomials, ze^(z²)). <b>Move:</b> Find F with F′ = f; the answer is F(end) − F(start). Ignore the shape of the path.</li>
+<li><b>13. Loop value: 0, or 2πi f⁽ⁿ⁾(z₀)/n!</b> A closed contour (∮, or γ(a) = γ(b)). <b>Move:</b> Use line 2 of the integral chooser: none inside, one inside, two inside.</li>
+<li><b>14. Bound, then multiply (ML).</b> "Show that |∫_C …| ≤ a number." <b>Move:</b> Bound |f| on the path by M, find the length L, multiply.</li>
+<li><b>15. Reversible steps (monotone exp and ln).</b> An "if and only if" with e^… and an inequality, such as |e^(−z)| &lt; 1 iff Re z &gt; 0. <b>Move:</b> Apply e^t or ln t to both sides and say "strictly increasing", which makes the step run both ways.</li>
+<li><b>16. Read γ(t): centre, radius, direction, closed?</b> The contour is given as a formula: γ(t) = 1 − e^(2πit), 2πe^(2πit), t + it². <b>Move:</b> Plug in both ends of the t-interval (equal means closed). Match c + re^(i(angle)): centre c, radius r. Angle increasing with t: counterclockwise.</li>
+</ul>
+<h3>Nine recipes the tricks do not already give</h3>
+<ul>
+<li><b>Limit of a sequence.</b> Write three terms. Split into xₙ + iyₙ. Take the two real limits. Both exist: lim zₙ = u + iv. One fails: diverges.</li>
+<li><b>Does the series converge?</b> Terms → 0? No: diverges (Theorem 4.1.17). Geometric with ratio |r| &lt; 1: sum a/(1 − r) (a the first term). Otherwise ratio test: L &lt; 1 converges absolutely, L &gt; 1 diverges.</li>
+<li><b>Power series of 1/(z − a) about α.</b> z − a = (z − α) − (a − α). Factor out −(a − α) to get 1/(1 − u), u = (z − α)/(a − α). Expand Σ uⁿ. Radius |a − α|. Derivative: term by term.</li>
+<li><b>Write e^z as x + iy.</b> e^(x+iy) = e^x cos y + i e^x sin y. Radians. Watch the signs of cos and sin.</li>
+<li><b>Image under w = e^z.</b> |w| = e^x, arg w = y. The x-range becomes a modulus range, the y-range an angle range. Sketch the piece of annulus.</li>
+<li><b>Compute Log z (the tan method).</b> |z| first. Quadrant, then reference angle from tan, then Arg in (−π, π]. Log z = ln|z| + i Arg z: one value.</li>
+<li><b>All values of log z.</b> log z = ln|z| + i(Arg z + 2kπ), k any integer.</li>
+<li><b>Image under w = Log z.</b> w = ln r + iθ: the modulus range becomes a u-range (u = ln r), the Arg range a v-range inside (−π, π].</li>
+<li><b>Integrate f(t) = u + iv.</b> Split f(t) = u(t) + iv(t) and integrate each part; or use an antiderivative in t, treating i as a constant.</li>
+</ul>
+<h3>Arg by quadrant</h3>
+<ul>
+<li>Find θ_ref from tan θ_ref = |y|/|x|: 1/√3 → π/6, 1 → π/4, √3 → π/3.</li>
+<li>Quadrant I: θ_ref. Quadrant II: π − θ_ref. Quadrant III: −(π − θ_ref). Quadrant IV: −θ_ref.</li>
+<li>Axes: positive real 0, positive imaginary π/2, negative real π (not −π), negative imaginary −π/2.</li>
+</ul>
+<h3>Proof formats: the six to memorize</h3>
+<p>These are the six the professor's review uses.</p>
+<ul>
+<li><b>ML bound.</b> Step 1: bound the integrand, |f(z)| ≤ M on C. Step 2: length L. Step 3: |∫_C f dz| ≤ ML.</li>
+<li><b>Liouville contradiction.</b> Step 1: |f(z)| ≤ M for every z. Step 2: f(a) ≠ f(b), so not constant. Step 3: if f were entire, Liouville's theorem would make it constant. Step 4: contradiction, so f is not entire.</li>
+<li><b>Radius comparison.</b> State: converges for |z − α| &lt; ρ, diverges for |z − α| &gt; ρ. <b>Pf3 type</b> (Σ cₙ z²ⁿ): rename w = z², so it converges iff |z|² &lt; R; or the ratio test on the new series: L = lim|cₙ₊₁/cₙ||z|² = |z|²/R, and L &lt; 1 iff |z| &lt; √R. <b>Pf4 type</b>: f is not analytic at a, so ρ ≤ |a − α| &lt; |the point − α|; the point is outside the disk, so the series diverges there.</li>
+<li><b>Parameterization-formula proof.</b> ∫_C f dz = ∫[a to b] f(z(t)) z′(t) dt. Recognise the integrand as d/dt G(t). Integrate: G(b) − G(a). Substitute z(a) = z₀, z(b) = z₁.</li>
+<li><b>ε-N limit of a given sequence.</b> Let ε &gt; 0. Simplify |zₙ − ζ| to a real expression in n. Choose N that makes it &lt; ε. Chain for n &gt; N. Conclude by Definition 4.1.1.</li>
+<li><b>ε-N for real and imaginary parts (Theorem 4.1.4).</b> Whole ⇒ part: same N, |yₙ − v| = |Im(zₙ − ζ)| ≤ |zₙ − ζ| &lt; ε. Parts ⇒ whole: ε/2 each, N = max{N₁, N₂}, triangle inequality.</li>
+</ul>
+<h3>Proof formats: also possible</h3>
+<ul>
+<li><b>If and only if.</b> Shared computation once; (⇐) then (⇒), each labelled; say "strictly increasing" where a step reverses.</li>
+<li><b>Into, one-to-one, onto.</b> Three labelled claims: into, one-to-one (f(z₁) = f(z₂) ⇒ z₁ = z₂), onto (build z for any w).</li>
+<li><b>Induction with a rule.</b> Base case; assume k; peel one factor and use e^ae^b = e^(a+b); conclude.</li>
+<li><b>Cauchy-Goursat / deformation argument.</b> Read the contour, locate the singular points, then the Cauchy-Goursat sentence or a small circle.</li>
+<li><b>Straight from the definition.</b> Write the definition in full, plug in, simplify, conclude.</li>
+</ul>
+<h3>Traps that cost points</h3>
+<ul>
+<li>γ(t) = 1 − e^(2πit) is <b>counterclockwise</b> (centre 1, radius 1). Clockwise is a minus sign in the exponent.</li>
+<li>2πe^(2πit) has radius 2π; e^(2πit) has radius 1. Compare |z₀ − centre| with the radius before using Cauchy's formula; outside means 0.</li>
+<li>Power 3 underneath means n = 2: (2πi/2!) f′′(z₀). Divide by n!.</li>
+<li>"Closed, so 0" is not a reason. Write the Cauchy-Goursat sentence from the category list.</li>
+<li>Log has one value even if the problem says "find all values". log has + 2kπi.</li>
+<li>Arg lives in (−π, π]: quadrant first, then the reference angle. Arg(−1) = π.</li>
+<li>Solving e^z = w: x = ln|w|, not |w|; keep + 2kπ; match modulus and angle, not real and imaginary parts.</li>
+<li>|e^(iy)| = 1 only when y is real. |e^z| = e^(Re z).</li>
+<li>Terms tending to 0 prove nothing. Terms <b>not</b> tending to 0 prove divergence.</li>
+<li>Ratio test: next over this; L is not the radius. Solve L &lt; 1. For Σ cₙ z²ⁿ the ratio carries |z|².</li>
+<li>Convergence at z₁ gives only ρ ≥ |z₁ − α|; divergence at z₂ gives only ρ ≤ |z₂ − α|. Distances from the centre, never directions.</li>
+<li>For 1/(z − a) about α the radius is |a − α|. In a proof write: f is not analytic at a, so ρ ≤ |a − α|.</li>
+<li>Analytic integrand on an open path (even a parabola t + it²): F(end) − F(start); do not parameterize. Not analytic (z̄, |z|, Re z): you must parameterize, and do not drop z′(t).</li>
+</ul>
+<h3>On paper</h3>
+<ul>
+<li>Write "singular point" or "f is not analytic at z₀" (the professor's notes also say "discontinuity").</li>
+<li>Cite theorems by name: "by the Cauchy-Goursat theorem", "by Cauchy's integral formula", "by the ML inequality", "by Liouville's theorem". His two handouts number them differently.</li>
+<li>Short labelled steps: "Step 1: … Step 2: … Step 3: …", each with the fact it uses, and a last line that restates what was shown.</li>
+</ul>
+</body>
+</html>
