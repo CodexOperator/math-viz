@@ -181,7 +181,12 @@ export const STATIONS_T2 = [
   tool2(43, 'xlab', 'The Experimental Lab', './stations/xlab.js', [], 'Experiments that load only when you open them: a fluid tank, true stereo sound, touch feedback and a walk-through star map.'),
   tool2(44, 'cosmos', 'Inside the Map', './stations/cosmos.js', [], 'Every map of the site as one space to drift through: families, ideas and open questions, near and far at once.'),
   tool2(45, 'grow', 'Grow a Map', './stations/grow.js', [], 'Pick a starting idea and your own directions of meaning, and let a language model grow the map as you zoom. Sample answers work at once; paste your own key for real ones.'),
-  tool2(52, 'one', 'One Map', './stations/one.js', [], 'Every idea, move, form and problem of the course on one map, in four layers. Sort it by topic, kind, source, form or by what uses what, and the same circles move to new places.'),
+  { ...tool2(52, 'one', 'One Map', './stations/one.js', [], 'Every idea, move, form and problem of the course on one map, in four layers. Sort it by topic, kind, source, form or by what uses what, and the same circles move to new places.'), bare: true },
+  // The three tabs of the thin top bar are whole-page map stations (`bare: true`): 'one' (Map), 'tracks', 'explore' (Lab).
+  // 'turn' is the experimental fourth. Contract: js/data/focus.js, TABS.
+  { ...tool2(53, 'tracks', 'Tracks', './stations/tracks.js', [], 'Study runs as a map: a review set, a proof procedure, a test, the final. Pick one and it plays, stop by stop.'), bare: true },
+  { ...tool2(54, 'explore', 'The Lab', './stations/explore.js', [], 'Every picture and experiment of the site as one map: the course pictures, the fluid, Two Planes, the wider maps.'), bare: true },
+  { ...tool2(55, 'turn', 'Turn the Map', './stations/turn.js', [], 'Experimental. The same ideas seen from different sides: each stop of the slider turns the whole map, it does not shuffle it.'), bare: true },
 ];
 // The Riemann Hypothesis focus (experimental): eleven places, all drawn by the generic place page.
 const plainTex = (t) => String(t || '').replace(/\$/g, '').replace(/\\operatorname\{([^}]*)\}/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();

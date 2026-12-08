@@ -17,7 +17,40 @@ const T1_PLACES = ['addresses', 'arithmetic', 'distance', 'staircase', 'powers',
 const T2_PLACES = ['sequences', 'series', 'disk', 'exp', 'log', 'tintegral', 'contour', 'ml', 'goursat', 'ftc', 'cif', 'liouville'];
 const T2_TOOLS = ['tricks', 'procedures', 'proofs', 'mindmap', 'bank', 'guide'];
 // The explore places: the same mathematics as moving pictures. Shown in every focus.
-const EXPLORE = ['one', 'algebra', 'volume', 'flow', 'frontier', 'cosmos', 'grow', 'xlab'];
+const EXPLORE = ['one', 'tracks', 'explore', 'turn', 'algebra', 'volume', 'flow', 'frontier', 'cosmos', 'grow', 'xlab'];
+
+// ---- The tabs of the thin top bar (the layout round, 2026-12-08). This is the contract the shell and the tab stations share.
+//
+// The site has three primary views, and every other page unfolds from a node inside one of them:
+//   Map      route 'one'       every course item as nodes; a text slider on the map sorts them
+//   Tracks   route 'tracks'    study runs as nodes: review sets, procedures, proof formats, the tests, the final
+//   Lab      route 'explore'   every picture and experiment as nodes: course pictures, fluid, Two Planes, wider maps
+// and one experimental view, shown as a fourth tab only when the reader switches "Experimental views" on
+// (store key 'experimental', createStore('mv:'), '1' or absent; the shell owns the switch and fires a
+// 'mv:experimental' event on window when it changes):
+//   Turn     route 'turn'      the same nodes seen from different sides; each slider stop turns the map
+//
+// The landing page of every focus is the Map tab: an empty address goes to '#<focus>/one'. The old home pages stay at
+// '#<focus>/home' and are a node in the Lab.
+//
+// A tab station is "bare" (registry: bare: true). On a bare station the shell
+//   - shows only the thin top bar: the tabs, the focus switch, the theme and picture-and-sound buttons;
+//   - hides the places menu, the footer and the colour key, and gives #view no padding and no max-width;
+//   - sets html[data-bare="true"] and the CSS length --bare-h: the height of the window below the bar.
+// The station
+//   - draws its map first, exactly var(--bare-h, 80vh) tall and full width, with no title, lede, chip row or margin
+//     before or beside it. Small controls sit on the map (js/map/controls.js);
+//   - adds anything else (the plain copy of an open node, a track's stop list) below the map, and only while a node
+//     or a track is open. With nothing open the page is the map and nothing more;
+//   - keeps the owner's map rule: detail opens inside the node; no cards, panels or sheets over or beside the map.
+// A tab's `match` lists the station ids that light it.
+export const TABS = [
+  { id: 'map', label: 'Map', route: 'one', match: ['one'], hint: 'Every idea, move, form and problem as one map.' },
+  { id: 'tracks', label: 'Tracks', route: 'tracks', match: ['tracks'], hint: 'Study runs: a review set, a proof procedure, a test, the final.' },
+  { id: 'lab', label: 'Lab', route: 'explore', match: ['explore'], hint: 'Every picture and experiment.' },
+  { id: 'turn', label: 'Turn', route: 'turn', match: ['turn'], experimental: true, hint: 'Experimental: the same ideas from different sides.' },
+];
+export const EXPERIMENTAL_STORE_KEY = 'experimental';
 
 // The colour key. `key` names a swatch the UI already knows how to draw (see index.html #colour-key):
 // cart, polar, input, output, ramp, arg-home, arg-ghost, seam, bad, threads.
