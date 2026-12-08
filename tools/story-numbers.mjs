@@ -4,7 +4,8 @@ import { getStoryScene } from '../js/motion/story-scenes.js';
 import { exact, exactC, deg } from '../js/motion/story-num.js';
 import { addData, mulData, eulerData, moves, piName } from '../js/motion/scenes/story-addresses.js';
 import { names, home, lapAngle, powerData, rootsData, ROOTS16, sqrtData, angle360 } from '../js/motion/scenes/story-staircase.js';
-import { mul as cmul, polar as cpolar } from '../js/motion/util.js';
+import { mul as cmul, polar as cpolar, div as cdiv } from '../js/motion/util.js';
+import { FNS, linImage, sqLine, onCircle, paper, stroke } from '../js/motion/scenes/story-motion.js';
 
 const PI = Math.PI;
 const close = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
@@ -70,6 +71,32 @@ export const NUMERIC = {
     const c = cpolar(1, PI / 3); out.push([closeC(cmul(cmul(c, c), c), [-1, 0]), 'that cube root, cubed, is −1']);
     out.push([close(angle360([1, -1e-9]), 2 * PI, 1e-6) && angle360([1, 1e-9]) < 1e-6, 'the branch jumps on the positive real axis']);
     out.push([Math.abs(angle360(cpolar(1, PI + 1e-6)) - angle360(cpolar(1, PI - 1e-6))) < 1e-5, 'and is smooth across the negative one']);
+    return out;
+  },
+  'motion-time'() {
+    const out = [];
+    for (const y of [-2.2, -1, 0, 0.7, 2.2]) {
+      const w = linImage(2, y);
+      out.push([close(w[1], 0) && close(w[0], -y), `iz − 2i sends 2 + ${y}i to the real axis, at −y`]);
+      out.push([closeC(w, FNS.lin.f([2, y])), 'the turn-then-slide picture is the map iz − 2i']);
+      for (const a of [-1, 0.5]) out.push([close(linImage(a, y)[1], a - 2), `the line x = ${a} lands on v = ${a - 2}`]);
+      const q = sqLine(y);
+      out.push([close(q[0], 4 - (q[1] * q[1]) / 16), `(2 + ${y}i)² lies on u = 4 − v²/16`]);
+      // Focus 0 and directrix u = 8: equal distances.
+      out.push([close(Math.hypot(q[0], q[1]), 8 - q[0]), 'the parabola has its focus at 0']);
+      out.push([close(Math.hypot(...q), Math.hypot(2, y) ** 2) && close(Math.atan2(q[1], q[0]), 2 * Math.atan2(y, 2)), 'z² squares the length and doubles the angle']);
+      const P2 = paper(y);
+      out.push([closeC([P2.u, P2.v], q) && close(P2.back, P2.u), 'parametrize, push forward, eliminate give the same parabola']);
+    }
+    for (const phi of [-2.9, -1, 0.3, 1.2, 2.5]) {
+      const z = onCircle(phi), w = cdiv([1, 0], z), th = Math.atan2(z[1], z[0]);
+      out.push([close(Math.hypot(z[0] - 1, z[1]), 1), 'the point is on |z − 1| = 1']);
+      out.push([closeC(z, cpolar(2 * Math.cos(th), th)), 'z = 2 cos θ e^{iθ}']);
+      out.push([close(w[0], 0.5) && close(w[1], -Math.tan(th) / 2), '1/z = 1/2 − (i/2) tan θ']);
+      out.push([close(Math.hypot(...w), 1 / Math.hypot(...z)) && close(Math.atan2(w[1], w[0]), -th), '1/z inverts the length and flips the angle']);
+    }
+    out.push([Math.hypot(...cdiv([1, 0], onCircle(Math.PI - 1e-4))) > 1e3, 'near 0 the image runs off to infinity']);
+    for (const s2 of [0, 0.25, 0.52, 1]) out.push([closeC(FNS.sq.f(stroke(s2)), cmul(stroke(s2), stroke(s2))), 'the image dot at time t is f(z(t))']);
     return out;
   },
 };

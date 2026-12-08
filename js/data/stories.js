@@ -66,6 +66,26 @@ export const STORIES = Object.freeze([
         text: 'A branch is a continuous choice of step; the seam is where it must jump. The principal seam is the negative real axis. To be continuous there, slide the seam to the positive real axis, so angles run from 0 to 360°. Then {zname} has angle {ang}°, and its cube root, {cube}°.' },
     ].map(Object.freeze)),
   }),
+  Object.freeze({
+    id: 'motion-time',
+    station: 'mappings',
+    title: 'A function is a motion with a clock',
+    summary: 'A stroke carries a clock and its image keeps it. Linear maps keep lines, the line x = 2 bends into a parabola under z², and the circle |z − 1| = 1 opens into the line Re w = 1/2 under 1/z. On paper: parametrize, push forward, eliminate.',
+    chapters: Object.freeze([
+      { scene: 'mt-motion', title: 'A function is a motion', cues: [1],
+        text: 'A function picks up every point of the plane and puts it down somewhere else. On the left is the input, the z-plane. On the right is the output, the w-plane. Every question in this chapter asks one thing: where does this shape land, and why there?' },
+      { scene: 'mt-stroke', title: 'A stroke carries a clock', cues: [2],
+        text: 'Now draw a stroke. A stroke is a point moving: z(t), with t running from 0 to 1. Colour it by the clock, dark at the start and light at the end. Push every point through the function, and the image keeps the clock. Same shades, same dots, so when matches where.' },
+      { scene: 'mt-linear', title: 'Linear: one turn, one slide', cues: [3],
+        text: 'Linear maps are the simplest motions. The map w = iz − 2i turns the whole plane a quarter turn, then slides it down 2. Lines stay lines. Watch the vertical line x = 2: it lands flat on the real axis. One turn and one slide, for every point at once.' },
+      { scene: 'mt-square', title: 'z²: a line bends', cues: [4],
+        text: 'Now square it. Push the line x = 2 forward, with y as the clock, and it bends into a parabola with its focus at 0. Why? In polar, z² squares the length and doubles the angle, so circles stay circles and rays stay rays. In Cartesian, a straight line is not so lucky.' },
+      { scene: 'mt-inverse', title: '1/z: a circle opens into a line', cues: [5],
+        text: 'One over z inverts the length and flips the angle. The circle through 0 is z = 2 cos θ · e^{iθ}, so 1/z = 1/2 − (i/2) tan θ. Real part one half: Re w = 1/2. Zero goes to infinity, so the circle opens into a line.' },
+      { scene: 'mt-paper', title: 'On paper: three steps', cues: [6],
+        text: 'On paper it is three steps. Parametrize: z = 2 + iy, with y as the clock. Push forward: u = 4 − y², and v = 4y. Eliminate y: y = v/4, so u = 4 − v²/16. Same parabola. Every image question goes parametrize, push forward, eliminate.' },
+    ].map(Object.freeze)),
+  }),
 ]);
 
 export function storiesFor(stationId) {
