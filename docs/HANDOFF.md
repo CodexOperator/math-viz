@@ -2,9 +2,34 @@
 
 Read this first if you are a new session picking up this work.
 
+## Resume here (state on 2026-12-08)
+
+- **Work branch:** `claude/site-layout-navigation-nv8a1m`, pushed, tree clean, all 18 checks pass. It is 40-odd commits ahead of `main`. `main` and both live sites still show loop 7. Nothing is in flight; every builder branch (`round/*`, local only) is merged.
+- **Preview for the owner:** https://codexoperator.github.io/math-viz/preview/ is a stamped copy of the work branch in `preview/` on `gh-pages`. A cloud session cannot reach `github.io`, so it was never confirmed live from a session. The next deploy from `main` removes the folder. To refresh it: `git archive HEAD` into a folder, delete what the deploy workflow leaves out, `node tools/stamp-build.mjs <folder> --id <sha> --keep 4`, copy it to `preview/` on `gh-pages`, push.
+- **Waiting on the owner:** a look at the preview, then the word to put the branch on `main` (fast-forward `main`, push, keep `unified-map` equal). Do not push `main` before that.
+- **What the owner asked for in this round, in their words, and where it went:**
+  1. "the node view [should] be the whole page and have no other elements outside the initial graph node view until you start opening up nodes or picking a study track"; "2-3 primary views". Done: tabs and bare stations (Loop 8 below).
+  2. The final prep "bounces around". Their choice of orders: Test 1 first, Test 2 first, not ticked yet, and "a combined mode that does both at once side by side". Done: the final track.
+  3. An experimental slider where each stop "rotates the same set of nodes", with "a layer-0 raw fully manual embedding". Done as a first draft: Turn. The `HAND` table is theirs to edit.
+  4. Polya: "not obvious how the polya field ties into the integral"; colour the contour by the result; show it "via sound or haptics ... or visual flashes". Done: the verdict. They named red twice; red is used only for "not defined".
+  5. The videos have "horrible white noise"; make them "silent animations with text" with optional voiceover. Done: stories. No voice service is available to a session; "Read aloud" uses the browser's voice.
+  6. Algebra animations "skip too many steps ... animate 2-3 actual steps per step"; the u-sub should first show the part alone, wrap it into u, show that the rest is now wrong, then fix it. Done: beats.
+  7. They are low on Fable credits: use Opus subagents for big work.
+- **Next, in order of value** (details in the Loop 8 "Rough" list):
+  1. Whatever the owner reports from the preview.
+  2. Open nodes are too small on a phone: lift the 1.35 to 1 cap in `bubbleRoom` (`js/map/engine.js`) for tall frames, then recheck Map, Tracks, Lab and Turn. The final's Start control should be visible without scrolling the bubble.
+  3. Split the frames that still hold more than one act, and review the `fresh` beats by eye (lists in the Loop 8 beats line and below).
+  4. Swap the local text sliders in Tracks and Turn for `textSlider` in `js/map/controls.js`.
+  5. Thin out the fluid picture on a phone. Put the side-by-side partner in the address.
+  6. Reduced motion on every engine map (the Tracks fix is `transition-property: none` on the faces).
+  7. Wrap the five GSAP films in `films/` in the story player. Keyboard control for story drag handles.
+  8. The loop 7 list under "Next (state on 2026-12-07...)" still stands, except One Map items 1, 4 and 7, which are done, and item 2, done as "tap a neighbour to play its step".
+- **Beats still loose** (from the builder; none is wrong, each does more than its label says): ftc-ends step 5 values line (squares b and sets e^0 = 1 together); ratio-exp, ratio-nzn, ratio-zn-over-n step 4; geo-sum 4; exp-derivative 2; cr-two-directions 2 and 3; telescope 2. `fresh` frames to review: log-compute 4 and 5, nth-roots 4 and 6, roots-unity 4 and 6, quotient-modsq 5, solve-exp 6, euler-series 4 and 5. Sixteen morphs still have no values track.
+- **How this round was run:** a contract commit first (`TABS` in `js/data/focus.js`, placeholder stations), then seven builders in parallel worktrees (Agent tool, `isolation: worktree`), each with its own file list, a port of its own for `python3 -m http.server`, and Playwright screenshots it had to read. Merged one at a time with `--no-ff`, every check after each merge. Three ran on Fable, four on Opus. Lessons: tell each builder to `git fetch origin <work branch> && git checkout -B round/<name> FETCH_HEAD`; give each its own scratch subfolder (they overwrote each other's scripts in the shared scratchpad); `rsync` is not installed in the cloud container (use `git archive | tar -x`); the builders' worktrees live in `.claude/worktrees/`, which is excluded in `.git/info/exclude` and must not be committed.
+
 ## Where things stand
 
-- **The first unified-map round is on `main` and live.** Work branch: `unified-map`. Pushing to `main` runs `.github/workflows/deploy.yml` (GitHub Pages).
+- **Loops 1 to 7 are on `main` and live. Loop 8 is on its work branch (see Resume here).** Older work branch: `unified-map`. Pushing to `main` runs `.github/workflows/deploy.yml` (GitHub Pages).
 - **Remote branches were pruned on 2026-12-07.** Only `main`, `gh-pages` and `unified-map` remain. The old `cursor/*`, `council/*` and `claude/*` branches shared no history with `main`; their 18 distinct tips are kept as tags `archive/<name>` (playground levels, practice engine, book chapters, sign-in, films, the study-site kit, council write-ups).
 - **Playwright is not installed on the owner's Mac.** `tools/browser/*.cjs` need `NODE_PATH` pointing at a Playwright install, or check by hand in a browser (`python3 -m http.server 8140`).
 
