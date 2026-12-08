@@ -34,8 +34,9 @@ export const FILES = {
 
 // Stations whose modules never import js/data/index.js (tools/check-data.mjs checks this list against the import graph).
 // 'home' here is the Test 1 home; the other focus homes are course pages (see planFor).
+// 'explore' is the Lab tab: its map of places is built from the registry and the focus table alone (js/data/lab-tree.js).
 export const NO_DATA = ['home', 'addresses', 'arithmetic', 'distance', 'staircase', 'powers', 'roots', 'curves', 'sets', 'mappings', 'linear',
-  'powermap', 'principal-root', 'branches', 'reciprocal', 'limits', 'derivative', 'cauchy-riemann', 'lab', 'graph4d', 'volume', 'flow', 'xlab', 'grow'];
+  'powermap', 'principal-root', 'branches', 'reciprocal', 'limits', 'derivative', 'cauchy-riemann', 'lab', 'graph4d', 'volume', 'flow', 'xlab', 'grow', 'explore'];
 
 // The Test 1 places that get the homework fold after they are drawn (the router adds it). The fold needs HOMEWORK.
 export const HOMEWORK = ['t1'];
