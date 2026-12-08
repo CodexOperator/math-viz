@@ -5,6 +5,7 @@ import { exact, exactC, deg } from '../js/motion/story-num.js';
 import { addData, mulData, eulerData, moves, piName } from '../js/motion/scenes/story-addresses.js';
 import { names, home, lapAngle, powerData, rootsData, ROOTS16, sqrtData, angle360 } from '../js/motion/scenes/story-staircase.js';
 import { mul as cmul, polar as cpolar, div as cdiv } from '../js/motion/util.js';
+import { parts, quotient, FUNCS, Z0 as CR_Z0, ringData, zoomAt } from '../js/motion/scenes/story-zoom.js';
 import { FNS, linImage, sqLine, onCircle, paper, stroke } from '../js/motion/scenes/story-motion.js';
 
 const PI = Math.PI;
@@ -97,6 +98,39 @@ export const NUMERIC = {
     }
     out.push([Math.hypot(...cdiv([1, 0], onCircle(Math.PI - 1e-4))) > 1e3, 'near 0 the image runs off to infinity']);
     for (const s2 of [0, 0.25, 0.52, 1]) out.push([closeC(FNS.sq.f(stroke(s2)), cmul(stroke(s2), stroke(s2))), 'the image dot at time t is f(z(t))']);
+    return out;
+  },
+  'zoom-cr'() {
+    const out = [];
+    const z0 = CR_Z0;
+    const P = parts('sqz', z0);
+    out.push([closeC(P.A, [2, 1], 1e-6) && closeC(P.B, [0, 0], 1e-6), 'z² + z at (1 + i)/2: f′ = 2z₀ + 1 = 2 + i, no mirror part']);
+    out.push([close(Math.hypot(...P.A), Math.sqrt(5), 1e-6) && deg(Math.atan2(P.A[1], P.A[0])) === '26.6', 'stretch √5, turn 26.6°']);
+    out.push([P.ux === 2 && P.uy === -1 && P.vx === 1 && P.vy === 2, 'the partials are u_x = 2, u_y = −1, v_x = 1, v_y = 2 (a = 2, b = 1)']);
+    out.push([P.ux === P.vy && P.uy === -P.vx, 'Cauchy-Riemann holds for z² + z']);
+    const C = parts('conj', z0), R = parts('re', z0), Q = parts('abs2', z0);
+    out.push([closeC(C.A, [0, 0], 1e-6) && closeC(C.B, [1, 0], 1e-6), 'conjugation: A = 0, B = 1']);
+    out.push([closeC(R.A, [0.5, 0], 1e-6) && closeC(R.B, [0.5, 0], 1e-6), 'Re z: A = B = 1/2']);
+    out.push([closeC(Q.A, [0.5, -0.5], 1e-6) && closeC(Q.B, z0, 1e-6), '|z|²: A = z̄₀, B = z₀']);
+    out.push([C.ux !== C.vy, 'Cauchy-Riemann fails for z̄']);
+    for (const fn of ['sqz', 'conj', 're', 'abs2']) {
+      const W = parts(fn, z0);
+      for (const phi of [0, 0.4, 1.3, 2.9]) {
+        const q = quotient(fn, z0, phi, 1e-4);
+        const lim = [W.A[0] + W.B[0] * Math.cos(-2 * phi) - W.B[1] * Math.sin(-2 * phi), W.A[1] + W.B[0] * Math.sin(-2 * phi) + W.B[1] * Math.cos(-2 * phi)];
+        out.push([closeC(q, lim, 1e-3), `${fn}: Δw/Δz → A + B e^{−2iφ} at φ = ${phi}`]);
+        out.push([closeC(quotient(fn, z0, phi, 1e-6), quotient(fn, z0, phi + Math.PI, 1e-6), 1e-4), `${fn}: opposite directions share a dot`]);
+      }
+    }
+    // Conjugation never shrinks; z² + z does, to f′.
+    out.push([close(Math.hypot(...quotient('conj', z0, 0.7, 1)), 1, 1e-9) && close(Math.hypot(...quotient('conj', z0, 0.7, 0.03)), 1, 1e-9), 'the conjugate circle keeps radius 1 at every ρ']);
+    out.push([closeC(quotient('sqz', z0, 0.7, 0.03), [2, 1], 0.031), 'the z² + z dots sit within ρ of 2 + i']);
+    // |z|² is differentiable only at 0.
+    out.push([closeC(parts('abs2', [0, 0]).A, [0, 0], 1e-6) && closeC(parts('abs2', [0, 0]).B, [0, 0], 1e-6), '|z|² at 0: A = B = 0, so f′(0) = 0']);
+    for (const z of [[0.3, 0], [0, -0.2], [1.1, 0.55]]) out.push([Math.hypot(...parts('abs2', z).B) > 0.1, `|z|² has a mirror part at ${z}`]);
+    const ring = ringData({ z0, fn: 'sqz' });
+    out.push([ring.every((d) => close(Math.hypot(...d.dw), 0.3 * Math.sqrt(5), 2e-3)), 'the image ring of z² + z is a ring of radius √5 times the input ring']);
+    out.push([close(zoomAt(0), 1) && close(zoomAt(14), 20), 'the microscope goes from ×1 to ×20']);
     return out;
   },
 };

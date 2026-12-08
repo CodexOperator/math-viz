@@ -86,6 +86,28 @@ export const STORIES = Object.freeze([
         text: 'On paper it is three steps. Parametrize: z = 2 + iy, with y as the clock. Push forward: u = 4 − y², and v = 4y. Eliminate y: y = v/4, so u = 4 − v²/16. Same parabola. Every image question goes parametrize, push forward, eliminate.' },
     ].map(Object.freeze)),
   }),
+  Object.freeze({
+    id: 'zoom-cr',
+    station: 'derivative',
+    title: 'The microscope, the direction circle, and no mirror',
+    summary: 'Put a point under a microscope: a ring of directions, one turn and one stretch, the circle of difference quotients with centre A and radius |B|. No mirror means Cauchy-Riemann, and |z|² is differentiable at 0 only.',
+    chapters: Object.freeze([
+      { scene: 'cr-zoom', title: 'Zoom in', cues: [1],
+        text: 'Put a point under a microscope. Far away, a function bends the plane. Up close, the bending disappears, and the grid comes out straight, only turned and stretched. That is what differentiable will mean: one move, up close.' },
+      { scene: 'cr-ring', title: 'A ring of directions', cues: [2],
+        text: 'Around the point z₀, draw a tiny ring of directions. Each arrow is a step, Δz, with length ρ and angle φ. Now ask where the function sends each step. The ring goes in on the left, and its image comes out on the right.' },
+      { scene: 'cr-move', title: 'One move up close', cues: [3],
+        text: 'If the ring comes out as a ring, turned and stretched by one number, then up close the function is one move: multiplication by f′(z₀). That number is complex, so it has two addresses. In Cartesian, u_x + i v_x. In polar, a stretch and a turn.' },
+      { scene: 'cr-dots', title: 'One dot per direction', cues: [4],
+        text: 'A move treats every direction alike, so divide each image step by its input step. The quotient tends to A + B · e^{−2iφ}: one dot per direction, tracing a circle. Its centre A is the move part. Its radius is the size of B, the mirror part. Opposite directions share a dot.' },
+      { scene: 'cr-mirror', title: 'B is the mirror part', cues: [5],
+        text: 'B is the mirror part. Conjugation is pure mirror: its circle has radius 1 and never shrinks, however closely you look. The real part squashes the plane, with radius one half: same story. But z² + z has no mirror. Its circle shrinks to a single point, the derivative, 2z + 1.' },
+      { scene: 'cr-cr', title: 'Cauchy-Riemann', cues: [6],
+        text: 'In x and y, no mirror reads: u_x = v_y, and u_y = −v_x. That is Cauchy-Riemann. It says the four partials make the matrix (a, −b; b, a): a turn and a stretch, nothing else. Then the derivative is u_x + i v_x.' },
+      { scene: 'cr-abs', title: 'Absolute value squared', cues: [7],
+        text: 'Now the absolute value of z, squared. Its circle has centre the conjugate of z₀ and radius the length of z₀. It shrinks to a point only when z₀ reaches 0. So it is differentiable at 0, with derivative 0, and nowhere else. Analytic nowhere.' },
+    ].map(Object.freeze)),
+  }),
 ]);
 
 export function storiesFor(stationId) {

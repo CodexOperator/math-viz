@@ -68,7 +68,7 @@ export const plainText = (text, facts) => fillText(text, facts).map((p) => p.tex
 // Symbols as words. Order matters: longer marks first.
 const SAY = [
   [/f′/g, 'f prime '], [/′/g, ' prime '], [/₀/g, ' zero '], [/_x/g, ' sub x '], [/_y/g, ' sub y '],
-  [/\^\{?-2iφ\}?/g, ' to the minus 2 i phi '], [/\^\{?iθ\}?/g, ' to the i theta '], [/\^\{?(\d+)\}?/g, ' to the $1 '],
+  [/\^\{?[−-]2iφ\}?/g, ' to the minus 2 i phi '], [/\^\{?iθ\}?/g, ' to the i theta '], [/\^\{?(\d+)\}?/g, ' to the $1 '],
   [/²/g, ' squared '], [/√/g, ' root '], [/°/g, ' degrees '], [/π/g, ' pi '], [/θ/g, ' theta '], [/φ/g, ' phi '], [/ρ/g, ' rho '], [/Δ/g, ' delta '],
   [/≈/g, ' about '], [/×/g, ' times '], [/·/g, ' times '], [/=/g, ' equals '], [/\+/g, ' plus '], [/(^|[\s(])[−-](?=[\d.]|[a-zA-Z√(])/g, '$1minus '],
   [/[−]/g, ' minus '], [/\|([^|]+)\|/g, ' the size of $1 '], [/z̄/g, 'z bar'], [/∞/g, ' infinity '], [/\//g, ' over '],

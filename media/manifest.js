@@ -2,18 +2,6 @@
 // A file loads only when the student opens its panel. Each mp4 must stay under 25 MiB (the host's per-file limit).
 export const VIDEOS = [
   {
-    "id": "zoom-cr",
-    "title": "The microscope, the direction circle, and no mirror",
-    "summary": "Put a point under a microscope: a ring of directions, one turn and one stretch, the circle of difference quotients with centre A and radius the size of B, no mirror means Cauchy-Riemann, and |z|^2 is differentiable at 0 only.",
-    "station": "derivative",
-    "src": "media/video/zoom-cr.mp4",
-    "captions": "media/narration/zoom-cr.vtt",
-    "poster": "media/video/zoom-cr.jpg",
-    "seconds": 148,
-    "narrated": true,
-    "music": true
-  },
-  {
     "id": "shadows-4d",
     "title": "The picture behind every picture",
     "summary": "The graph of w = f(z) needs four numbers; every picture on the site is one of its shadows: two planes tied by a clock, a painted plane, the real and imaginary surfaces, the root staircase and the sphere.",

@@ -4,7 +4,8 @@
 import { SCENES as ADDRESSES } from './scenes/story-addresses.js';
 import { SCENES as STAIRCASE } from './scenes/story-staircase.js';
 import { SCENES as MOTION } from './scenes/story-motion.js';
+import { SCENES as ZOOM } from './scenes/story-zoom.js';
 
-export const STORY_SCENES = Object.freeze([...ADDRESSES, ...STAIRCASE, ...MOTION]);
+export const STORY_SCENES = Object.freeze([...ADDRESSES, ...STAIRCASE, ...MOTION, ...ZOOM]);
 const BY_ID = new Map(STORY_SCENES.map((s) => [s.id, s]));
 export const getStoryScene = (id) => BY_ID.get(id) || null;
