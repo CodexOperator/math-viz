@@ -30,6 +30,9 @@ export function piName(th) {
   }
   return exact(th);
 }
+// ' + 2' or ' − 2': a sum term with its own sign, so no '+ −' is ever shown.
+const plus = (v, f = exact) => (v < -1e-12 ? ` − ${f(-v)}` : ` + ${f(v)}`);
+
 const frameFor = (pts, min = 2.4) => {
   let r = min;
   for (const z of pts) r = Math.max(r, Math.abs(z[0]) * 1.2 + 0.3, Math.abs(z[1]) * 1.2 + 0.3);
@@ -193,7 +196,7 @@ const addS = storyScene({
     card(g, 1, 2, [
       { t: 'Add: a slide', c: 'cart', weight: 700, size: 1.15 },
       { t: `(${exactC(p.z)}) + (${exactC(p.w)})`, c: 'cart', a: seg(t, 1, 2) },
-      { t: `= (${exact(p.z[0])} + ${exact(p.w[0])}) + (${exact(p.z[1])} + ${exact(p.w[1])})i`, c: 'cart', a: seg(t, 7, 8) },
+      { t: `= (${exact(p.z[0])}${plus(p.w[0])}) + (${exact(p.z[1])}${plus(p.w[1])})i`, c: 'cart', a: seg(t, 7, 8) },
       { t: `≈ ${exactC([Number(D.sum[0].toFixed(2)), Number(D.sum[1].toFixed(2))])}`, c: 'cart', a: seg(t, 8.5, 9.5) },
       { t: `in polar: r = ${D.r.toFixed(2)}, θ = ${deg(D.th)}°, no tidy rule`, c: 'polar', size: 0.85, gap: 0.5, a: seg(t, 11, 12.5) },
     ]);
@@ -210,7 +213,7 @@ const mulS = storyScene({
   defaults: { z: Z0, w: [1, 1] },
   drag: [{ key: 'w', panel: 0, at: (p) => p.w, set: (p, w) => ({ w: abs(w) < 0.2 ? polar(0.2, arg(w)) : w }), label: 'w' }],
   facts: (p) => { const D = mulData(p); return { w: exactC(p.w), rw: exact(D.rw), aw: deg(D.aw), az: deg(arg(p.z)), sum: deg(D.sum) }; },
-  live: (p) => { const D = mulData(p); return `z · (${exactC(p.w)}) = ${exactC([Number(D.prod[0].toFixed(2)), Number(D.prod[1].toFixed(2))])} · length ${exact(abs(p.z))} × ${exact(D.rw)} = ${exact(D.len)} · angle ${deg(arg(p.z))}° + ${deg(D.aw)}° = ${deg(D.sum)}°`; },
+  live: (p) => { const D = mulData(p); return `z · (${exactC(p.w)}) = ${exactC([Number(D.prod[0].toFixed(2)), Number(D.prod[1].toFixed(2))])} · length ${exact(abs(p.z))} × ${exact(D.rw)} = ${exact(D.len)} · angle ${deg(arg(p.z))}°${plus(D.aw, deg)}° = ${deg(D.sum)}°`; },
   draw(g, t, p) {
     const D = mulData(p);
     const u1 = seg(t, 3, 7), u2 = seg(t, 7.5, 10.5);
@@ -234,7 +237,7 @@ const mulS = storyScene({
     card(g, 1, 2, [
       { t: 'Multiply: a move', c: 'polar', weight: 700, size: 1.15 },
       { t: `× (${exactC(p.w)}) = ${exact(D.rw)} at ${deg(D.aw)}°`, c: 'polar', a: seg(t, 1, 2) },
-      { t: `${deg(arg(p.z))}° + ${deg(D.aw)}° = ${deg(D.sum)}°`, c: 'polar', a: seg(t, 11, 12) },
+      { t: `${deg(arg(p.z))}°${plus(D.aw, deg)}° = ${deg(D.sum)}°`, c: 'polar', a: seg(t, 11, 12) },
       { t: `${exact(abs(p.z))} · ${exact(D.rw)} = ${exact(D.len)}`, c: 'polar', a: seg(t, 12.5, 13.5) },
       { t: `z(${exactC(p.w)}) ≈ ${exactC([Number(D.prod[0].toFixed(2)), Number(D.prod[1].toFixed(2))])}`, c: 'cart', a: seg(t, 14, 15) },
     ]);

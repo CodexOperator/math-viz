@@ -97,7 +97,13 @@ for (const story of STORIES) {
       for (const z of [[0.7, 0.4], [-1.3, -0.6], [0.001, 0.002], [2.5, 1.5]]) {
         const q = { ...p, ...d.set(p, z) };
         const A = recorder();
-        try { renderScene(scene, A.ctx, 720, 420, scene.still ?? D, q, {}); ok(finite(A.log), `${at}: dragging ${d.key} to ${z} gives a number that is not finite`); } catch (e) { ok(false, `${at}: dragging ${d.key} to ${z} throws: ${e.message}`); }
+        try {
+          renderScene(scene, A.ctx, 720, 420, scene.still ?? D, q, {});
+          ok(finite(A.log), `${at}: dragging ${d.key} to ${z} gives a number that is not finite`);
+          // A sum is written with its own sign: never "+ −2" on the picture or in the numbers line.
+          const drawn = A.log.filter((e) => e[0] === 'fillText').map((e) => String(e[1])).join(' | ') + ' | ' + (scene.live ? scene.live(q) : '');
+          ok(!/[+−]\s*[−-]\s*\d/.test(drawn), `${at}: dragging ${d.key} to ${z} shows a doubled sign: ${(drawn.match(/.{0,30}[+−]\s*[−-]\s*\d.{0,10}/) || [''])[0]}`);
+        } catch (e) { ok(false, `${at}: dragging ${d.key} to ${z} throws: ${e.message}`); }
         const at2 = d.at(q);
         ok(Number.isFinite(at2[0]) && Number.isFinite(at2[1]), `${at}: the handle ${d.key} is lost after a drag`);
         if (scene.facts) ok(Object.values(scene.facts(q)).every((v) => typeof v === 'string' && !/NaN|undefined/.test(v)), `${at}: the words do not compute after dragging ${d.key}`);

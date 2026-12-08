@@ -82,7 +82,7 @@ const linear = storyScene({
   id: 'mt-linear', title: 'Linear: one turn, one slide', duration: 22.4, still: 18,
   defaults: { a: 2 },
   drag: [{ key: 'a', panel: 0, at: (p) => [p.a, 0], set: (p, z) => ({ a: clamp(Math.round(z[0] * 4) / 4, -2.5, 2.5) }), label: 'the line' }],
-  live: (p) => `the line x = ${exact(p.a)} lands on the line v = ${exact(p.a - 2)}: w = i(${exact(p.a)} + iy) − 2i = −y + ${exact(p.a - 2)}i`,
+  live: (p) => `the line x = ${exact(p.a)} lands on the line v = ${exact(p.a - 2)}: w = i(${exact(p.a)} + iy) − 2i = −y${Math.abs(p.a - 2) < 1e-12 ? '' : `${p.a - 2 < 0 ? ' − ' : ' + '}${exactC([0, Math.abs(p.a - 2)])}`}`,
   draw(g, t, p) {
     const ys = sample((u) => lerp(-2.2, 2.2, u), 0, 1, 40);
     const zs = ys.map((y) => [p.a, y]);
