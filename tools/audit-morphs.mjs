@@ -43,7 +43,7 @@ export async function audit() {
         const nfr = focusRegions(A.sym, B.sym, focus);
         // A beat marked `every` (one substitution at every place) or `fresh` (a new line) is one declared act.
         const multi = nfr >= 2 && !(pair && nfr === 2) && !B.spec.every && !B.spec.fresh;
-        rows.push({ lib, id: m.id, step: B.si + 1, beat: B.bi + 1, beats: B.nb, raw: d.regions, regions: nfr, changed: d.changed, keys: ck.now.length + ck.gone.length, multi, split: B.nb > 1 });
+        rows.push({ lib, id: m.id, step: B.si + 1, beat: B.bi + 1, beats: B.nb, raw: d.regions, regions: nfr, changed: d.changed, keys: ck.now.length + ck.gone.length, multi, split: B.nb > 1, fresh: !!B.spec.fresh, pair: pair && nfr === 2, every: !!B.spec.every });
       }
     }
   }
@@ -55,7 +55,7 @@ if (isMain) {
   const { rows, libs } = await audit();
   if (process.argv.includes('--json')) { console.log(JSON.stringify(rows)); process.exit(0); }
   const pad = (s, n) => String(s).padEnd(n);
-  console.log(`${pad('library', 12)} ${pad('morphs', 7)} ${pad('steps', 6)} ${pad('moves', 6)} ${pad('steps split', 12)} ${pad('moves >1 act', 13)} steps with a move >1 act`);
+  console.log(`${pad('library', 12)} ${pad('morphs', 7)} ${pad('steps', 6)} ${pad('moves', 6)} ${pad('steps split', 12)} ${pad('moves >1 act', 13)} ${pad('steps with a move >1 act', 25)} declared: fresh / pair (2 places) / every`);
   const tot = { morphs: 0, steps: 0, moves: 0, split: 0, multi: 0, smulti: 0 };
   for (const lib of libs) {
     const r = rows.filter((x) => x.lib === lib);
@@ -64,10 +64,12 @@ if (isMain) {
     const split = new Set(r.filter((x) => x.split).map((x) => `${x.id}/${x.step}`)).size;
     const multi = r.filter((x) => x.multi).length;
     const smulti = new Set(r.filter((x) => x.multi).map((x) => `${x.id}/${x.step}`)).size;
+    const dec = ['fresh', 'pair', 'every'].map((k) => r.filter((x) => x[k]).length);
     tot.morphs += morphs; tot.steps += stepKeys.size; tot.moves += r.length; tot.split += split; tot.multi += multi; tot.smulti += smulti;
-    console.log(`${pad(lib, 12)} ${pad(morphs, 7)} ${pad(stepKeys.size, 6)} ${pad(r.length, 6)} ${pad(split, 12)} ${pad(multi, 13)} ${smulti}`);
+    tot.dec = (tot.dec || [0, 0, 0]).map((x, i) => x + dec[i]);
+    console.log(`${pad(lib, 12)} ${pad(morphs, 7)} ${pad(stepKeys.size, 6)} ${pad(r.length, 6)} ${pad(split, 12)} ${pad(multi, 13)} ${pad(smulti, 25)} ${dec.join(' / ')}`);
   }
-  console.log(`${pad('all', 12)} ${pad(tot.morphs, 7)} ${pad(tot.steps, 6)} ${pad(tot.moves, 6)} ${pad(tot.split, 12)} ${pad(tot.multi, 13)} ${tot.smulti}`);
+  console.log(`${pad('all', 12)} ${pad(tot.morphs, 7)} ${pad(tot.steps, 6)} ${pad(tot.moves, 6)} ${pad(tot.split, 12)} ${pad(tot.multi, 13)} ${pad(tot.smulti, 25)} ${(tot.dec || [0, 0, 0]).join(' / ')}`);
   console.log('(steps: steps after the first of each morph, which is where a move lands)');
   const worst = rows.filter((x) => x.multi).sort((p, q) => q.regions - p.regions || q.raw - p.raw || q.changed - p.changed);
   const show = process.argv.includes('--all') ? rows : worst.slice(0, 40);
