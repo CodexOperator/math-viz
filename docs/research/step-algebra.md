@@ -60,7 +60,21 @@ No effect sizes are quoted unless they were on a page that was read.
 4. **A marked relation.** The relation sign of a chain is its own piece (`rel`). It stays `=` while only identities are used and turns into `\le` at the step that uses an inequality, and the sentence says which inequality. Implications are written with $\Longrightarrow$ or $\iff$, never with `=`.
 5. **Values go in last, in place.** The symbolic track is the general statement. The value track is the same steps with the problem's numbers, and its first value set is the problem the morph was built for. Exact forms are kept where they are short ($\sqrt3$, $\tfrac{5\pi}{6}$, $32\pi i$); otherwise three decimals.
 6. **Every line is checked.** Each equality is an `eq` held at 24 random points. Each inequality is an `le` held at 24 random points of the stated domain. A limit is checked at a far point with a stated tolerance. A general statement about an arbitrary $f$ is checked on a named instance, and the sentence says so.
-7. **Reduced motion.** Nothing new was added to the engine: with reduced motion each line cross-fades in 0.2 s and nothing travels.
+7. **Reduced motion.** With reduced motion a line swaps in at once. Nothing travels and nothing fades.
+
+## 2a. Beats: one act per press
+
+The owner's note: the animations skipped steps and flashed through the big ones. So a step is now made of beats. A beat is one algebraic act. The step keeps its number; links, the One Map and the algebra map still name steps by number. The beats sit inside the step, and the step's own line is its last beat. The fields are listed at the top of `js/morph/beats.js`.
+
+1. **Look first.** Before a beat moves, its focus is lit and the rest dims for about 0.85 s (the slower "calm" speed, the default). Only the focus moves.
+2. **One act.** Every beat has a label of at most about eight words ("Call $z^2$ by the name $u$"). The player shows it and reads it out once (`aria-live="polite"`).
+3. **Named but not yet consistent.** A beat may wrap a piece into a new name before the rest agrees (the $u$ of a substitution while $z\,dz$ and the limits are still in $z$). Those parts are marked `stale` and drawn in a quiet warning style. This is the one state that is not true mathematics, and the player says so.
+4. **Nothing auto-advances.** "Play" plays the beats of one step and stops. Next and back step by beat; Shift and the arrows jump a step. The step dots group the beats.
+5. **The measure.** A move is split into its changed tokens (TeX tokens, spacing and grouping marks dropped). Changes that fall inside the same focus key, or inside keys nested in it, are one region. A beat may change one region. `pair` allows two places for one act (both sides, top and bottom). `every` is one substitution at every place it applies. `fresh` is a new line, not a rewrite of the one before (a new equation, a regrouping); it is still labelled and checked by numbers, but its regions are not counted.
+6. **Checked by numbers.** Each beat has `v` (its value) or `eq` / `le`. A `v` must equal the last consistent `v` before it. Stale beats are skipped, and the next consistent line is checked against the last consistent one.
+7. **What the measure cannot see.** One key whose whole content is replaced counts as one region, even when several rules were used inside it. So a key that wraps a big piece is a way to hide two acts. Keys wrap one operand, and the split steps were read by eye as well.
+
+`node tools/audit-morphs.mjs` prints, per library, the moves that still change more than one region, and how many moves are declared `fresh`, `pair` or `every`. `--lib <dir>` audits an older copy of `js/morph/lib`.
 
 ## 3. Rules by family
 
