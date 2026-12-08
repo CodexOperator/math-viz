@@ -485,7 +485,6 @@ export function mountStory(host, story, opts = {}) {
     open() { size(); draw(); },
     close() { pause(); },
     state: () => ({ t: st.t, chapter: st.cur, playing: st.playing, voiceOn: st.voiceOn, changed: changed(), total: tl.total }),
-    // For tests: go to a chapter and a time inside it, paused.
     // For tests: where a handle is on the screen (client pixels), or null.
     handle(key) {
       const d = (sceneOf(st.cur).drag || []).find((x) => x.key === key);
@@ -495,6 +494,7 @@ export function mountStory(host, story, opts = {}) {
       const r = canvas.getBoundingClientRect();
       return [r.left + P.ox + z[0] * P.sx, r.top + P.oy - z[1] * P.sy];
     },
+    // For tests: go to a chapter and a time inside it, paused.
     show(i, local) { pause(); seek(tl.starts[clamp(i, 0, N - 1)] + (local == null ? sceneOf(i).duration - 0.02 : local)); },
     destroy() {
       if (st.dead) return;
