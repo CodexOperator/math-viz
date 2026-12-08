@@ -14,6 +14,11 @@ export const ICON = {
   nums: '<path d="M4 6h12M4 10h12M4 14h7"/>',
   pause: '<path d="M7 4.5v11M13 4.5v11" stroke-width="2.6"/>',
   play: '<path d="M6.5 4v12l9.5-6z" fill="currentColor"/>',
+  // the three fields: the Pólya field goes round a loop, the flow points, Newton's flow closes on a zero
+  polya: '<path d="M15.6 6.2A6.6 6.6 0 1 0 16.6 11"/><path d="M12.6 5.6l3.2.5-.6 3.2"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',
+  flowf: '<path d="M2.5 14.5h10M2.5 10h13M2.5 5.5h10M10 12l2.5 2.5L10 17M13 7.5l2.5 2.5L13 12.5M10 3l2.5 2.5L10 8"/>',
+  newton: '<circle cx="10" cy="10" r="2" fill="currentColor"/><path d="M2.5 2.5l4.6 4.6M17.5 2.5l-4.6 4.6M2.5 17.5l4.6-4.6M17.5 17.5l-4.6-4.6M7.1 4.6v2.5H4.6M12.9 4.6v2.5h2.5M7.1 15.4v-2.5H4.6M12.9 15.4v-2.5h2.5"/>',
+  ear: '<path d="M6 7.5a4.5 4.5 0 0 1 9 0c0 3-3 3.6-3 6.5a2.6 2.6 0 0 1-4.6 1.6"/><path d="M8.6 8a1.9 1.9 0 0 1 3.6.6c0 1.2-1.3 1.6-1.3 2.6"/><path d="M2.6 6.5q-1.2 2.5 0 5M17.6 12.5l1.2.8" stroke-width="1.4"/>',
 };
 export function icon(name) {
   const span = document.createElement('span');

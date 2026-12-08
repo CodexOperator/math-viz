@@ -9,7 +9,17 @@
 //             what the residue theorem predicts and the circulation and flux of the Pólya field.
 //   pulse     a burst of particles released from a point, a circle, the contour or a filled region, carried by the
 //             flow, sent from z to f(z), or turned and stretched by f'(z) (js/field/pulse.js)
-//   probe     a point that reads f(z); with sound on it sings toneOf(f(z)) (js/core/sound.js)
+//   probe     a point that reads f(z): an arrow shows the field there, and with sound on it sings toneOf(f(z))
+//             (js/core/sound.js)
+//   verdict   a closed path is filled by what its integral does (js/field/verdict.js, drawn by js/field/loop.js):
+//             green ✓ comes home (0), white ◎ does not (rings round the singular points inside, each with its share),
+//             red hatched ✕ not defined (the path runs through a singular point). An open path gets no fill.
+//   ribbon    with the Pólya field, the path behind the walker carries a blue band (the push along it) and a pink
+//             band (the flow across it), and two bars in the walk's box fill with the running circulation (Re) and
+//             flux (Im). At the walker the Pólya vector is drawn with its two parts. Flow and Newton grey these out.
+//   feel      an opt-in Listen button: the walker's pitch follows the push along, its pan the flow across; a chord
+//             when a loop comes home; a tone and a tick when a loop first holds a singular point; a pulse on closing
+//             (js/xlab/haptics-out.js, loaded when first switched on)
 //
 // The controls live in the picture: three tools on the left edge (Look, Draw, Pulse), a dock along the bottom for the
 // tool in use, zoom on the right edge, handles on the contour and the pulse, and a dial for the walk.
@@ -38,7 +48,8 @@ import { fieldValue, typicalSpeed } from '../gpu/view.js';
 import { getBackend, pixelSize } from '../gpu/device.js';
 import { createContour, decodeContour, circleContour } from '../field/contour.js';
 import { createContourEditor } from '../field/contour-editor.js';
-import { loopReport, loopLines, drawWalkArrows, drawWalkBox } from '../field/loop.js';
+import { loopReport, loopLines, drawWalkArrows, drawWalkBox, drawVerdict, drawRibbon, drawLegend, drawMark, verdictInk } from '../field/loop.js';
+import { polyaAt } from '../field/verdict.js';
 import { createDrift } from '../field/drift.js';
 import { icon } from '../field/icons.js';
 import { encodeFormula } from '../volume/maths.js';
@@ -67,11 +78,11 @@ export const FLOW_FUNCTIONS = Object.freeze([
 ]);
 
 const FIELDS = Object.freeze([
-  { id: 'polya', label: 'Pólya field', short: 'Pólya', math: 'conj f(z)',
+  { id: 'polya', label: 'Pólya field', short: 'Pólya', math: 'conj f(z)', icon: 'polya', what: 'reads ∮', title: 'Pólya field conj f(z): the one that reads the integral along a path',
     line: 'Pólya field: the arrow at z is the mirror image of f(z). Along a path, how far the field carries you along it (its circulation) plus i times how much of it crosses the path (its flux) is exactly ∫ f dz. Where f is analytic the field neither swirls nor piles up, so only singular points inside a loop can make it collect anything.' },
-  { id: 'flow', label: 'Flow', short: 'Flow', math: 'z′ = f(z)',
+  { id: 'flow', label: 'Flow', short: 'Flow', math: 'z′ = f(z)', icon: 'flowf', what: 'where f points', title: 'Flow z′ = f(z): shows where f points',
     line: 'Flow z′ = f(z): every particle moves with velocity f(z). The zeros of f are the points where the flow stands still.' },
-  { id: 'newton', label: 'Newton flow', short: 'Newton', math: 'z′ = −f/f′',
+  { id: 'newton', label: 'Newton flow', short: 'Newton', math: 'z′ = −f/f′', icon: 'newton', what: 'finds zeros', title: 'Newton flow z′ = −f/f′: slides into the zeros of f',
     line: 'Newton flow z′ = −f(z)/f′(z): every particle keeps one colour (one angle of f) and slides towards the dark, into a zero. Poles push particles away.' },
 ]);
 const COLOUR_LINE = 'Colour is the angle of f(z), brightness is its size. A zero is a dark point where every colour meets; a pole is a bright point where the colours run the other way round.';
@@ -103,6 +114,10 @@ const CSS = `
 .flow-dock [data-for] { display: none; }
 .flow-wrap[data-mode="look"] .flow-dock [data-for~="look"], .flow-wrap[data-mode="draw"] .flow-dock [data-for~="draw"], .flow-wrap[data-mode="pulse"] .flow-dock [data-for~="pulse"] { display: inline-flex; }
 .flow-dock .fd-dial { align-items: center; justify-content: center; }
+.flow-dock .fd-field { min-width: 3.4rem; padding: 0 0.3rem; }
+.flow-dock .fd-field small + small { font-weight: 500; font-size: 0.6rem; opacity: 0.9; }
+@media (max-width: 34.99rem) { .flow-dock .fd-field small + small { display: none; } }
+.flow-dock .fd-field[aria-pressed="false"] { opacity: 0.88; }
 .flow-dock .flow-sep { width: 1px; align-self: stretch; margin: 0.3rem 0.1rem; background: var(--border-strong); opacity: 0.6; }
 .flow-menu { position: absolute; z-index: 5; display: grid; gap: 0.25rem; padding: 0.35rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); max-width: calc(100% - 1rem); }
 .flow-menu .flow-tool { flex-direction: row; justify-content: flex-start; gap: 0.5rem; padding: 0 0.7rem; font-size: 0.86rem; background: var(--surface); }
@@ -135,6 +150,7 @@ const CSS = `
   .flow-dock > * + * { margin-left: -1.5px; }
   .flow-dock .fd-dial { margin-left: 0.2rem; }
   .flow-dock .flow-tool { padding: 0 0.18rem; position: relative; }
+  .flow-dock .fd-field { min-width: 3.1rem; }
   .flow-dock .flow-tool[aria-pressed="true"], .flow-dock .flow-tool:focus-visible { z-index: 1; }
 }
 `;
@@ -305,8 +321,17 @@ export function mount(el, ctx) {
   marchDial.el.id = 'flow-march';
   marchDial.el.dataset.for = 'look';
   off.push(() => marchDial.destroy());
-  const layerPick = picker('flow-pick-layers', 'Show', [['both', 'Colour + flow', ''], ['colour', 'Colour', ''], ['flow', 'Flow', '']], () => state.layers, (v) => { state.layers = v; layerSeg.sync(); cue('step'); applyOptions(); explain(); }, 'look');
-  const fieldPick = picker('flow-field', 'Which flow', FIELDS.map((f) => [f.id, f.short, f.math]), () => state.field, (v) => { state.field = v; cue('flip'); applyOptions(); explain(); }, 'look');
+  // the same function, three fields: one chip each, its icon, its name and what it shows
+  const fieldBtns = {};
+  for (const f of FIELDS) {
+    fieldBtns[f.id] = tool(`flow-field-${f.id}`, f.title, [icon(f.icon), h('small', null, f.short), h('small', null, f.what)], { 'aria-pressed': String(f.id === state.field), 'data-for': 'look' });
+    fieldBtns[f.id].classList.add('fd-field');
+  }
+  const fieldBox = h('div', { class: 'seg-fields', role: 'group', 'aria-label': 'Which field the dots follow', 'data-for': 'look', style: 'display: contents' }, ...Object.values(fieldBtns));
+  const syncFields = () => { for (const f of FIELDS) fieldBtns[f.id].setAttribute('aria-pressed', String(f.id === state.field)); wrap.dataset.field = state.field; };
+  for (const f of FIELDS) listen(fieldBtns[f.id], 'click', () => { if (state.field === f.id) return; state.field = f.id; syncFields(); cue('flip'); applyOptions(); explain(); });
+  // Listen: the walk heard and felt. Off until pressed; the sound follows the site's sound switch as well.
+  const feelBtn = tool('flow-feel', 'Listen and feel the walk: off', [icon('ear'), h('small', null, 'Listen')], { 'aria-pressed': 'false', 'data-for': 'look' });
 
   const toolBtns = {};
   for (const [id, label] of [['line', 'Straight line'], ['bend', 'Bendy curve'], ['arc', 'Arc of a circle'], ['circle', 'Full circle']]) {
@@ -334,18 +359,19 @@ export function mount(el, ctx) {
   off.push(() => rateDial.destroy());
 
   const dock = h('div', { class: 'flow-dock flow-ui', id: 'flow-dock', role: 'toolbar', 'aria-label': 'Controls for the tool in use' },
-    playBtn, marchDial.el, layerPick.btn, fieldPick.btn,
+    playBtn, marchDial.el, fieldBox, feelBtn,
     toolBtns.line, toolBtns.bend, toolBtns.arc, toolBtns.circle, undoBtn, numsBtn, newBtn,
     shapePick.btn, carryPick.btn, borderBtn, fireBtn, autoBtn, rateDial.el);
 
-  wrap.append(pulseCanvas, overlay, caption, modeBox, sideBox, dock, optsBox, layerPick.menu, fieldPick.menu, shapePick.menu, carryPick.menu);
+  wrap.append(pulseCanvas, overlay, caption, modeBox, sideBox, dock, optsBox, shapePick.menu, carryPick.menu);
 
   const richBtn = h('button', { type: 'button', class: 'btn btn-primary', id: 'flow-rich-on', hidden: '' }, 'Turn on rich graphics');
   const outZ = h('div', { id: 'flow-out-z' });
   const outLoop = h('div', { id: 'flow-out-loop' });
   const outRes = h('div', { id: 'flow-out-res' });
   const outPolya = h('div', { id: 'flow-out-polya' });
-  const readout = h('div', { class: 'readout flow-readout', id: 'flow-readout' }, outZ, outLoop, outRes, outPolya);
+  const outVerdict = h('div', { id: 'flow-out-verdict' });
+  const readout = h('div', { class: 'readout flow-readout', id: 'flow-readout' }, outZ, outLoop, outVerdict, outRes, outPolya);
   const lineColour = h('li', { 'data-kind': 'colour', id: 'flow-line-colour' });
   const lineField = h('li', { 'data-kind': 'field', id: 'flow-line-field' });
   const lineWalk = h('li', { 'data-kind': 'walk', id: 'flow-line-walk' }, WALK_LINE);
@@ -733,9 +759,9 @@ export function mount(el, ctx) {
       return `The bright dots start ${from}. The ${state.field === 'polya' ? 'Pólya field' : state.field === 'flow' ? 'flow z′ = f(z)' : 'Newton flow'} carries them.`;
     }
     const colour = 'Colour is the direction of f(z); brighter means bigger.';
-    const dots = { polya: 'The dots follow its mirror image, the Pólya field.', flow: 'The dots move with velocity f(z).', newton: 'The dots slide into the zeros of f.' }[state.field];
+    const dots = { polya: 'The dots follow the Pólya field: it reads the integral.', flow: 'The dots move with velocity f(z): where f points.', newton: 'The dots slide into the zeros of f.' }[state.field];
     if (state.layers === 'colour') return colour;
-    if (state.layers === 'flow') return { polya: 'The dots follow the mirror image of f(z), the Pólya field.', flow: 'The dots move with velocity f(z). They stand still at its zeros.', newton: 'The dots slide into the zeros of f, each keeping one colour.' }[state.field];
+    if (state.layers === 'flow') return { polya: 'The dots follow the Pólya field, the mirror image of f(z). It reads the integral.', flow: 'The dots move with velocity f(z). They stand still at its zeros.', newton: 'The dots slide into the zeros of f, each keeping one colour.' }[state.field];
     return `Colour is the direction of f(z). ${dots}`;
   }
   function explain() {
@@ -789,16 +815,94 @@ export function mount(el, ctx) {
     } catch { return null; }
   }
 
+  // ----- feel: the walk heard and felt (opt-in), the one calm pulse, and the labels that fade -----------------------
+  // Everything here is off until the Listen button is pressed. Sound also needs the site's sound switch. Touch needs a
+  // device that can vibrate (Android Chrome); elsewhere js/xlab/haptics-out.js gives a soft click instead.
+  const feel = { on: false, hap: null, walker: null, lastEvent: 0, lastGlow: -1e9, glowAt: -1e9, enclosed: '' };
+  const loadHaptics = () => { if (!feel.hap) import('../xlab/haptics-out.js').then((m) => { if (!unmounted) feel.hap = m; }).catch(() => { /* no touch feedback */ }); };
+  const tickHaptic = (strength) => { try { if (feel.on && feel.hap) feel.hap.hapticTick(strength); } catch { /* none */ } };
+  function pulseHaptic() {
+    if (!feel.on || !feel.hap) return;
+    try { feel.hap.hapticPulse(0.7, 9); setTimeout(() => { try { feel.hap.hapticStop(); } catch { /* none */ } }, 240); } catch { /* none */ }
+  }
+  // An event sound or tick at most every quarter second, so nothing piles up.
+  function feelEvent(fn) {
+    const now = performance.now();
+    if (!feel.on || now - feel.lastEvent < 250) return;
+    feel.lastEvent = now;
+    fn();
+  }
+  function walkerHush() { if (feel.walker) feel.walker.set({ gain: 0 }); }
+  function walkerStop() { if (feel.walker) { feel.walker.stop(); feel.walker = null; } }
+  function syncFeel() {
+    feelBtn.setAttribute('aria-pressed', String(feel.on));
+    const label = feel.on ? `Listen and feel the walk: on.${isSoundOn() ? '' : ' Turn on sound in the header to hear it.'}` : 'Listen and feel the walk: off';
+    feelBtn.setAttribute('aria-label', label);
+    feelBtn.title = feel.on ? 'Pitch follows the push along the path, left and right follow the flow across. A chord when a loop comes home.' : label;
+  }
+  listen(feelBtn, 'click', () => {
+    feel.on = !feel.on;
+    if (feel.on) loadHaptics(); else { walkerStop(); try { if (feel.hap) feel.hap.hapticStop(); } catch { /* none */ } }
+    syncFeel();
+    cue(feel.on ? 'open' : 'close');
+    say(feel.on ? `Listen is on. Higher pitch: the field pushes along the path. Right ear: it crosses to the right.${isSoundOn() ? '' : ' Sound is off in the header.'}` : 'Listen is off.');
+  });
+  off.push(onSoundChange((on) => { if (!on) walkerStop(); syncFeel(); }));
+  // One soft brightening of the fill, about 180 ms, at most once a second; none with reduced motion.
+  const GLOW_MS = 180;
+  function glow() {
+    const now = performance.now();
+    if (reduced() || now - feel.lastGlow < 1000) return;
+    feel.lastGlow = now;
+    feel.glowAt = now;
+    needOverlay();
+  }
+  const glowing = () => performance.now() - feel.glowAt < GLOW_MS;
+  // A singular point newly inside the loop: a tone and a tick.
+  function noticeEnclosed(audible) {
+    const poles = knownPoles() || [];
+    const inside = contour.closed ? poles.filter((p) => contour.winding(p) !== 0).map((p) => `${p.re},${p.im}`) : [];
+    const key = inside.join('|');
+    const before = feel.enclosed ? feel.enclosed.split('|') : [];
+    const fresh = inside.some((k) => !before.includes(k));
+    feel.enclosed = key;
+    if (audible && fresh) feelEvent(() => { cue('flip', { pitch: 7 }); tickHaptic(0.9); });
+  }
+  // Labels that explain a mark the first time it is drawn, then fade (gone after HINT_HOLD + HINT_FADE).
+  const HINT_HOLD = 6000;
+  const HINT_FADE = 1200;
+  const hints = new Map();
+  let hintsLive = false;
+  function hintAlpha(name) {
+    const now = performance.now();
+    if (!hints.has(name)) {
+      hints.set(name, now);
+      const tm = setTimeout(() => { if (!unmounted) needOverlay(); }, HINT_HOLD + 20);
+      off.push(() => clearTimeout(tm));
+    }
+    const age = now - hints.get(name);
+    if (age < HINT_HOLD) return 1;
+    if (reduced()) return 0;
+    const a = Math.max(0, 1 - (age - HINT_HOLD) / HINT_FADE);
+    if (a > 0) hintsLive = true;
+    return a;
+  }
+
   // ----- the contour and its integral --------------------------------------------------------------------------
   let integ = null;
   let integKey = '';
+  const TOUCH_PX = 4;
+  // the residues are only worked out where the singular points are known: not for a typed formula
+  const knownPoles = () => (state.fn.id !== 'custom' ? (state.fn.poles || []) : null);
   let loopDirty = true;
   function integral() {
     const key = `${contour.version}|${state.fn.src}`;
     if (key === integKey) return integ;
     integKey = key;
     // the residues are only worked out where the poles are known: not for a typed formula
-    integ = cpuF ? loopReport(cpuF, contour, { poles: state.fn.id !== 'custom' ? (state.fn.poles || []) : null, steps: coarse ? 56 : 84 }) : null;
+    // A path that comes within a few pixels of a marked singular point counts as running through it: on the screen the
+    // two cannot be told apart. (js/field/verdict.js keeps the exact test when no touch distance is given.)
+    integ = cpuF ? loopReport(cpuF, contour, { poles: knownPoles(), steps: coarse ? 56 : 84, touch: TOUCH_PX * unit() }) : null;
     return integ;
   }
   function readLoop(audible) {
@@ -809,7 +913,12 @@ export function mount(el, ctx) {
     const lines = loopLines(it, contour, { fname: fName(), name: zName() });
     outLoop.textContent = lines.loop;
     outRes.textContent = lines.res;
-    outPolya.textContent = lines.polya;
+    outPolya.textContent = lines.polya ? `${lines.polya}${state.field === 'polya' ? '' : '   (the dots now show another field; the bars and the ribbon read the Pólya field)'}` : '';
+    outVerdict.textContent = lines.verdict ? `verdict:  ${lines.verdict}` : '';
+    const v = it && it.verdict;
+    wrap.dataset.verdict = v ? v.state : '';
+    outLoop.dataset.verdict = v ? v.state : '';
+    noticeEnclosed(audible);
     delete outLoop.dataset.re;
     delete outLoop.dataset.im;
     delete outRes.dataset.re;
@@ -847,7 +956,7 @@ export function mount(el, ctx) {
   }
   const editor = createContourEditor({
     contour, host: wrap, toPx, toZ, snapPx: 22,
-    onChange: (why) => { if (why === 'close') cue('snap'); else if (why === 'add') cue('tick'); contourChanged(why); },
+    onChange: (why) => { if (why === 'close') { cue('snap'); pulseHaptic(); glow(); } else if (why === 'add') cue('tick'); contourChanged(why); },
     announce: say,
   });
   off.push(() => editor.destroy());
@@ -989,38 +1098,89 @@ export function mount(el, ctx) {
       if (p.x < -8 || p.x > cssW + 8 || p.y < -8 || p.y > cssH + 8) continue;
       stroke2(() => { octx.beginPath(); octx.arc(p.x, p.y, 6, 0, TAU); }, 1.5);
     }
+    // a singular point: a red cross, as in the footer's colour key
+    const VK = verdictInk(lightInk);
     for (const z of marks.poles) {
       const p = toPx(z);
       if (p.x < -8 || p.x > cssW + 8 || p.y < -8 || p.y > cssH + 8) continue;
-      stroke2(() => { octx.beginPath(); octx.moveTo(p.x - 5, p.y - 5); octx.lineTo(p.x + 5, p.y + 5); octx.moveTo(p.x + 5, p.y - 5); octx.lineTo(p.x - 5, p.y + 5); }, 1.8);
+      stroke2(() => { octx.beginPath(); octx.moveTo(p.x - 5.5, p.y - 5.5); octx.lineTo(p.x + 5.5, p.y + 5.5); octx.moveTo(p.x + 5.5, p.y - 5.5); octx.lineTo(p.x - 5.5, p.y + 5.5); }, 2.2, null, VK.bad);
     }
 
-    // the contour, its handles and the closing cue
+    // the verdict's fill under the path, then the path, its handles and the closing cue, then the verdict's marks
+    hintsLive = false;
+    const it = integral();
+    const v = it && it.verdict;
+    const polya = state.field === 'polya';
+    const pulseP = glowing() ? Math.sin(Math.PI * (performance.now() - feel.glowAt) / GLOW_MS) : 0;
+    const vStyle = { light: lightInk, halo, boost: pulseP, w: cssW - 54, left: 62, h: cssH, top: 64, bottom: (dock.offsetHeight || 48) + 30 };
+    if (it) drawVerdict(octx, it, toPx, Object.assign({}, vStyle, { marks: false, badge: false }));
+    const pathInk = !v || v.state === 'open' ? ink : v.state === 'home' ? VK.home : v.state === 'away' ? '#ffffff' : VK.bad;
+    const pathHalo = v && v.state === 'away' ? 'rgba(0,0,0,0.7)' : halo;
     editor.draw(octx, {
-      ink, halo,
+      ink: pathInk, halo: pathHalo,
       handle: css255(rgbOf('--cart', [0.04, 0.39, 0.68])), handle2: warm,
-      tint: lightInk ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.07)', tintStrong: lightInk ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.18)',
+      tint: null, tintStrong: lightInk ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.18)',
     });
 
-    // the walk of the integral: f(z)·Δz at every step passed, the step in hand, and the running total in the box
-    const it = integral();
-    if (it && it.ok && it.steps.length) {
-      const t = Math.min(1, march.t);
-      const at = drawWalkArrows(octx, it, t, toPx, { warm, halo });
-      // the marker: where the walk has come to
+    // the walk of the integral. With the Pólya field: the ribbon behind the walker and the vector at it. With the
+    // other fields: the small arrows f(z)·Δz. Either way the box adds them up.
+    const box = insetBox();
+    if (it && it.path) {
+      const hitT = v && v.state === 'undefined' && v.hits.length ? Math.min(...v.hits.map((q) => q.t)) : 1;
+      const t = Math.min(1, march.t, hitT);
+      const busy = editor.dragging;      // keep the path clear while it is being drawn
+      let at = -1;
+      if (polya) drawRibbon(octx, it, t, toPx, { light: lightInk, max: cssW < 560 ? 12 : 16 });
+      else at = drawWalkArrows(octx, it, t, toPx, { warm, halo, verdict: false });
+      if (it) drawVerdict(octx, it, toPx, Object.assign({}, vStyle, { fill: false }));
+      // the walker: where the walk has come to
       const mk = contour.at(t);
       const mp = toPx(mk);
-      const busy = editor.dragging;      // keep the path clear while it is being drawn
-      if (!busy) arrow(mp.x, mp.y, mp.x + mk.tx * 26, mp.y - mk.ty * 26, ink, 2.6, 7);
+      const pa = polya && !busy && cpuF && (!v || v.state !== 'undefined') ? polyaAt(cpuF, mk, mk) : null;
+      if (pa) {
+        // the Pólya vector V at the walker, and its two parts: along the path (blue) and across it (pink)
+        const ref = it.rib && it.rib.ref > 0 ? it.rib.ref : Math.hypot(pa.v.re, pa.v.im) || 1;
+        const k = (cssW < 560 ? 52 : 70) / ref;
+        const sv = Math.min(1, 80 / Math.max(1e-9, Math.hypot(pa.v.re, pa.v.im) * k));
+        const ax = mk.tx * pa.along * k * sv;
+        const ay = -mk.ty * pa.along * k * sv;
+        const cx = pa.nx * pa.across * k * sv;
+        const cy = -pa.ny * pa.across * k * sv;
+        octx.globalAlpha = 0.9;
+        stroke2(() => { octx.beginPath(); octx.moveTo(mp.x + ax, mp.y + ay); octx.lineTo(mp.x + ax + cx, mp.y + ay + cy); octx.lineTo(mp.x + cx, mp.y + cy); }, 1, [3, 3], lightInk ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)');
+        octx.globalAlpha = 1;
+        if (Math.hypot(ax, ay) > 2) arrow(mp.x, mp.y, mp.x + ax, mp.y + ay, VK.along, 3.2, 8);
+        if (Math.hypot(cx, cy) > 2) arrow(mp.x, mp.y, mp.x + cx, mp.y + cy, VK.across, 3.2, 8);
+        if (Math.hypot(ax + cx, ay + cy) > 2) arrow(mp.x, mp.y, mp.x + ax + cx, mp.y + ay + cy, ink, 2, 7);
+        const ha = hintAlpha('walker');
+        if (ha > 0 && t < 1) {
+          octx.globalAlpha = ha;
+          // each word just past the tip of its arrow
+          const tag = (word, dx, dy, colour) => {
+            const l = Math.hypot(dx, dy);
+            if (l < 3) return;
+            const ux = dx / l;
+            const uy = dy / l;
+            text2(word, mp.x + dx + ux * 8, mp.y + dy + uy * 10, Math.abs(ux) < 0.35 ? 'center' : ux > 0 ? 'left' : 'right', 700, colour);
+          };
+          tag('along', ax, ay, VK.along);
+          tag('across', cx, cy, VK.across);
+          tag('V = conj f', ax + cx, ay + cy, ink);
+          octx.globalAlpha = 1;
+        }
+      } else if (!busy && !polya) arrow(mp.x, mp.y, mp.x + mk.tx * 26, mp.y - mk.ty * 26, ink, 2.6, 7);
       octx.beginPath(); octx.arc(mp.x, mp.y, 7.5, 0, TAU); octx.fillStyle = halo; octx.fill();
       octx.beginPath(); octx.arc(mp.x, mp.y, 5.2, 0, TAU); octx.fillStyle = warm; octx.fill(); octx.lineWidth = 1.6; octx.strokeStyle = '#fff'; octx.stroke();
-      if (at >= 0 && t < 1 && !busy) text2('f(z)·Δz', mp.x + 12, mp.y + (mk.ty > 0 ? 16 : -16), 'left', 700, warm);
-      // the box: the same arrows tip to tail, from 0
-      drawWalkBox(octx, insetBox(), it, t, {
-        dark: c.dark,
+      if (!polya && at >= 0 && t < 1 && !busy) text2('f(z)·Δz', mp.x + 12, mp.y + (mk.ty > 0 ? 16 : -16), 'left', 700, warm);
+      // the box: the same steps tip to tail, from 0, and the two bars
+      drawWalkBox(octx, box, it, t, {
+        dark: c.dark, off: !polya,
         boxInk: c.dark ? 'rgba(255,255,255,0.92)' : css255(rgbOf('--text', [0.1, 0.13, 0.19])),
         boxWarm: c.dark ? '#ffb057' : css255(rgbOf('--polar', [0.66, 0.26, 0])),
       });
+      // the legend, left of the box; the reason the bars are grey, above it
+      // with Flow or Newton the bars are grey: the legend says why, in five words
+      if (v) drawLegend(octx, box.x - 6, box.y + box.S, v.state, { light: c.dark, compact: cssW < 560, note: polya ? '' : 'Bars read the Pólya field' });
     }
 
     // the shape the pulse starts from
@@ -1051,6 +1211,15 @@ export function mount(el, ctx) {
     octx.beginPath(); octx.arc(p.x, p.y, 8.5, 0, TAU); octx.fillStyle = halo; octx.fill();
     octx.beginPath(); octx.arc(p.x, p.y, 6, 0, TAU); octx.fillStyle = css255(rgbOf('--input', [0, 0.43, 0.33])); octx.fill();
     octx.lineWidth = 2; octx.strokeStyle = '#fff'; octx.stroke();
+    // the probe's arrow: which way the dots go at this point (the field in use), always the same length
+    if (state.mode !== 'draw' && cpuF) {
+      let fv = null;
+      try { fv = fieldValue(compiled, state.field, state.probe, state.view.hy * 2e-3); } catch { fv = null; }
+      const m = fv ? Math.hypot(fv.re, fv.im) : NaN;
+      if (m > 0 && Number.isFinite(m)) arrow(p.x + fv.re / m * 9, p.y - fv.im / m * 9, p.x + fv.re / m * 30, p.y - fv.im / m * 30, css255(rgbOf('--input', [0, 0.43, 0.33])), 2.2, 6);
+      const ha = hintAlpha('probe');
+      if (ha > 0) { octx.globalAlpha = ha; text2('probe: drag me to read f here', p.x > cssW * 0.6 ? p.x - 14 : p.x + 14, p.y + 20, p.x > cssW * 0.6 ? 'right' : 'left', 700, ink); octx.globalAlpha = 1; }
+    }
     octx.globalAlpha = 1;
     if (kbTarget === 'probe' && document.activeElement === wrap) stroke2(() => { octx.beginPath(); octx.arc(p.x, p.y, 13, 0, TAU); }, 1.4, [3, 3]);
   }
@@ -1117,7 +1286,7 @@ export function mount(el, ctx) {
     contourChanged('remove');
   }
   function closeLoop() {
-    if (contour.close({ line: true })) { cue('snap'); say('The contour is closed.'); contourChanged('close'); }
+    if (contour.close({ line: true })) { cue('snap'); pulseHaptic(); glow(); say('The contour is closed.'); contourChanged('close'); }
   }
   listen(undoBtn, 'click', () => { undo(); cue('tick'); });
   listen(newBtn, 'click', () => { newContour(); cue('step'); say('The path is cleared. Tap the picture to start a new one.'); });
@@ -1152,7 +1321,7 @@ export function mount(el, ctx) {
   syncPlay();
   listen(richBtn, 'click', () => { setRenderMode('rich'); cue('arrive'); });
   // keys pressed on a control in the picture belong to that control, not to the picture
-  for (const box of [modeBox, sideBox, dock, optsBox, layerPick.menu, fieldPick.menu, shapePick.menu, carryPick.menu]) {
+  for (const box of [modeBox, sideBox, dock, optsBox, shapePick.menu, carryPick.menu]) {
     listen(box, 'keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   }
 
@@ -1380,6 +1549,38 @@ export function mount(el, ctx) {
   listen(wrap, 'focus', needOverlay);
   listen(wrap, 'blur', needOverlay);
 
+  // ----- the walk heard: pitch follows the push along, pan the flow across ------------------------------------------
+  function hitT() {
+    const v = integ && integ.verdict;
+    return v && v.state === 'undefined' && v.hits.length ? Math.min(...v.hits.map((q) => q.t)) : Infinity;
+  }
+  function walkEvents(before, after) {
+    const v = integ && integ.verdict;
+    if (!v) return;
+    const h = hitT();
+    if (before < h && after >= h && h <= 1) { feelEvent(() => { cue('cancel'); tickHaptic(1); }); return; }
+    if (before < 1 && after >= 1 && contour.closed) {
+      glow();
+      if (v.state === 'home') feelEvent(() => { cue('arrive', { gain: 0.6 }); pulseHaptic(); });
+    }
+  }
+  function walkSound(walking) {
+    const it = integ;
+    const v = it && it.verdict;
+    const t = march.t;
+    const can = walking && feel.on && isSoundOn() && state.field === 'polya' && it && it.ok && v && v.state !== 'undefined' && t < 1 && cpuF;
+    if (!can) { walkerHush(); return; }
+    const mk = contour.at(Math.max(0, Math.min(1, t)));
+    const pa = polyaAt(cpuF, mk, mk);
+    const ref = it.rib && it.rib.ref > 0 ? it.rib.ref : 0;
+    if (!pa || !(ref > 0)) { walkerHush(); return; }
+    const soft = (x) => Math.sign(x) * Math.sqrt(Math.min(1, Math.abs(x) / ref));
+    const freq = 330 * Math.pow(2, soft(pa.along));          // one octave up for a full push along, one down against
+    const pan = soft(pa.across);                              // right: the field crosses to the right of the walk
+    if (!feel.walker) feel.walker = voice({ freq, pan, gain: 0 });
+    feel.walker.set({ freq, pan, gain: 0.4 });
+  }
+
   // ----- the clock --------------------------------------------------------------------------------------------
   let last = 0;
   let clock = 0;
@@ -1401,7 +1602,7 @@ export function mount(el, ctx) {
   // screen, or in a hidden tab.
   function busy() {
     if (!stage || !seen || document.hidden) return false;
-    if (dirty || loopDirty || overlayDirty || live || pulse.count || pulseShown) return true;
+    if (dirty || loopDirty || overlayDirty || live || pulse.count || pulseShown || hintsLive || glowing() || feel.wasGlowing) return true;
     if (state.playing && (state.layers !== 'colour' || stage.kind !== 'cpu' || (march.auto && contour.count))) return true;
     return state.pulse.auto && state.mode === 'pulse' && !reduced();
   }
@@ -1409,7 +1610,7 @@ export function mount(el, ctx) {
     raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
-    if (!stage || !seen || document.hidden) { last = 0; return; }
+    if (!stage || !seen || document.hidden) { last = 0; walkerHush(); return; }
     const moving = state.playing && state.layers !== 'colour';
     const drifting = state.playing && stage.kind !== 'cpu' && state.layers !== 'flow';
     if (moving || drifting || dirty) {
@@ -1424,12 +1625,19 @@ export function mount(el, ctx) {
     }
     if (loopDirty) readLoop(true);
     // the walk: the marker moves along the contour, rests at the end, and starts again
-    if (state.playing && march.auto && contour.count && !(drag && (drag.kind === 'march' || drag.kind === 'editor'))) {
+    const walking = state.playing && march.auto && contour.count && !(drag && (drag.kind === 'march' || drag.kind === 'editor'));
+    if (walking) {
+      const before = march.t;
       march.t += dt / WALK_SECONDS;
+      walkEvents(before, march.t);
       if (march.t > 1.22) march.t = 0;
       marchDial.value = Math.min(1, march.t);
       needOverlay();
     }
+    walkSound(walking);
+    const g = glowing();
+    if (g || feel.wasGlowing || hintsLive) needOverlay();
+    feel.wasGlowing = g;
     // pulses: a live one while the pointer is held, and the automatic one
     if (live) { live.acc += dt; if (live.acc >= 0.17) { live.acc = 0; firePulse(true, true); } }
     if (state.pulse.auto && state.mode === 'pulse' && !reduced() && !live) { autoAcc += dt; if (autoAcc >= state.pulse.every) { autoAcc = 0; firePulse(true); } }
@@ -1465,6 +1673,8 @@ export function mount(el, ctx) {
   if (routeContour && !routeContour.empty) { contour.load(routeContour.toJSON()); contourChanged('add'); readLoop(); }
   syncPulseUi();
   syncDrawUi();
+  syncFields();
+  syncFeel();
   resize();
   rebuild();
   wake();
@@ -1476,6 +1686,8 @@ export function mount(el, ctx) {
     raf = 0;
     clearTimeout(hushTimer);
     if (singer) { singer.stop(); singer = null; }
+    walkerStop();
+    try { if (feel.hap) feel.hap.hapticStop(); } catch { /* none */ }
     if (stage) { stage.destroy(); stage = null; }
     for (const fn of off.splice(0)) { try { fn(); } catch { /* gone */ } }
     el.replaceChildren();

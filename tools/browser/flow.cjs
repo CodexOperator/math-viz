@@ -253,6 +253,50 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
 
+  // ----- the verdict, the fields and Listen ------------------------------------------------------------------------
+  for (const [vw, vh] of [[390, 844], [1440, 900]]) {
+    const cases = [
+      ['M1~0_O0~0~1_Z', 'away', 'a loop round the pole of 1/z does not come home'],
+      ['M1.8~0.6_O1.2~0.6~1_Z', 'home', 'a loop away from the pole comes home'],
+      ['M1.6~0_O0.8~0~1_Z', 'undefined', 'a loop through the pole is not defined'],
+      ['M-1.5~0_L1.5~0', 'undefined', 'a segment through the pole is not defined'],
+      ['M-1.2~-0.8_Q0.5~-0.6~1.2~0.9', 'open', 'an open path gets no verdict'],
+    ];
+    const { ctx, page } = await open({ width: vw, height: vh }, `t2/flow-recip~${cases[0][0]}`);
+    for (const [code, want, name] of cases) {
+      await page.evaluate((c) => { location.hash = `#t2/flow-recip~${c}`; }, code);
+      await page.waitForFunction((c) => { const w = document.querySelector('#flow-wrap[data-renderer]'); return !!w && w.dataset.contour === c; }, code, { timeout: 30000 }).catch(() => {});
+      const got = await page.evaluate(() => ({ v: document.querySelector('#flow-wrap').dataset.verdict, line: document.querySelector('#flow-out-verdict').textContent }));
+      ok(`${vw}px: ${name}`, got.v === want, `${got.v}: ${got.line}`);
+    }
+    const f0 = await page.evaluate(() => ({ field: document.querySelector('#flow-wrap').dataset.field, pressed: document.querySelector('#flow-field-polya').getAttribute('aria-pressed') }));
+    ok(`${vw}px: the Pólya field is the default`, f0.field === 'polya' && f0.pressed === 'true', JSON.stringify(f0));
+    await press(page, '#flow-field-newton');
+    const f1 = await page.evaluate(() => ({ field: document.querySelector('#flow-wrap').dataset.field, cap: document.querySelector('#flow-caption-text').textContent }));
+    ok(`${vw}px: Newton is one tap, and the caption says what it shows`, f1.field === 'newton' && /zeros/.test(f1.cap), f1.cap);
+    await press(page, '#flow-field-polya');
+    await press(page, '#flow-feel');
+    const feel = await page.evaluate(() => document.querySelector('#flow-feel').getAttribute('aria-pressed'));
+    ok(`${vw}px: Listen is off until pressed, then on`, feel === 'true');
+    await press(page, '#flow-feel');
+    // no two controls in the picture overlap
+    const clash = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('#flow-wrap .flow-ui .flow-tool, #flow-wrap .fd-dial')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none' && !e.closest('[hidden]'));
+      const rs = els.map((e) => [e.id || e.className, e.getBoundingClientRect()]);
+      const out = [];
+      for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+        const a = rs[i][1]; const b = rs[j][1];
+        const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ix > 2 && iy > 2) out.push(`${rs[i][0]} / ${rs[j][0]}`);
+      }
+      return out;
+    });
+    ok(`${vw}px: no two controls in the picture overlap`, clash.length === 0, clash.join(', '));
+    await shot(page, `verdict-${vw}`);
+    await ctx.close();
+  }
+
   console.log(`\nFAILED CHECKS ${fails}`);
   console.log(`ERRORS ${errors.length}`);
   errors.slice(0, 20).forEach((e) => console.log(e));
