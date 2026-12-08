@@ -59,7 +59,7 @@ export const BASE = finish([
       {
         beats: [
           { from: { m1: ['D', 'K2'], m2: ['D', 'K2'], m3: ['D', 'K2'], m4: ['D', 'K2'] }, focus: ['D', 'K2', 'm1', 'm2', 'm3', 'm4'], act: 'Multiply out the bottom: four products', eq: ['(c + d*i)*(c - d*i)', 'c^2 - c*d*i + c*d*i - d^2*i^2'] },
-          { cancel: [['m2', 'm3']], focus: ['m2', 'm3', 'm4'], pair: true, act: 'The two cross terms cancel', eq: ['c^2 - c*d*i + c*d*i - d^2*i^2', 'c^2 - d^2*i^2'] },
+          { cancel: [['m2', 'm3']], focus: ['m2', 'm3'], pair: true, act: 'The two cross terms cancel', eq: ['c^2 - c*d*i + c*d*i - d^2*i^2', 'c^2 - d^2*i^2'] },
         ],
         tex: R`\frac{«N:(a + bi)»«K1:(c - di)»}{«M:c^2 + d^2»}`, from: { M: ['m1', 'm4'] }, focus: ['M', 'm4'], act: R`$i^2 = -1$: the bottom is real`, say: 'Bottom: $(c + di)(c - di) = c^2 + d^2$. The cross terms cancel, so it is real.', eq: ['(c + d*i)*(c - d*i)', 'c^2 + d^2'] },
       {

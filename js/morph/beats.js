@@ -61,13 +61,23 @@ export function tokens(src, { braces = true } = {}) {
 function lcs(a, b) {
   const n = a.length;
   const m = b.length;
-  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i].t === b[j].t ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  // Score: 64 per matched token, plus 1 when the two tokens sit in the same innermost key. So the most tokens are
+  // matched first, and among the longest matchings the one that keeps tokens in their own pieces wins (a cancelled
+  // "- cd\,i" is not matched against the "- d^2" of the next piece).
+  const W = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  const gain = (i, j) => (a[i].t !== b[j].t ? -1 : 64 + (a[i].keys[a[i].keys.length - 1] === b[j].keys[b[j].keys.length - 1] ? 1 : 0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      const g = gain(i, j);
+      W[i][j] = Math.max(W[i + 1][j], W[i][j + 1], g < 0 ? 0 : W[i + 1][j + 1] + g);
+    }
+  }
   const pairs = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (a[i].t === b[j].t) { pairs.push([i, j]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    const g = gain(i, j);
+    if (g >= 0 && W[i][j] === W[i + 1][j + 1] + g) { pairs.push([i, j]); i++; j++; } else if (W[i + 1][j] >= W[i][j + 1]) i++; else j++;
   }
   return pairs;
 }

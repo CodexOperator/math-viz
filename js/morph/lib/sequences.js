@@ -56,7 +56,7 @@ export const SEQUENCES = finish([
     vars: { a: 'C', b: 'C', n: 'int' },
     steps: [
       { tex: R`z_n «=:=» \frac{«a:a»\,«n1:n»}{«n2:n» «b:+ b»}`, say: R`$n$ on top and $n$ underneath: as it stands this is "$\infty$ over $\infty$".` },
-      { tex: R`z_n «=:=» \frac{«a:a»\,«n1:n»\cdot«k1:\frac1n»}{\left(«n2:n» «b:+ b»\right)\cdot«k2:\frac1n»}`, say: R`Multiply top and bottom by $\tfrac1n$. That is multiplying by 1.`, eq: ['a*n/(n + b)', 'a*n*(1/n)/((n + b)*(1/n))'] },
+      { tex: R`z_n «=:=» \frac{«a:a»\,«n1:n»«k1:\cdot\frac1n»}{«Bt:\left(«n2:n» «b:+ b»\right)»«k2:\cdot\frac1n»}`, focus: ['k1', 'k2', 'Bt'], pair: true, act: R`Multiply top and bottom by $\frac1n$`, say: R`Multiply top and bottom by $\tfrac1n$. That is multiplying by 1.`, eq: ['a*n/(n + b)', 'a*n*(1/n)/((n + b)*(1/n))'] },
       { tex: R`z_n «=:=» \frac{«a:a»}{«n2:1» «b:+ \frac{b}{n}»}`, cancel: [['n1', 'k1']], say: R`On top $n\cdot\tfrac1n = 1$. Underneath, $\tfrac1n$ goes onto each term.`, eq: ['a*n/(n + b)', 'a/(1 + b/n)'] },
       {
         beats: [
@@ -221,8 +221,8 @@ export const SEQUENCES = finish([
           { from: { w1: 'w' }, focus: ['w1', 'e'], pair: true, act: R`Take one factor $\frac1z$ out of the power`, v: 'sum(n, 1, 200, (1/z)*(1/z)^(n - 1))' },
           { focus: ['w1'], act: 'Bring that factor in front of the sum', v: '(1/z)*sum(n, 1, 200, (1/z)^(n - 1))' },
         ],
-        tex: R`«w1:\frac1z»\sum_{«N:n=0»}^{\infty} \left(«w:\frac1z»\right)^{«e:n»}`, focus: ['N', 'e'], pair: true, act: R`Shift the count: start at $n = 0$`, say: R`Take one factor out so that the sum starts at $n = 0$.`, eq: ['sum(n, 1, 200, (1/z)^n)', '1/z*sum(n, 0, 199, (1/z)^n)'] },
-      { tex: R`«w1:\frac1z»\cdot\frac{1}{1 - «w:\frac1z»}`, say: R`The geometric series with ratio $\tfrac1z$.`, eq: ['1/z*sum(n, 0, 200, (1/z)^n)', '1/z*(1/(1 - 1/z))'] },
+        tex: R`«w1:\frac1z»«G:\sum_{«N:n=0»}^{\infty} \left(«w:\frac1z»\right)^{«e:n»}»`, focus: ['N', 'e'], pair: true, act: R`Shift the count: start at $n = 0$`, say: R`Take one factor out so that the sum starts at $n = 0$.`, eq: ['sum(n, 1, 200, (1/z)^n)', '1/z*sum(n, 0, 199, (1/z)^n)'] },
+      { tex: R`«w1:\frac1z»«G:\cdot\frac{1}{1 - «w:\frac1z»}»`, focus: ['G', 'w', 'N', 'e'], act: R`Sum the geometric series: $\frac{1}{1 - \text{ratio}}$`, say: R`The geometric series with ratio $\tfrac1z$.`, eq: ['1/z*sum(n, 0, 200, (1/z)^n)', '1/z*(1/(1 - 1/z))'] },
       { tex: R`\frac{1}{«z:z» - 1}`, from: { z: ['w1', 'w'] }, say: R`Multiply the two bottoms: $z\left(1 - \tfrac1z\right) = z - 1$.`, eq: ['sum(n, 1, 200, z^(-n))', '1/(z - 1)'] },
     ],
     sub: {
@@ -400,8 +400,10 @@ export const SEQUENCES = finish([
         beats: [{ tex: R`\frac{c_{n+1}}{c_n} «=:=» «nx:\frac{(n+1)^{n+1}}{(n+1)!}»«fl:\div\frac{n^n}{n!}»`, from: { nx: 't', fl: 't' }, fresh: true, focus: ['nx', 'fl'], act: 'Next coefficient divided by this one', v: '((n + 1)^(n + 1)/fact(n + 1))/(n^n/fact(n))' }],
         tex: R`\frac{c_{n+1}}{c_n} «=:=» «nx:\frac{(n+1)^{n+1}}{(n+1)!}»«fl:\cdot\frac{n!}{n^n}»`, focus: ['fl'], act: 'Dividing by a fraction: flip it', v: '(n + 1)^(n + 1)/fact(n + 1)*(fact(n)/n^n)', say: R`Next over this: the coefficient flips.` },
       { tex: R`\frac{c_{n+1}}{c_n} «=:=» \frac{«p:(n+1)^{n+1}»}{«q:(n+1)»\,«r:n^n»}`, from: { p: ['nx'], q: ['nx', 'fl'], r: ['fl'] }, say: R`$(n+1)! = (n+1)\,n!$: the factorials leave one factor $n + 1$ underneath.`, eq: ['(n + 1)^(n + 1)/fact(n + 1)*(fact(n)/n^n)', '(n + 1)^(n + 1)/((n + 1)*n^n)'] },
-      { tex: R`\frac{c_{n+1}}{c_n} «=:=» \frac{«p:(n+1)^{n}»}{«r:n^n»}`, say: R`That factor takes one off the power on top.`, eq: ['(n + 1)^(n + 1)/((n + 1)*n^n)', '(n + 1)^n/n^n'] },
-      { tex: R`\frac{c_{n+1}}{c_n} «=:=» «p:\left(1 + \frac1n\right)^{n}»`, from: { p: ['r'] }, say: R`Same power top and bottom: one power of the quotient, and $\dfrac{n + 1}{n} = 1 + \dfrac1n$.`, eq: ['(n + 1)^n/n^n', '(1 + 1/n)^n'] },
+      { tex: R`\frac{c_{n+1}}{c_n} «=:=» «Q:\frac{«p:(n+1)^{n}»}{«r:n^n»}»`, say: R`That factor takes one off the power on top.`, eq: ['(n + 1)^(n + 1)/((n + 1)*n^n)', '(n + 1)^n/n^n'] },
+      {
+        beats: [{ tex: R`\frac{c_{n+1}}{c_n} «=:=» «p:\left(\frac{n + 1}{n}\right)^{n}»`, from: { p: ['r'] }, focus: ['Q', 'p', 'r'], act: 'Same power top and bottom: one power', eq: ['(n + 1)^n/n^n', '((n + 1)/n)^n'] }],
+        tex: R`\frac{c_{n+1}}{c_n} «=:=» «p:\left(1 + \frac1n\right)^{n}»`, focus: ['p'], act: R`Split: $\frac{n + 1}{n} = 1 + \frac1n$`, say: R`Same power top and bottom: one power of the quotient, and $\dfrac{n + 1}{n} = 1 + \dfrac1n$.`, eq: ['(n + 1)^n/n^n', '(1 + 1/n)^n'] },
       {
         beats: [{ tex: R`\lim_{n\to\infty}«p:\left(1 + \frac1n\right)^{n}» = «L:e»`, fresh: true, focus: ['p', 'L'], act: R`Let $n \to \infty$: this is $e$`, eq: ['(1 + 1/n)^n', 'e'], at: { n: 1e7 }, tol: 1e-6 }],
         tex: R`\lim_{n\to\infty}«p:\left(1 + \frac1n\right)^{n}» = «L:e» «P:\quad\Longrightarrow\quad «rho:\rho = \frac1e»»`, focus: ['P'], act: 'The radius is the reciprocal', say: R`This limit is the definition of $e$. The radius is its reciprocal.`, eq: ['(1 + 1/n)^n', 'e'], at: { n: 1e7 }, tol: 1e-6 },
