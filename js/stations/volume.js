@@ -41,7 +41,7 @@ import { createFluid } from '../volume/fluid.js';
 import { cssVar } from '../core/theme.js';
 import { createContour, circleContour } from '../field/contour.js';
 import { createContourEditor } from '../field/contour-editor.js';
-import { loopReport, loopLines, drawWalkArrows, drawWalkBox } from '../field/loop.js';
+import { loopReport, loopLines, drawWalkArrows, drawWalkBox, drawRibbon } from '../field/loop.js';
 import { createPulse, pulseShape } from '../field/pulse.js';
 import { icon } from '../field/icons.js';
 import { ABOUT, describe, describeMarks, frameWords, RAY_LINE } from '../volume/words.js';
@@ -952,6 +952,7 @@ export function mount(el, ctx) {
     const t = state.t > 0 ? state.t : 1, e = 0.02 * state.fn.R;
     // an arrow lies on the tilted plane: its direction on screen comes from two projected points
     const dirPx = (z, d) => { const a = toPx(z), b = toPx({ re: z.re + d.re * e, im: z.im + d.im * e }), m = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / m, y: (b.y - a.y) / m }; };
+    if (state.fluid) drawRibbon(octx, rep, t, toPx, { light: lightInk });      // where the integral is earned: along and across the Pólya field
     drawWalkArrows(octx, rep, t, toPx, { warm, halo }, dirPx);
     const size = Math.round(clamp(W * 0.24, 118, 150));
     drawWalkBox(octx, { x: W - size - 52, y: Hh - size - 64, S: size }, rep, t, { dark, boxInk: dark ? 'rgba(255,255,255,0.92)' : (cssVar('--text') || '#1a2230'), boxWarm: dark ? '#ffb057' : (cssVar('--polar') || '#a84300') });
