@@ -1,15 +1,26 @@
-// js/morph/player.js — the player around one morph: the stage, the sentence for the step, the controls, the values.
-// Keyboard (focus anywhere in the player): Left / Right step, Space plays all, R loops the step, V plugs in values,
-// Home / End jump. Touch: tap the maths to step on, swipe it left or right, or use the buttons.
-import { h, addStyle, rich } from '../core/rich.js';
+// js/morph/player.js — the player around one morph: the stage, the act and the sentence for the step, the controls,
+// the values.
+//
+// It walks BEATS (js/morph/beats.js): one algebraic act per press. A step of the morph is a short run of beats; its
+// number stays what links and maps name. Before a beat moves, its focus lights and the rest of the line dims for a
+// readable moment, so the eye is already there; then only the focus moves; then the dimming fades away and the focus
+// stays softly marked. Parts a beat leaves inconsistent ("stale") are marked in a quiet warning tone until a later
+// beat fixes them. Nothing advances to the next step on its own.
+// Keyboard (focus anywhere in the player): Left / Right one beat, Shift + Left / Right one step, Space or Enter plays
+// the beats of the step, R replays this step, V plugs in values, S changes the speed, Home / End jump.
+// Touch: tap the maths for the next beat, swipe it left or right, or use the buttons.
+// Reduced motion: nothing tweens; each press shows the next beat's finished line with its focus and its act.
+import { h, addStyle, rich, plainOf } from '../core/rich.js';
 import { prefersReducedMotion } from '../core/theme.js';
 import { cue } from '../core/sound.js';
-import { renderStep, runMove, plainTex } from './engine.js';
+import { renderStep, runMove, plainTex, layerOf, mark } from './engine.js';
+import { frames as framesOf, changedKeys, keysOf, fallbackAct } from './beats.js';
 import { parseValue } from './calc.js';
 import { F } from './fmt.js';
 
 const CSS = `
 .mo{-webkit-text-size-adjust:100%;text-size-adjust:100%;--mo-move:var(--cart);--mo-flip:var(--polar);--mo-cancel:var(--danger);--mo-grow:var(--input);--mo-size:1.22rem;
+  --mo-lit:color-mix(in srgb,var(--mo-move) 20%,transparent);
   position:relative;display:grid;gap:.55rem;padding:.9rem 1rem 1rem;border:1px solid var(--border);border-radius:var(--radius);
   background:var(--surface);color:var(--text);min-width:0;outline-offset:3px}
 .mo[data-compact="true"]{--mo-size:1.02rem;padding:.6rem .65rem .7rem;gap:.4rem}
@@ -30,12 +41,28 @@ const CSS = `
 .mo-box{position:relative;min-width:0}
 /* The site shortens every transition to 0.01ms under reduced motion; a ruler must not transition at all. */
 .mo-measure,.mo-layer,.mo-layer *{transition:none !important}
+/* Focus and dimming fade in and out gently: only colour and the soft mark change, nothing moves. */
+.mo-stage .mo-layer.mo-cur{transition:color .5s ease !important}
+.mo-stage .mo-layer.mo-cur [data-mk]{transition:background-color .5s ease,box-shadow .5s ease !important}
+.mo-dim{color:color-mix(in srgb,var(--text) 40%,var(--surface))}
+.mo-layer .mo-lit{color:var(--text);background:var(--mo-lit);box-shadow:0 0 0 .14em var(--mo-lit);border-radius:.22em}
+.mo-layer .mo-lit .mo-lit{background:none;box-shadow:none}
+.mo-layer .mo-stale{color:var(--warn);box-shadow:inset 0 -.1em 0 color-mix(in srgb,var(--warn) 65%,transparent);border-radius:0}
 .mo-ruler{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}
 .mo-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:max-content;white-space:nowrap}
 .mo-measure .katex-display{margin:0}
-.mo-note{margin:0;min-height:2.6em;font-size:.95rem;line-height:1.35}
+.mo-act{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin:0;min-height:1.6em;font:600 .98rem/1.35 var(--font)}
+.mo-act-text{color:var(--text)}
+.mo-act-text:empty{display:none}
+.mo-pips{display:inline-flex;gap:.25rem;align-items:center}
+.mo-pip{width:.45rem;height:.45rem;border-radius:50%;background:var(--border-strong);opacity:.5}
+.mo-pip[data-on="true"]{background:var(--mo-move);opacity:1}
+.mo-stalenote{font:500 .8rem/1.2 var(--font);color:var(--warn);border-bottom:2px solid color-mix(in srgb,var(--warn) 65%,transparent)}
+.mo-stalenote[hidden]{display:none}
+.mo-note{margin:0;min-height:2.6em;font-size:.95rem;line-height:1.35;color:var(--text-muted)}
 .mo[data-compact="true"] .mo-note{font-size:.88rem;min-height:2.5em}
-.mo-count{font:600 .72rem/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-right:.5rem;white-space:nowrap}
+.mo[data-compact="true"] .mo-act{font-size:.92rem}
+.mo-count{font:600 .72rem/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);white-space:nowrap}
 .mo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .4rem}
 .mo-btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:var(--tap);min-height:var(--tap);padding:0 .7rem;
   border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:inherit;font:600 .86rem/1 var(--font);cursor:pointer}
@@ -45,12 +72,14 @@ const CSS = `
 .mo-btn svg{width:1.05rem;height:1.05rem;fill:currentColor;flex:none}
 .mo-btn.mo-play{padding:0 1rem;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .mo-btn.mo-play:hover{filter:brightness(1.12)}
+.mo-btn.mo-speed{font-weight:500}
 .mo[data-compact="true"] .mo-word{display:none}
 .mo[data-compact="true"] .mo-btn{padding:0 .5rem}
 .mo-dots{display:flex;flex-wrap:wrap;gap:0;margin:0 0 0 auto;padding:0;list-style:none}
-.mo-dot{width:1.5rem;height:var(--tap);border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.mo-dot{min-width:1.5rem;height:var(--tap);border:0;background:none;padding:0 .1rem;cursor:pointer;display:grid;place-items:center}
 .mo-dot::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--border-strong);opacity:.55;transition:transform .2s,background .2s,opacity .2s}
-.mo-dot[aria-current="step"]::before{background:var(--mo-move);opacity:1;transform:scale(1.5)}
+.mo-dot[data-beats]::before{width:calc(.32rem * var(--nb) + .2rem);border-radius:.3rem}
+.mo-dot[aria-current="step"]::before{background:var(--mo-move);opacity:1;transform:scale(1.35)}
 .mo-dot[data-seen="true"]::before{opacity:1}
 .mo-vals{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;font-size:.9rem}
 .mo-vals[hidden]{display:none}
@@ -63,8 +92,6 @@ const CSS = `
 .mo-try button:hover{background:var(--surface-2)}
 .mo-warn{color:var(--danger);margin:0;font-size:.88rem}
 .mo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.mo-key{display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin:0;padding:0;list-style:none;font-size:.78rem;color:var(--text-muted)}
-.mo-key li::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.35rem;background:var(--k)}
 @media (max-width:47.99rem){.mo-val input{font-size:1rem}.mo-try button{min-height:var(--tap)}}
 @media (max-width:30rem){.mo{padding:.7rem .6rem .8rem}.mo-word{display:none}.mo-btn{padding:0 .5rem}.mo-btn.mo-play{padding:0 .8rem}}
 `;
@@ -89,48 +116,93 @@ const icon = (name) => {
   return s;
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+// Speeds: how long the focus holds before a beat moves, how long the move takes, how long a played step rests on
+// each beat. "Calm" is the default: slower than the player used to be.
+const SPEEDS = [
+  { id: 'calm', word: 'Calm', hold: 850, move: 1450, rest: 1.25 },
+  { id: 'normal', word: 'Normal', hold: 700, move: 1150, rest: 1 },
+  { id: 'brisk', word: 'Brisk', hold: 450, move: 750, rest: 0.7 },
+];
+const SPEED_KEY = 'mv.morph.speed';
+const savedSpeed = () => { try { return localStorage.getItem(SPEED_KEY); } catch { return null; } };
+const saveSpeed = (id) => { try { localStorage.setItem(SPEED_KEY, id); } catch { /* private mode */ } };
 
 export function mountPlayer(host, morph, { step = 0, compact = false, onStep = null, autoplay = false } = {}) {
   if (!styleUsers++) dropStyle = addStyle('morph', CSS);
   const steps = morph.steps;
-  const last = steps.length - 1;
   const sub = morph.sub || null;
-  const state = { i: Math.max(0, Math.min(last, step ? step - 1 : 0)), values: false, vals: {}, num: null, busy: null, run: 0, playing: false, looping: false, dead: false };
+  const state = { f: 0, values: false, vals: {}, num: null, busy: null, run: 0, playing: false, dead: false, lit: false,
+    speed: Math.max(0, SPEEDS.findIndex((s) => s.id === savedSpeed())) };
+  let fr = framesOf(morph);
+  const lastF = () => fr.length - 1;
+  const firstOf = (si) => fr.findIndex((x) => x.si === si);
+  const lastOf = (si) => { for (let k = fr.length - 1; k >= 0; k--) if (fr[k].si === si) return k; return 0; };
   const reduced = () => { try { return prefersReducedMotion(); } catch { return false; } };
+  const speed = () => SPEEDS[state.speed];
 
   // ---------------------------------------------------------------- skeleton
-  const stage = h('div', { class: 'mo-stage', title: 'Tap to step on' });
+  const stage = h('div', { class: 'mo-stage', title: 'Tap for the next move' });
   const measure = h('div', { class: 'mo-layer mo-measure', 'aria-hidden': 'true' });
-  const sr = h('div', { class: 'mo-sr', 'aria-live': 'polite' });
+  const sr = h('div', { class: 'mo-sr', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const count = h('span', { class: 'mo-count' });
+  const pips = h('span', { class: 'mo-pips', 'aria-hidden': 'true' });
+  const actText = h('span', { class: 'mo-act-text' });
+  const staleNote = h('span', { class: 'mo-stalenote', hidden: true }, 'marked: not rewritten yet');
+  const act = h('p', { class: 'mo-act' }, count, pips, actText, staleNote);
   const noteText = h('span', null);
-  const note = h('p', { class: 'mo-note' }, count, noteText);
+  const note = h('p', { class: 'mo-note' }, noteText);
   const btn = (cls, label, ic, word) => h('button', { type: 'button', class: `mo-btn ${cls}`, 'aria-label': label, title: label }, icon(ic), word ? h('span', { class: 'mo-word' }, word) : null);
-  const bBack = btn('mo-back', 'Step back (Left arrow)', 'back');
-  const bPlay = btn('mo-play', 'Play all the steps (Space)', 'play', 'Play');
-  const bFwd = btn('mo-fwd', 'Step on (Right arrow)', 'fwd');
-  const bLoop = btn('mo-loop', 'Replay this step back and forth (R)', 'loop', 'Replay');
-  bLoop.setAttribute('aria-pressed', 'false');
+  const bBack = btn('mo-back', 'Back one move (Left arrow)', 'back');
+  const bPlay = btn('mo-play', 'Play this step (Space)', 'play', 'Play step');
+  const bFwd = btn('mo-fwd', 'Next move (Right arrow)', 'fwd');
+  const bLoop = btn('mo-loop', 'Replay this step (R)', 'loop', 'Replay');
+  const bSpeed = h('button', { type: 'button', class: 'mo-btn mo-speed', title: 'Speed (S)' });
   const bVals = sub ? h('button', { type: 'button', class: 'mo-btn mo-values', 'aria-pressed': 'false', title: 'Run the same steps with numbers (V)' }, 'Plug in values') : null;
   const dots = h('ol', { class: 'mo-dots', 'aria-label': 'Steps' });
-  const dotEls = steps.map((_, k) => {
-    const d = h('button', { type: 'button', class: 'mo-dot', 'aria-label': `Step ${k + 1} of ${steps.length}` });
-    d.addEventListener('click', () => { stopAuto(); go(k); });
+  const dotEls = steps.map((st, k) => {
+    const nb = (st.beats || []).length + 1;
+    const d = h('button', { type: 'button', class: 'mo-dot', 'aria-label': `Step ${k + 1} of ${steps.length}${nb > 1 ? `, ${nb} moves` : ''}` });
+    if (nb > 1) { d.dataset.beats = String(nb); d.style.setProperty('--nb', String(Math.min(nb, 6))); }
+    d.addEventListener('click', () => { stopAuto(); openStep(k); });
     dots.append(h('li', null, d));
     return d;
   });
   const vals = h('div', { class: 'mo-vals', hidden: true });
   const warn = h('p', { class: 'mo-warn', hidden: true, role: 'status' });
-  const bar = h('div', { class: 'mo-bar' }, bBack, bPlay, bFwd, bLoop, bVals, dots);
+  const bar = h('div', { class: 'mo-bar' }, bBack, bPlay, bFwd, bLoop, bSpeed, bVals, dots);
   const root = h('section', { class: 'mo', 'data-compact': compact ? 'true' : 'false', 'data-morph': morph.id, tabindex: '0', role: 'group', 'aria-label': `Algebra animation: ${morph.title}` },
     compact ? null : h('header', { class: 'mo-head' }, h('h3', { class: 'mo-title' }, morph.title), morph.blurb ? rich(h('p', { class: 'mo-blurb' }), morph.blurb) : null),
-    vals, warn, h('div', { class: 'mo-box' }, h('div', { class: 'mo-ruler' }, measure), stage), note, bar, sr);
+    vals, warn, h('div', { class: 'mo-box' }, h('div', { class: 'mo-ruler' }, measure), stage), act, note, bar, sr);
   host.append(root);
 
-  // ---------------------------------------------------------------- the two tracks and their sizes
-  const texOf = (i) => (state.values && state.num && state.num[i] ? state.num[i] : steps[i].tex);
+  // ---------------------------------------------------------------- frames: the act, the focus, the stale keys
+  const actOf = (k) => fr[k].act || fallbackAct(fr[k].say);
+  // The focus of frame k in its own line: its focus keys, or (for a step not split into beats) the pieces that changed.
+  function focusOf(k) {
+    const x = fr[k];
+    const own = keysOf(x.tex);
+    if (x.focus.length) return x.focus.filter((key) => own.includes(key));
+    if (k === 0) return [];
+    return changedKeys(fr[k - 1].tex, x.tex).now;
+  }
+  // What to light in frame k - 1 before moving into frame k: the focus keys that are there, what flies or cancels.
+  function lookOf(k) {
+    const x = fr[k];
+    const before = keysOf(fr[k - 1].tex);
+    const want = new Set(x.focus);
+    for (const src of Object.values(x.spec.from || {})) for (const s of [].concat(src)) want.add(s);
+    for (const pair of x.spec.cancel || []) for (const s of pair) want.add(s);
+    if (!x.focus.length) { const ck = changedKeys(fr[k - 1].tex, x.tex); for (const s of ck.gone) want.add(s); for (const s of ck.now) want.add(s); }
+    return before.filter((key) => want.has(key));
+  }
+  const staleOf = (k) => { const own = keysOf(fr[k].tex); return fr[k].stale.filter((key) => own.includes(key)); };
+
+  // ---------------------------------------------------------------- sizes: the lines of one step share a scale and a left edge
   const sizes = new Map();   // tex -> { w, h } at the stage's font size
   let avail = 0;
+  let group = new Map();     // step index -> { scale, w }
   function sizeOf(tex) {
     if (sizes.has(tex)) return sizes.get(tex);
     measure.style.fontSize = getComputedStyle(stage).fontSize;
@@ -141,103 +213,170 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     if (s.w > 0) sizes.set(tex, s);
     return s;
   }
-  const scaleOf = (tex) => { const s = sizeOf(tex); return s.w > 0 && avail > 0 ? Math.max(0.42, Math.min(1, (avail - 8) / s.w)) : 1; };
-  const part = (i) => { const tex = texOf(i); return { html: renderStep(tex), scale: scaleOf(tex) }; };
+  const ownScale = (tex) => { const s = sizeOf(tex); return s.w > 0 && avail > 0 ? Math.max(0.42, Math.min(1, (avail - 8) / s.w)) : 1; };
+  function part(k) {
+    const x = fr[k];
+    const g = group.get(x.si);
+    const own = ownScale(x.tex);
+    // A beat never makes a line smaller than it would be alone by more than a tenth; past that it keeps its own size.
+    const scale = g && g.scale >= own * 0.9 ? Math.min(own, g.scale) : own;
+    const w = sizeOf(x.tex).w * scale;
+    const left = g && avail > 0 && scale === g.scale ? (avail - g.w * scale) / 2 : avail > 0 ? (avail - w) / 2 : null;
+    return { html: renderStep(x.tex), scale, left: left == null ? null : Math.max(0, left) };
+  }
   function layout() {
     avail = stage.clientWidth;
+    group = new Map();
     let hi = 0;
-    for (let i = 0; i <= last; i++) { const tex = texOf(i); hi = Math.max(hi, sizeOf(tex).h * scaleOf(tex)); }
+    for (let k = 0; k <= lastF(); k++) {
+      const x = fr[k];
+      const s = ownScale(x.tex);
+      const g = group.get(x.si) || { scale: 1, w: 0 };
+      g.scale = Math.min(g.scale, s);
+      g.w = Math.max(g.w, sizeOf(x.tex).w);
+      group.set(x.si, g);
+      hi = Math.max(hi, sizeOf(x.tex).h * s);
+    }
     if (hi > 0) stage.style.minHeight = `${Math.ceil(hi + 18)}px`;
   }
   function show() {
-    const p = part(state.i);
-    const d = h('div', { class: 'mo-layer mo-cur', 'aria-hidden': 'true', style: `font-size:${p.scale}em` });
-    d.innerHTML = p.html;
+    const d = layerOf('mo-cur', part(state.f), { lit: focusOf(state.f), stale: staleOf(state.f) });
     stage.replaceChildren(d);
     paintMeta();
   }
-  function paintMeta() {
-    const st = steps[state.i];
-    count.textContent = `Step ${state.i + 1} of ${steps.length}`;
-    rich(noteText, st.say || '');
-    dotEls.forEach((d, k) => { if (k === state.i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); d.dataset.seen = k <= state.i ? 'true' : 'false'; });
-    bBack.disabled = state.i === 0;
-    bFwd.disabled = state.i === last;
-    sr.innerHTML = renderStep(texOf(state.i), { mathml: true });
-    stage.title = state.i === last ? 'The last step' : 'Tap to step on';
-    if (onStep) { try { onStep(state.i + 1); } catch { /* the host's business */ } }
+
+  // ---------------------------------------------------------------- the words around the line
+  let lastStep = -1;
+  function paintMeta(k = state.f, announce = true) {
+    const x = fr[k];
+    count.textContent = `Step ${x.si + 1} of ${steps.length}${x.nb > 1 ? ` · move ${x.bi + 1} of ${x.nb}` : ''}`;
+    pips.replaceChildren(...(x.nb > 1 ? Array.from({ length: x.nb }, (_, k) => h('span', { class: 'mo-pip', 'data-on': k <= x.bi ? 'true' : 'false' })) : []));
+    const a = k === 0 && !x.act ? '' : actOf(k);
+    rich(actText, a);
+    const stale = staleOf(k).length > 0;
+    staleNote.hidden = !stale;
+    rich(noteText, x.say || '');
+    dotEls.forEach((d, k) => { if (k === x.si) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); d.dataset.seen = k <= x.si ? 'true' : 'false'; });
+    bBack.disabled = k === 0;
+    bFwd.disabled = k === lastF();
+    stage.title = k === lastF() ? 'The last step' : 'Tap for the next move';
+    if (announce) {
+      // One message per beat: where we are, the act, a warning if parts are stale, then the line itself.
+      const words = `${count.textContent}. ${a ? `${plainOf(a)}. ` : ''}${stale ? 'The marked parts are not rewritten yet. ' : ''}`;
+      sr.replaceChildren(document.createTextNode(words));
+      const m = h('span', null);
+      m.innerHTML = renderStep(x.tex, { mathml: true });
+      sr.append(m);
+    }
+    if (onStep && x.si !== lastStep) { lastStep = x.si; try { onStep(x.si + 1); } catch { /* the host's business */ } }
+  }
+  function paintSpeed() {
+    const s = speed();
+    bSpeed.replaceChildren(h('span', { class: 'mo-word' }, 'Speed: '), s.word);
+    bSpeed.setAttribute('aria-label', `Speed: ${s.word}. Press to change (S)`);
   }
 
   // ---------------------------------------------------------------- moving
   function settleNow() { if (state.busy) { const b = state.busy; state.busy = null; b.cancel(); } }
-  // Adjacent steps use the choreography written on the later step; anything else is a plain move between two lines.
-  async function move(to, { flow = null, a = null, quick = false } = {}) {
+  // Light the focus of the next beat in the line on screen and dim the rest: the eye goes there before anything moves.
+  function lightAhead(k) {
+    const cur = stage.querySelector('.mo-cur');
+    if (!cur) return;
+    mark(cur, lookOf(k), staleOf(k - 1));
+    cur.classList.add('mo-dim');
+    state.lit = true;
+  }
+  // After a move lands: the dimming fades out, the focus stays softly marked.
+  async function undim() {
+    const cur = stage.querySelector('.mo-cur');
+    if (!cur || !cur.classList.contains('mo-dim')) return;
+    await nextFrame();
+    if (cur.isConnected) cur.classList.remove('mo-dim');
+  }
+  // Move to frame `to`. Next beat: its act shows, its focus lights and the rest dims for a moment, then only the focus
+  // moves. Back one: the same move, reversed, without the hold. Anything else: a plain move between two lines.
+  // A press while a move is under way skips the hold of the next one, so quick presses are never slowed down.
+  async function move(to, { flow = null, a = null, quick = false, hold = true } = {}) {
+    const wasBusy = !!state.busy;
     settleNow();
-    const from = state.i;
+    const from = state.f;
+    const red = reduced();
+    const sp = speed();
+    const fwd = to === from + 1;
+    const back = to === from - 1;
+    paintMeta(to);
+    if (fwd && hold && !red && !a && !wasBusy) {
+      const held = { cut: false, cancel() { this.cut = true; } };
+      state.busy = held;
+      lightAhead(to);
+      await wait(quick ? sp.hold * 0.6 : sp.hold);
+      if (state.busy === held) state.busy = null;
+      if (held.cut || state.dead) return false;
+    }
     const A = a || part(from);
-    state.i = to;
+    state.f = to;
     const B = part(to);
-    paintMeta();
+    const opts = { reduced: red, compact, duration: quick ? Math.min(620, sp.move) : sp.move };
     let handle;
-    const opts = { reduced: reduced(), compact, duration: quick ? 620 : compact ? 1000 : 1150 };
-    if (to === from + 1) handle = runMove(stage, A, B, steps[to], opts);
-    else if (to === from - 1) handle = runMove(stage, B, A, steps[from], { ...opts, reverse: true });
-    else handle = runMove(stage, A, B, flow ? { flow } : {}, opts);
+    if (fwd) handle = runMove(stage, A, B, fr[to].spec, { ...opts, litA: lookOf(to), litB: focusOf(to), staleA: staleOf(from), staleB: staleOf(to), dim: !red });
+    else if (back) handle = runMove(stage, B, A, fr[from].spec, { ...opts, reverse: true, litA: focusOf(to), litB: focusOf(from), staleA: staleOf(to), staleB: staleOf(from) });
+    else handle = runMove(stage, A, B, flow ? { flow } : {}, { ...opts, litB: focusOf(to), staleB: staleOf(to) });
     state.busy = handle;
     const ok = await handle.finished;
     if (state.busy === handle) state.busy = null;
+    undim();
     return ok;
   }
-  function go(i) {
-    const to = Math.max(0, Math.min(last, i));
-    if (to === state.i || state.dead) return Promise.resolve(false);
-    return move(to).then((ok) => { if (ok && to === last) cue('arrive'); return ok; });
+  function go(k, opts) {
+    const to = Math.max(0, Math.min(lastF(), k));
+    if (to === state.f || state.dead) return Promise.resolve(false);
+    return move(to, opts).then((ok) => { if (ok && to === lastF()) cue('arrive'); return ok; });
   }
   function stopAuto() {
     state.run++;
     state.playing = false;
-    state.looping = false;
     paintButtons();
   }
   function paintButtons() {
-    bPlay.replaceChildren(icon(state.playing ? 'pause' : 'play'), h('span', { class: 'mo-word' }, state.playing ? 'Pause' : 'Play'));
-    bPlay.setAttribute('aria-label', state.playing ? 'Pause' : 'Play all the steps (Space)');
-    bLoop.setAttribute('aria-pressed', state.looping ? 'true' : 'false');
+    bPlay.replaceChildren(icon(state.playing ? 'pause' : 'play'), h('span', { class: 'mo-word' }, state.playing ? 'Pause' : 'Play step'));
+    bPlay.setAttribute('aria-label', state.playing ? 'Pause' : 'Play this step (Space)');
   }
-  const readTime = (i) => Math.min(2800, 650 + String(steps[i].say || '').length * 22);
-  async function playAll() {
+  const readTime = (k) => speed().rest * Math.min(2600, 900 + String(plainOf(actOf(k)) || '').length * 30);
+  // Play the beats of one step with their holds and stop at the end of it. At the end of a step: play the next one.
+  async function playStep() {
     if (state.playing) { stopAuto(); return; }
     stopAuto();
     const run = ++state.run;
     state.playing = true;
     paintButtons();
-    if (state.i === last) { await move(0, { quick: true }); if (run !== state.run) return; await wait(500); }
-    while (run === state.run && state.i < last && !state.dead) {
-      const ok = await go(state.i + 1);
+    if (state.f === lastF()) { await move(0, { quick: true }); if (run !== state.run) return; await wait(500); }
+    const x = fr[state.f];
+    const si = state.f === lastOf(x.si) ? x.si + 1 : x.si;
+    const end = lastOf(si);
+    while (run === state.run && state.f < end && !state.dead) {
+      const ok = await go(state.f + 1);
       if (run !== state.run) return;
-      if (!ok) { stopAuto(); return; }       // the tween was cut short (a resize, new numbers): do not leave "Pause" showing
-      await wait(readTime(state.i));
+      if (!ok) { stopAuto(); return; }
+      if (state.f < end) await wait(readTime(state.f));
     }
     if (run === state.run) stopAuto();
   }
-  async function loopStep() {
-    if (state.looping) { stopAuto(); return; }
+  // Replay this step: back to the line before it, then its beats again.
+  async function replayStep() {
     stopAuto();
-    const run = ++state.run;
-    state.looping = true;
-    paintButtons();
-    if (state.i === 0) { await go(1); if (run !== state.run) return; await wait(700); }
-    const top = state.i;
-    for (let n = 0; n < 12 && run === state.run && !state.dead; n++) {
-      // A tween that was cut short (a resize, new numbers) ends the replay: do not leave the button pressed.
-      if (!(await move(top - 1))) { if (run === state.run) stopAuto(); return; }
-      if (run !== state.run) return;
-      await wait(380);
-      if (run !== state.run) return;
-      if (!(await move(top))) { if (run === state.run) stopAuto(); return; }
-      await wait(900);
-    }
-    if (run === state.run) stopAuto();
+    const x = fr[state.f];
+    const si = x.si === 0 ? Math.min(1, steps.length - 1) : x.si;
+    const start = Math.max(0, firstOf(si) - 1);
+    const run = state.run;
+    if (state.f !== start) { await move(start, { quick: true }); if (run !== state.run || state.dead) return; await wait(400); }
+    if (run === state.run) playStep();
+  }
+  // A step dot: the line before the step, then the step's first move (reduced motion: straight to the first move).
+  async function openStep(si) {
+    const first = firstOf(si);
+    if (reduced() || si === 0) { await go(first); return; }
+    if (state.f !== first - 1) await go(first - 1, { quick: true, hold: false });
+    if (!state.dead) await go(first);
   }
 
   // ---------------------------------------------------------------- values
@@ -258,17 +397,22 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     let out = null;
     if (!bad) {
       try { out = sub.steps(v, F); } catch (err) { bad = 'These values do not work here.'; console.warn('[morph] values', err); }
-      if (out && out.some((t) => t && /NaN|undefined|Infinity/.test(t))) { bad = 'These values lead to a division by zero.'; out = null; }
+      if (out && out.flat().some((t) => t && /NaN|undefined|Infinity/.test(t))) { bad = 'These values lead to a division by zero.'; out = null; }
     }
     warn.hidden = !bad;
     warn.textContent = bad || '';
     if (out) state.num = out;
     return !!out;
   }
+  function useTrack() {
+    const f = state.f;
+    fr = framesOf(morph, state.values ? state.num : null);
+    state.f = Math.min(f, lastF());
+  }
   function flowBoxes() {
     const boxes = {};
     const d = document.createElement('div');
-    d.innerHTML = renderStep(texOf(state.i));
+    d.innerHTML = renderStep(fr[state.f].tex);
     for (const el of d.querySelectorAll('[data-mk]')) {
       const key = el.dataset.mk;
       for (const spec of sub.vars) if (key === spec.sym || key.startsWith(`${spec.sym}.`)) { const inp = inputs.get(spec.sym); if (inp) boxes[key] = inp.getBoundingClientRect(); }
@@ -297,10 +441,10 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
       vals.append(tryRow);
     }
   }
-  // New numbers: the line on screen changes into the same step with the new values.
+  // New numbers: the line on screen changes into the same beat with the new values.
   async function applyVals() {
     settleNow();
-    const before = part(state.i);
+    const before = part(state.f);
     if (!compute()) return;
     // The panel was opened on a number that did not parse, so the values track never came on: it does now.
     if (!state.values && !vals.hidden) {
@@ -308,53 +452,69 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
       bVals.setAttribute('aria-pressed', 'true');
       bVals.textContent = 'Back to symbols';
     }
+    useTrack();
     layout();
-    await move(state.i, { a: before, quick: true });
+    await move(state.f, { a: before, quick: true });
   }
   async function toggleVals() {
     if (!sub) return;
     stopAuto();
     settleNow();
-    const before = part(state.i);
+    const before = part(state.f);
     if (!state.values) {
       if (!Object.keys(state.vals).length) for (const s of sub.vars) state.vals[s.sym] = (sub.presets && sub.presets[0] ? sub.presets[0] : {})[s.sym] || s.value || '1';
       buildVals();
       vals.hidden = false;
       if (!compute()) return;
       state.values = true;
+      useTrack();
       layout();
       bVals.setAttribute('aria-pressed', 'true');
       bVals.textContent = 'Back to symbols';
       cue('open');
-      await move(state.i, { a: before, flow: flowBoxes() });
+      await move(state.f, { a: before, flow: flowBoxes() });
     } else {
       state.values = false;
       vals.hidden = true;
       warn.hidden = true;
+      useTrack();
       layout();
       bVals.setAttribute('aria-pressed', 'false');
       bVals.textContent = 'Plug in values';
       cue('close');
-      await move(state.i, { a: before, quick: true });
+      await move(state.f, { a: before, quick: true });
     }
+  }
+  function cycleSpeed() {
+    state.speed = (state.speed + 1) % SPEEDS.length;
+    saveSpeed(speed().id);
+    paintSpeed();
   }
 
   // ---------------------------------------------------------------- input
-  bBack.addEventListener('click', () => { stopAuto(); go(state.i - 1); });
-  bFwd.addEventListener('click', () => { stopAuto(); go(state.i + 1); });
-  bPlay.addEventListener('click', playAll);
-  bLoop.addEventListener('click', loopStep);
+  // Shift + arrows: a whole step. Back lands on the line before this step; on lands on the next step's first move.
+  const stepBy = (dir) => {
+    const x = fr[state.f];
+    if (dir > 0) { if (x.si + 1 < steps.length) openStep(x.si + 1); }
+    else go(Math.max(0, firstOf(x.si) - 1), { quick: true });
+  };
+  bBack.addEventListener('click', () => { stopAuto(); go(state.f - 1); });
+  bFwd.addEventListener('click', () => { stopAuto(); go(state.f + 1); });
+  bPlay.addEventListener('click', playStep);
+  bLoop.addEventListener('click', replayStep);
+  bSpeed.addEventListener('click', cycleSpeed);
   if (bVals) bVals.addEventListener('click', toggleVals);
   root.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const onButton = e.target instanceof Element && e.target.closest('button, input, a');
     const k = e.key;
-    if (k === 'ArrowRight') { stopAuto(); go(state.i + 1); }
-    else if (k === 'ArrowLeft') { stopAuto(); go(state.i - 1); }
-    else if (k === 'Home') { stopAuto(); go(0); }
-    else if (k === 'End') { stopAuto(); go(last); }
-    else if ((k === ' ' || k === 'Enter') && !onButton) playAll();
-    else if (k === 'r' || k === 'R') loopStep();
+    if (k === 'ArrowRight') { stopAuto(); if (e.shiftKey) stepBy(1); else go(state.f + 1); }
+    else if (k === 'ArrowLeft') { stopAuto(); if (e.shiftKey) stepBy(-1); else go(state.f - 1); }
+    else if (k === 'Home') { stopAuto(); go(0, { quick: true }); }
+    else if (k === 'End') { stopAuto(); go(lastF(), { quick: true }); }
+    else if ((k === ' ' || k === 'Enter') && !onButton) playStep();
+    else if (k === 'r' || k === 'R') replayStep();
+    else if (k === 's' || k === 'S') cycleSpeed();
     else if ((k === 'v' || k === 'V') && sub) toggleVals();
     else return;
     e.preventDefault();
@@ -368,8 +528,8 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     down = null;
     if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) return;
     stopAuto();
-    if (dx > 36) go(state.i - 1);
-    else if (state.i < last) go(state.i + 1);
+    if (dx > 36) go(state.f - 1);
+    else if (state.f < lastF()) go(state.f + 1);
   });
   stage.addEventListener('pointercancel', () => { down = null; });
 
@@ -389,16 +549,20 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
     ro.observe(stage);
   } catch { /* no ResizeObserver: the first layout stands */ }
 
+  paintSpeed();
+  paintButtons();
   layout();
-  // Opened on a step from a link: start one step earlier and play into it, so the move itself is seen.
+  // Opened on a step from a link: start on the line before it and play the step's moves, so each act is seen.
+  // Reduced motion: open on the step's first move, finished.
+  const si0 = Math.max(0, Math.min(steps.length - 1, step ? step - 1 : 0));
   if (step > 1 && !reduced()) {
-    const target = state.i;
-    state.i = target - 1;
+    state.f = firstOf(si0) - 1;
     show();
-    setTimeout(() => { if (!state.dead && state.i === target - 1) go(target); }, 500);
+    setTimeout(() => { if (!state.dead && state.f === firstOf(si0) - 1) playStep(); }, 500);
   } else {
+    state.f = si0 > 0 ? firstOf(si0) : 0;
     show();
-    if (autoplay) setTimeout(() => { if (!state.dead) playAll(); }, 450);
+    if (autoplay) setTimeout(() => { if (!state.dead) playStep(); }, 450);
   }
 
   // KaTeX's fonts arrive after the first measurement; widths taken in the fallback font are too small.
@@ -428,10 +592,11 @@ export function mountPlayer(host, morph, { step = 0, compact = false, onStep = n
 
   return {
     el: root,
-    go: (n) => go(n - 1),
-    play: playAll,
-    step: () => state.i + 1,
-    plain: () => plainTex(texOf(state.i)),
+    go: (n) => openStep(Math.max(0, Math.min(steps.length - 1, n - 1))),
+    play: playStep,
+    step: () => fr[state.f].si + 1,
+    beat: () => fr[state.f].bi + 1,
+    plain: () => plainTex(fr[state.f].tex),
     destroy,
   };
 }

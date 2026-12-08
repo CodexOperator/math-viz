@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// tools/audit-morphs.mjs — how much happens in each move of each morph. Prints a ranked table and a summary by library.
+//   node tools/audit-morphs.mjs            summary by library, then the 40 worst moves
+//   node tools/audit-morphs.mjs --all      every move
+//   node tools/audit-morphs.mjs --json     the numbers as JSON
+// A move is one press of "next": from one line to the next (a beat, or a step without beats).
+// The measure (js/morph/beats.js, diff): the two lines are cut into TeX tokens (spacing commands dropped), matched
+// by longest common subsequence, and the unmatched runs are the changes. Runs at most GAP matched tokens apart are
+// joined into one region. A move with two or more regions changes two separate parts of the line: "more than one act",
+// unless it is marked `pair` (one act done in two places, like both sides of an equation) and has exactly two.
+// Also listed: keys that change (new, gone or different pieces) and the number of changed tokens.
+import { dirname, resolve, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const { diff, changedKeys, frames } = await import(resolve(root, 'js/morph/beats.js'));
+const libDir = resolve(root, 'js/morph/lib');
+
+export async function audit() {
+  const rows = [];
+  const libs = [];
+  for (const f of readdirSync(libDir).filter((x) => x.endsWith('.js') && x !== 'tex-util.js').sort()) {
+    const mod = await import(resolve(libDir, f));
+    const list = Object.values(mod).find((v) => Array.isArray(v) && v.length && v[0].steps);
+    if (!list) continue;
+    const lib = basename(f, '.js');
+    libs.push(lib);
+    for (const m of list) {
+      const fr = frames(m);
+      for (let k = 1; k < fr.length; k++) {
+        const A = fr[k - 1];
+        const B = fr[k];
+        const d = diff(A.sym, B.sym);
+        const ck = changedKeys(A.sym, B.sym);
+        const pair = !!B.spec.pair;
+        const multi = d.regions >= 2 && !(pair && d.regions === 2);
+        rows.push({ lib, id: m.id, step: B.si + 1, beat: B.bi + 1, beats: B.nb, regions: d.regions, changed: d.changed, keys: ck.now.length + ck.gone.length, multi, split: B.nb > 1 });
+      }
+    }
+  }
+  return { rows, libs };
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const { rows, libs } = await audit();
+  if (process.argv.includes('--json')) { console.log(JSON.stringify(rows)); process.exit(0); }
+  const pad = (s, n) => String(s).padEnd(n);
+  console.log(`${pad('library', 12)} ${pad('morphs', 7)} ${pad('steps', 6)} ${pad('moves', 6)} ${pad('steps split', 12)} ${pad('moves >1 act', 13)} steps with a move >1 act`);
+  const tot = { morphs: 0, steps: 0, moves: 0, split: 0, multi: 0, smulti: 0 };
+  for (const lib of libs) {
+    const r = rows.filter((x) => x.lib === lib);
+    const morphs = new Set(r.map((x) => x.id)).size;
+    const stepKeys = new Set(r.map((x) => `${x.id}/${x.step}`));
+    const split = new Set(r.filter((x) => x.split).map((x) => `${x.id}/${x.step}`)).size;
+    const multi = r.filter((x) => x.multi).length;
+    const smulti = new Set(r.filter((x) => x.multi).map((x) => `${x.id}/${x.step}`)).size;
+    tot.morphs += morphs; tot.steps += stepKeys.size; tot.moves += r.length; tot.split += split; tot.multi += multi; tot.smulti += smulti;
+    console.log(`${pad(lib, 12)} ${pad(morphs, 7)} ${pad(stepKeys.size, 6)} ${pad(r.length, 6)} ${pad(split, 12)} ${pad(multi, 13)} ${smulti}`);
+  }
+  console.log(`${pad('all', 12)} ${pad(tot.morphs, 7)} ${pad(tot.steps, 6)} ${pad(tot.moves, 6)} ${pad(tot.split, 12)} ${pad(tot.multi, 13)} ${tot.smulti}`);
+  console.log('(steps: steps after the first of each morph, which is where a move lands)');
+  const worst = rows.filter((x) => x.multi).sort((p, q) => q.regions - p.regions || q.changed - p.changed);
+  const show = process.argv.includes('--all') ? rows : worst.slice(0, 40);
+  console.log(`\n${process.argv.includes('--all') ? 'every move' : 'the worst moves'}: regions / changed tokens / changed keys`);
+  for (const x of show) console.log(`  ${pad(x.lib, 11)} ${pad(`${x.id} ${x.step}${x.beats > 1 ? `.${x.beat}` : ''}`, 30)} ${pad(x.regions, 3)} ${pad(x.changed, 4)} ${x.keys}${x.multi ? '  >1 act' : ''}`);
+}

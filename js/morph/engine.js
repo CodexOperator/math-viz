@@ -106,24 +106,44 @@ function rgbOf(css, probe) {
   } catch { return null; }
 }
 const mix = (a, b, w) => `rgb(${Math.round(lerp(a[0], b[0], w))} ${Math.round(lerp(a[1], b[1], w))} ${Math.round(lerp(a[2], b[2], w))})`;
+const lerp3 = (a, b, w) => [lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w)];
+// How far a dimmed piece goes towards the background (0 none, 1 gone).
+export const DIM = 0.6;
+
+// One typeset line as a layer of the stage. part: { html, scale, left } (left: px from the stage's left edge, so the
+// lines of one step share a left edge and untouched pieces do not slide). lit / stale: keys to mark.
+export function layerOf(cls, part, { lit = null, stale = null, dim = false } = {}) {
+  const d = document.createElement('div');
+  d.className = `mo-layer ${cls}${dim ? ' mo-dim' : ''}`;
+  d.setAttribute('aria-hidden', 'true');
+  d.style.fontSize = `${part.scale}em`;
+  if (part.left != null) { d.style.justifySelf = 'start'; d.style.marginLeft = `${Math.max(0, part.left)}px`; }
+  d.innerHTML = part.html;
+  mark(d, lit, stale);
+  return d;
+}
+// Light the focus keys and mark the stale keys of a layer (classes only; the player's CSS draws them).
+export function mark(layer, lit, stale) {
+  const L = lit ? new Set(lit) : null;
+  const S = stale ? new Set(stale) : null;
+  for (const el of layer.querySelectorAll('[data-mk]')) {
+    el.classList.toggle('mo-lit', !!(L && L.has(el.dataset.mk)));
+    el.classList.toggle('mo-stale', !!(S && S.has(el.dataset.mk)));
+  }
+}
 
 // ------------------------------------------------------------------------------------------------ the move
 // stage: a positioned grid cell. a, b: { html, scale } already typeset; spec: { from, cancel, flow } of step B.
 // flow: { key: DOMRect } gives a piece of B a starting box outside the line (a value arriving from its box).
 // Returns { finished: Promise, cancel() }. When finished (or cancelled) the stage holds one plain layer showing
 // `reverse ? a : b`.
-export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 1150, reduced = false, compact = false, sound = true } = {}) {
-  const mk = (cls, part) => {
-    const d = document.createElement('div');
-    d.className = `mo-layer ${cls}`;
-    d.setAttribute('aria-hidden', 'true');
-    d.style.fontSize = `${part.scale}em`;
-    d.innerHTML = part.html;
-    return d;
-  };
+// Beats (js/morph/beats.js) add: litA, litB (keys of a and b to light: the focus), dim (the rest of both lines is dimmed
+// while the move runs, so only the focus is seen to move) and staleA, staleB (keys marked as not yet consistent).
+export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 1150, reduced = false, compact = false, sound = true, litA = null, litB = null, staleA = null, staleB = null, dim = false } = {}) {
+  const mk = (cls, part, lit, stale) => layerOf(cls, part, { lit, stale, dim });
   const target = reverse ? a : b;
   const settle = () => {
-    stage.replaceChildren(mk('mo-cur', target));
+    stage.replaceChildren(mk('mo-cur', target, reverse ? litA : litB, reverse ? staleA : staleB));
   };
   const anims = [];
   const timers = [];
@@ -140,22 +160,16 @@ export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 11
   };
 
   if (reduced || typeof stage.animate !== 'function') {
-    const from = mk('mo-cur', reverse ? b : a);
-    const to = mk('mo-cur', target);
-    stage.replaceChildren(from, to);
-    const opts = { duration: 220, easing: 'ease', fill: 'both' };
-    try {
-      anims.push(from.animate([{ opacity: 1 }, { opacity: 0 }], opts), to.animate([{ opacity: 0 }, { opacity: 1 }], opts));
-      anims[1].finished.then(() => finish(true), () => {});
-    } catch { finish(true); }
+    // Reduced motion: no tween. The next line simply stands there; the focus and the label say what changed.
     if (sound) cue('step');
-    return { finished, cancel: () => finish(false) };
+    finish(true);
+    return { finished, cancel: () => {} };
   }
 
-  const aRest = mk('mo-rest', a);
-  const aTok = mk('mo-tok', a);
-  const bRest = mk('mo-rest', b);
-  const bTok = mk('mo-tok', b);
+  const aRest = mk('mo-rest', a, litA, staleA);
+  const aTok = mk('mo-tok', a, litA, staleA);
+  const bRest = mk('mo-rest', b, litB, staleB);
+  const bTok = mk('mo-tok', b, litB, staleB);
   stage.replaceChildren(aRest, aTok, bRest, bTok);
   const origin = stage.getBoundingClientRect();
   const A = tokensOf(aTok, origin);
@@ -170,6 +184,10 @@ export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 11
   const base = rgbOf(getComputedStyle(stage).color, probe) || [128, 128, 128];
   const tone = (name) => rgbOf(`var(${name})`, probe) || base;
   const TONE = { move: tone('--mo-move'), flip: tone('--mo-flip'), cancel: tone('--mo-cancel'), grow: tone('--mo-grow') };
+  // The colour a piece rests at: faint when the rest is dimmed and the piece is not lit, the warning tone when stale.
+  const faint = lerp3(base, tone('--surface'), DIM);
+  const warnTone = tone('--warn');
+  const baseOf = (el) => (el.closest('.mo-stale') ? warnTone : dim && !el.closest('.mo-lit') ? faint : base);
   probe.remove();
 
   // Each item: { el, f(t) -> { x, y, s, o, w, tone } } with x, y an absolute shift in px.
@@ -288,6 +306,7 @@ export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 11
     for (const [key, it] of set) {
       const chain = [];
       for (let pk = parentKey(it.el); pk; pk = parentKey((side === 'a' ? A : B).get(pk).el)) chain.push(pk);
+      const b0 = baseOf(it.el);
       const frames = [];
       for (let k = 0; k <= N; k++) {
         const t = k / N;
@@ -296,7 +315,7 @@ export function runMove(stage, a, b, spec = {}, { reverse = false, duration = 11
         const near = chain.find((pk) => set.has(pk));
         if (near) { const ps = abs(near, t); x -= ps.x; y -= ps.y; }
         const frame = { transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${st.s.toFixed(4)})`, opacity: st.o.toFixed(3) };
-        frame.color = mix(base, TONE[st.tone] || base, clamp01(st.w));
+        frame.color = mix(b0, TONE[st.tone] || b0, clamp01(st.w));
         frames.push(frame);
       }
       play(it.el, frames);

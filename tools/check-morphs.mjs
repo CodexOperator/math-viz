@@ -12,6 +12,15 @@
 //      every identity with an `eq` holds numerically, every linked concept and morph exists.
 //   4. MORPH_LINKS: every key names a real concept, trick, procedure step or problem step; every value names a real
 //      morph (and a step inside it), node and family.
+//   5. beats (js/morph/beats.js): a step may hold beats, lines shown before the step's own line, one act each. Every
+//      beat and the own line of a step that has beats: an act of at most ten words, a focus of real keys, every changed
+//      token inside the focus, at most one change region (two when marked `pair`), stale keys that exist, and a numeric
+//      check: `v` equal to the last consistent line's `v` at 24 random points (lines with stale keys are skipped, so
+//      the line that fixes them is checked against the line before the naming), or an `eq` / `le` of its own.
+//      A values track gives one line per beat for such a step.
+//   6. the snapshot (tools/morph-snapshot.json): the line of every step and the last values line of every step, for
+//      every preset, are the same as before beats were added (beats only insert lines), and the recomputed answers
+//      are the same numbers. `--snapshot` writes the file anew; do that only when a step is changed on purpose.
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +31,8 @@ const require = createRequire(import.meta.url);
 const katex = require(resolve(root, 'vendor/katex/katex.min.js'));
 const { MORPHS } = await import(resolve(root, 'js/morph/index.js'));
 const { prepare } = await import(resolve(root, 'js/morph/engine.js'));
+const { tokens, diff, focusCovers, focusRegions, keysOf } = await import(resolve(root, 'js/morph/beats.js'));
+const { readFileSync, writeFileSync, existsSync } = await import('node:fs');
 const { compileExpr, parseValue } = await import(resolve(root, 'js/morph/calc.js'));
 const { F } = await import(resolve(root, 'js/morph/fmt.js'));
 const { MORPH_LINKS, ALGEBRA_FAMILIES } = await import(resolve(root, 'js/data/morph-links.js'));
@@ -148,6 +159,18 @@ let stepsChecked = 0;
 let identityCount = 0;
 let subLines = 0;
 let answersChecked = 0;
+let beatCount = 0;
+let splitSteps = 0;
+let staleLines = 0;
+let vCount = 0;
+let chained = 0;
+const regionHist = [0, 0, 0, 0];
+const valueRegions = [0, 0, 0, 0];
+const SNAP_FILE = resolve(root, 'tools/morph-snapshot.json');
+const WRITE_SNAP = process.argv.includes('--snapshot');
+const snapNow = {};
+const snapOld = existsSync(SNAP_FILE) ? JSON.parse(readFileSync(SNAP_FILE, 'utf8')) : null;
+const toks = (tex) => tokens(tex).map((t) => t.t).join(' ');
 
 // ------------------------------------------------------------------------------------------------ 1, 2: the morphs
 for (const m of MORPHS) {
@@ -163,29 +186,75 @@ for (const m of MORPHS) {
   if (!Array.isArray(m.steps) || m.steps.length < 3) { fail(at, 'needs at least three steps'); continue; }
   let prev = null;
   let n = 0;
-  m.steps.forEach((st, i) => {
-    const where = `${at} step ${i + 1}`;
-    stepCount++;
+  let lastV = null;    // { src, where } of the last consistent line with a value
+  const checkFrame = (fx, where, isBeat, prevTex) => {
     let keys;
-    try { keys = prepare(st.tex).keys; } catch (err) { fail(where, err.message); return; }
+    try { keys = prepare(fx.tex).keys; } catch (err) { fail(where, err.message); return null; }
     if (new Set(keys).size !== keys.length) fail(where, `a key is used twice: ${keys.filter((k, j) => keys.indexOf(k) !== j).join(', ')}`);
-    typesets(prepare(st.tex).tex, where);
-    if (!st.say) fail(where, 'needs a sentence'); else richTypesets(st.say, where);
+    typesets(prepare(fx.tex).tex, where);
     const now = new Set(keys);
-    for (const [nk, src] of Object.entries(st.from || {})) {
-      if (!now.has(nk)) fail(where, `from: "${nk}" is not a piece of this step`);
-      for (const ok of [].concat(src)) if (!prev || !prev.has(ok)) fail(where, `from: "${ok}" is not a piece of the step before`);
+    for (const [nk, src] of Object.entries(fx.from || {})) {
+      if (!now.has(nk)) fail(where, `from: "${nk}" is not a piece of this line`);
+      for (const ok of [].concat(src)) if (!prev || !prev.has(ok)) fail(where, `from: "${ok}" is not a piece of the line before`);
     }
-    for (const pair of st.cancel || []) for (const k of pair) {
-      if (!prev || !prev.has(k)) fail(where, `cancel: "${k}" is not a piece of the step before`);
-      if (now.has(k)) fail(where, `cancel: "${k}" is still in this step`);
+    for (const pair of fx.cancel || []) for (const k of pair) {
+      if (!prev || !prev.has(k)) fail(where, `cancel: "${k}" is not a piece of the line before`);
+      if (now.has(k)) fail(where, `cancel: "${k}" is still in this line`);
     }
-    const got = identities(where, st, m.vars, m.let);
-    if (got) stepsChecked++;
+    if (isBeat) {
+      beatCount++;
+      const words = String(fx.act || '').replace(/\$[^$]*\$/g, 'x').trim().split(/\s+/).filter(Boolean).length;
+      if (!fx.act) fail(where, 'a beat needs an act (a label of a few words)');
+      else if (/\t|(^|[^\\])(?:t?frac|qquad|cdot)\b/.test(fx.act)) fail(where, `the act lost a backslash (write it as R\`...\`): ${fx.act}`);
+      else { richTypesets(fx.act, `${where} act`); if (words > 10) fail(where, `the act has ${words} words; keep it to about eight`); }
+      const focus = [].concat(fx.focus || []).map((k) => (k === '=' ? 'eq' : k));
+      if (!focus.length) fail(where, 'a beat needs a focus');
+      const before = new Set(keysOf(prevTex));
+      for (const k of focus) if (!now.has(k) && !before.has(k)) fail(where, `focus: "${k}" is not a piece of this line or the line before`);
+      const d = diff(prevTex, fx.tex);
+      const fr = focusRegions(prevTex, fx.tex, focus);
+      if (fr > (fx.pair ? 2 : 1)) fail(where, `changes ${fr} separate focus regions of the line${fx.pair ? '' : ' (mark `pair` if it is one act done in two places)'}`);
+      if (d.regions === 0 && !fx.look) fail(where, 'nothing changes; mark it `look` if it only points at a piece');
+      if (d.regions > 0 && fx.look) fail(where, 'a `look` beat must not change the line');
+      const cov = focusCovers(prevTex, fx.tex, focus);
+      if (cov) fail(where, cov);
+      regionHist[Math.min(fr, 3)]++;
+      for (const k of fx.stale || []) if (!now.has(k)) fail(where, `stale: "${k}" is not a piece of this line`);
+    }
+    // numbers
+    if ((fx.stale || []).length) { staleLines++; return now; }
+    if (fx.v) {
+      vCount++;
+      if (lastV && !fx.vnew) {
+        const got = identities(`${where} (value against ${lastV.where})`, { eq: [lastV.src, fx.v], at: fx.at, tol: fx.tol }, { ...m.vars, ...fx.vars }, m.let);
+        if (got) { n += got; chained++; }
+      } else n += identities(`${where} (value)`, { eq: [fx.v, fx.v] }, { ...m.vars, ...fx.vars }, m.let);
+      lastV = { src: fx.v, where: where.replace(`${at} `, '') };
+    } else {
+      lastV = null;
+      if (isBeat && !fx.eq && !fx.le) fail(where, 'a beat needs a numeric check: v (its value) or eq / le');
+    }
+    const got = identities(where, fx, { ...m.vars, ...fx.vars }, m.let);
+    if (got && !isBeat) stepsChecked++;
     n += got;
-    prev = now;
+    return now;
+  };
+  let prevTex = null;
+  m.steps.forEach((st, i) => {
+    stepCount++;
+    if (!st.say) fail(`${at} step ${i + 1}`, 'needs a sentence'); else richTypesets(st.say, `${at} step ${i + 1}`);
+    const beats = st.beats || [];
+    if (i === 0 && beats.length) fail(`${at} step 1`, 'the first step cannot have beats: there is no line before it');
+    if (beats.length) splitSteps++;
+    beats.forEach((bt, j) => {
+      const nw = checkFrame(bt, `${at} step ${i + 1} beat ${j + 1}`, true, prevTex);
+      if (nw) { prev = nw; prevTex = bt.tex; }
+    });
+    const nw = checkFrame(st, `${at} step ${i + 1}`, beats.length > 0 || !!st.act, prevTex || '');
+    if (nw) { prev = nw; prevTex = st.tex; }
   });
   identityCount += n;
+  (snapNow[m.id] ||= {}).steps = m.steps.map((st) => toks(st.tex));
   if (m.sub) {
     const sub = m.sub;
     if (!sub.presets || !sub.presets.length) fail(at, 'a values track needs at least one preset');
@@ -202,16 +271,27 @@ for (const m of MORPHS) {
       let lines;
       try { lines = sub.steps(v, F); } catch (err) { fail(where, `steps() threw: ${err.message}`); continue; }
       if (lines.length !== m.steps.length) { fail(where, `gives ${lines.length} lines for ${m.steps.length} steps`); continue; }
-      lines.forEach((tex, i) => {
-        if (tex == null) return;
-        subLines++;
-        const w2 = `${where} step ${i + 1}`;
-        if (/NaN|undefined|Infinity/.test(tex)) fail(w2, `not a number in: ${tex}`);
-        let keys;
-        try { keys = prepare(tex).keys; } catch (err) { fail(w2, err.message); return; }
-        if (new Set(keys).size !== keys.length) fail(w2, 'a key is used twice');
-        typesets(prepare(tex).tex, w2);
+      const snapLines = [];
+      lines.forEach((entry, i) => {
+        const nb = (m.steps[i].beats || []).length + 1;
+        if (entry == null) { snapLines.push(null); return; }
+        if (nb > 1 && (!Array.isArray(entry) || entry.length !== nb)) { fail(`${where} step ${i + 1}`, `the step has ${nb} beats; the values track must give ${nb} lines for it`); return; }
+        if (nb === 1 && Array.isArray(entry)) { fail(`${where} step ${i + 1}`, 'the step has no beats; the values track gives a list'); return; }
+        const list = [].concat(entry);
+        snapLines.push(list[list.length - 1] == null ? null : toks(list[list.length - 1]));
+        list.forEach((tex, j) => {
+          if (tex == null) { if (nb > 1) fail(`${where} step ${i + 1}`, 'a beat line of the values track is missing'); return; }
+          subLines++;
+          const w2 = `${where} step ${i + 1}${nb > 1 ? ` beat ${j + 1}` : ''}`;
+          if (/NaN|undefined|Infinity/.test(tex)) fail(w2, `not a number in: ${tex}`);
+          let keys;
+          try { keys = prepare(tex).keys; } catch (err) { fail(w2, err.message); return; }
+          if (new Set(keys).size !== keys.length) fail(w2, 'a key is used twice');
+          typesets(prepare(tex).tex, w2);
+          if (j > 0 || nb > 1) { const d = diff(j > 0 ? list[j - 1] : '', tex); if (j > 0) valueRegions[Math.min(d.regions, 3)]++; }
+        });
       });
+      ((snapNow[m.id] ||= {}).values ||= {})[JSON.stringify(pre)] = snapLines;
     }
     // The number a values track ends on (sub.answer) against the same quantity through the calculator (sub.expr).
     if (sub.expr && sub.answer) {
@@ -225,6 +305,7 @@ for (const m of MORPHS) {
         try { got = sub.answer(v, F); want = f(v); } catch (err) { fail(at, `values ${JSON.stringify(pre)}: ${err.message}`); continue; }
         if (!close(got, want, 1e-6)) fail(at, `values ${JSON.stringify(pre)}: the track ends on ${F.c(got, 6)} but ${sub.expr} = ${F.c(want, 6)}`);
         else { answersChecked++; checks++; }
+        ((snapNow[m.id] ||= {}).answers ||= {})[JSON.stringify(pre)] = [got.re, got.im];
       }
     }
     // The keys a value flows into must exist somewhere in the symbolic track.
@@ -309,6 +390,32 @@ const threadIds = new Set(THREADS.map((t) => t.id));
   if (missing.length) console.log(`  concepts with a formula and no link: ${missing.map((c) => c.id).join(', ')}`);
 }
 
+// ------------------------------------------------------------------------------------------------ 6: the snapshot
+let snapChecked = 0;
+if (WRITE_SNAP) {
+  writeFileSync(SNAP_FILE, `${JSON.stringify(snapNow, null, 0).replace(/\],"/g, '],\n"')}\n`);
+  console.log(`wrote ${SNAP_FILE}`);
+} else if (!snapOld) fail('snapshot', 'tools/morph-snapshot.json is missing (run with --snapshot once)');
+else {
+  for (const [id, old] of Object.entries(snapOld)) {
+    const now = snapNow[id];
+    if (!now) { fail(`snapshot ${id}`, 'the morph is gone'); continue; }
+    (old.steps || []).forEach((t, i) => { snapChecked++; if (now.steps[i] !== t) fail(`snapshot ${id} step ${i + 1}`, `the step's own line changed (was: ${t.slice(0, 80)})`); });
+    if ((now.steps || []).length !== (old.steps || []).length) fail(`snapshot ${id}`, `${now.steps.length} steps, was ${old.steps.length}`);
+    for (const [pre, lines] of Object.entries(old.values || {})) {
+      const got = (now.values || {})[pre];
+      if (!got) { fail(`snapshot ${id} values ${pre}`, 'the preset is gone'); continue; }
+      lines.forEach((t, i) => { snapChecked++; if (got[i] !== t) fail(`snapshot ${id} values ${pre} step ${i + 1}`, `the values line changed (was: ${String(t).slice(0, 80)})`); });
+    }
+    for (const [pre, ans] of Object.entries(old.answers || {})) {
+      const got = (now.answers || {})[pre];
+      snapChecked++;
+      if (!got || Math.hypot(got[0] - ans[0], got[1] - ans[1]) > 1e-9 * Math.max(1, Math.hypot(ans[0], ans[1]))) fail(`snapshot ${id} answer ${pre}`, `was ${ans}, now ${got}`);
+    }
+  }
+  checks += snapChecked;
+}
+console.log(`beats: ${splitSteps} steps split into ${beatCount} beats (beats with 0 / 1 / 2 / 3+ focus regions: ${regionHist.join(' / ')}), ${staleLines} lines marked not yet consistent, ${vCount} lines with a value, ${chained} checked against the line before; values tracks: beat moves with 0 / 1 / 2 / 3+ regions: ${valueRegions.join(' / ')}; snapshot: ${snapChecked} old lines and answers unchanged.`);
 console.log(`\n${MORPHS.length} morphs, ${stepCount} steps (${stepsChecked} with a numeric identity), ${identityCount} identities held at 24 random points each, ${subLines} lines of plugged-in values typeset, ${answersChecked} plugged-in answers recomputed.`);
 console.log(failures ? `${failures} FAILURE${failures === 1 ? '' : 'S'}` : `All ${checks} checks passed.`);
 process.exit(failures ? 1 : 0);
