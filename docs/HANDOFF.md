@@ -1,4 +1,4 @@
-# Handoff: through loop 7 (written 2026-12-07)
+# Handoff: through loop 8 (written 2026-12-08)
 
 Read this first if you are a new session picking up this work.
 
@@ -62,6 +62,33 @@ Read this first if you are a new session picking up this work.
 - **Count (check-one):** of 1,065 walk-through steps, 678 now have their own animation (79 algebra, 253 picture, 346 both); 387 have neither, 163 of those text only. Before the loop: 254 and 811.
 - **Not done:** about 400 pictures and 54 morphs were checked by numbers only, never looked at; captions for Test 2 practice and Test 1 homework/practice were written from statements and step titles; a link cannot carry a preset, so a step opens the symbolic derivation and the student presses "Plug in values"; no pictures of region images; CIF proof chain and `pr-reverse-path` have no morph; in a dev server `__mvRecover(true)` may not refresh module files (refetch with `cache: 'reload'`).
 - **Working copy:** searching or running git inside the iCloud folder often times out. Work in a worktree under a local temp folder and fast-forward the iCloud checkout afterwards.
+
+## Loop 8, the layout round (2026-12-08), on branch `claude/site-layout-navigation-nv8a1m`
+
+Not on `main` yet: the owner looks first. The owner's brief: the site felt spread out; the map should be the whole page; two or three primary views that everything unfolds from.
+
+- **Three tabs in one thin bar** (46 px, every page): Map (`one`), Tracks (`tracks`), Lab (`explore`), plus Turn (`turn`) when "Experimental views" is on in the picture-and-sound popover. The contract is the `TABS` comment in `js/data/focus.js`. An empty address lands on the Map tab. The old homes stay at `#<focus>/home`.
+- **Bare stations** (registry `bare: true`): the shell sets `html[data-bare]` and `--bare-h`, hides the menu, footer and colour key. The station draws only its map until a node or track is open. The permanent desktop sidebar is gone; old pages keep a Places drawer from 35rem up, and phones have no hamburger. Check: `node tools/check-shell.mjs` (1,018).
+- **Map tab** (`js/stations/one.js`): no title or chips. Two text sliders on the map, Sort (topic, kind, source, form, what it uses, place) and Show (All, Ideas, Moves, Forms, Practice, Flat), a search button, a folded dock. `textSlider` in `js/map/controls.js` is the shared control. "By place" is new (29 places). Forms now take a focus from the ideas and places they name. An open item lists where it lives elsewhere. One pair of step buttons.
+- **Tracks tab** (`js/stations/tracks.js`, `js/one/tracks.js`): 66 tracks and 751 stops in the whole-class focus, all derived from existing rows. The final is one run of 75 stops with four orders: Test 1 first, Test 2 first, Not ticked yet, Side by side. `pairsFor` pairs a Test 2 problem with a Test 1 idea, bridge, same-idea problem or its own first step. Check: `node tools/check-tracks.mjs` (55).
+- **Lab tab** (`js/stations/explore.js`, `js/data/lab-tree.js`): every station of the focus as a node; a node opens with its summary and one Open link.
+- **Turn, experimental** (`js/stations/turn.js`, `js/turn/*`): six axes (Algebra, Geometry, Motion, Limit, Structure, Proof). 53 large concepts have hand-written mixes in the `HAND` table of `js/turn/embedding.js`: a first draft for the owner to edit. Each slider stop is a side; moving between sides is a rigid rotation. Five optional hooks were added to `js/map/engine.js`. Notes: `docs/research/turn-embedding.md`. Check: `node tools/check-turn.mjs` (77).
+- **Polya verdict** (`js/field/verdict.js`, `js/field/loop.js`, `js/stations/flow.js`): a closed loop is green (comes home), white (does not), or red hatch (runs through a singular point), each with a mark. A blue band shows the push along the path and a pink band the flow across; two bars hold the running total. Polya is the default field; the bars go grey on Flow and Newton. A Listen button (off by default) adds pitch, pan, a chord and haptic ticks. Two Planes shares it. Check: `node tools/check-flow.mjs` (444).
+- **Stories replace the videos** (`js/motion/story.js`, `js/core/media.js`): the five narrated MP4s are gone. Each is a silent chaptered animation with the words on screen, draggable parts, and an optional "Read aloud" (the browser's own voice). 37 chapters. Recorded audio can be dropped in through `STORY_AUDIO` in `media/manifest.js`. The scripts are in `media/narration/`. Check: `node tools/check-stories.mjs` (2,421). The five GSAP films in `films/` still use their own player.
+- **Looked at:** each builder read headless Chromium screenshots at 390 and 1440 px. The merged branch was looked at on the four tabs, the final track, the fluid page and one old page at both widths, and `tools/browser/smoke.cjs` gave 0 errors. Not tried: real phones, Safari, Firefox, sound, speech, haptics, a screen reader.
+- **Rough:**
+  - An open node on a phone is about 300 by 400 px (`bubbleRoom` in `js/map/engine.js` caps the shape at 1.35 to 1), so long content scrolls inside it. On Tracks the Start control can be below the fold of the bubble.
+  - Tracks and Turn each have a local text slider; swap them for the shared one.
+  - The fluid picture is crowded on a phone: legend, walk box and fading labels can cover a loop.
+  - Turn on a phone: crowded labels; "Geometry" is cut short on the slider; small items bunch in the middle.
+  - Reduced motion makes engine maps measure faces mid-transition (`css/theme.css`); fixed for Tracks only.
+  - With the Turn tab on, the tab row scrolls sideways at 360 px. Place labels in the whole-class Lab are tiny at laptop width.
+  - The side-by-side partner is not in the address.
+  - Story drag handles have no keyboard control.
+  - `css/account.css` still has phone rules for the old two-row header. `watchCompactHeader` in `js/core/anchor.js` is unused. `docs/architecture/performance.md` and comments in `css/media.css` still mention the MP4s.
+- **For the owner (course content, not changed):**
+  - Test 1 review problem rows carry `concepts: []`, so they pair with Test 2 problems only through bridges and places.
+  - Narration lines kept as they were: motion-time cue 4 ("circles stay circles and rays stay rays" under z^2 holds only for circles centred at 0); shadows-4d cue 4 (after the quarter turn the colour is -u, not u); staircase cue 9 (does not say which end of 0 to 360 is included); staircase cue 5 (does not say which way the cut is crossed).
 
 ## Next (state on 2026-12-07; ready to continue in a cloud session)
 
@@ -148,6 +175,7 @@ node tools/check-gpu.mjs                    # 21044 checks
 node tools/check-volume.mjs                 # 229 of 229
 node tools/check-map.mjs; node tools/check-atlas.mjs; node tools/check-grow.mjs --quiet; node tools/check-platform.mjs
 node tools/check-data.mjs --quiet; node tools/check-build.mjs --quiet; node tools/check-one.mjs; node js/cosmos/test.mjs
+node tools/check-shell.mjs; node tools/check-tracks.mjs; node tools/check-turn.mjs; node tools/check-flow.mjs; node tools/check-stories.mjs
 node -e "import('./js/data/index.js').then(m=>console.log(JSON.stringify(m.validate())))"   # no errors
 for a in "--focus t1" "--focus t2" "--focus all" "--focus all --with-rh" "--only-rh" "--focus rh"; do node tools/build-guide.mjs $a; done
 git checkout -- dist/   # only if a tool rewrote reports you did not mean to change

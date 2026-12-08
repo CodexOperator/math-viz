@@ -13,10 +13,12 @@ A static, no-build, ES-module study site for an undergraduate complex-analysis c
   node tools/check-moments.mjs; node tools/check-morphs.mjs; node tools/check-gpu.mjs; node tools/check-volume.mjs
   node tools/check-map.mjs; node tools/check-atlas.mjs; node tools/check-grow.mjs; node tools/check-platform.mjs
   node tools/check-data.mjs; node tools/check-build.mjs; node tools/check-one.mjs; node js/cosmos/test.mjs
+  node tools/check-shell.mjs; node tools/check-tracks.mjs; node tools/check-turn.mjs; node tools/check-flow.mjs; node tools/check-stories.mjs
   ```
   `check-build` checks the module graph and the per-route data plan (`js/data/plan.js`); a new module or station must satisfy it.
 - **Commits:** one plain sentence, a blank line, then the co-author line of the model that wrote it.
 - **Maths:** never invent course content and never change the course's own text silently. If something looks wrong, list it for the owner. Every new picture or derivation needs a numeric check in its checker.
+- **Layout:** three tabs in one thin bar (Map, Tracks, Lab) and one experimental (Turn). A tab page shows only its map until a node or track is open. The contract is the `TABS` comment in `js/data/focus.js`. Do not add page chrome around a tab's map.
 - **Maps:** detail opens inside the node (the node grows to fill the map) and is repeated in a block below the map. No cards, panels or sheets over or beside the map; only small controls may sit on it. All maps use the one engine in `js/map/` (`createMap`, `content.js`, `content-view.js`, `controls.js`); do not write a second engine.
 - **Safety controls:** `js/cosmos/governor.js` (flash limiter) is never weakened. Respect reduced motion. Never leave Vertigo mode running.
 - **Secrets and money:** no real secrets in the repo. The account service stays switched off (`wrangler.example.jsonc`, `_routes.json`) until the owner turns it on following `docs/platform/SETUP.md`. No subscriptions, ever: token cost plus 10% only. No referral pyramids. Legal and tax notes in `docs/business/` and `docs/platform/LEGAL_FLAGS.md` are research, not advice. The owner's own model key is for their personal testing only and is pasted by them, never by a session.
