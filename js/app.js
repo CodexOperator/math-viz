@@ -8,16 +8,16 @@
 // loads them, and only the groups a page needs (js/data/plan.js), while it loads the station's own module.
 
 import { STATIONS, THREADS, ALL_STATIONS, ALL_THREADS, stationById, stationForProblem, stationForTopic } from './registry.js';
-import { focusById, enabledFoci, focusStations } from './data/focus.js';
+import { focusById, enabledFoci, focusStations, TABS, LANDING, EXPERIMENTAL_EVENT, tabFor } from './data/focus.js';
 import { planFor, HOMEWORK, FILES as DATA_FILES } from './data/plan.js';
 import { splitHash, joinHash, resolveFocus, getFocus, setCurrentFocus, storedFocus, mountFocusSwitch } from './core/focus.js';
 import { cssVar, getTheme, setTheme, onThemeChange, prefersReducedMotion, initTheme } from './core/theme.js';
-import { mountSettingsMenu } from './core/settings-menu.js';
+import { mountSettingsMenu, experimentalOn } from './core/settings-menu.js';
 import { createStore } from './core/store.js';
 import { watchIds } from './core/ids.js';
 import { watchWideMath } from './core/fitmath.js';
 import { watchRangeFill } from './core/rangefill.js';
-import { captureAnchor, restoreAnchor, restoreScrollY, watchCompactHeader } from './core/anchor.js';
+import { captureAnchor, restoreAnchor, restoreScrollY } from './core/anchor.js';
 import { scrollMemory } from './core/scroll-memory.js';
 
 export const SITE_TITLE = 'One Point, Two Addresses';
@@ -98,10 +98,11 @@ export function groupStations(stations = STATIONS) {
 }
 
 // hash is location.hash ('#roots'), or any string with or without the leading '#'.
+// An empty address is the landing page: the Map tab (LANDING, js/data/focus.js). The old home pages stay at 'home'.
 export function parseRoute(hash) {
   let raw = typeof hash === 'string' ? hash : '';
   if (raw.charAt(0) === '#') raw = raw.slice(1);
-  if (raw === '') return { station: 'home', preset: null, raw: '' };
+  if (raw === '') return { station: LANDING, preset: null, raw: '' };
   const miss = { station: null, preset: null, raw };
   if (raw.length > MAX_TOKEN || !TOKEN_RE.test(raw)) return miss;
 
@@ -234,14 +235,16 @@ export function start() {
   const footer = document.getElementById('site-footer');
   const routeStatus = document.getElementById('route-status');
   const brandLink = document.getElementById('site-title');
-  const brandText = brandLink ? brandLink.querySelector('.site-title-text') : null;
+  const tabsHost = document.getElementById('tabs');
+  const focusPick = document.getElementById('focus-pick');
+  const rootEl = document.documentElement;
   const footerLine = footer ? footer.querySelector('p') : null;
   const keyList = footer ? footer.querySelector('.colour-key-list') : null;
   const switchHost = document.getElementById('focus-switch');
   if (!view || !nav) throw new Error('index.html must contain #view and #site-nav');
 
   const store = createStore('mv:');
-  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: 'home', announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null, entry: null };
+  const state = { seq: 0, current: null, first: true, loadingTimer: 0, stopIds: null, shellFocus: null, route: LANDING, announceFocus: false, anchor: null, anchorHook: null, stopAnchor: null, entry: null };
   const cleanups = [];
   const listen = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
@@ -285,7 +288,8 @@ export function start() {
     let n = 0;
     return (focus.parts || []).map((p) => ({
       part: p.part, title: p.title, note: p.note,
-      stations: (p.stations || []).map((id) => stationById(id)).filter(Boolean).map((st) => ({ st, num: st.id === 'home' ? '·' : String(++n) })),
+      // The tab stations are in the top bar, not in the list of places.
+      stations: (p.stations || []).map((id) => stationById(id)).filter((st) => st && !st.bare).map((st) => ({ st, num: st.id === 'home' ? '·' : String(++n) })),
     })).filter((g) => g.stations.length);
   }
 
@@ -323,22 +327,57 @@ export function start() {
     }
   }
 
-  // Everything in the shell that depends on the focus: menu, brand, footer line, colour key, the switch.
+  // ------------------------------------------------------------ the tabs of the thin top bar (TABS, js/data/focus.js)
+
+  // One link for each tab. The experimental tab is there only while "Experimental views" is on.
+  function buildTabs(focus) {
+    if (!tabsHost) return;
+    const showAll = experimentalOn();
+    tabsHost.replaceChildren(...TABS.filter((t) => showAll || !t.experimental).map((t) => el('a', {
+      class: 'tab', id: `tab-${t.id}`, href: joinHash(focus.id, t.route), title: t.hint, 'data-tab': t.id, 'data-experimental': t.experimental ? 'true' : null,
+    }, t.label)));
+    markTab(view.dataset.station || '');
+  }
+  // A tab is lit when the station on screen is in its `match`. On any other page none is lit.
+  function markTab(stationId) {
+    if (!tabsHost) return;
+    const lit = tabFor(stationId);
+    for (const a of tabsHost.querySelectorAll('a.tab')) {
+      if (lit && a.dataset.tab === lit.id) {
+        a.setAttribute('aria-current', 'page');
+        // On a narrow phone the row of tabs may scroll sideways: keep the lit one in sight.
+        try { const r = a.getBoundingClientRect(); const hr = tabsHost.getBoundingClientRect(); if (r.left < hr.left || r.right > hr.right) tabsHost.scrollLeft += r.left - hr.left; } catch { /* no layout */ }
+      } else a.removeAttribute('aria-current');
+    }
+  }
+
+  // A bare station (registry: bare) is the bar and a map: no places menu, no footer, no padding (css/shell.css).
+  function setBare(on) {
+    if (on) rootEl.setAttribute('data-bare', 'true'); else rootEl.removeAttribute('data-bare');
+  }
+  // --bare-h, the height of the window below the bar, is plain CSS where the browser has dvh (css/theme.css). Where
+  // it has not, 100vh on a phone includes the part under the address bar, so measure the window instead.
+  let noDvh = false;
+  try { noDvh = !(window.CSS && CSS.supports && CSS.supports('height', '100dvh')); } catch { noDvh = true; }
+  function measureBare() {
+    if (!noDvh) return;
+    const header = document.getElementById('site-header');
+    const bar = header ? header.getBoundingClientRect().height : 0;
+    rootEl.style.setProperty('--bare-h', `${Math.max(0, Math.round(window.innerHeight - bar))}px`);
+  }
+
+  // Everything in the shell that depends on the focus: menu, tabs, brand link, footer line, colour key, the switch.
   function applyShell(focus) {
     if (state.shellFocus === focus.id) return;
     state.shellFocus = focus.id;
     buildNav(focus);
-    if (brandText) {
-      // Phones show a short title when the focus has one (critic r2, N11); the full title stays the link's name.
-      if (focus.titleShort && focus.titleShort !== focus.title) {
-        brandText.replaceChildren(el('span', { class: 'title-long' }, focus.title), el('span', { class: 'title-short', 'aria-hidden': 'true' }, focus.titleShort));
-        if (brandLink) brandLink.setAttribute('aria-label', focus.title);
-      } else {
-        brandText.textContent = focus.title;
-        if (brandLink) brandLink.removeAttribute('aria-label');
-      }
+    buildTabs(focus);
+    if (brandLink) {
+      brandLink.setAttribute('href', joinHash(focus.id, LANDING));
+      brandLink.setAttribute('aria-label', `The map: ${focus.title}`);
+      brandLink.setAttribute('title', `The map: ${focus.title}`);
     }
-    if (brandLink) brandLink.setAttribute('href', joinHash(focus.id, 'home'));
+    if (focusPick) focusPick.value = focus.id;
     if (footerLine) footerLine.textContent = focus.footer;
     if (keyList) {
       keyList.replaceChildren();
@@ -349,7 +388,7 @@ export function start() {
 
   // The places before and after this one in the current focus, in menu order.
   function neighbours(focus, id) {
-    const ids = focusStations(focus.id);
+    const ids = focusStations(focus.id).filter((x) => { const s = stationById(x); return s && !s.bare; });
     const i = ids.indexOf(id);
     return i < 0 ? { prev: null, next: null } : { prev: stationById(ids[i - 1]) || null, next: stationById(ids[i + 1]) || null };
   }
@@ -358,10 +397,10 @@ export function start() {
   }
   // A station that ends without its own "where next" links (the toolkit pages) gets the previous and the next place.
   function addPager(section, st, focus) {
-    if (st.id === 'home') return;
+    if (st.id === 'home' || st.bare) return;
     const { prev, next } = neighbours(focus, st.id);
     if (!prev && !next) return;
-    // Phones have no sidebar and the pages are long: the same two links also sit above the page (hidden on wide screens).
+    // The pages are long and the list of places is shut: the same two links also sit above the page.
     const top = el('nav', { class: 'stop-pager no-print', id: 'pager-top', 'aria-label': 'Previous and next place' });
     if (prev) top.append(pagerLink(focus, prev, 'prev', 'stop-pager-link', 'pager-top-prev'));
     if (next) top.append(pagerLink(focus, next, 'next', 'stop-pager-link', 'pager-top-next'));
@@ -402,7 +441,7 @@ export function start() {
       navToggle.setAttribute('aria-expanded', String(open));
       navToggle.setAttribute('title', open ? 'Hide the places' : 'Show the places');
     }
-    // While the phone drawer covers the page, the page behind it must not take Tab stops
+    // While the drawer of places is open, the page behind it must not take Tab stops
     // (the CSS also stops it scrolling). The header and the drawer stay live.
     for (const node of [view, footer]) if (node) node.toggleAttribute('inert', open);
     if (open) revealActive();
@@ -430,8 +469,8 @@ export function start() {
       el('p', {}, 'The link may be mistyped or from an older version. Pick a place below, or go back to the map.'),
       focus.id === 't1'
         ? el('p', { class: 'muted' }, ['Problem links look like ', el('code', {}, '#problem-1-4-2'), ' or ', el('code', {}, '#problem-P3'), '. Topic links look like ', el('code', {}, '#topic-T2-4'), '.'])
-        : el('p', { class: 'muted' }, ['Links in this focus look like ', el('code', {}, `#${focus.id}/home`), ', ', el('code', {}, `#${focus.id}/tricks`), ' or ', el('code', {}, `#${focus.id}/bank`), '.']),
-      el('div', { class: 'row' }, el('a', { class: 'btn btn-primary', id: 'no-such-place-home', href: joinHash(focus.id, 'home') }, 'Back to the map')),
+        : el('p', { class: 'muted' }, ['Links in this focus look like ', el('code', {}, `#${focus.id}/one`), ', ', el('code', {}, `#${focus.id}/tricks`), ' or ', el('code', {}, `#${focus.id}/bank`), '.']),
+      el('div', { class: 'row' }, el('a', { class: 'btn btn-primary', id: 'no-such-place-home', href: joinHash(focus.id, LANDING) }, 'Back to the map')),
       el('h2', { class: 'panel-subtitle' }, 'All the places'),
       list,
     ]);
@@ -450,7 +489,7 @@ export function start() {
       el('h1', { class: 'panel-title' }, st.title),
       el('p', { class: 'lede' }, 'This station is under construction.'),
       el('p', {}, 'It did not load. If your connection dropped, reload the page. If not, there is nothing to draw here yet. The rest of the map still works.'),
-      el('div', { class: 'row' }, [el('a', { class: 'btn btn-primary', id: 'under-construction-home', href: joinHash(getFocus(), 'home') }, 'Back to the map'), retry]),
+      el('div', { class: 'row' }, [el('a', { class: 'btn btn-primary', id: 'under-construction-home', href: joinHash(getFocus(), LANDING) }, 'Back to the map'), retry]),
       el('details', { class: 'error-details' }, [
         el('summary', {}, 'What went wrong'),
         el('pre', { id: 'under-construction-detail' }, String(err && err.message ? err.message : err)),
@@ -468,7 +507,8 @@ export function start() {
     else location.hash = hash;
   }
 
-  // The switch: stay on the place when the new focus has it, otherwise go to that focus's home.
+  // The switch: stay on the place when the new focus has it (a tab page always stays on its tab), otherwise go to
+  // the Map tab of the new focus.
   function setFocus(id) {
     const focus = focusById(id);
     if (!focus || !focus.enabled) return;
@@ -489,7 +529,7 @@ export function start() {
       if (hook && typeof hook.capture === 'function') { try { own = hook.capture(); } catch (err) { console.warn('[mv] scrollAnchor.capture threw', err); } }
       state.anchor = { station: here, own: own == null ? null : own, dom: captureAnchor(view) };
     }
-    const hash = joinHash(id, stays ? liveRoute : 'home');
+    const hash = joinHash(id, stays ? liveRoute : LANDING);
     if (location.hash === hash) renderSafe();
     else location.hash = hash;
   }
@@ -502,7 +542,7 @@ export function start() {
     const lit = new Set(focus.threads || []);
     return Object.freeze({
       navigate,
-      route: route.raw || 'home',
+      route: route.raw || LANDING,
       station: st,
       stations: legacy ? STATIONS : focusStations(focus.id).map((id) => stationById(id)).filter(Boolean),
       threads: legacy ? THREADS : ALL_THREADS.filter((t) => lit.has(t.id)),
@@ -548,7 +588,7 @@ export function start() {
     }
     state.announceFocus = false;
     // Someone working the focus switch from the keyboard keeps their place in it (Left/Right again, Home, End).
-    const inSwitch = !!(switchHost && switchHost.contains(document.activeElement));
+    const inSwitch = !!((switchHost && switchHost.contains(document.activeElement)) || (focusPick && document.activeElement === focusPick));
     if (!first && !inSwitch) view.focus({ preventScroll: true });
   }
 
@@ -585,7 +625,7 @@ export function start() {
     const focus = focusById(focusId) || enabledFoci()[0];
     if (state.shellFocus && before !== focusId) state.announceFocus = true;
     applyShell(focus);
-    state.route = route.raw || 'home';
+    state.route = route.raw || LANDING;
     // Keep the address bar linkable: '#roots' becomes '#t1/roots'. replaceState fires no hashchange.
     if (st) {
       const canon = joinHash(focusId, state.route);
@@ -600,10 +640,12 @@ export function start() {
 
     setNavOpen(false);
     view.replaceChildren();
-    view.dataset.route = route.raw || 'home';
+    view.dataset.route = route.raw || LANDING;
     view.dataset.station = st ? st.id : '';
+    setBare(!!(st && st.bare));
     window.scrollTo(0, 0);
     markCurrent(st ? st.id : null);
+    markTab(st ? st.id : '');
 
     if (!st) {
       view.dataset.state = 'nosuchplace';
@@ -698,7 +740,12 @@ export function start() {
     cleanups.push(onThemeChange(syncToggle));
   }
 
-  cleanups.push(mountSettingsMenu());      // the header's Picture and sound popover: render mode and sound
+  cleanups.push(mountSettingsMenu());      // the header's Picture and sound popover: render mode, sound, experimental views
+  // "Experimental views" was switched: the Turn tab comes or goes.
+  listen(window, EXPERIMENTAL_EVENT, () => { const f = focusById(getFocus()); if (f) buildTabs(f); });
+  measureBare();
+  listen(window, 'resize', measureBare);
+  if (window.visualViewport) listen(window.visualViewport, 'resize', measureBare);
 
   if (navToggle) {
     listen(navToggle, 'click', () => setNavOpen(!navIsOpen()));
@@ -719,19 +766,6 @@ export function start() {
   listen(document, 'pointerdown', (e) => {
     if (navIsOpen() && !nav.contains(e.target) && !(navToggle && navToggle.contains(e.target))) setNavOpen(false);
   });
-  try {
-    const wide = matchMedia('(min-width: 56.25rem)');
-    const onWide = (e) => {
-      if (e.matches) setNavOpen(false);
-    };
-    if (wide.addEventListener) {
-      wide.addEventListener('change', onWide);
-      cleanups.push(() => wide.removeEventListener('change', onWide));
-    }
-  } catch {
-    /* no matchMedia */
-  }
-
   // The skip link must not leave '#view' in the address bar: every '#token' is a route.
   if (skipLink) {
     listen(skipLink, 'click', (e) => {
@@ -743,9 +777,14 @@ export function start() {
 
   const focusSwitch = mountFocusSwitch(switchHost, { onChange: setFocus });
   cleanups.push(() => focusSwitch.destroy());
+  // The same choice as a small select: the bar shows it instead of the switch where there is no room (css/shell.css).
+  if (focusPick) {
+    focusPick.replaceChildren(...enabledFoci().map((f) => el('option', { value: f.id, title: f.label }, f.short || f.label)));
+    focusPick.value = getFocus();
+    listen(focusPick, 'change', () => setFocus(focusPick.value));
+  }
   cleanups.push(watchWideMath(view));
   cleanups.push(watchRangeFill(document.body));
-  cleanups.push(watchCompactHeader(document.getElementById('site-header')));
   // render() catches a station that fails to load. Anything else that throws (the shell, a panel) is logged here
   // rather than left as an unhandled rejection.
   const renderSafe = () => render().catch((err) => console.error('[mv] the router failed to render', err));
@@ -761,6 +800,7 @@ export function start() {
     state.seq++;
     teardown();
     setNavOpen(false);
+    setBare(false);
     disposeTheme();
     if (window.__mv && window.__mv.app) delete window.__mv.app;
     running = null;
