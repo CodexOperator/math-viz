@@ -166,6 +166,8 @@ export function oneContent(it, ctx, level = 2) {
   const steps = ctx.pathLen ? ctx.pathLen(it) : 0;
   if (steps) block('On the map', 'moves', [{ text: 'Step through it on the map', sub: `${steps} steps, each on the idea or move it uses`, go: `path:${it.id}` }]);
   if (it.kind !== 'problem' && Array.isArray(row.traps) && row.traps.length) block('Traps', 'prose', row.traps.map((t) => ({ text: String(t) })));
+  // Where it lives elsewhere on the site, before the long lists.
+  block('Elsewhere on the site', 'links', ctx.links ? ctx.links(it) : []);
   // Its column through the layers: what it uses, then what uses it.
   const move = (o) => ({ text: o.title, sub: `${ctx.kindWord(o)}${o.kind === 'problem' && o.short ? ` · ${o.short}` : ''}`, tone: ctx.toneOf(o), go: o.id });
   const groups = new Map();
@@ -173,7 +175,6 @@ export function oneContent(it, ctx, level = 2) {
   for (const r of ctx.uses(it.id)) { const o = ctx.byId.get(r.to); put(ONE_OUT[r.kind === 'uses' ? `uses:${o.layer}` : r.kind], o); }
   for (const r of ctx.usedBy(it.id)) { const o = ctx.byId.get(r.from); put(ONE_IN[r.kind === 'uses' || r.kind === 'form' ? `${r.kind}:${o.layer}` : r.kind], o); }
   for (const title of [...Object.values(ONE_OUT), ...Object.values(ONE_IN)]) if (groups.has(title)) block(title, 'moves', groups.get(title));
-  block('Elsewhere on the site', 'links', ctx.links ? ctx.links(it) : []);
   // What travels in along the lines: the formula of an idea or a form it uses.
   for (const r of ctx.uses(it.id)) {
     const o = ctx.byId.get(r.to);

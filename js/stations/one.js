@@ -66,18 +66,18 @@ const CSS = `
 .one-frame .mp-c.k-proof{stroke-dasharray:8 4}
 .one-f{gap:4px;text-align:center}
 .one-f b{display:block;font:700 28px/1.08 var(--font-display);max-width:270px;text-wrap:balance}
-.one-f span{display:block;font:500 18px/1.15 var(--font);color:var(--text-muted)}
+.one-f>span{display:block;font:500 18px/1.15 var(--font);color:var(--text-muted)}
 .one-f-layer{width:292px}
-.one-f-layer.is-brief span{display:none}
+.one-f-layer.is-brief>span{display:none}
 .one-f-group{width:178px}
 .one-f-group b{font-size:20px;max-width:170px}
-.one-f-group span{font-size:13.5px}
-.one-f-group.is-brief span{display:none}
+.one-f-group>span{font-size:13.5px}
+.one-f-group.is-brief>span{display:none}
 .one-f-group.is-brief b{font-size:25px}
 .one-f-item{width:112px;gap:2px}
 .one-f-item .one-tag{font:700 8.6px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--tone)}
 .one-f-item b{font:600 12.2px/1.14 var(--font);max-width:104px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.one-f-item .one-tex{font-size:13px;max-width:104px;overflow:hidden}
+.one-f-item .one-tex{font-size:13px;max-width:104px;white-space:nowrap;color:var(--text)}
 .one-f-item .one-mark{display:none;font:700 44px/1 var(--font-display);color:var(--tone)}
 .one-f-item.is-brief b,.one-f-item.is-brief .one-tag,.one-f-item.is-brief .one-tex{display:none}
 .one-f-item.is-brief .one-mark{display:block}
@@ -104,6 +104,8 @@ const EDGE_KINDS = {
   form: { tone: 'var(--output)', dash: '9 6' }, op: { tone: 'var(--seam)', dash: '' },
 };
 const MARK = { definition: 'D', theorem: 'T', rule: 'R', fact: 'F', skill: 'S', concept: 'I', trick: 'tr', proc: 'pr', proof: 'pf', form: 'ƒ' };
+// About how many letters wide a TeX formula sets: a command counts as one, a fraction's two parts sit over each other.
+const texLen = (src) => { const s = String(src || '').replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => (a.length > b.length ? a : b)).replace(/\\[a-zA-Z]+|\\./g, 'x').replace(/[{}^_\s]/g, ''); return Math.max(1, s.length); };
 const SRC_MARK = { review: '★', hw: 'hw', practice: 'p', lecture: 'ex', text: 'ex' };
 const SRC_TAG = { review: 'Review', hw: 'Homework', practice: 'Practice', lecture: 'Lecture', text: 'Book' };
 
@@ -200,7 +202,8 @@ export async function mount(el, ctx = {}) {
       const name = it.kind === 'problem' ? plainOf(it.short || it.title) : plainOf(it.title);
       b = h('button', { type: 'button', class: 'one-f one-f-item', 'data-id': it.id, 'aria-label': `${kindWord(it)}: ${plainOf(it.title)}${it.kind === 'problem' && it.short ? `, ${plainOf(it.short)}` : ''}` },
         h('span', { class: 'one-mark', 'aria-hidden': 'true' }, mark), h('span', { class: 'one-tag' }, kindWord(it)));
-      if (it.kind === 'form') { const t = h('span', { class: 'one-tex' }); safe(() => tex(t, it.row.tex, { display: false })); b.append(t); }
+      // A form's formula, on one line, set smaller the longer it is; one too long for the face is left to the name.
+      if (it.kind === 'form') { const len = texLen(it.row.tex); if (len <= 30) { const t = h('span', { class: 'one-tex', style: `font-size:${Math.max(6, Math.min(13, 125 / len)).toFixed(1)}px` }); safe(() => tex(t, it.row.tex, { display: false })); b.append(t); } }
       b.append(h('b', null, name));
     }
     b.addEventListener('click', (ev) => { if (ev.detail === 0) tapNode(N); });      // the keyboard; pointers go through the map
@@ -356,7 +359,7 @@ export async function mount(el, ctx = {}) {
     onDrop: () => { if (controls) controls.tidy(); },
   });
   const nameOf = (N) => (N.data.t === 'layer' ? N.data.L.name : N.data.t === 'group' ? `${N.data.g.name} (${N.data.L.name})` : plainOf(N.data.it.title));
-  controls = mapControls(map, { levels: ['Layers', 'Groups', 'Items'], reduced, say, id: 'one', fold: true, onAll: () => { close(); map.fitAll({ inset: inset(), animate: true }); } });
+  controls = mapControls(map, { levels: ['Layers', 'Groups', 'Items'], reduced, say, id: 'one', fold: true, on3d: () => { if (!state.open) map.fitAll({ inset: inset(), animate: !reduced() }); }, onAll: () => { close(); map.fitAll({ inset: inset(), animate: true }); } });
   wrapEl.append(controls.el);
 
   function tapNode(N) {

@@ -9,6 +9,7 @@
 //     d3,                false to leave out the 3D button
 //     extra,             more buttons for the picture row (elements)
 //     id,                a prefix for element ids
+//     on3d(on),          called after 3D was switched on or off (a map whose flat and 3D pictures differ in size fits again)
 //     fold,              true: a bare, whole-page map. Everything sits in one dock at the bottom left. Only All and a
 //                        small "more" button show at first (and + and − on a wide screen); the more button unfolds the
 //                        rest in place: the Detail slider, 3D, Loose, Entropy.
@@ -125,7 +126,7 @@ export function looseButton(map, { id = 'map', reduced = () => false, say = () =
   return { el, dial, set: (on, o) => { set(on, o); sync(); }, setEntropy, sync, on: () => map.isLoose(), destroy() { if (typeof offDial === 'function') offDial(); } };
 }
 
-export function mapControls(map, { levels, reduced = () => false, say = () => {}, onAll = null, d3 = true, loose = true, extra = [], id = 'map', fold = false } = {}) {
+export function mapControls(map, { levels, reduced = () => false, say = () => {}, onAll = null, d3 = true, loose = true, extra = [], id = 'map', fold = false, on3d = null } = {}) {
   const off = addStyle('map-controls', CSS);
   const isPhone = () => { try { return matchMedia(PHONE).matches; } catch { return false; } };
   const st = { force: null, shown: 0 };
@@ -174,6 +175,7 @@ export function mapControls(map, { levels, reduced = () => false, say = () => {}
     if (levelBtn) levelBtn.hidden = !on;
     map.set3d(on);
     if (on) say('3D. Drag sideways to spin the map, up or down to tilt it.');
+    if (on3d) on3d(on);
   };
   range.addEventListener('input', () => setForce(Number(range.value)));
   auto.addEventListener('click', () => setForce(st.force == null ? st.shown : null));
