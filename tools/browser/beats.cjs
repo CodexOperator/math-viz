@@ -40,7 +40,8 @@ const { mkdirSync } = require('node:fs');
       if (flags.has('--hold')) { await p.waitForTimeout(250); await shot('-hold'); }
       await p.waitForTimeout(flags.has('--reduced') ? 300 : 1900);
       const label = await player.locator('.mo-act').innerText();
-      console.log(`${id} ${n}: ${label.replace(/\s+/g, ' ')}`);
+      const size = await player.locator('.mo-stage .mo-cur').first().evaluate((el) => el.style.fontSize).catch(() => '?');
+      console.log(`${id} ${n}: [${size}] ${label.replace(/\s+/g, ' ')}`);
       await shot('');
       if (n > 80) break;
     }
