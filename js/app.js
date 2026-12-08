@@ -336,6 +336,7 @@ export function start() {
     tabsHost.replaceChildren(...TABS.filter((t) => showAll || !t.experimental).map((t) => el('a', {
       class: 'tab', id: `tab-${t.id}`, href: joinHash(focus.id, t.route), title: t.hint, 'data-tab': t.id, 'data-experimental': t.experimental ? 'true' : null,
     }, t.label)));
+    tabsHost.dataset.count = String(tabsHost.children.length);      // css/shell.css packs four tabs tighter on a phone
     markTab(view.dataset.station || '');
   }
   // A tab is lit when the station on screen is in its `match`. On any other page none is lit.

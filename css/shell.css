@@ -204,6 +204,7 @@
   .site-header-inner { gap: 0.125rem; padding: 0 0.375rem; }
   .site-title { min-width: 2rem; }
   .tab { padding: 0 0.4rem; font-size: 0.95rem; }
+  .tabs[data-count="4"] .tab { padding: 0 0.28rem; }      /* with the Turn tab on: fits 390px; at 360px the row scrolls */
   .focus-pick { padding: 0 1.25rem 0 0.5rem; background-position: calc(100% - 0.75rem) 55%, calc(100% - 0.45rem) 55%; }
   .header-actions { gap: 0; }
   .header-actions .icon-btn { width: 2.25rem; }
