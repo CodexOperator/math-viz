@@ -18,6 +18,7 @@
 
 import { VIDEOS } from '../../media/manifest.js';
 import { filmsFor } from '../data/films.js';
+import { storiesFor } from '../data/stories.js';
 import { getTheme, onThemeChange, prefersReducedMotion } from './theme.js';
 
 const END_EPS = 1e-3;
@@ -35,7 +36,7 @@ export function videosFor(stationId) {
 }
 
 export function hasMedia(stationId) {
-  return videosFor(stationId).length > 0 || filmsFor(stationId).length > 0;
+  return storiesFor(stationId).length > 0 || videosFor(stationId).length > 0 || filmsFor(stationId).length > 0;
 }
 
 // 165 -> '2 min 45 s', 8 -> '8 s', 11.6 -> '12 s'.
@@ -281,6 +282,31 @@ function buildVideo(body, id, v) {
       stop();
       try { video.removeAttribute('src'); video.replaceChildren(); video.load(); } catch { /* gone */ }
     },
+  };
+}
+
+// A story: chapters of a silent animation with words (js/motion/story.js, loaded when the fold first opens).
+function buildStory(body, id, story) {
+  const lede = el('p', { class: 'media-lede', id: `${id}-lede` }, story.summary || '');
+  const wait = el('p', { class: 'film-wait muted', id: `${id}-wait`, role: 'status' }, 'Loading the animation.');
+  body.append(lede, wait);
+  let player = null;
+  let dead = false;
+  let open = true;
+  import('../motion/story.js').then((m) => {
+    if (dead) return;
+    wait.remove();
+    player = m.mountStory(body, story);
+    if (!open) player.close();
+  }).catch((err) => {
+    console.warn('[mv] story did not load', err);
+    wait.textContent = FILM_ERROR_TEXT;
+    wait.setAttribute('role', 'alert');
+  });
+  return {
+    open() { open = true; if (player) player.open(); },
+    close() { open = false; if (player) player.close(); },
+    destroy() { dead = true; if (player) player.destroy(); player = null; },
   };
 }
 
@@ -541,8 +567,14 @@ export function mountMedia(section, stationId) {
   if (section.querySelector(':scope > .media-block')) return () => {};
   const videos = videosFor(stationId);
   const films = filmsFor(stationId);
+  const stories = storiesFor(stationId);
   const block = el('section', { class: 'media-block', id: `${stationId}-watch`, 'aria-label': 'Watch' });
   const folds = [];
+  for (const s of stories) {
+    const id = `${stationId}-story-${s.id}`;
+    const meta = `${s.chapters.length} chapters · no sound, words on screen`;
+    folds.push(fold(id, 'Animation', s.title, meta, (body) => buildStory(body, id, s)));
+  }
   for (const v of videos) {
     const id = `${stationId}-video-${v.id}`;
     const meta = [fmtLength(v.seconds), v.narrated ? (v.captions ? 'voice and captions' : 'voice') : (v.captions ? 'silent, with captions' : 'silent')].filter(Boolean).join(' · ');
