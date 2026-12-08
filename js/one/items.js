@@ -16,8 +16,10 @@
 //               proof, sketch); the kind itself for the rest
 //       focus   the row's focus list, or null when it belongs everywhere
 //       row     the data row itself
-//       topic, source, family, depth   the key of its group in each projection (see PROJECTIONS); steps is the
-//               length of the longest chain of uses under it
+//       topic, source, family, depth, place   the key of its group in each projection (see PROJECTIONS); steps is
+//               the length of the longest chain of uses under it. place is the id of the place page the row names
+//               (row.place, a trick's first places entry, a form's first stations entry), or 'none'.
+//       focus   for a form: the focuses of the ideas and places its row names; null when it names none
 //       n       its place in course order inside its kind
 //
 //   A relation: { from, to, kind }   ids of two items. The one that uses is `from`; what it uses is `to`.
@@ -29,7 +31,8 @@
 //       'op'       an operation turns one algebra form into another         (the Algebra Map's edges)
 //
 //   LAYERS        the four layers, top first: { id, name, letter, tone, blurb }
-//   PROJECTIONS   [{ id, name, hint, groups(items) -> [{ key, name }] in order, key(item) }]
+//   PROJECTIONS   [{ id, name, hint, groups(items) -> [{ key, name, full }] in order, key(item) }]   full: the long
+//       name, where the label on the map is a short one (the places)
 //       Every projection puts every item in exactly one group. An item with no natural group goes to the projection's
 //       last group, which says so in its name.
 //   treeOf(one, projId, { focus, layers }) -> [{ layer, groups: [{ key, name, items }] }]   only what the focus and
@@ -46,13 +49,23 @@
 //         morph   { id, step } the step's own algebra animation (js/data/morph-links.js), or null
 //         moment  the step's own "see it move" ref (js/data/moments.js), or null
 //         lent    { morph, moment } of the item it stands on, used only when the step has none of its own
+//   linksOf(one, item) -> [{ text, route }]   where the item lives elsewhere on the site, from links its row carries:
+//       its own page, its place, its procedure, its Study Guide section. Routes have no focus prefix.
+//   SORT_STOPS, SHOW_STOPS   the stops of the two text sliders on the map. A sort stop is a projection. A show stop is
+//       { id, text, layers, flat }: every layer, one layer alone, or everything in one flat layer.
+//       showStopOf(layers, flat) -> the index of the stop that state is, or -1 (an old address may name any set).
+//   spreadPack(radii, { gap, shape }) -> { pts: [{ x, y, r }], R, hw, hh }   a few circles of different sizes laid out
+//       for the frame they are shown in. shape 'wide': the biggest at the left, the second at the right, the rest in a
+//       column between them. 'tall': the same, top to bottom. 'pack': round the biggest (sizedPack). Centred on its
+//       bounding box; hw and hh are half the box's width and height; R is the circle round it all.
 //   token: encodeToken({ proj, layers, flat, open, step }) -> 'topic~ip.q-rev-ct-1.2' · decodeToken(token, one)
 //       -> { proj, layers, flat, open, step }   (~x in the layer letters means flat; a second dot and a number is a step of the walk-through)
 import { CONCEPTS, LEVELS, PLACES, TRICKS, PROCEDURES, list, get, inFocus, resolveRef } from '../data/index.js';
 import { NODES, EDGES } from '../data/algebra/index.js';
 import { ALGEBRA_FAMILIES, MORPH_LINKS } from '../data/morph-links.js';
 import { MOMENTS } from '../data/moments.js';
-import { STATIONS } from '../registry.js';
+import { STATIONS, ALL_STATIONS } from '../registry.js';
+import { sizedPack } from '../map/pack.js';
 
 export const LAYERS = Object.freeze([
   { id: 'ideas', name: 'Ideas', letter: 'i', tone: 'var(--cart)', blurb: 'Definitions, theorems, rules and facts.' },
@@ -100,7 +113,7 @@ export function buildOne() {
   const items = [];
   const byId = new Map();
   const add = (kind, row, extra) => {
-    const it = { id: idOf(kind, row.id), kind, layer: LAYER_OF[kind], sub: kind, title: '', short: '', focus: Array.isArray(row.focus) ? row.focus : null, row, topic: 'none', source: '', family: 'none', depth: 0, n: items.length, ...extra };
+    const it = { id: idOf(kind, row.id), kind, layer: LAYER_OF[kind], sub: kind, title: '', short: '', focus: Array.isArray(row.focus) ? row.focus : null, row, topic: 'none', source: '', family: 'none', depth: 0, place: 'none', n: items.length, ...extra };
     items.push(it); byId.set(it.id, it);
     return it;
   };
@@ -109,7 +122,15 @@ export function buildOne() {
   for (const p of PROCEDURES) add('proc', p, { title: p.name, short: 'Procedure' });
   for (const p of list('proof', 'all')) add('proof', p, { title: p.name, short: 'Proof format' });
   for (const p of list('problem', 'all')) add('problem', p, { sub: p.kind || 'compute', title: (p.source && p.source.label) || p.id, short: p.topic || '' });
-  for (const n of NODES) add('form', n, { title: n.name, short: '' });
+  // A form carries no focus of its own. It takes the focuses of the ideas and the places its row names; a form that
+  // names none stays everywhere.
+  const focusOfForm = (n) => {
+    const got = new Set();
+    for (const c of n.concepts || []) { const row = get('concept', c); if (row) for (const f of row.focus || ['t1', 't2']) got.add(f); }
+    for (const s of n.stations || []) { if (STATIONS.some((x) => x.id === s.id)) got.add('t1'); else if (PLACES.some((x) => x.id === s.id)) got.add('t2'); }
+    return got.size ? ['t1', 't2'].filter((f) => got.has(f)) : null;
+  };
+  for (const n of NODES) add('form', n, { title: n.name, short: '', focus: focusOfForm(n) });
 
   // ---- relations, from the links the rows already have
   const relations = [];
@@ -225,6 +246,16 @@ export function buildOne() {
   }
   for (const it of items) if (!it.family) it.family = 'none';
 
+  // ---- place: the place page the row itself names
+  {
+    const known = new Set(ALL_STATIONS.map((s) => s.id));
+    for (const it of items) {
+      const r = it.row;
+      const p = it.kind === 'trick' ? (r.places || [])[0] : it.kind === 'form' ? ((r.stations || [])[0] || {}).id : r.place;
+      it.place = p && known.has(p) ? p : 'none';
+    }
+  }
+
   // ---- depth: how many steps of "uses" lie under it (0 = it rests on nothing here)
   {
     const memo = new Map();
@@ -262,7 +293,94 @@ export const PROJECTIONS = Object.freeze([
     groups: () => [...ALGEBRA_FAMILIES.map((f) => ({ key: f.id, name: f.name, tone: `var(${f.tone})` })), { key: 'none', name: 'No algebraic family' }], key: (it) => it.family },
   { id: 'uses', name: 'By what it uses', hint: 'Foundations first; each step up uses what is below it.',
     groups: () => DEPTH_BANDS.map((b, i) => ({ key: `d${i}`, name: b.name })), key: (it) => `d${it.depth}` },
+  { id: 'place', name: 'By place', hint: 'The picture page it lives on: one group for each place of the course.',
+    groups: () => [...ALL_STATIONS.filter((s) => s.chapter > 0 && !String(s.id).startsWith('rh')).map((s) => ({ key: s.id, name: placeShort(s), full: s.title })), { key: 'none', name: 'No place of its own' }],
+    key: (it) => (PLACE_KEYS().has(it.place) ? it.place : 'none') },
 ]);
+// A place's short name, for a small label: the one the course data already uses (a Test 2 place's `short`, else the
+// label the algebra forms give that place), else its title up to the colon.
+function placeShort(st) {
+  const p = PLACES.find((x) => x.id === st.id);
+  if (p && p.short) return p.short;
+  for (const n of NODES) for (const x of n.stations || []) if (x.id === st.id && x.label) return x.label;
+  return String(st.title).split(':')[0];
+}
+let placeKeys = null;
+function PLACE_KEYS() { if (!placeKeys) placeKeys = new Set(PROJECTIONS.find((p) => p.id === 'place').groups().map((g) => g.key)); return placeKeys; }
+
+// ---- the stops of the two text sliders on the map
+export const SORT_STOPS = Object.freeze(PROJECTIONS.map((p) => Object.freeze({ id: p.id, text: p.name.replace(/^By /, ''), full: p.name, hint: p.hint })));
+const EVERY = LAYERS.map((L) => L.id);
+export const SHOW_STOPS = Object.freeze([
+  { id: 'all', text: 'All', full: 'All four layers', layers: EVERY, flat: false, hint: 'Ideas, moves, forms and practice, each in its own layer.' },
+  ...LAYERS.map((L) => ({ id: L.id, text: L.name, full: `${L.name} only`, layers: [L.id], flat: false, hint: L.blurb })),
+  { id: 'flat', text: 'Flat', full: 'Flat: one layer', layers: EVERY, flat: true, hint: 'One layer: each group holds its ideas, moves, forms and problems together.' },
+].map((s) => Object.freeze(s)));
+export function showStopOf(layers, flat) {
+  const have = LAYERS.filter((L) => (layers || EVERY).includes(L.id)).map((L) => L.id).join();
+  return SHOW_STOPS.findIndex((s) => s.flat === !!flat && s.layers.join() === have);
+}
+
+// ---- the layers laid out for a wide or a tall frame
+export function spreadPack(radii, { gap = 0.3, shape = 'pack' } = {}) {
+  const n = radii.length;
+  if (n < 2 || (shape !== 'wide' && shape !== 'tall')) {
+    const p = sizedPack(radii, { gap });
+    let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
+    for (const q of p.pts) { x0 = Math.min(x0, q.x - q.r); x1 = Math.max(x1, q.x + q.r); y0 = Math.min(y0, q.y - q.r); y1 = Math.max(y1, q.y + q.r); }
+    if (!n) return { pts: [], R: 1, hw: 1, hh: 1 };
+    const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+    const pts = p.pts.map((q) => ({ x: q.x - cx, y: q.y - cy, r: q.r }));
+    return { pts, R: Math.max(...pts.map((q) => Math.hypot(q.x, q.y) + q.r)), hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 };
+  }
+  const g = gap * (radii.reduce((a, b) => a + b, 0) / n);
+  const order = radii.map((r, i) => i).sort((a, b) => radii[b] - radii[a] || a - b);
+  const [a, b, ...mid] = order;
+  const at = new Array(n);
+  at[a] = { x: 0, y: 0, r: radii[a] };
+  // The column between the two big ones, centred on the axis.
+  const tall = mid.reduce((s, i) => s + 2 * radii[i], 0) + g * Math.max(0, mid.length - 1);
+  let y = -tall / 2;
+  for (const i of mid) { at[i] = { x: 0, y: y + radii[i], r: radii[i] }; y += 2 * radii[i] + g; }
+  const clear = (big) => Math.max(0, ...mid.map((i) => Math.sqrt(Math.max(0, (radii[big] + radii[i] + g) ** 2 - at[i].y ** 2))));
+  const x1 = clear(a);
+  for (const i of mid) at[i].x = x1;
+  at[b] = { x: Math.max(radii[a] + radii[b] + g, x1 + clear(b)), y: 0, r: radii[b] };
+  let lo = Infinity; let hi = -Infinity; let up = Infinity; let dn = -Infinity;
+  for (const q of at) { lo = Math.min(lo, q.x - q.r); hi = Math.max(hi, q.x + q.r); up = Math.min(up, q.y - q.r); dn = Math.max(dn, q.y + q.r); }
+  const cx = (lo + hi) / 2; const cy = (up + dn) / 2;
+  const wide = shape === 'wide';
+  const pts = at.map((q) => (wide ? { x: q.x - cx, y: q.y - cy, r: q.r } : { x: q.y - cy, y: q.x - cx, r: q.r }));
+  return { pts, R: Math.max(...pts.map((q) => Math.hypot(q.x, q.y) + q.r)), hw: (wide ? hi - lo : dn - up) / 2, hh: (wide ? dn - up : hi - lo) / 2 };
+}
+
+// ---- where an item lives elsewhere: only links its row already carries
+export function linksOf(one, it) {
+  const r = it.row;
+  const out = [];
+  const seen = new Set();
+  const add = (text, route) => { if (route && !seen.has(route)) { seen.add(route); out.push({ text, route }); } };
+  const station = (id) => ALL_STATIONS.find((s) => s.id === id);
+  const place = (id, label) => { const s = station(id); if (s) add(`Its place: ${label || s.title}`, s.id); };
+  const guide = (proc) => { const g = proc && proc.guide ? get('guide', proc.guide) : null; if (g) add(`Study Guide: ${g.title}`, `guide-${g.id}`); };
+  if (it.kind === 'concept') { add('In the mind map', `mindmap-${r.id}`); place(r.place); }
+  else if (it.kind === 'trick') { add('On the Tricks page', `tricks-${r.id}`); for (const p of r.places || []) place(p); }
+  else if (it.kind === 'proc') { add('On the Procedures page', `procedures-${r.id}`); place(r.place); guide(r); }
+  else if (it.kind === 'proof') { add('In Proof Practice', `proofs-${r.id}`); place(r.place); }
+  else if (it.kind === 'form') { add('In the Algebra Map', `algebra-${r.id}`); for (const s of r.stations || []) place(s.id, s.label); }
+  else if (it.kind === 'problem') {
+    add('Its Problem Bank card', `bank-${r.id}`);
+    const own = r.route || (r.place ? `${r.place}-${r.id}` : '');
+    const s = station(r.place);
+    if (s && own) add(`At its place: ${s.title}`, own);
+    for (const p of r.alsoAt || []) { const t = station(p); if (t) add(`Also at: ${t.title}`, t.id); }
+    const proc = r.procedure ? get('proc', r.procedure) : null;
+    if (proc) { add(`Its procedure: ${proc.name}`, `procedures-${proc.id}`); guide(proc); }
+    const pf = r.proofType ? get('proof', r.proofType) : null;
+    if (pf) add(`Its proof format: ${pf.name}`, `proofs-${pf.id}`);
+  }
+  return out;
+}
 export const projById = (id) => PROJECTIONS.find((p) => p.id === id) || PROJECTIONS[0];
 
 export const inFocusItem = (item, focus) => inFocus({ focus: item.focus || undefined }, focus);
@@ -276,7 +394,7 @@ export function treeOf(one, projId, { focus = 'all', layers = null, flat = false
   for (const L of flat ? [ALL_LAYER] : LAYERS) {
     const mine = flat ? pool : pool.filter((it) => it.layer === L.id);
     const made = [];
-    for (const g of groups) { const its = mine.filter((it) => proj.key(it) === g.key); if (its.length) made.push({ key: g.key, name: g.name, tone: g.tone || '', items: its }); }
+    for (const g of groups) { const its = mine.filter((it) => proj.key(it) === g.key); if (its.length) made.push({ key: g.key, name: g.name, full: g.full || g.name, tone: g.tone || '', items: its }); }
     if (made.length) out.push({ layer: L, groups: made });
   }
   return out;

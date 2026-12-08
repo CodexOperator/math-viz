@@ -58,6 +58,7 @@ const CSS = `
 .cv-foot span{flex:1;text-align:center;font-size:.78rem;color:var(--text-muted)}
 .cv-hop{min-width:2.4rem;min-height:2.4rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:600 1.05rem/1 var(--font);cursor:pointer}
 .cv-hop:hover{background:var(--surface-2)}
+.cv-hop[disabled]{opacity:.4;cursor:default}
 .cv.is-bubble{padding:.15rem .1rem}
 .cv.is-bubble.is-wide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:.9rem}
 .cv.is-bubble.is-wide>.cv-crumbs,.cv.is-bubble.is-wide>.cv-head,.cv.is-bubble.is-wide>.cv-foot{grid-column:1/-1}
@@ -147,8 +148,10 @@ export function renderContent(desc, env = {}) {
   }
   el.append(main, side);
   if (bubble && desc.where) {
-    const prev = h('button', { type: 'button', class: 'cv-hop', 'aria-label': 'Previous' }, '←');
-    const next = h('button', { type: 'button', class: 'cv-hop', 'aria-label': 'Next' }, '→');
+    const hops = desc.hops || { prev: true, next: true, word: '' };
+    const word = hops.word ? ` ${hops.word}` : '';
+    const prev = h('button', { type: 'button', class: 'cv-hop', 'aria-label': `Previous${word}`, title: `Previous${word} (←)`, disabled: hops.prev ? null : true }, '←');
+    const next = h('button', { type: 'button', class: 'cv-hop', 'aria-label': `Next${word}`, title: `Next${word} (→)`, disabled: hops.next ? null : true }, '→');
     prev.addEventListener('click', () => env.hop && env.hop(-1));
     next.addEventListener('click', () => env.hop && env.hop(1));
     el.append(h('footer', { class: 'cv-foot' }, prev, h('span', null, desc.where), next));

@@ -1,8 +1,9 @@
 // tools/check-one.mjs — checks the One Map's data (js/one/items.js) and what its nodes show (js/map/content.js).
 // No browser needed.   node tools/check-one.mjs [--quiet]
-import { buildOne, LAYERS, ALL_LAYER, PROJECTIONS, treeOf, pathOf, inFocusItem, encodeToken, decodeToken, idOf } from '../js/one/items.js';
+import { buildOne, LAYERS, ALL_LAYER, PROJECTIONS, SORT_STOPS, SHOW_STOPS, showStopOf, linksOf, spreadPack, treeOf, pathOf, inFocusItem, encodeToken, decodeToken, idOf } from '../js/one/items.js';
 import { oneContent, onePathContent } from '../js/map/content.js';
 import { sizedPack } from '../js/map/pack.js';
+import { sliderStep } from '../js/map/controls.js';
 import { CONCEPTS, TRICKS, PROCEDURES, list, validate } from '../js/data/index.js';
 import { NODES } from '../js/data/algebra/index.js';
 import { MOMENTS } from '../js/data/moments.js';
@@ -168,6 +169,114 @@ const ctx = {
   let every = 0;
   for (const it of one.items) { const d = decodeToken(encodeToken({ proj: 'kind', open: it.id }), one); if (d.open === it.id) every++; }
   ok(every === one.items.length, 'every item can be opened by its address');
+}
+
+// ---- the two text sliders on the map: their stops, and the addresses from before the sliders
+{
+  ok(SORT_STOPS.length === PROJECTIONS.length && SORT_STOPS.every((s, i) => s.id === PROJECTIONS[i].id && s.full === PROJECTIONS[i].name && s.text.length > 0 && !/^By /.test(s.text)), `the Sort slider has one stop for each projection, in order (${SORT_STOPS.map((s) => s.text).join(', ')})`);
+  ok(SHOW_STOPS.map((s) => s.text).join() === ['All', ...LAYERS.map((L) => L.name), 'Flat'].join(), `the Show slider's stops are All, each layer alone, and Flat (${SHOW_STOPS.map((s) => s.text).join(', ')})`);
+  ok(new Set(SHOW_STOPS.map((s) => s.id)).size === SHOW_STOPS.length && new Set(SORT_STOPS.map((s) => s.text)).size === SORT_STOPS.length, 'no two stops of a slider share a name');
+  let bad = 0;
+  SHOW_STOPS.forEach((st, i) => {
+    if (showStopOf(st.layers, st.flat) !== i) bad++;
+    for (const P of PROJECTIONS) { const d = decodeToken(encodeToken({ proj: P.id, layers: st.layers, flat: st.flat }), one); if (d.proj !== P.id || showStopOf(d.layers, d.flat) !== i) bad++; }
+  });
+  ok(bad === 0, 'every pair of slider stops has an address, and the address gives the same stops back');
+  ok(showStopOf(['ideas', 'practice'], false) === -1 && showStopOf(['ideas'], true) === -1 && showStopOf(null, false) === 0, 'a set of layers that is not a stop is reported as none (an old address may name one)');
+  const formsStop = SHOW_STOPS.find((s) => s.id === 'forms');
+  const alg = treeOf(one, 'family', { focus: 'all', layers: formsStop.layers, flat: formsStop.flat });
+  ok(alg.length === 1 && alg[0].layer.id === 'forms' && alg[0].groups.reduce((a, g) => a + g.items.length, 0) === NODES.length && alg[0].groups.every((g) => g.items.every((it) => it.kind === 'form')),
+    `algebra only is one stop: Show "Forms" leaves the ${NODES.length} algebra forms and nothing else (sorted by form: ${alg[0].groups.length} families)`);
+  // Addresses written before the sliders existed open the same thing.
+  const old = [
+    ['', { proj: 'topic', layers: 'ideas,moves,forms,practice', flat: false, open: null, step: 0 }],
+    ['kind', { proj: 'kind', layers: 'ideas,moves,forms,practice', flat: false, open: null, step: 0 }],
+    ['topic~ip.q-rev-ct-1.2', { proj: 'topic', layers: 'ideas,practice', flat: false, open: 'q-rev-ct-1', step: 2 }],
+    ['topic.q-rev-ct-1.2', { proj: 'topic', layers: 'ideas,moves,forms,practice', flat: false, open: 'q-rev-ct-1', step: 2 }],
+    ['family~x', { proj: 'family', layers: 'ideas,moves,forms,practice', flat: true, open: null, step: 0 }],
+    ['uses~f', { proj: 'uses', layers: 'forms', flat: false, open: null, step: 0 }],
+    ['source~xmp.c-cauchy-goursat', { proj: 'source', layers: 'moves,practice', flat: true, open: 'c-cauchy-goursat', step: 0 }],
+  ];
+  ok(old.every(([t, w]) => { const d = decodeToken(t, one); return d.proj === w.proj && d.layers.join() === w.layers && d.flat === w.flat && d.open === w.open && d.step === w.step; }), `addresses from before the sliders decode as they did (${old.length} fixed samples)`);
+  // The keys of a text slider (js/map/controls.js): arrows step, Home and End jump, the ends hold, other keys pass.
+  const n = SORT_STOPS.length;
+  ok(sliderStep(0, n, 'ArrowRight') === 1 && sliderStep(1, n, 'ArrowLeft') === 0 && sliderStep(0, n, 'ArrowLeft') === 0 && sliderStep(n - 1, n, 'ArrowRight') === n - 1 && sliderStep(2, n, 'Home') === 0 && sliderStep(2, n, 'End') === n - 1
+    && sliderStep(2, n, 'ArrowUp') === 3 && sliderStep(2, n, 'ArrowDown') === 1 && sliderStep(-1, n, 'ArrowRight') === 0 && sliderStep(2, n, 'a') === null && sliderStep(2, n, 'Enter') === null, 'a text slider steps with the arrows, jumps with Home and End, stops at its ends and leaves other keys alone');
+}
+
+// ---- By place: the place page a row itself names
+{
+  const P = PROJECTIONS.find((x) => x.id === 'place');
+  const ids = new Set(ALL_STATIONS.map((s) => s.id));
+  const groups = P.groups();
+  ok(groups.slice(0, -1).every((g) => ids.has(g.key) && String(g.name).trim() && String(g.full).trim()), `By place: every group but the last is a place page of the site, with a short and a full name (${groups.length - 1} places)`);
+  let bad = 0; let placed = 0;
+  for (const it of one.items) {
+    const r = it.row;
+    const named = it.kind === 'trick' ? (r.places || [])[0] : it.kind === 'form' ? ((r.stations || [])[0] || {}).id : r.place;
+    if (named && ids.has(named)) { placed++; if (P.key(it) !== named) bad++; } else if (P.key(it) !== 'none') bad++;
+  }
+  ok(bad === 0, `By place: an item sits at the place its own row names, and nowhere else (${placed} items have one, ${one.items.length - placed} have none)`);
+  ok(list('problem', 'all').every((p) => P.key(one.byId.get(idOf('problem', p.id))) === p.place), 'By place: every problem sits at its own place');
+  note(`By place, groups: ${treeOf(one, 'place', { flat: true })[0].groups.map((g) => `${g.name} ${g.items.length}`).join(', ')}`);
+}
+
+// ---- forms take their focus from the ideas and places their rows name
+{
+  const forms = one.items.filter((it) => it.kind === 'form');
+  let bad = 0;
+  for (const it of forms) {
+    const want = new Set();
+    for (const c of it.row.concepts || []) { const row = CONCEPTS.find((x) => x.id === c); if (row) for (const f of row.focus || ['t1', 't2']) want.add(f); }
+    for (const s of it.row.stations || []) { const f = ['t1', 't2'].find((x) => focusStations(x).includes(s.id)); if (f) want.add(f); }
+    const got = it.focus ? [...it.focus].sort().join() : 'none';
+    if (got !== (want.size ? [...want].sort().join() : 'none')) bad++;
+    if (!inFocusItem(it, 'all')) bad++;
+  }
+  ok(bad === 0, 'a form shows in a focus when an idea or a place its row names is in that focus; a form that names none shows everywhere');
+  ok(['t1', 't2'].every((f) => forms.some((it) => inFocusItem(it, f))), 'each test has forms');
+  note(`forms on show: Test 1 ${forms.filter((it) => inFocusItem(it, 't1')).length}, Test 2 ${forms.filter((it) => inFocusItem(it, 't2')).length}, whole class ${forms.length}; with no focus of their own ${forms.filter((it) => !it.focus).length}`);
+}
+
+// ---- where an item lives elsewhere
+{
+  const ids = ALL_STATIONS.map((s) => s.id);
+  let none = 0; let bad = 0; let total = 0; let dup = 0;
+  for (const it of one.items) {
+    const L = linksOf(one, it);
+    if (!L.length) none++;
+    if (new Set(L.map((l) => l.route)).size !== L.length) dup++;
+    for (const l of L) { total++; if (!String(l.text).trim() || !/^[A-Za-z0-9._~-]+$/.test(l.route) || !(ids.some((id) => l.route === id || l.route.startsWith(`${id}-`)) || /^problem-[A-Za-z0-9-]+$/.test(l.route))) bad++; }      // 'problem-1-4-2' is the router's own problem link
+  }
+  ok(none === 0, 'every item offers at least one link to where it lives elsewhere');
+  ok(bad === 0 && dup === 0, `every such link goes to a page of the site, and none is given twice (${total} links)`);
+  const q = linksOf(one, one.byId.get('q-rev-ct-1')).map((l) => l.route);
+  ok(q.includes('bank-rev-ct-1') && q.some((r) => r.startsWith('procedures-')) && q.some((r) => r.startsWith('guide-')) && q.some((r) => r.startsWith('goursat')), 'a problem links to its Problem Bank card, its place, its procedure and its Study Guide section (review, Cauchy’s Theorem #1)');
+  const c = linksOf(one, one.byId.get('c-cauchy-goursat')).map((l) => l.route);
+  ok(c.includes('mindmap-cauchy-goursat') && c.includes('goursat'), 'an idea links to the mind map and to its place (Cauchy-Goursat)');
+  const d = oneContent(one.byId.get('q-rev-ct-1'), { ...ctx, links: (it) => linksOf(one, it).map((l) => ({ text: l.text, href: `#${l.route}` })) });
+  ok(d.blocks.some((b) => b.type === 'links' && b.title === 'Elsewhere on the site' && b.items.length >= 4), 'the opened item shows those links inside the node');
+  const P = pathOf(one, 'q-rev-ct-1');
+  const first = onePathContent(P, 0, ctx); const last = onePathContent(P, P.steps.length - 1, ctx);
+  ok(first.hops && !first.hops.prev && first.hops.next && last.hops.prev && !last.hops.next, 'a step says which way it can go: no back on the first step, no next on the last');
+}
+
+// ---- the layers laid out for a wide or a tall frame
+{
+  let bad = 0;
+  const sets = [[1], [2, 1], [3, 1, 2], [15.6, 10, 7.1, 7.6], [4, 4, 4, 4], [5, 1, 1, 1, 1]];
+  for (const radii of sets) for (const shape of ['wide', 'tall', 'pack']) {
+    const p = spreadPack(radii, { gap: 0.42, shape });
+    if (p.pts.length !== radii.length) { bad++; continue; }
+    for (let i = 0; i < radii.length; i++) {
+      const a = p.pts[i];
+      if (Math.abs(a.r - radii[i]) > 1e-12 || Math.hypot(a.x, a.y) + a.r > p.R + 1e-9 || Math.abs(a.x) + a.r > p.hw + 1e-9 || Math.abs(a.y) + a.r > p.hh + 1e-9) bad++;
+      for (let j = i + 1; j < radii.length; j++) if (Math.hypot(a.x - p.pts[j].x, a.y - p.pts[j].y) < a.r + p.pts[j].r - 1e-9) bad++;
+    }
+  }
+  ok(bad === 0, 'spreadPack: no two circles overlap, each keeps its size, all lie inside the box and inside R');
+  const w = spreadPack([15.6, 10, 7.1, 7.6], { gap: 0.42, shape: 'wide' }); const t = spreadPack([15.6, 10, 7.1, 7.6], { gap: 0.42, shape: 'tall' });
+  ok(w.hw > 1.6 * w.hh && t.hh > 1.6 * t.hw && Math.abs(w.hw - t.hh) < 1e-9, `spreadPack: the four layers fill a wide box when wide (${(w.hw / w.hh).toFixed(2)} to 1) and the same box turned when tall`);
 }
 
 // ---- the station is registered, in every focus

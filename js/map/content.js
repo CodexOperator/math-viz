@@ -20,6 +20,8 @@
 //                                      type 'prose':  items [{ text }]
 //     tokens: [{ from, tex, text }],   values that travel in along a line from another node (from = its node id)
 //     where,                           '2 of 5 in ...' for the hop arrows; '' when there is nothing beside it
+//     hops: { prev, next, word },      optional: which hop arrow has somewhere to go (false: greyed), and what one hop
+//                                      is called in the arrows' names ('step': "Next step")
 //   }
 // level: 0 = a name only, 1 = name and headline, 2 = everything (the default).
 //
@@ -171,7 +173,7 @@ export function oneContent(it, ctx, level = 2) {
   for (const r of ctx.uses(it.id)) { const o = ctx.byId.get(r.to); put(ONE_OUT[r.kind === 'uses' ? `uses:${o.layer}` : r.kind], o); }
   for (const r of ctx.usedBy(it.id)) { const o = ctx.byId.get(r.from); put(ONE_IN[r.kind === 'uses' || r.kind === 'form' ? `${r.kind}:${o.layer}` : r.kind], o); }
   for (const title of [...Object.values(ONE_OUT), ...Object.values(ONE_IN)]) if (groups.has(title)) block(title, 'moves', groups.get(title));
-  block('Its own page', 'links', ctx.links ? ctx.links(it) : []);
+  block('Elsewhere on the site', 'links', ctx.links ? ctx.links(it) : []);
   // What travels in along the lines: the formula of an idea or a form it uses.
   for (const r of ctx.uses(it.id)) {
     const o = ctx.byId.get(r.to);
@@ -187,7 +189,8 @@ export function onePathContent(path, i, ctx) {
   const owner = ctx.byId.get(path.id);
   const at = ctx.byId.get(ctx.standsOn ? ctx.standsOn(st) : st.at);
   const out = { id: at.id, kind: 'step', tone: ctx.toneOf(at), kicker: `Step ${st.n} of ${path.steps.length} · ${plain(owner.title)}`, title: st.title, crumbs: [{ id: owner.id, text: plain(owner.kind === 'problem' && owner.short ? owner.short : owner.title) }],
-    tex: st.tex || '', summary: st.text, why: '', note: '', badge: null, players: [], blocks: [], tokens: [], where: `Step ${st.n} of ${path.steps.length}` };
+    tex: st.tex || '', summary: st.text, why: '', note: '', badge: null, players: [], blocks: [], tokens: [], where: `Step ${st.n} of ${path.steps.length}`,
+    hops: { prev: i > 0, next: i < path.steps.length - 1, word: 'step' } };
   // The step's own animations first; if it has none, the ones of the idea it stands on.
   const own = st.morph || st.moment;
   const morph = own ? st.morph : st.lent.morph;

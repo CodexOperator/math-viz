@@ -1,54 +1,59 @@
 // js/stations/one.js — station "One Map": every course item on one map, in four layers, sorted any of five ways.
 // Data: ../one/items.js (one list of items, one list of relations, the projections). Drawing: ../map/engine.js.
 //
+// The page. The map is the whole page: full width and as tall as the window below the site's bar (--bare-h). With
+// nothing open there is nothing else: no title, no chips, no block below. Small controls sit on the map itself:
+// two text sliders at the top (Sort by, Show), a search button, and a dock at the bottom left (All, more).
+// A block below the map repeats what is open, and is there only while an item or a walk-through is open.
+//
 // The picture. Four layers share one space: Ideas (definitions, theorems, rules), Moves (tricks, procedures, proof
 // formats), Forms (algebra forms) and Practice (review sets, homework, examples, practice). Flat, they lie side by side;
 // in 3D they are planes stacked over one another, with lines rising between them. A layer holds groups and a group
-// holds items. The projection chips choose the groups: by topic, kind, source, algebraic family, or by what uses what.
-// The layer chips show, hide or solo a layer. Either change moves the same circles to new places (map.reproject).
-// A Flat / Layered switch puts everything in one layer instead: the same groups, each holding items of every kind.
+// holds items. The Sort slider chooses the groups: by topic, kind, source, algebraic family, what uses what, or place.
+// The Show slider chooses the layers: all four, one alone (Forms alone is the algebra), or everything in one flat
+// layer. Either change moves the same circles to new places (map.reproject).
 // A picked item opens inside its own circle, and its column through the layers lights up: what it uses, what uses it.
-// The same details are repeated in a block below the map.
 // A problem, a procedure or a proof format can be walked through on the map: each of its steps opens the idea or move
-// it uses, with the step's own words, its algebra and its moving picture where the data has them. A small transport
-// in the corner of the map steps along; so do the arrow keys. Tapping a lit line starts at the step that uses it.
+// it uses, with the step's own words, its algebra and its moving picture where the data has them. The step's bubble
+// carries the one pair of next and back buttons; so do the arrow keys. Tapping a lit line starts at the step that
+// uses it.
 //
 // Routes: #<focus>/one · one-<projection> · one-<projection>~<layer letters> · one-<projection>.<item id>[.<step>]
 // (see encodeToken in ../one/items.js). The site's focus (Test 1, Test 2, whole class) decides which items are shown.
-import { h, addStyle, plainOf, safe } from '../core/rich.js';
+import { h, sv, addStyle, plainOf, safe } from '../core/rich.js';
 import { tex } from '../core/katex.js';
 import { createMap } from '../map/engine.js';
-import { mapControls } from '../map/controls.js';
+import { mapControls, textSlider } from '../map/controls.js';
 import { hexPack, sizedPack } from '../map/pack.js';
 import { oneContent, onePathContent } from '../map/content.js';
 import { renderContent } from '../map/content-view.js';
 import { ladder, problemRungs } from '../core/reveal.js';
 import { ensureData, routeOf } from '../data/index.js';
 import { MOMENTS } from '../data/moments.js';
-import { buildOne, LAYERS, ALL_LAYER, PROJECTIONS, KIND_WORD, projById, treeOf, pathOf, inFocusItem, encodeToken, decodeToken } from '../one/items.js';
+import { buildOne, LAYERS, ALL_LAYER, PROJECTIONS, SORT_STOPS, SHOW_STOPS, showStopOf, linksOf, spreadPack, KIND_WORD, projById, treeOf, pathOf, inFocusItem, encodeToken, decodeToken } from '../one/items.js';
 
 const PHONE = '(max-width: 47.99rem)';
 const CSS = `
-.one-root{display:grid;gap:.8rem;min-width:0}
-.one-root .station-lede{max-width:66ch;margin:0}
-.one-root .station-header h1{margin-bottom:.3rem}
+.one-root{display:block;min-width:0}
 .one-note{margin:0;max-width:70ch;font-size:.92rem;color:var(--text-muted)}
-.one-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem}
-.one-bar-name{font:700 .7rem/1 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin-right:.1rem}
-.one-bar .chip{min-height:var(--tap)}
-.one-layer{--tone:var(--border-strong)}
-.one-layer i{display:inline-block;width:.7rem;height:.7rem;margin-right:.4rem;border-radius:50%;background:var(--tone);vertical-align:-.02rem}
-.one-layer[aria-pressed="false"]{opacity:.6}
-.one-layer[aria-pressed="false"] i{background:none;box-shadow:inset 0 0 0 2px var(--tone)}
-.one-search{position:relative;flex:1 1 14rem;min-width:min(100%,12rem);max-width:24rem}
-.one-search input{width:100%;min-height:var(--tap);padding:.35rem .9rem;border:1.5px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:inherit}
-.one-results{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 4px);margin:0;padding:.25rem;list-style:none;max-height:20rem;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow)}
+.one-wrap>.one-note{position:absolute;inset:0;display:grid;place-items:center;max-width:none}
+.one-top{position:absolute;z-index:8;top:.6rem;left:.6rem;right:.6rem;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4rem;pointer-events:none}
+.one-top>*{pointer-events:auto}
+.one-find{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;padding:0;border:1px solid var(--border-strong);border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:var(--shadow);color:var(--text);cursor:pointer}
+.one-find:hover{background:var(--surface-2)}
+.one-find[aria-expanded="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.one-find svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.one-findbox{position:relative;flex:none}
+.one-search{position:absolute;right:0;top:calc(100% + .4rem);display:none;width:min(21rem,calc(100vw - 1.2rem))}
+.one-top.is-search .one-search{display:block}
+.one-search input{width:100%;height:2.6rem;padding:.35rem .9rem;border:1.5px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;box-shadow:var(--shadow)}
+.one-results{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 4px);margin:0;padding:.25rem;list-style:none;max-height:min(20rem,60vh);overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow)}
 .one-results[hidden]{display:none}
 .one-results li{display:flex;align-items:center;gap:.55rem;min-height:var(--tap);padding:.3rem .6rem;border-radius:var(--radius-sm);cursor:pointer}
 .one-results li[aria-selected="true"],.one-results li:hover{background:var(--surface-2)}
 .one-results li i{flex:none;width:.7rem;height:.7rem;border-radius:50%;background:var(--tone)}
 .one-results small{margin-left:auto;color:var(--text-muted);white-space:nowrap;font-size:.76rem}
-.one-wrap{position:relative;height:clamp(27rem,80vh,54rem);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg)}
+.one-wrap{position:relative;width:100%;height:var(--bare-h,100dvh);min-height:20rem;margin:0;border:0;border-radius:0;overflow:hidden;background:var(--bg)}
 .one-frame{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .one-frame.is-dragging,.one-frame.is-moving{cursor:grabbing}
 .one-frame:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -76,27 +81,22 @@ const CSS = `
 .one-f-item .one-mark{display:none;font:700 44px/1 var(--font-display);color:var(--tone)}
 .one-f-item.is-brief b,.one-f-item.is-brief .one-tag,.one-f-item.is-brief .one-tex{display:none}
 .one-f-item.is-brief .one-mark{display:block}
-.one-under{display:grid;gap:.7rem;min-width:0}
+.one-under{display:grid;gap:.7rem;min-width:0;max-width:72rem;margin:0 auto;padding:1rem clamp(.8rem,3vw,1.5rem) 2rem}
+.one-under[hidden]{display:none}
 .one-under h2{margin:0;font:700 1.15rem/1.2 var(--font-display)}
 .one-under h3{margin:0;font-size:.98rem}
-.one-groups{display:flex;flex-wrap:wrap;gap:.35rem;margin:0;padding:0;list-style:none}
-.one-group{display:inline-flex;align-items:center;gap:.4rem;min-height:var(--tap);padding:.2rem .7rem;border:1.5px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:.9rem;cursor:pointer}
-.one-group:hover{background:var(--surface-2)}
-.one-group i{width:.65rem;height:.65rem;border-radius:50%;background:var(--tone)}
-.one-group small{color:var(--text-muted)}
 .cv-ladder .ladder-controls{position:sticky;bottom:0}
-.one-path{position:absolute;right:.6rem;bottom:.6rem;z-index:7;display:flex;align-items:center;gap:.3rem;padding:.25rem .35rem;border:1px solid var(--border-strong);border-radius:999px;background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow)}
-.one-path[hidden]{display:none}
-.one-path span{padding:0 .4rem;font:600 .82rem/1 var(--font);white-space:nowrap}
-.one-path button{min-width:2.4rem;min-height:2.4rem;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text);font:600 1rem/1 var(--font);cursor:pointer}
-.one-path button:hover{background:var(--surface-2)}
-.one-path button[disabled]{opacity:.4;cursor:default}
 .one-steps{display:grid;gap:.3rem;margin:0;padding:0;list-style:none;counter-reset:s}
 .one-step{display:grid;grid-template-columns:auto 1fr;gap:.1rem .6rem;width:100%;min-height:var(--tap);padding:.3rem .6rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .one-step[aria-current="step"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .one-step small{grid-column:2;color:var(--text-muted);font-size:.8rem}
-@media (max-width:47.99rem){.one-path{bottom:.5rem;right:.5rem}.one-path button{min-width:var(--tap);min-height:var(--tap)}}
-@media ${PHONE}{.one-wrap{height:min(84vh,42rem)}}
+@media ${PHONE}{
+  .one-top{top:.5rem;left:.5rem;right:.5rem;flex-wrap:nowrap}
+  .one-top .ts{flex:1 1 0}
+  .one-find{width:var(--tap);height:var(--tap)}
+  .one-search input{height:var(--tap)}
+  .one-wrap.is-open .one-top,.one-wrap.is-open .mc{display:none}
+}
 `;
 
 const EDGE_KINDS = {
@@ -115,12 +115,12 @@ export async function mount(el, ctx = {}) {
     try { if (ctx.theme && ctx.theme.prefersReducedMotion && ctx.theme.prefersReducedMotion()) return true; } catch { /* fall through */ }
     try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
   };
-  const header = h('header', { class: 'station-header' },
-    h('h1', null, 'One Map'),
-    h('p', { class: 'station-lede' }, 'Everything in the course on one map: ideas, moves, forms and problems. Sort it another way and the same circles move to new places.'));
-  const body = h('div', { class: 'one-under' }, h('p', { class: 'one-note' }, 'Loading the map…'));
+  // The title is for screen readers only: the map is the page.
+  const title = h('h1', { class: 'sr-only' }, 'One Map: everything in the course on one map');
+  const wrapEl = h('div', { class: 'one-wrap' }, h('p', { class: 'one-note' }, 'Loading the map…'));
+  const under = h('section', { class: 'one-under', 'aria-label': 'Details of what is open', hidden: true });
   const status = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  const root = h('div', { class: 'one-root' }, header, body, status);
+  const root = h('div', { class: 'one-root' }, title, wrapEl, under, status);
   el.append(root);
   const say = (t) => { status.textContent = t; };
 
@@ -131,7 +131,7 @@ export async function mount(el, ctx = {}) {
   const unmount = () => { dead = true; cleanupMap(); off.forEach((f) => f()); removeStyle(); root.remove(); };
 
   try { await ensureData('all'); } catch (err) {
-    body.replaceChildren(h('p', { class: 'one-note' }, 'The map could not be loaded. Reload the page to try again.'));
+    wrapEl.replaceChildren(h('p', { class: 'one-note' }, 'The map could not be loaded. Reload the page to try again.'));
     console.error('[one]', err);
     return unmount;
   }
@@ -144,7 +144,7 @@ export async function mount(el, ctx = {}) {
   edges.forEach((e, i) => { for (const id of [e.from, e.to]) { if (!edgesOf.has(id)) edgesOf.set(id, []); edgesOf.get(id).push(i); } });
 
   // ---- state and route
-  const state = { proj: PROJECTIONS[0].id, layers: new Set(LAYERS.map((L) => L.id)), flat: false, open: null, solo: false, path: null };      // path: { owner, i, at } while a walk-through is on
+  const state = { proj: PROJECTIONS[0].id, layers: new Set(LAYERS.map((L) => L.id)), flat: false, open: null, path: null };      // path: { owner, i, at } while a walk-through is on
   {
     const token = ctx.preset && ctx.preset.kind === 'token' ? String(ctx.preset.token) : '';
     const got = decodeToken(token, one);
@@ -192,7 +192,7 @@ export async function mount(el, ctx = {}) {
       const n = d.groups.reduce((a, g) => a + g.items.length, 0);
       b = h('button', { type: 'button', class: 'one-f one-f-layer', 'aria-label': `${d.L.name}: ${n} items. ${d.L.blurb}` }, h('b', null, d.L.name), h('span', null, `${n} items`));
     } else if (d.t === 'group') {
-      b = h('button', { type: 'button', class: 'one-f one-f-group', 'aria-label': `${d.g.name}, in ${d.L.name}: ${d.g.items.length} items` }, h('b', null, d.g.name), h('span', null, `${d.g.items.length} ${d.L === ALL_LAYER ? 'items' : d.L.name.toLowerCase()}`));
+      b = h('button', { type: 'button', class: 'one-f one-f-group', 'aria-label': `${d.g.full || d.g.name}, in ${d.L.name}: ${d.g.items.length} items`, title: d.g.full && d.g.full !== d.g.name ? d.g.full : null }, h('b', null, d.g.name), h('span', null, `${d.g.items.length} ${d.L === ALL_LAYER ? 'items' : d.L.name.toLowerCase()}`));
     } else {
       const it = d.it;
       const src = it.kind === 'problem' ? (it.row.source || {}).kind : '';
@@ -207,41 +207,26 @@ export async function mount(el, ctx = {}) {
     return b;
   }
 
-  // ---- the page: chips, search, the map, the block below
-  const projBtns = PROJECTIONS.map((p) => {
-    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', title: p.hint, 'data-proj': p.id }, p.name);
-    on(b, 'click', () => setProj(p.id));
-    return b;
-  });
-  const layerBtns = LAYERS.map((L) => {
-    const b = h('button', { type: 'button', class: 'chip one-layer', 'aria-pressed': 'true', title: `${L.blurb} Press to hide or show this layer.`, 'data-layer': L.id, style: `--tone:${L.tone}` }, h('i', { 'aria-hidden': 'true' }), L.name);
-    on(b, 'click', () => toggleLayer(L.id));
-    return b;
-  });
-  const modeBtns = [['layered', 'Layered', 'Four layers: ideas, moves, forms and practice, each sorted the same way.'], ['flat', 'Flat', 'One layer: each group holds its ideas, moves, forms and problems together.']].map(([id, name, title]) => {
-    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', title, 'data-mode': id }, name);
-    on(b, 'click', () => { const flat = id === 'flat'; if (flat === state.flat) return; state.flat = flat; regroup(flat ? 'Flat: every kind of item together in each group.' : 'Layered: ideas, moves, forms and practice apart.'); });
-    return b;
-  });
-  const soloBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', title: 'One layer at a time: pressing a layer shows only that one.' }, 'Solo');
-  on(soloBtn, 'click', () => { state.solo = !state.solo; if (state.solo && state.layers.size > 1) { const keep = state.open ? one.byId.get(state.open).layer : [...state.layers][0]; setLayers([keep]); } else if (!state.solo) setLayers(LAYERS.map((L) => L.id)); paintChips(); });
+  // ---- the controls on the map: two text sliders and a search button at the top
+  const isPhone = () => { try { return matchMedia(PHONE).matches; } catch { return false; } };
+  const sortS = textSlider({ stops: SORT_STOPS, value: SORT_STOPS.findIndex((x) => x.id === state.proj), label: 'Sort the map', caption: 'Sort by', id: 'one-sort', reduced, onChange: (i, stop) => setProj(stop.id) });
+  const showS = textSlider({ stops: SHOW_STOPS, value: showStopOf([...state.layers], state.flat), label: 'Which layers show', caption: 'Show', id: 'one-show', reduced, onChange: (i, stop) => setShow(stop) });
+  const findBtn = h('button', { type: 'button', class: 'one-find', id: 'one-find', 'aria-label': 'Search every item on the map', 'aria-expanded': 'false', 'aria-controls': 'one-search', title: 'Search every item' },
+    sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, sv('circle', { cx: 10.5, cy: 10.5, r: 6.5 }), sv('path', { d: 'M15.5 15.5L21 21' })));
   const input = h('input', { type: 'search', placeholder: 'Search every item', 'aria-label': 'Search every item on the map', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'one-results' });
   const resultsEl = h('ul', { class: 'one-results', id: 'one-results', role: 'listbox', hidden: true });
-  const bar1 = h('div', { class: 'one-bar', role: 'group', 'aria-label': 'Sort the map' }, h('span', { class: 'one-bar-name' }, 'Sort'), projBtns, h('div', { class: 'one-search' }, input, resultsEl));
-  const bar2 = h('div', { class: 'one-bar', role: 'group', 'aria-label': 'Layers' }, h('span', { class: 'one-bar-name' }, 'Layers'), modeBtns, layerBtns, soloBtn);
-  const hint = h('p', { class: 'one-note' });
+  const searchEl = h('div', { class: 'one-search', id: 'one-search' }, input, resultsEl);
+  const topEl = h('div', { class: 'one-top', role: 'group', 'aria-label': 'Sort, show and search' }, sortS.el, showS.el, h('div', { class: 'one-findbox' }, findBtn, searchEl));
   const frame = h('div', { class: 'one-frame', id: 'one-frame', tabindex: '0', role: 'application', 'aria-label': 'One map of the whole course. Drag to move, pinch or scroll to zoom. Tab moves through what is on screen, Enter opens it, Escape steps back out, 0 shows the whole map.' });
-  const pathPrev = h('button', { type: 'button', 'aria-label': 'Previous step', title: 'Previous step (←)' }, '←');
-  const pathNext = h('button', { type: 'button', 'aria-label': 'Next step', title: 'Next step (→)' }, '→');
-  const pathEnd = h('button', { type: 'button', 'aria-label': 'End the walk-through', title: 'End the walk-through (Esc)' }, '×');
-  const pathLabel = h('span', null, '');
-  const pathBar = h('div', { class: 'one-path', role: 'group', 'aria-label': 'Walk-through', hidden: true }, pathPrev, pathLabel, pathNext, pathEnd);
-  on(pathPrev, 'click', () => stepPath(-1));
-  on(pathNext, 'click', () => stepPath(1));
-  on(pathEnd, 'click', () => endPath());
-  const wrapEl = h('div', { class: 'one-wrap' }, frame, pathBar);
-  const under = h('section', { class: 'one-under', 'aria-label': 'Details' });
-  body.replaceChildren(bar1, bar2, hint, wrapEl, under);
+  wrapEl.replaceChildren(frame, topEl);
+  const setSearch = (open, { refocus = false } = {}) => {
+    topEl.classList.toggle('is-search', open);
+    findBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    findBtn.setAttribute('aria-label', open ? 'Close the search' : 'Search every item on the map');
+    if (open) { try { input.focus({ preventScroll: true }); } catch { /* no focus */ } } else { input.value = ''; hits = []; closeResults(); if (refocus) { try { findBtn.focus({ preventScroll: true }); } catch { /* no focus */ } } }
+  };
+  on(findBtn, 'pointerdown', (e) => e.preventDefault());      // keep the field's focus, so its blur does not fold it first
+  on(findBtn, 'click', () => setSearch(!topEl.classList.contains('is-search'), { refocus: true }));
 
   // ---- search
   const index = mine.map((it) => ({ it, name: plainOf(`${it.title} ${it.short}`).toLowerCase(), text: plainOf(`${it.row.statement || ''} ${it.row.plain || ''} ${it.row.cue || ''} ${it.row.words || ''} ${it.row.id}`).toLowerCase() }));
@@ -258,7 +243,7 @@ export async function mount(el, ctx = {}) {
     input.setAttribute('aria-expanded', hits.length ? 'true' : 'false');
     if (cursor >= 0) input.setAttribute('aria-activedescendant', `one-opt-${cursor}`); else input.removeAttribute('aria-activedescendant');
   };
-  const pick = (it) => { input.value = ''; hits = []; closeResults(); open(it.id); };
+  const pick = (it) => { setSearch(false); open(it.id); };
   on(input, 'input', () => {
     const q = input.value.trim().toLowerCase();
     if (q.length < 2) { hits = []; closeResults(); return; }
@@ -274,9 +259,9 @@ export async function mount(el, ctx = {}) {
   on(input, 'keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!hits.length) return; e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paintResults(); }
     else if (e.key === 'Enter' && hits[cursor]) { e.preventDefault(); pick(hits[cursor]); }
-    else if (e.key === 'Escape') closeResults();
+    else if (e.key === 'Escape') { e.preventDefault(); setSearch(false, { refocus: true }); }
   });
-  on(input, 'blur', () => setTimeout(closeResults, 120));
+  on(input, 'blur', () => setTimeout(() => { if (dead) return; closeResults(); if (!input.value.trim() && document.activeElement !== input) setSearch(false); }, 120));
 
   // ---- what an open item holds (../map/content.js says what, ../map/content-view.js draws it)
   let ladderSeq = 0;
@@ -286,16 +271,7 @@ export async function mount(el, ctx = {}) {
     pathLen: (it) => { const P = pathFor(it.id); return P ? P.steps.length : 0; },
     crumbs: (it) => { const w = groupOf.get(it.id); return w ? [{ id: layerId(w.L), text: w.L.name }, { id: groupId(w.L, w.g), text: w.g.name }] : []; },
     where: (it) => { const w = groupOf.get(it.id); return w ? `${w.i + 1} of ${w.g.items.length} in ${w.g.name}` : ''; },
-    links: (it) => {
-      const r = it.row;
-      if (it.kind === 'concept') return [{ text: 'Open in the mind map', href: href(routeOf('concept', r.id)) }];
-      if (it.kind === 'trick') return [{ text: 'Open on the Tricks page', href: href(routeOf('trick', r.id)) }];
-      if (it.kind === 'proc') return [{ text: 'Open on the Procedures page', href: href(routeOf('proc', r.id)) }];
-      if (it.kind === 'proof') return [{ text: 'Open in Proof Practice', href: href(routeOf('proof', r.id)) }];
-      if (it.kind === 'form') return [{ text: 'Open in the Algebra Map', href: href(`algebra-${r.id}`) }];
-      const own = routeOf('problem', r.id);
-      return [{ text: 'Open in the Problem Bank', href: href(`bank-${r.id}`) }, ...(own && own !== `bank-${r.id}` ? [{ text: 'Open at its place', href: href(own) }] : [])];
-    },
+    links: (it) => linksOf(one, it).map((l) => ({ text: l.text, href: href(l.route) })),
   };
   const contentEnv = {
     reduced,
@@ -311,7 +287,17 @@ export async function mount(el, ctx = {}) {
 
   // ---- the map
   let controls = null;
-  const inset = () => (controls ? controls.inset() : { l: 0, t: 0, r: 0, b: 0 });
+  let homeBox = null;
+  let shapeNow = 'pack';
+  // The free part of the frame with nothing open, and the layout that suits it.
+  const baseInset = () => (controls ? { l: 0, t: (topEl.offsetHeight || 44) + 16, r: 0, b: controls.inset().b } : { l: 0, t: 60, r: 0, b: 60 });
+  const room = () => { const i = baseInset(); return { aw: Math.max(40, frame.clientWidth - i.l - i.r), ah: Math.max(40, frame.clientHeight - i.t - i.b) }; };
+  const shape = () => { const { aw, ah } = room(); const a = aw / ah; return a > 1.3 ? 'wide' : a < 0.78 ? 'tall' : 'pack'; };
+  // What the controls cover. On a phone an open item takes the whole page, and the controls step aside for it.
+  const inset = () => {
+    if (state.open && isPhone()) return { l: 0, t: 0, r: 0, b: 0 };
+    return baseInset();
+  };
   const weight = (n) => Math.sqrt(n + 1.5);
   const map = createMap({
     frame, root: { t: 'root' }, eager: 3,
@@ -327,7 +313,10 @@ export async function mount(el, ctx = {}) {
     // layer are sized by what they hold. Items lie flat in their group in both views, so a layer stays a plane.
     arrange: (N, n) => {
       if (N.depth === 0) {
-        const flat = sizedPack(N.kids.map((K) => weight(K.data.groups.reduce((a, g) => a + g.items.length, 0))), { gap: 0.75 });
+        // Flat, the layers are laid out for the frame: in a row on a wide screen, in a column on a phone.
+        shapeNow = shape();
+        const flat = spreadPack(N.kids.map((K) => weight(K.data.groups.reduce((a, g) => a + g.items.length, 0))), { gap: 0.42, shape: shapeNow });
+        homeBox = { hw: flat.hw / flat.R, hh: flat.hh / flat.R };
         // In 3D each plane is half as wide as the map and they stand well apart, so the stack reads as a stack.
         const gap = n > 1 ? Math.min(0.9, 2.1 / (n - 1)) : 0;
         return { ...flat, d3: { pts: N.kids.map((K, i) => ({ x: 0, y: 0, z: (i - (n - 1) / 2) * gap, r: n > 1 ? 0.5 : 1 })), R: 1 } };
@@ -337,6 +326,13 @@ export async function mount(el, ctx = {}) {
     },
     openAt: (N) => (N.depth === 1 ? 10 : 2.6),
     draggable: (N) => N.depth >= 1,
+    // The whole map: the box the layers fill, fitted to the free part of the frame (in 3D: the round world).
+    home: () => {
+      if (!homeBox || map.is3d()) return null;
+      const { aw, ah } = room();
+      const W = 1000;      // the engine's world radius
+      return { x: W, y: W, z: 0, r: Math.min(aw, ah) / Math.min(aw / (homeBox.hw * W), ah / (homeBox.hh * W)) };
+    },
     reduced, inset, maxK: 60,
     content: (N, box) => {
       if (N.data.t !== 'item') return null;
@@ -360,11 +356,19 @@ export async function mount(el, ctx = {}) {
     onDrop: () => { if (controls) controls.tidy(); },
   });
   const nameOf = (N) => (N.data.t === 'layer' ? N.data.L.name : N.data.t === 'group' ? `${N.data.g.name} (${N.data.L.name})` : plainOf(N.data.it.title));
-  controls = mapControls(map, { levels: ['Layers', 'Groups', 'Items'], reduced, say, id: 'one', onAll: () => { close(); map.fitAll({ inset: inset(), animate: true }); } });
+  controls = mapControls(map, { levels: ['Layers', 'Groups', 'Items'], reduced, say, id: 'one', fold: true, onAll: () => { close(); map.fitAll({ inset: inset(), animate: true }); } });
   wrapEl.append(controls.el);
 
   function tapNode(N) {
-    if (N.data.t === 'item') { if (state.open === N.data.it.id) close(); else open(N.data.it.id); return; }
+    if (N.data.t === 'item') {
+      const id = N.data.it.id;
+      if (state.open === id) { close(); return; }
+      // Beside an open problem, procedure or proof format: an item one of its steps uses plays that step, standing on it.
+      const P = state.open && !state.path ? pathFor(state.open) : null;
+      const k = P ? P.steps.findIndex((s) => s.at === id || s.rests.includes(id)) : -1;
+      if (k >= 0) startPath(state.open, k, id); else open(id);
+      return;
+    }
     if (state.open) close();
     map.flyNode(N, { fill: 0.9, inset: inset() });
     say(`${nameOf(N)}.`);
@@ -392,6 +396,8 @@ export async function mount(el, ctx = {}) {
   function paintUnder() {
     if (underView) { underView.destroy(); underView = null; }
     under.replaceChildren();
+    under.hidden = !state.open;
+    wrapEl.classList.toggle('is-open', !!state.open);
     const it = state.open ? one.byId.get(state.open) : null;
     if (it && state.path) {
       const P = pathFor(state.path.owner);
@@ -412,25 +418,13 @@ export async function mount(el, ctx = {}) {
       under.append(h('h2', null, 'The open item, again'), underView.el);
       return;
     }
-    const proj = projById(state.proj);
-    under.append(h('h2', null, `${proj.name}: the groups`));
-    for (const T of tree) {
-      under.append(h('h3', null, `${T.layer.name} (${T.groups.reduce((a, g) => a + g.items.length, 0)})`),
-        h('ul', { class: 'one-groups' }, T.groups.map((g) => {
-          const b = h('button', { type: 'button', class: 'one-group', style: `--tone:${g.tone || T.layer.tone}` }, h('i', { 'aria-hidden': 'true' }), g.name, h('small', null, String(g.items.length)));
-          b.addEventListener('click', () => { const N = map.node(groupId(T.layer, g)); if (N) { map.flyNode(N, { fill: 0.9, inset: inset() }); wrapEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } });
-          return h('li', null, b);
-        })));
-    }
   }
+  const shownCount = () => tree.reduce((a, T) => a + T.groups.reduce((x, g) => x + g.items.length, 0), 0);
   function paintChips() {
-    projBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.proj === state.proj ? 'true' : 'false'));
-    layerBtns.forEach((b) => b.setAttribute('aria-pressed', state.layers.has(b.dataset.layer) ? 'true' : 'false'));
-    soloBtn.setAttribute('aria-pressed', state.solo ? 'true' : 'false');
-    modeBtns.forEach((b) => b.setAttribute('aria-pressed', (b.dataset.mode === 'flat') === state.flat ? 'true' : 'false'));
-    paintPath();
-    const n = tree.reduce((a, T) => a + T.groups.reduce((x, g) => x + g.items.length, 0), 0);
-    hint.textContent = `${projById(state.proj).hint} ${n} items on show${n < one.items.length ? ` of ${one.items.length}` : ''}. ${state.flat || tree.length < 2 ? 'Lines between groups' : 'Lines between layers'} carry a count; open an item to see its own lines through the layers.`;
+    sortS.set(SORT_STOPS.findIndex((x) => x.id === state.proj));
+    const k = showStopOf([...state.layers], state.flat);
+    // An old address may name any set of layers: the slider then says which, and the next move puts it on a stop.
+    showS.set(k, { text: LAYERS.filter((L) => state.layers.has(L.id)).map((L) => L.name).join(' + ') });
   }
   // The tree changed: the same circles travel to their new places, and what was open opens again when they arrive.
   let seq = 0;
@@ -440,23 +434,19 @@ export async function mount(el, ctx = {}) {
     if (state.open && !groupOf.has(state.open)) { state.open = null; state.path = null; }
     map.reproject({ animate: !reduced(), done: () => { if (dead || mySeq !== seq) return; if (state.path) showStep(); else if (state.open) { map.expand(map.node(state.open) || null, { animate: !reduced() }); markSelection(); } } });
     map.mark({ any: false });
+    if (!state.open) map.fitAll({ inset: inset(), animate: !reduced() });      // the whole map again: its box changes with the layers
     paintChips(); paintUnder(); setRoute();
-    if (sayWhat) say(sayWhat);
+    if (sayWhat) say(`${sayWhat} ${shownCount()} items on show.`);
   }
   function setProj(id) {
     if (id === state.proj) return;
     state.proj = id;
-    regroup(`Sorted ${projById(id).name.toLowerCase()}. The same items, in new groups.`);
+    regroup(`Sorted ${projById(id).name.toLowerCase()}. ${projById(id).hint} The same items, in new groups.`);
   }
-  function setLayers(list) {
-    state.layers = new Set(list);
-    regroup(`Layers on show: ${LAYERS.filter((L) => state.layers.has(L.id)).map((L) => L.name).join(', ')}.`);
-  }
-  function toggleLayer(id) {
-    if (state.solo) { setLayers([id]); return; }
-    const next = new Set(state.layers);
-    if (next.has(id)) { if (next.size === 1) return; next.delete(id); } else next.add(id);
-    setLayers(LAYERS.filter((L) => next.has(L.id)).map((L) => L.id));
+  function setShow(stop) {
+    state.layers = new Set(stop.layers);
+    state.flat = stop.flat;
+    regroup(`${stop.full}. ${stop.hint}`);
   }
   function open(id) {
     const it = one.byId.get(id);
@@ -465,31 +455,23 @@ export async function mount(el, ctx = {}) {
     state.path = null;
     if (walked) map.forget();
     state.open = id;
-    if (!state.layers.has(it.layer)) { state.solo = false; setLayers(LAYERS.filter((L) => state.layers.has(L.id) || L.id === it.layer).map((L) => L.id)); return; }
+    if (!state.layers.has(it.layer)) { setShow(SHOW_STOPS[0]); return; }      // its layer is hidden: show them all, and it opens on arrival
     const N = map.node(id) || null;
     if (walked && N && map.expanded() === N) map.resize(); else map.expand(N);
-    markSelection(); paintUnder(); paintPath(); setRoute();
+    markSelection(); paintUnder(); setRoute();
     say(`${kindWord(it)}: ${plainOf(it.title)}. Its details are in the map and below it.`);
   }
   // ---- walk-throughs: the steps of the open item, one at a time, each inside the item it stands on
-  function paintPath() {
-    const p = state.path;
-    pathBar.hidden = !p;
-    if (!p) return;
-    const P = pathFor(p.owner);
-    pathLabel.textContent = `Step ${p.i + 1} of ${P.steps.length}`;
-    pathPrev.disabled = p.i <= 0; pathNext.disabled = p.i >= P.steps.length - 1;
-  }
   function showStep() {
     const P = pathFor(state.path.owner);
     const st = P.steps[state.path.i];
     const id = nodeOfStep(P, st);
     const it = one.byId.get(id);
-    if (!groupOf.has(id)) { state.layers.add(it.layer); state.solo = false; retree(); map.reproject({ animate: false }); paintChips(); }
+    if (!groupOf.has(id)) { state.layers = new Set(SHOW_STOPS[0].layers); retree(); map.reproject({ animate: false }); paintChips(); }
     map.forget();
     const N = map.node(id);
     if (map.expanded() === N) map.resize(); else map.expand(N);
-    markSelection(); paintUnder(); paintPath(); setRoute();
+    markSelection(); paintUnder(); setRoute();
     say(`Step ${st.n} of ${P.steps.length}: ${plainOf(st.title)}. ${id === P.id ? '' : `It stands on ${plainOf(it.title)}.`}`);
   }
   function startPath(owner, i, at = null) {
@@ -515,7 +497,7 @@ export async function mount(el, ctx = {}) {
     if (state.path) map.forget();
     state.open = null; state.path = null;
     map.expand(null);
-    markSelection(); paintUnder(); paintPath(); setRoute();
+    markSelection(); paintUnder(); setRoute();
     try { if (N && N.face && N.face.parentNode) N.face.focus({ preventScroll: true }); else frame.focus({ preventScroll: true }); } catch { /* nothing to focus */ }
   }
 
@@ -534,10 +516,11 @@ export async function mount(el, ctx = {}) {
     if (key === lastSize || dead) return;
     lastSize = key;
     map.resize();
+    if (shape() !== shapeNow) { regroup(''); if (!state.open) map.fitAll({ inset: inset(), animate: false }); return; }      // the layers are laid out for the frame
     if (!state.open) map.fitAll({ inset: inset(), animate: false });
   }) : null;
   if (ro) ro.observe(frame);
-  cleanupMap = () => { if (ro) ro.disconnect(); if (underView) underView.destroy(); controls.destroy(); map.destroy(); };
+  cleanupMap = () => { if (ro) ro.disconnect(); if (underView) underView.destroy(); sortS.destroy(); showS.destroy(); controls.destroy(); map.destroy(); };
 
   map.fitAll({ inset: inset(), animate: false });
   paintChips();
